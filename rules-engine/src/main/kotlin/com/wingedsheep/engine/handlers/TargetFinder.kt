@@ -105,7 +105,7 @@ class TargetFinder(
     ): List<EntityId> {
         val candidates = when (requirement) {
             is TargetPlayer, is TargetOpponent -> findPlayerTargets(state, requirement, controllerId, sourceId, ignoreTargetingRestrictions,
-                triggeringEntityId ?: pipelineContext?.triggeringEntityId, pipelineContext?.triggeringPlayerId)
+                triggeringEntityId, pipelineContext)
             is AnyTarget -> {
                 val candidates = findAnyTargets(state, controllerId, sourceId, targetingSourceType)
                 if (requirement.filter == GameObjectFilter.Any) candidates else {
@@ -171,14 +171,16 @@ class TargetFinder(
         sourceId: EntityId?,
         ignoreTargetingRestrictions: Boolean = false,
         triggeringEntityId: EntityId? = null,
-        triggeringPlayerId: EntityId? = null
+        pipelineContext: PredicateContext? = null
     ): List<EntityId> {
+        val context = if (triggeringEntityId == null && pipelineContext == null) null else
+            targetingContext(controllerId, sourceId, triggeringEntityId = triggeringEntityId, pipelineContext = pipelineContext)
         return state.turnOrder.filter { playerId ->
             state.hasEntity(playerId) &&
                 (ignoreTargetingRestrictions ||
                     (!playerHasShroud(state, playerId) && !playerHasHexproofAgainst(state, playerId, controllerId))) &&
                 PlayerTargetRestriction.admits(state, requirement, playerId, controllerId, sourceId,
-                    triggeringEntityId, triggeringPlayerId, predicateEvaluator = predicateEvaluator)
+                    predicateContext = context, predicateEvaluator = predicateEvaluator)
         }
     }
 

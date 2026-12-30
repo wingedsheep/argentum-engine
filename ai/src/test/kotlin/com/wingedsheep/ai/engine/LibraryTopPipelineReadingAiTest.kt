@@ -1,10 +1,14 @@
 package com.wingedsheep.ai.engine
 
+import com.wingedsheep.ai.audit.AiReadingAudit
 import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.IntentTag
 import com.wingedsheep.ai.engine.knowledge.TargetPolarity
 import com.wingedsheep.ai.engine.knowledge.TargetPolarityAnalyzer
 import com.wingedsheep.engine.support.ScenarioTestBase
+import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.scripting.effects.CardSource
+import com.wingedsheep.sdk.scripting.effects.Chooser
 import com.wingedsheep.sdk.scripting.effects.ModalEffect
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
@@ -20,6 +24,33 @@ class LibraryTopPipelineReadingAiTest : ScenarioTestBase() {
     private fun tagsOf(name: String) = CardIntentAnalyzer.analyze(cardRegistry.requireCard(name)).tags
 
     init {
+        test("a spell we may cast immediately from the library at full cost needs spare mana") {
+            val drake = cardRegistry.requireCard("Nathan Drake, Treasure Hunter")
+            val tags = CardIntentAnalyzer.analyze(drake).tags
+            tags shouldContain IntentTag.IMPULSE
+            tags shouldNotContain IntentTag.DRAW
+            tags shouldNotContain IntentTag.FREE_SPELL
+            AiReadingAudit.read(drake).readFully shouldBe true
+
+            val theirs = Effects.Pipeline {
+                val cards = gather(CardSource.TopOfLibrary(1))
+                exile(cards)
+                run(Effects.CastFromCollection(cards, caster = Chooser.Opponent))
+            }
+            CardIntentAnalyzer.analyzeEffect(theirs).tags shouldNotContain IntentTag.IMPULSE
+        }
+
+        test("a cast trigger supplies cards for its own graveyard copy on entry") {
+            val doctor = cardRegistry.requireCard("The Fourteenth Doctor")
+            val tags = CardIntentAnalyzer.analyze(doctor).tags
+            tags shouldContain IntentTag.PERMANENT_COPY
+            tags shouldNotContain IntentTag.MILL
+            tags shouldNotContain IntentTag.DRAW
+            AiReadingAudit.read(doctor).readFully shouldBe true
+            val mill = doctor.script.triggeredAbilities.single().effect
+            CardIntentAnalyzer.analyzeEffect(mill).tags shouldNotContain IntentTag.PERMANENT_COPY
+        }
+
         test("a reveal-until off our own library top reads as the dig it is") {
             withClue("Aurora Awakener puts the revealed permanents onto our battlefield") {
                 tagsOf("Aurora Awakener") shouldContain IntentTag.DRAW

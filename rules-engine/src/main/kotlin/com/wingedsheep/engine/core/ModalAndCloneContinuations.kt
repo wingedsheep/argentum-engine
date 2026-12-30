@@ -292,6 +292,7 @@ data class CloneEntersContinuation(
     val additionalSubtypes: List<String> = emptyList(),
     val additionalColors: Set<Color> = emptySet(),
     val additionalKeywords: List<Keyword> = emptyList(),
+    val grantedUntilEndOfTurn: List<Keyword> = emptyList(),
     val exceptions: com.wingedsheep.sdk.scripting.effects.CopyExceptions =
         com.wingedsheep.sdk.scripting.effects.CopyExceptions.None,
     val nameOverride: String? = null,
@@ -334,6 +335,7 @@ data class CloneEntersOnBattlefieldContinuation(
     val additionalSubtypes: List<String> = emptyList(),
     val additionalColors: Set<Color> = emptySet(),
     val additionalKeywords: List<Keyword> = emptyList(),
+    val grantedUntilEndOfTurn: List<Keyword> = emptyList(),
     val exceptions: com.wingedsheep.sdk.scripting.effects.CopyExceptions =
         com.wingedsheep.sdk.scripting.effects.CopyExceptions.None,
     val nameOverride: String? = null,

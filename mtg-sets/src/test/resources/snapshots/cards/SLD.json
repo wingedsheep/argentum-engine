@@ -1,3 +1,517 @@
+// Abby, Merciless Soldier
+{
+    "name": "Abby, Merciless Soldier",
+    "manaCost": "{1}{R}{G}",
+    "typeLine": "Legendary Creature — Human Survivor",
+    "oracleText": "When you cast this spell, create a number of 1/1 black Fungus Zombie creature tokens named Cordyceps Infected equal to the amount of mana spent to cast it.\nAbby enters under the control of an opponent of your choice.\nPartner—Survivors (You can have two commanders if both have this ability.)",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "keywords": [
+        "PARTNER"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Partner",
+            "kind": {
+                "type": "Named",
+                "text": "Survivors"
+            }
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Abby, Merciless Soldier:1",
+                "trigger": "CastThisSpellEvent",
+                "effect": {
+                    "type": "CreateToken",
+                    "count": {
+                        "type": "ContextProperty",
+                        "key": "MANA_SPENT_ON_TRIGGERING_SPELL"
+                    },
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "BLACK"
+                    ],
+                    "creatureTypes": [
+                        "Fungus",
+                        "Zombie"
+                    ],
+                    "name": "Cordyceps Infected"
+                }
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithChoice",
+                "choiceType": "OPPONENT",
+                "chosenOpponentControls": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2202",
+        "rarity": "MYTHIC",
+        "artist": "Wayne Wu",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/8/28e11b59-c677-4235-a377-18921c5131f0.jpg?1783905138"
+    },
+    "colorIdentityOverride": [
+        "RED",
+        "GREEN"
+    ]
+}
+
+// Aloy, Savior of Meridian
+{
+    "name": "Aloy, Savior of Meridian",
+    "manaCost": "{3}{G}{U}",
+    "typeLine": "Legendary Creature — Human Warrior",
+    "oracleText": "Vigilance, reach\nIn You, All Things Are Possible — Whenever one or more artifact creatures you control attack, discover X, where X is the greatest power among them. (Exile cards from the top of your library until you exile a nonland card with that mana value or less. Cast it without paying its mana cost or put it into your hand. Put the rest on the bottom in a random order.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 5
+    },
+    "keywords": [
+        "VIGILANCE",
+        "REACH"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Aloy, Savior of Meridian:1",
+                "trigger": {
+                    "type": "YouAttackEvent",
+                    "attackerFilter": {
+                        "cardPredicates": [
+                            "IsArtifact",
+                            "IsCreature"
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Discover",
+                    "amount": {
+                        "type": "ContextProperty",
+                        "key": "TRIGGERING_ATTACKERS_GREATEST_POWER"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2221",
+        "rarity": "MYTHIC",
+        "artist": "Crystal Fae",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/0/90dee895-037c-45f9-ac4f-b2277da85459.jpg?1783905125"
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "GREEN"
+    ]
+}
+
+// Amy Rose
+{
+    "name": "Amy Rose",
+    "manaCost": "{2}{R}{W}",
+    "typeLine": "Legendary Creature — Hedgehog Warrior",
+    "oracleText": "Haste\nWhenever Amy Rose attacks, attach up to one target Equipment to her. Then up to one other target attacking creature gets +X/+0 until end of turn, where X is Amy Rose's power.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "HASTE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Amy Rose:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AttachTargetEquipmentToCreature",
+                            "equipmentTarget": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "creatureTarget": "Self"
+                        },
+                        {
+                            "type": "ModifyStats",
+                            "powerModifier": {
+                                "type": "EntityProperty",
+                                "entity": "Self",
+                                "numericProperty": "Power"
+                            },
+                            "toughnessModifier": {
+                                "type": "Fixed",
+                                "amount": 0
+                            },
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t1"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "optional": true,
+                    "filter": {
+                        "baseFilter": "artifact Equipment"
+                    },
+                    "id": "t0"
+                },
+                "additionalTargetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "optional": true,
+                        "filter": {
+                            "baseFilter": "creature attacking",
+                            "excludeSelf": true
+                        },
+                        "id": "t1"
+                    }
+                ],
+                "descriptionOverride": "Whenever Amy Rose attacks, attach up to one target Equipment to her. Then up to one other target attacking creature gets +X/+0 until end of turn, where X is Amy Rose's power."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2083",
+        "rarity": "MYTHIC",
+        "artist": "Evan Stanley",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/a/6ac0c02f-6428-4ed0-bd1a-bf9f4af9c3c1.jpg?1783906091"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "RED"
+    ]
+}
+
+// Atreus, Impulsive Son
+{
+    "name": "Atreus, Impulsive Son",
+    "manaCost": "{1}{U}{R}",
+    "typeLine": "Legendary Creature — God Archer",
+    "oracleText": "Reach\n{3}, {T}: Draw a card for each experience counter you have, then discard a card. Atreus deals 2 damage to each opponent.\nPartner—Father & son (You can have two commanders if both have this ability.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 4
+    },
+    "keywords": [
+        "REACH",
+        "PARTNER"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Partner",
+            "kind": {
+                "type": "Named",
+                "text": "Father & son"
+            }
+        }
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Atreus, Impulsive Son:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{3}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "DrawCards",
+                            "count": {
+                                "type": "PlayerCounterCount",
+                                "counterType": "EXPERIENCE"
+                            }
+                        },
+                        {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "GatherCards",
+                                    "source": {
+                                        "type": "FromZone",
+                                        "zone": "Hand"
+                                    },
+                                    "storeAs": "hand"
+                                },
+                                {
+                                    "type": "SelectFromCollection",
+                                    "from": "hand",
+                                    "selection": {
+                                        "type": "ChooseExactly",
+                                        "count": {
+                                            "type": "Fixed",
+                                            "amount": 1
+                                        }
+                                    },
+                                    "storeSelected": "discarded",
+                                    "prompt": "Choose 1 card to discard"
+                                },
+                                {
+                                    "type": "MoveCollection",
+                                    "from": "discarded",
+                                    "destination": {
+                                        "type": "ToZone",
+                                        "zone": "Graveyard"
+                                    },
+                                    "moveType": "Discard"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "DealDamage",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 2
+                            },
+                            "target": {
+                                "type": "PlayerRef",
+                                "player": "EachOpponent"
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2212",
+        "rarity": "MYTHIC",
+        "artist": "Nathaniel Himawan",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/e/2e53b0b2-dba1-4a95-80c4-622ab1a547a4.jpg?1783905131"
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "RED"
+    ]
+}
+
+// Baron Vladimir Harkonnen
+{
+    "name": "Baron Vladimir Harkonnen",
+    "manaCost": "{3}{U}{B}{R}",
+    "typeLine": "Legendary Creature — Human Noble",
+    "oracleText": "Whenever an opponent sacrifices a nontoken creature, you draw a card.\n{T}, Sacrifice another legendary creature: Target opponent sacrifices a nontoken creature of their choice and loses 3 life.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 5
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Baron Vladimir Harkonnen:1",
+                "trigger": {
+                    "type": "PermanentsSacrificedEvent",
+                    "filter": "creature nontoken",
+                    "sacrificedBy": "EachOpponent",
+                    "perPermanent": true
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Baron Vladimir Harkonnen:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        "CostTap",
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomSacrifice",
+                                "filter": {
+                                    "cardPredicates": [
+                                        "IsCreature",
+                                        "IsLegendary"
+                                    ]
+                                },
+                                "excludeSelf": true
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForceSacrifice",
+                            "filter": "creature nontoken",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "LoseLife",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 3
+                            },
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetOpponent",
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{T}, Sacrifice another legendary creature: Target opponent sacrifices a nontoken creature of their choice and loses 3 life."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2915",
+        "rarity": "MYTHIC",
+        "artist": "Bastien L. Deharme",
+        "flavorText": "\"When is a gift not a gift?\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/0/90923093-b29e-44d6-8e86-7e7c12dd3c92.jpg?1796205034"
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK",
+        "RED"
+    ]
+}
+
+// Chani, Blade of Sietch Tabr
+{
+    "name": "Chani, Blade of Sietch Tabr",
+    "manaCost": "{3}{R}{G}",
+    "typeLine": "Legendary Creature — Human Warrior",
+    "oracleText": "Double strike\nYou may play an additional land on each of your turns.\nLandfall — Whenever a land you control enters, put a +1/+1 counter on target creature. If that land is a Desert, that creature gains vigilance, hexproof, and haste until end of turn.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "DOUBLE_STRIKE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Chani, Blade of Sietch Tabr:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "land ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "PLUS_ONE_PLUS_ONE",
+                            "count": 1,
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "EntityMatches",
+                                    "entity": "TriggeringEntity",
+                                    "filter": "land Desert"
+                                }
+                            },
+                            "then": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GrantKeyword",
+                                        "keyword": "VIGILANCE",
+                                        "target": {
+                                            "type": "BoundVariable",
+                                            "name": "t0"
+                                        }
+                                    },
+                                    {
+                                        "type": "GrantKeyword",
+                                        "keyword": "HEXPROOF",
+                                        "target": {
+                                            "type": "BoundVariable",
+                                            "name": "t0"
+                                        }
+                                    },
+                                    {
+                                        "type": "GrantKeyword",
+                                        "keyword": "HASTE",
+                                        "target": {
+                                            "type": "BoundVariable",
+                                            "name": "t0"
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                },
+                "descriptionOverride": "Landfall — Whenever a land you control enters, put a +1/+1 counter on target creature. If that land is a Desert, that creature gains vigilance, hexproof, and haste until end of turn."
+            }
+        ],
+        "staticAbilities": [
+            "GrantAdditionalLandDrop"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2916",
+        "rarity": "MYTHIC",
+        "artist": "Bastien L. Deharme",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/e/6eb17c62-1ba0-4d5f-8947-ff04e09f0b84.jpg?1796205042"
+    },
+    "colorIdentityOverride": [
+        "RED",
+        "GREEN"
+    ]
+}
+
 // Deadpool, Trading Card
 {
     "name": "Deadpool, Trading Card",
@@ -68,9 +582,6 @@
                 "permanentFilter": {
                     "cardPredicates": [
                         "IsCreature"
-                    ],
-                    "statePredicates": [
-                        "IsFaceUp"
                     ]
                 },
                 "mayChooseNothing": true,
@@ -89,4 +600,3131 @@
         "flavorText": "\"Draw me like one of your French cards.\"",
         "imageUri": "https://cards.scryfall.io/normal/front/3/a/3a14d6c5-cfd1-4860-834a-5a0dc9df0320.jpg?1783907438"
     }
+}
+
+// Dr. Eggman
+{
+    "name": "Dr. Eggman",
+    "manaCost": "{2}{U}{B}{R}",
+    "typeLine": "Legendary Creature — Human Scientist",
+    "oracleText": "Flying\nAt the beginning of your end step, draw a card. Then each opponent faces a villainous choice — That player discards a card, or you may put a Construct, Robot, or Vehicle card from your hand onto the battlefield.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 6
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Dr. Eggman:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "DrawCards",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "EachOpponent"
+                            },
+                            "body": {
+                                "type": "ChooseAction",
+                                "choices": [
+                                    {
+                                        "label": "Discard a card",
+                                        "effect": {
+                                            "type": "Composite",
+                                            "effects": [
+                                                {
+                                                    "type": "GatherCards",
+                                                    "source": {
+                                                        "type": "FromZone",
+                                                        "zone": "Hand"
+                                                    },
+                                                    "storeAs": "hand"
+                                                },
+                                                {
+                                                    "type": "SelectFromCollection",
+                                                    "from": "hand",
+                                                    "selection": {
+                                                        "type": "ChooseExactly",
+                                                        "count": {
+                                                            "type": "Fixed",
+                                                            "amount": 1
+                                                        }
+                                                    },
+                                                    "storeSelected": "discarded",
+                                                    "prompt": "Choose 1 card to discard"
+                                                },
+                                                {
+                                                    "type": "MoveCollection",
+                                                    "from": "discarded",
+                                                    "destination": {
+                                                        "type": "ToZone",
+                                                        "zone": "Graveyard"
+                                                    },
+                                                    "moveType": "Discard"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "label": "Let Dr. Eggman's controller put a Construct, Robot, or Vehicle onto the battlefield",
+                                        "effect": {
+                                            "type": "ForEach",
+                                            "space": {
+                                                "type": "IterationSpace.Players",
+                                                "players": "ControllerOfSource"
+                                            },
+                                            "body": {
+                                                "type": "Composite",
+                                                "effects": [
+                                                    {
+                                                        "type": "GatherCards",
+                                                        "source": {
+                                                            "type": "FromZone",
+                                                            "zone": "Hand",
+                                                            "filter": "Construct|Robot|Vehicle"
+                                                        },
+                                                        "storeAs": "put_candidates"
+                                                    },
+                                                    {
+                                                        "type": "SelectFromCollection",
+                                                        "from": "put_candidates",
+                                                        "selection": {
+                                                            "type": "ChooseUpTo",
+                                                            "count": {
+                                                                "type": "Fixed",
+                                                                "amount": 1
+                                                            }
+                                                        },
+                                                        "storeSelected": "putting",
+                                                        "prompt": "You may put a Construct, Robot, or Vehicle card onto the battlefield."
+                                                    },
+                                                    {
+                                                        "type": "MoveCollection",
+                                                        "from": "putting",
+                                                        "destination": {
+                                                            "type": "ToZone",
+                                                            "zone": "Battlefield"
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    }
+                                ],
+                                "villainous": true
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "At the beginning of your end step, draw a card. Then each opponent faces a villainous choice — That player discards a card, or you may put a Construct, Robot, or Vehicle card from your hand onto the battlefield."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2084",
+        "rarity": "MYTHIC",
+        "artist": "Nathalie Fourdraine",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/8/18602e92-69be-4626-a28a-463913108f42.jpg?1783906091"
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK",
+        "RED"
+    ]
+}
+
+// Ellie, Brick Master
+{
+    "name": "Ellie, Brick Master",
+    "manaCost": "{1}{R}",
+    "typeLine": "Legendary Creature — Human Survivor",
+    "oracleText": "Distract the Horde — Whenever a player attacks one of your opponents, that attacking player creates a tapped 1/1 black Fungus Zombie creature token named Cordyceps Infected that's attacking that opponent.\nPartner—Survivors (You can have two commanders if both have this ability.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "keywords": [
+        "PARTNER"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Partner",
+            "kind": {
+                "type": "Named",
+                "text": "Survivors"
+            }
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Ellie, Brick Master:1",
+                "trigger": {
+                    "type": "YouAttackEvent",
+                    "player": "Each",
+                    "attackedPlayer": "EachOpponent"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "BLACK"
+                    ],
+                    "creatureTypes": [
+                        "Fungus",
+                        "Zombie"
+                    ],
+                    "name": "Cordyceps Infected",
+                    "controller": {
+                        "type": "PlayerRef",
+                        "player": "ActivePlayer"
+                    },
+                    "tapped": true,
+                    "attacking": true,
+                    "attackedPlayer": {
+                        "type": "PlayerRef",
+                        "player": "TriggeringPlayer"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2197",
+        "rarity": "MYTHIC",
+        "artist": "Irvin Rodriguez",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/9/e973462f-589d-4c53-81d7-075ec1d5a9b4.jpg?1783905138"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Ellie, Vengeful Hunter
+{
+    "name": "Ellie, Vengeful Hunter",
+    "manaCost": "{1}{B}{R}",
+    "typeLine": "Legendary Creature — Human Survivor",
+    "oracleText": "Pay 2 life, Sacrifice another creature: Ellie deals 2 damage to target player and gains indestructible until end of turn.\nPartner—Survivors (You can have two commanders if both have this ability.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 1
+    },
+    "keywords": [
+        "PARTNER"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Partner",
+            "kind": {
+                "type": "Named",
+                "text": "Survivors"
+            }
+        }
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Ellie, Vengeful Hunter:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomPayLife",
+                                "amount": {
+                                    "type": "Fixed",
+                                    "amount": 2
+                                }
+                            }
+                        },
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomSacrifice",
+                                "filter": "creature",
+                                "excludeSelf": true
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "DealDamage",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 2
+                            },
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "GrantKeyword",
+                            "keyword": "INDESTRUCTIBLE",
+                            "target": "Self"
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayer",
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2203",
+        "rarity": "MYTHIC",
+        "artist": "Irvin Rodriguez",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/d/dd0b3ace-91aa-46b7-8265-b8bc22dff5f7.jpg?1783905136"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
+    ]
+}
+
+// Jaws, Relentless Predator
+{
+    "name": "Jaws, Relentless Predator",
+    "manaCost": "{3}{R}{R}",
+    "typeLine": "Legendary Creature — Shark",
+    "oracleText": "Trample, haste\nWhenever Jaws deals combat damage to a player, create that many Blood tokens. (They're artifacts with \"{1}, {T}, Discard a card, Sacrifice this token: Draw a card.\")\nWhenever a noncreature artifact is sacrificed or destroyed, Jaws deals 1 damage to each opponent.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "keywords": [
+        "TRAMPLE",
+        "HASTE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Jaws, Relentless Predator:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": {
+                    "type": "CreatePredefinedToken",
+                    "tokenType": "Blood",
+                    "dynamicCount": {
+                        "type": "ContextProperty",
+                        "key": "TRIGGER_DAMAGE_AMOUNT"
+                    }
+                }
+            },
+            {
+                "id": "Jaws, Relentless Predator:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "artifact noncreature",
+                    "from": "Battlefield",
+                    "sacrificedOrDestroyed": true
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": {
+                        "type": "PlayerRef",
+                        "player": "EachOpponent"
+                    }
+                },
+                "descriptionOverride": "Whenever a noncreature artifact is sacrificed or destroyed, Jaws deals 1 damage to each opponent."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2175",
+        "rarity": "MYTHIC",
+        "artist": "Stephen Andrade",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/6/c6d16a9e-98c0-46e0-987c-f0de0915a204.jpg?1791470750"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Jin Sakai, Ghost of Tsushima
+{
+    "name": "Jin Sakai, Ghost of Tsushima",
+    "manaCost": "{1}{W}{U}{B}",
+    "typeLine": "Legendary Creature — Human Samurai",
+    "oracleText": "Whenever Jin Sakai deals combat damage to a player, draw a card.\nWhenever a creature you control attacks a player, if no other creatures are attacking that player, choose one —\n• Standoff — It gains double strike until end of turn.\n• Ghost — It can't be blocked this turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Jin Sakai, Ghost of Tsushima:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            },
+            {
+                "id": "Jin Sakai, Ghost of Tsushima:2",
+                "trigger": {
+                    "type": "AttackEvent",
+                    "filter": "creature ctrl:you",
+                    "requires": [
+                        "AttacksPlayerAlone"
+                    ]
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Modal",
+                    "modes": [
+                        {
+                            "effect": {
+                                "type": "GrantKeyword",
+                                "keyword": "DOUBLE_STRIKE",
+                                "target": "TriggeringEntity"
+                            },
+                            "description": "Standoff — It gains double strike until end of turn"
+                        },
+                        {
+                            "effect": {
+                                "type": "GrantKeyword",
+                                "keyword": "CANT_BE_BLOCKED",
+                                "target": "TriggeringEntity"
+                            },
+                            "description": "Ghost — It can't be blocked this turn"
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "Exists",
+                    "player": "Each",
+                    "zone": "Battlefield",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "statePredicates": [
+                            {
+                                "type": "StateNot",
+                                "predicate": "IsTriggeringEntity"
+                            },
+                            {
+                                "type": "IsAttackingPlayer",
+                                "player": "AttackedBy"
+                            }
+                        ]
+                    },
+                    "negate": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2226",
+        "rarity": "MYTHIC",
+        "artist": "Dominik Mayer",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/f/9f52160b-dcc0-4ab8-b8b2-b576b1688d57.jpg?1783905122"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE",
+        "BLACK"
+    ]
+}
+
+// Joel, Resolute Survivor
+{
+    "name": "Joel, Resolute Survivor",
+    "manaCost": "{3}{B}{G}",
+    "typeLine": "Legendary Creature — Human Survivor",
+    "oracleText": "Menace\nWhenever a creature token dies, put a +1/+1 counter on Joel and draw a card. This ability triggers only once each turn.\nPartner—Survivors (You can have two commanders if both have this ability.)",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "keywords": [
+        "MENACE",
+        "PARTNER"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Partner",
+            "kind": {
+                "type": "Named",
+                "text": "Survivors"
+            }
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Joel, Resolute Survivor:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature token",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "PLUS_ONE_PLUS_ONE",
+                            "count": 1,
+                            "target": "Self"
+                        },
+                        {
+                            "type": "DrawCards",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        }
+                    ]
+                },
+                "oncePerTurn": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2198",
+        "rarity": "MYTHIC",
+        "artist": "Yongjae Choi",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/1/713ab02f-cd48-420d-a2fe-ef460e6ce2d2.jpg?1783905136"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "GREEN"
+    ]
+}
+
+// Knuckles the Echidna
+{
+    "name": "Knuckles the Echidna",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Legendary Creature — Echidna Warrior",
+    "oracleText": "Double strike, trample, haste\nWhenever one or more creatures you control deal combat damage to a player, create a Treasure token.\nTreasure Hunter — At the beginning of your upkeep, if you control thirty or more artifacts, you win the game.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 4
+    },
+    "keywords": [
+        "DOUBLE_STRIKE",
+        "TRAMPLE",
+        "HASTE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Knuckles the Echidna:1",
+                "trigger": "OneOrMoreDealCombatDamageToPlayerEvent",
+                "binding": "ANY",
+                "effect": {
+                    "type": "CreatePredefinedToken",
+                    "tokenType": "Treasure"
+                }
+            },
+            {
+                "id": "Knuckles the Echidna:2",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": "WinGame",
+                "interveningIf": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "artifact"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 30
+                    }
+                },
+                "descriptionOverride": "Treasure Hunter — At the beginning of your upkeep, if you control thirty or more artifacts, you win the game."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2082",
+        "rarity": "MYTHIC",
+        "artist": "Tyler Walpole",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/4/54b65cca-7844-4d3e-9d7f-ed1f49f94425.jpg?1783906092"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Kratos, God of War
+{
+    "name": "Kratos, God of War",
+    "manaCost": "{R}{R}{R}",
+    "typeLine": "Legendary Creature — God Warrior",
+    "oracleText": "Double strike\nAll creatures have haste.\nAt the beginning of each player's end step, Kratos deals damage to that player equal to the number of creatures that player controls that didn't attack this turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 3
+    },
+    "keywords": [
+        "DOUBLE_STRIKE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Kratos, God of War:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END",
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "AggregateBattlefield",
+                        "player": "ActivePlayer",
+                        "filter": {
+                            "cardPredicates": [
+                                "IsCreature"
+                            ],
+                            "statePredicates": [
+                                {
+                                    "type": "StateNot",
+                                    "predicate": "AttackedThisTurn"
+                                }
+                            ]
+                        }
+                    },
+                    "target": {
+                        "type": "PlayerRef",
+                        "player": "ActivePlayer"
+                    }
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantKeyword",
+                "keyword": "HASTE",
+                "filter": {
+                    "baseFilter": "creature"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2207",
+        "rarity": "MYTHIC",
+        "artist": "Magali Villeneuve",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/b/fb97e2a1-0e86-4c12-8d31-6ff7b825ca10.jpg?1783905133"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Kratos, Stoic Father
+{
+    "name": "Kratos, Stoic Father",
+    "manaCost": "{2}{R}{W}",
+    "typeLine": "Legendary Creature — God Warrior",
+    "oracleText": "Whenever you attack with one or more Gods and whenever a God dies, you get an experience counter.\nAt the beginning of your end step, put a number of +1/+1 counters on target creature equal to the number of experience counters you have.\nPartner—Father & son (You can have two commanders if both have this ability.)",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "keywords": [
+        "PARTNER"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Partner",
+            "kind": {
+                "type": "Named",
+                "text": "Father & son"
+            }
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Kratos, Stoic Father:1",
+                "trigger": {
+                    "type": "YouAttackEvent",
+                    "attackerFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "HasSubtype",
+                                "subtype": "God"
+                            }
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "EXPERIENCE",
+                    "count": 1,
+                    "target": "Controller"
+                }
+            },
+            {
+                "id": "Kratos, Stoic Father:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "permanent God",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "EXPERIENCE",
+                    "count": 1,
+                    "target": "Controller"
+                }
+            },
+            {
+                "id": "Kratos, Stoic Father:3",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "AddDynamicCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "amount": {
+                        "type": "PlayerCounterCount",
+                        "counterType": "EXPERIENCE"
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2213",
+        "rarity": "MYTHIC",
+        "artist": "Nathaniel Himawan",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/7/77dcd29e-d0d5-474f-a05b-768ccf6b6293.jpg?1783905130"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "RED"
+    ]
+}
+
+// Lara Croft, Tomb Raider
+{
+    "name": "Lara Croft, Tomb Raider",
+    "manaCost": "{G}{U}{R}",
+    "typeLine": "Legendary Creature — Human Ranger",
+    "oracleText": "First strike, reach\nWhenever Lara Croft attacks, exile up to one target legendary artifact card or legendary land card from a graveyard and put a discovery counter on it. You may play a card from exile with a discovery counter on it this turn.\nRaid — At end of combat on your turn, if you attacked this turn, create a Treasure token.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 4
+    },
+    "keywords": [
+        "FIRST_STRIKE",
+        "REACH"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Lara Croft, Tomb Raider:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "MoveToZone",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "destination": "Exile",
+                            "fromZone": "Graveyard",
+                            "entryCounters": [
+                                {
+                                    "counterType": "DISCOVERY"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "GrantMayPlayFromExile",
+                            "maxPlays": 1,
+                            "includeMatchingExiledCards": {
+                                "statePredicates": [
+                                    {
+                                        "type": "HasCounter",
+                                        "counterType": "DISCOVERY"
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "optional": true,
+                    "filter": {
+                        "baseFilter": {
+                            "cardPredicates": [
+                                {
+                                    "type": "Or",
+                                    "predicates": [
+                                        "IsArtifact",
+                                        "IsLand"
+                                    ]
+                                },
+                                "IsLegendary"
+                            ]
+                        },
+                        "zone": "Graveyard"
+                    },
+                    "id": "t0"
+                },
+                "descriptionOverride": "Whenever Lara Croft attacks, exile up to one target legendary artifact card or legendary land card from a graveyard and put a discovery counter on it. You may play a card from exile with a discovery counter on it this turn."
+            },
+            {
+                "id": "Lara Croft, Tomb Raider:2",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END_COMBAT"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "CreatePredefinedToken",
+                    "tokenType": "Treasure"
+                },
+                "interveningIf": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "TurnTracking",
+                        "player": "You",
+                        "tracker": "PLAYER_ATTACKED"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                },
+                "descriptionOverride": "Raid — At end of combat on your turn, if you attacked this turn, create a Treasure token."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "1501",
+        "rarity": "MYTHIC",
+        "artist": "Greg Staples",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/9/098c976b-6096-4ac7-8d52-2f219ae21d1f.jpg?1783913475"
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "RED",
+        "GREEN"
+    ]
+}
+
+// Lucy MacLean, Positively Armed
+{
+    "name": "Lucy MacLean, Positively Armed",
+    "manaCost": "{4}{W}",
+    "typeLine": "Legendary Creature — Human Survivor",
+    "oracleText": "Golden Rule — Whenever a token enters, you may have target player other than its controller create a token that's a copy of it, then you draw a card if an opponent created a token this way. Do this only once each turn.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 5
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Lucy MacLean, Positively Armed:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "permanent token",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayDecide",
+                        "prompt": "Have the targeted player create a copy of the token?"
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "CreateTokenCopyOfTarget",
+                                "target": "TriggeringEntity",
+                                "controller": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            {
+                                "type": "Gated",
+                                "gate": {
+                                    "type": "Gate.WhenCondition",
+                                    "condition": {
+                                        "type": "CollectionContainsMatch",
+                                        "collection": "createdTokens",
+                                        "filter": "own:opponent"
+                                    }
+                                },
+                                "then": {
+                                    "type": "DrawCards",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetPlayer",
+                    "id": "t0",
+                    "restriction": {
+                        "type": "Not",
+                        "condition": {
+                            "type": "PlayerIs",
+                            "subject": "Candidate",
+                            "player": "ControllerOfTriggeringEntity"
+                        }
+                    },
+                    "descriptionOverride": "target player other than its controller"
+                },
+                "effectOncePerTurn": true,
+                "descriptionOverride": "Golden Rule — Whenever a token enters, you may have target player other than its controller create a token that's a copy of it, then you draw a card if an opponent created a token this way. Do this only once each turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2447",
+        "rarity": "MYTHIC",
+        "artist": "Ryan Valle",
+        "flavorText": "\"The mission of the Vaults should be important to everyone.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/a/2a5150ee-d177-48f5-9c93-edfaa95922ab.jpg?1783904272"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Maximus, Knight Apparent
+{
+    "name": "Maximus, Knight Apparent",
+    "manaCost": "{3}{R}",
+    "typeLine": "Legendary Creature — Human Knight",
+    "oracleText": "Trample\nWhen Maximus enters, you may search your library for an Equipment card with mana value 2, reveal it, put it into your hand, then shuffle.\n{1}, Sacrifice an artifact: You get {E}{E} (two energy counters).",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Maximus, Knight Apparent:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "FromZone",
+                                    "zone": "Library",
+                                    "filter": "Equipment mv=2"
+                                },
+                                "storeAs": "searchable",
+                                "search": true
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "searchable",
+                                "selection": {
+                                    "type": "ChooseUpTo",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeSelected": "found",
+                                "prompt": "Search your library for an Equipment card with mana value 2 to put into your hand",
+                                "selectedLabel": "Put into your hand"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "found",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Hand"
+                                },
+                                "revealed": true
+                            },
+                            "ShuffleLibrary",
+                            "EmitLibrarySearchedEvent"
+                        ]
+                    }
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Maximus, Knight Apparent:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}"
+                            }
+                        },
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomSacrifice",
+                                "filter": "artifact"
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "ENERGY",
+                    "count": 2,
+                    "target": "Controller"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2449",
+        "rarity": "MYTHIC",
+        "artist": "Ryan Valle",
+        "flavorText": "\"It is a knight's duty to better this fallen world.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/2/b2caf8e8-f98f-484f-b233-54ccf71ff9b9.jpg?1783904271"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Miles "Tails" Prower
+{
+    "name": "Miles \"Tails\" Prower",
+    "manaCost": "{1}{W}{U}",
+    "typeLine": "Legendary Creature — Fox Artificer",
+    "oracleText": "Flash\nFlying\nWhenever a Vehicle you control enters, draw a card if it has flying. Otherwise, put a flying counter on it.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLASH",
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Miles \"Tails\" Prower:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "permanent Vehicle ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "EntityMatches",
+                            "entity": "TriggeringEntity",
+                            "filter": "kw:flying"
+                        }
+                    },
+                    "then": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "otherwise": {
+                        "type": "AddCounters",
+                        "counterType": "FLYING",
+                        "count": 1,
+                        "target": "TriggeringEntity"
+                    }
+                },
+                "descriptionOverride": "Whenever a Vehicle you control enters, draw a card if it has flying. Otherwise, put a flying counter on it."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2085",
+        "rarity": "MYTHIC",
+        "artist": "John Thacker",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/d/7d4bd7e1-9861-4f8a-9ad5-a41aeaee1928.jpg?1783906091"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE"
+    ]
+}
+
+// Mohiam, Imperial Truthsayer
+{
+    "name": "Mohiam, Imperial Truthsayer",
+    "manaCost": "{1}{U}{B}",
+    "typeLine": "Legendary Creature — Human Advisor",
+    "oracleText": "{T}: Look at the top card of target player's library. You may put it into their graveyard.\nAt the beginning of your end step, you may pay {2}. When you do, exile the top card of two target players' libraries. For each nonland card exiled this way, its owner loses life equal to its mana value and it becomes plotted. (Its owner may cast it as a sorcery on a later turn without paying its mana cost.)",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Mohiam, Imperial Truthsayer:2",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ReflexiveTrigger",
+                    "action": {
+                        "type": "PayManaCost",
+                        "cost": "{2}"
+                    },
+                    "reflexiveEffect": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Players",
+                                    "players": "EachTargetedPlayer"
+                                },
+                                "body": {
+                                    "type": "GatherCards",
+                                    "source": {
+                                        "type": "TopOfLibrary",
+                                        "count": {
+                                            "type": "Fixed",
+                                            "amount": 1
+                                        }
+                                    },
+                                    "storeAs": "gathered1"
+                                },
+                                "collectCollections": {
+                                    "gathered1": "collected2"
+                                }
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "collected2",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Exile"
+                                },
+                                "storeMovedAs": "moved3"
+                            },
+                            {
+                                "type": "FilterCollection",
+                                "from": "moved3",
+                                "filter": "nonland",
+                                "storeMatching": "matching4"
+                            },
+                            {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Collection",
+                                    "collection": "matching4"
+                                },
+                                "body": {
+                                    "type": "LoseLife",
+                                    "amount": {
+                                        "type": "EntityProperty",
+                                        "entity": "IterationEntity",
+                                        "numericProperty": "ManaValue"
+                                    },
+                                    "target": {
+                                        "type": "PlayerRef",
+                                        "player": {
+                                            "type": "OwnerOf",
+                                            "targetDescription": "it",
+                                            "entity": "IterationEntity"
+                                        }
+                                    }
+                                }
+                            },
+                            {
+                                "type": "MakePlotted",
+                                "from": "matching4",
+                                "ownerControls": true
+                            }
+                        ]
+                    },
+                    "reflexiveTargetRequirements": [
+                        {
+                            "type": "TargetPlayer",
+                            "count": 2,
+                            "id": "t1"
+                        }
+                    ],
+                    "descriptionOverride": "you may pay {2}. When you do, exile the top card of two target players' libraries"
+                },
+                "descriptionOverride": "At the beginning of your end step, you may pay {2}. When you do, exile the top card of two target players' libraries. For each nonland card exiled this way, its owner loses life equal to its mana value and it becomes plotted."
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Mohiam, Imperial Truthsayer:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected1",
+                            "storeRemainder": "remainder1",
+                            "selectedLabel": "Put into their graveyard",
+                            "remainderLabel": "Leave on top of their library"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            }
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "remainder1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Library",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "placement": "Top"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayer",
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{T}: Look at the top card of target player's library. You may put it into their graveyard."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2917",
+        "rarity": "MYTHIC",
+        "artist": "Bastien L. Deharme",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/8/589100fa-b201-417f-ade3-5ad531b2d1c5.jpg?1796205045"
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK"
+    ]
+}
+
+// Muad'Dib, Prophet Foretold
+{
+    "name": "Muad'Dib, Prophet Foretold",
+    "manaCost": "{G}{U}{R}",
+    "typeLine": "Legendary Creature — Human Noble Warrior",
+    "oracleText": "You may look at the top card of your library any time.\nLandfall — Whenever a land you control enters, you may mill a card.\nDelirium — As long as there are four or more card types among cards in your graveyard, you may play the top card of your library.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Muad'Dib, Prophet Foretold:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "land ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "TopOfLibrary",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    },
+                                    "isMill": true
+                                },
+                                "storeAs": "milled"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "milled",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Graveyard"
+                                }
+                            }
+                        ]
+                    }
+                },
+                "descriptionOverride": "Landfall — Whenever a land you control enters, you may mill a card."
+            }
+        ],
+        "staticAbilities": [
+            "LookAtTopOfLibrary",
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "PlayLandsAndCastFilteredFromTopOfLibrary",
+                    "spellFilter": {}
+                },
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateZone",
+                        "player": "You",
+                        "zone": "Graveyard",
+                        "aggregation": "DISTINCT_TYPES"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 4
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2918",
+        "rarity": "MYTHIC",
+        "artist": "Lixin Yin",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/2/3259dcf4-ed05-4d7e-93ed-d9b17f8e2a8a.jpg?1796205048"
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "RED",
+        "GREEN"
+    ]
+}
+
+// Nathan Drake, Treasure Hunter
+{
+    "name": "Nathan Drake, Treasure Hunter",
+    "manaCost": "{U}{B}{R}",
+    "typeLine": "Legendary Creature — Human Rogue",
+    "oracleText": "First strike\nYou may spend mana as though it were mana of any color to cast spells you don't own or to activate abilities of permanents you control but don't own.\nWhenever Nathan Drake attacks, exile the top card of each player's library. You may cast a spell from among those cards.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 2
+    },
+    "keywords": [
+        "FIRST_STRIKE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Nathan Drake, Treasure Hunter:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "player": "Each"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile"
+                            }
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": "ChooseSpell",
+                            "storeSelected": "selected2",
+                            "prompt": "Choose a spell to cast, paying its costs"
+                        },
+                        {
+                            "type": "CastFromCollectionWithoutPayingCost",
+                            "from": "selected2",
+                            "payManaCost": true
+                        }
+                    ]
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "SpendManaAsColor",
+                "fromColor": null,
+                "toColor": null,
+                "unownedOnly": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2216",
+        "rarity": "MYTHIC",
+        "artist": "Piotr Dura",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/b/1bb5f991-4d05-48b2-ac8d-81fd9ef7f4bb.jpg?1783905127"
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK",
+        "RED"
+    ]
+}
+
+// Padishah Emperor Shaddam IV
+{
+    "name": "Padishah Emperor Shaddam IV",
+    "manaCost": "{5}{B}{B}",
+    "typeLine": "Legendary Creature — Human Noble",
+    "oracleText": "When Padishah Emperor Shaddam IV enters, you become the monarch.\nWhenever another nontoken creature dies while you're the monarch, you may pay 1 life. If you do, create a Treasure token.\nAt the beginning of your end step, destroy target creature with the greatest power among creatures your opponents control.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Padishah Emperor Shaddam IV:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "TakeDesignation",
+                    "designation": "MONARCH"
+                }
+            },
+            {
+                "id": "Padishah Emperor Shaddam IV:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature nontoken",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "OTHER",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "PayLife",
+                            "amount": 1
+                        }
+                    },
+                    "then": {
+                        "type": "CreatePredefinedToken",
+                        "tokenType": "Treasure"
+                    }
+                },
+                "triggerRestriction": {
+                    "type": "PlayerHasDesignation",
+                    "designation": "MONARCH"
+                },
+                "descriptionOverride": "Whenever another nontoken creature dies while you're the monarch, you may pay 1 life. If you do, create a Treasure token."
+            },
+            {
+                "id": "Padishah Emperor Shaddam IV:3",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsCreature",
+                                {
+                                    "type": "CompareNumericProperty",
+                                    "property": "POWER",
+                                    "operator": "EQ",
+                                    "amount": {
+                                        "type": "AggregateBattlefield",
+                                        "player": "EachOpponent",
+                                        "filter": "creature",
+                                        "aggregation": "MAX",
+                                        "property": "POWER"
+                                    }
+                                }
+                            ],
+                            "controllerPredicate": "ControlledByOpponent"
+                        }
+                    },
+                    "id": "t0"
+                },
+                "descriptionOverride": "At the beginning of your end step, destroy target creature with the greatest power among creatures your opponents control."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2914",
+        "rarity": "MYTHIC",
+        "artist": "Lixin Yin",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/2/5254fa46-3984-43ac-902b-e0771b3c6e36.jpg?1796205032"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Paul Atreides, Ducal Heir
+{
+    "name": "Paul Atreides, Ducal Heir",
+    "manaCost": "{1}{W}",
+    "typeLine": "Legendary Creature — Human Noble",
+    "oracleText": "Vigilance\nTraining (Whenever this creature attacks with another creature with greater power, put a +1/+1 counter on this creature.)\n{T}: Put a +1/+1 counter on each other creature you control. Activate only if Paul Atreides's power is 4 or greater.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 2
+    },
+    "keywords": [
+        "VIGILANCE",
+        "TRAINING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Paul Atreides, Ducal Heir:1",
+                "trigger": {
+                    "type": "AttackEvent",
+                    "requires": [
+                        "AttacksAlongsideGreaterPower"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "PLUS_ONE_PLUS_ONE",
+                            "count": 1,
+                            "target": "Self"
+                        },
+                        {
+                            "type": "EmitKeywordCounterEvent",
+                            "keyword": "TRAINING"
+                        }
+                    ]
+                },
+                "descriptionOverride": "Training (Whenever this creature attacks with another creature with greater power, put a +1/+1 counter on this creature.)"
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Paul Atreides, Ducal Heir:2",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you",
+                            "excludeSelf": true
+                        }
+                    },
+                    "body": {
+                        "type": "AddCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE",
+                        "count": 1,
+                        "target": "IterationEntity"
+                    }
+                },
+                "restrictions": [
+                    {
+                        "type": "ActivationOnlyIfCondition",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "EntityProperty",
+                                "entity": "Self",
+                                "numericProperty": "Power"
+                            },
+                            "operator": "GTE",
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 4
+                            }
+                        }
+                    }
+                ],
+                "descriptionOverride": "{T}: Put a +1/+1 counter on each other creature you control. Activate only if Paul Atreides's power is 4 or greater."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2912",
+        "rarity": "MYTHIC",
+        "artist": "Jodie Muir",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/0/30473f74-454b-4622-9c38-f71dea3b7139.jpg?1796205013"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Princess Irulan Corrino
+{
+    "name": "Princess Irulan Corrino",
+    "manaCost": "{1}{W}{U}{B}",
+    "typeLine": "Legendary Creature — Human Noble Advisor",
+    "oracleText": "Whenever you draw your second card each turn, you gain 2 life.\nWhenever an opponent draws their second card each turn, they lose 2 life.\n{T}: You and target opponent each draw two cards.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Princess Irulan Corrino:1",
+                "trigger": {
+                    "type": "NthCardDrawnEvent",
+                    "nthCard": 2
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 2
+                    }
+                }
+            },
+            {
+                "id": "Princess Irulan Corrino:2",
+                "trigger": {
+                    "type": "NthCardDrawnEvent",
+                    "nthCard": 2,
+                    "player": "EachOpponent"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "LoseLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "target": {
+                        "type": "PlayerRef",
+                        "player": "TriggeringPlayer"
+                    }
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Princess Irulan Corrino:3",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "ActivePlayerFirst"
+                    },
+                    "body": {
+                        "type": "Gated",
+                        "gate": {
+                            "type": "Gate.WhenCondition",
+                            "condition": {
+                                "type": "Any",
+                                "conditions": [
+                                    {
+                                        "type": "PlayerIs",
+                                        "subject": "You",
+                                        "player": "ControllerOfSource"
+                                    },
+                                    {
+                                        "type": "PlayerIs",
+                                        "subject": "You",
+                                        "player": {
+                                            "type": "BoundVariable",
+                                            "name": "t0"
+                                        }
+                                    }
+                                ]
+                            }
+                        },
+                        "then": {
+                            "type": "DrawCards",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 2
+                            }
+                        }
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetOpponent",
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{T}: You and target opponent each draw two cards."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2919",
+        "rarity": "MYTHIC",
+        "artist": "Jodie Muir",
+        "flavorText": "\"You underestimate the power of faith.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/3/63d31118-94db-43c0-822e-ec7f84de2cea.jpg?1796205051"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE",
+        "BLACK"
+    ]
+}
+
+// Reverend Mother Jessica
+{
+    "name": "Reverend Mother Jessica",
+    "manaCost": "{2}{U}",
+    "typeLine": "Legendary Creature — Human Noble Advisor",
+    "oracleText": "Prowess, prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn twice.)\nWhenever Reverend Mother Jessica attacks, for each opponent, tap up to one target creature that player controls with lesser power and goad it. (Until your next turn, that creature attacks each combat if able and attacks a player other than you if able.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "PROWESS"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Reverend Mother Jessica:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            "IsNoncreature"
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": "Self"
+                }
+            },
+            {
+                "id": "Reverend Mother Jessica:2",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            "IsNoncreature"
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": "Self"
+                }
+            },
+            {
+                "id": "Reverend Mother Jessica:3",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "ForEach",
+                    "space": "IterationSpace.Targets",
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "TapUntap",
+                                "target": {
+                                    "type": "ContextTarget",
+                                    "index": 0
+                                }
+                            },
+                            "Goad"
+                        ]
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "optional": true,
+                    "filter": {
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsCreature",
+                                {
+                                    "type": "PowerLessThanEntity",
+                                    "reference": "Self"
+                                }
+                            ],
+                            "controllerPredicate": "ControlledByOpponent"
+                        }
+                    },
+                    "id": "t0",
+                    "dynamicMaxCount": "PlayerCount",
+                    "differentControllers": true
+                },
+                "descriptionOverride": "Whenever Reverend Mother Jessica attacks, for each opponent, tap up to one target creature that player controls with lesser power and goad it."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2913",
+        "rarity": "MYTHIC",
+        "artist": "Jodie Muir",
+        "flavorText": "\"Fear is the mind-killer.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/d/9dd5c140-dbde-4d2a-b957-e832f759f073.jpg?1796205028"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Rose Noble
+{
+    "name": "Rose Noble",
+    "manaCost": "{3}{U}",
+    "typeLine": "Legendary Creature — Human",
+    "oracleText": "Ward {2}\nWhenever you cast a Doctor spell or creature spell with doctor's companion, draw a card.\nDoctor's companion (You can have two commanders if the other is the Doctor.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 3
+    },
+    "keywords": [
+        "WARD",
+        "PARTNER"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Ward",
+            "cost": {
+                "type": "WardCost.Mana",
+                "manaCost": "{2}"
+            }
+        },
+        {
+            "type": "Partner",
+            "kind": "DoctorsCompanion"
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Rose Noble:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "anyOf": [
+                            {
+                                "cardPredicates": [
+                                    {
+                                        "type": "HasSubtype",
+                                        "subtype": "Doctor"
+                                    }
+                                ]
+                            },
+                            {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "statePredicates": [
+                                    "HasDoctorsCompanion"
+                                ]
+                            }
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "1580",
+        "rarity": "RARE",
+        "artist": "Justyna Dura",
+        "flavorText": "The daughter of a time traveler, ready for adventures of her own.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/9/39edd98a-2ee9-4799-9194-5b5a3efb6255.jpg?1783913388"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Shadow the Hedgehog
+{
+    "name": "Shadow the Hedgehog",
+    "manaCost": "{B}{B}{R}{R}",
+    "typeLine": "Legendary Creature — Hedgehog Mercenary",
+    "oracleText": "Haste\nWhenever Shadow the Hedgehog or another creature you control with flash or haste dies, draw a card.\nChaos Control — Each spell you cast has split second if mana from an artifact was spent to cast it. (As long as it's on the stack, players can't cast spells or activate abilities that aren't mana abilities.)",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 2
+    },
+    "keywords": [
+        "HASTE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Shadow the Hedgehog:1",
+                "trigger": {
+                    "type": "AnyOfEvents",
+                    "events": [
+                        {
+                            "type": "ZoneChangeEvent",
+                            "from": "Battlefield",
+                            "to": "Graveyard"
+                        },
+                        {
+                            "type": "ZoneChangeEvent",
+                            "filter": "creature kw:flash|kw:haste ctrl:you",
+                            "from": "Battlefield",
+                            "to": "Graveyard"
+                        }
+                    ],
+                    "bindings": [
+                        "SELF",
+                        "OTHER"
+                    ]
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                },
+                "descriptionOverride": "Whenever Shadow the Hedgehog or another creature you control with flash or haste dies, draw a card."
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantKeywordToOwnSpells",
+                "keyword": "SPLIT_SECOND",
+                "spellFilter": {},
+                "paidWithManaFrom": "ARTIFACT"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2086",
+        "rarity": "MYTHIC",
+        "artist": "Tracy Yardley",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/c/6c184959-a1e5-40d7-8faa-99310c4156ef.jpg?1783906091"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
+    ]
+}
+
+// Shai-Hulud
+{
+    "name": "Shai-Hulud",
+    "manaCost": "{6}{G}{G}{G}",
+    "typeLine": "Creature — Wurm",
+    "oracleText": "Trample, indestructible\nWhen this creature enters, destroy all artifacts and enchantments. For each player who controlled a permanent destroyed this way, search your library for a basic land card or a Desert card. Put those cards onto the battlefield tapped, then shuffle.",
+    "creatureStats": {
+        "power": 12,
+        "toughness": 12
+    },
+    "keywords": [
+        "TRAMPLE",
+        "INDESTRUCTIBLE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Shai-Hulud:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "BattlefieldMatching",
+                                "group": {
+                                    "baseFilter": "artifact|enchantment"
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "CaptureControllers",
+                            "from": "gathered0",
+                            "storeAs": "controllers1"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Destroy",
+                            "storeMovedAs": "moved2"
+                        },
+                        {
+                            "type": "ForEachCapturedController",
+                            "collection": "moved2",
+                            "originalCollection": "gathered0",
+                            "controllerSnapshot": "controllers1",
+                            "countVariable": "count3",
+                            "effects": [
+                                {
+                                    "type": "StorePlayer",
+                                    "storeAs": "players5"
+                                }
+                            ],
+                            "collectCollections": {
+                                "players5": "collected6"
+                            }
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Compare",
+                                    "left": {
+                                        "type": "VariableReference",
+                                        "variableName": "collected6_count"
+                                    },
+                                    "operator": "GT",
+                                    "right": {
+                                        "type": "Fixed",
+                                        "amount": 0
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "FromZone",
+                                            "zone": "Library",
+                                            "filter": "basicland|Desert"
+                                        },
+                                        "storeAs": "searchable",
+                                        "search": true
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "searchable",
+                                        "selection": {
+                                            "type": "ChooseUpTo",
+                                            "count": {
+                                                "type": "VariableReference",
+                                                "variableName": "collected6_count"
+                                            }
+                                        },
+                                        "storeSelected": "found",
+                                        "prompt": "Search your library for basic land or Desert cards (up to the number of those cards) to put onto the battlefield tapped",
+                                        "selectedLabel": "Put onto the battlefield tapped"
+                                    },
+                                    {
+                                        "type": "MoveCollection",
+                                        "from": "found",
+                                        "destination": {
+                                            "type": "ToZone",
+                                            "zone": "Battlefield",
+                                            "placement": "Tapped"
+                                        }
+                                    },
+                                    "EmitLibrarySearchedEvent"
+                                ]
+                            }
+                        },
+                        "ShuffleLibrary"
+                    ]
+                },
+                "descriptionOverride": "When this creature enters, destroy all artifacts and enchantments. For each player who controlled a permanent destroyed this way, search your library for a basic land card or a Desert card. Put those cards onto the battlefield tapped, then shuffle."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2920",
+        "rarity": "MYTHIC",
+        "artist": "Grzegorz Rutkowski",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/1/b1ad67bd-6f37-434b-b6b4-876b4c238a43.jpg?1796205057"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Sonic the Hedgehog
+{
+    "name": "Sonic the Hedgehog",
+    "manaCost": "{1}{U}{R}{W}",
+    "typeLine": "Legendary Creature — Hedgehog Warrior",
+    "oracleText": "Haste\nGotta Go Fast — Whenever Sonic the Hedgehog attacks, put a +1/+1 counter on each creature you control with flash or haste.\nWhenever a creature you control with flash or haste is dealt damage, create a tapped Treasure token.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 4
+    },
+    "keywords": [
+        "HASTE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Sonic the Hedgehog:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature kw:flash|kw:haste ctrl:you"
+                        }
+                    },
+                    "body": {
+                        "type": "AddCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE",
+                        "count": 1,
+                        "target": "IterationEntity"
+                    }
+                },
+                "descriptionOverride": "Gotta Go Fast — Whenever Sonic the Hedgehog attacks, put a +1/+1 counter on each creature you control with flash or haste."
+            },
+            {
+                "id": "Sonic the Hedgehog:2",
+                "trigger": {
+                    "type": "DamageReceivedEvent",
+                    "recipient": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "Or",
+                                "predicates": [
+                                    {
+                                        "type": "HasKeyword",
+                                        "keyword": "FLASH"
+                                    },
+                                    {
+                                        "type": "HasKeyword",
+                                        "keyword": "HASTE"
+                                    }
+                                ]
+                            }
+                        ],
+                        "controllerPredicate": "ControlledByYou"
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "CreatePredefinedToken",
+                    "tokenType": "Treasure",
+                    "tapped": true
+                },
+                "descriptionOverride": "Whenever a creature you control with flash or haste is dealt damage, create a tapped Treasure token."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2087",
+        "rarity": "MYTHIC",
+        "artist": "Evan Stanley",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/7/072a0e6f-e636-4ce1-a253-580ab956410e.jpg?1783906090"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE",
+        "RED"
+    ]
+}
+
+// Stardew Valley
+{
+    "name": "Stardew Valley",
+    "manaCost": "",
+    "typeLine": "Land",
+    "oracleText": "{T}: Add {C}.\n{2}, {T}, Tap an untapped creature you control: Create a Food token.\n{3}, {T}: Choose target permanent you control. Draw a card, then another player of your choice may gain control of that permanent. Activate only as a sorcery.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Stardew Valley:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddColorlessMana",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Stardew Valley:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{2}"
+                            }
+                        },
+                        "CostTap",
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomTapPermanents",
+                                "filter": "creature"
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "CreatePredefinedToken",
+                    "tokenType": "Food"
+                }
+            },
+            {
+                "id": "Stardew Valley:3",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{3}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "DrawCards",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "EachOtherPlayer"
+                            },
+                            "body": {
+                                "type": "StorePlayer",
+                                "storeAs": "players2"
+                            },
+                            "collectCollections": {
+                                "players2": "collected3"
+                            }
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "collected3",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected4",
+                            "prompt": "Choose another player",
+                            "useTargetingUI": true
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": {
+                                    "type": "InCollection",
+                                    "collection": "selected4"
+                                },
+                                "readsCollections": [
+                                    "players2",
+                                    "collected3",
+                                    "selected4"
+                                ]
+                            },
+                            "body": {
+                                "type": "Gated",
+                                "gate": {
+                                    "type": "Gate.MayDecide",
+                                    "prompt": "Gain control of the chosen permanent?"
+                                },
+                                "then": {
+                                    "type": "GainControl",
+                                    "target": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "permanent ctrl:you"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "timing": "SorcerySpeed"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2801",
+        "rarity": "MYTHIC",
+        "artist": "ConcernedApe",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/9/9979db80-83f6-41ed-aea2-0c222e923add.jpg?1785322037"
+    }
+}
+
+// Super State
+{
+    "name": "Super State",
+    "manaCost": "{7}",
+    "typeLine": "Legendary Enchantment — Aura",
+    "oracleText": "Enchant creature you control\nEnchanted creature has base power and toughness 9/9 and has flying, first strike, trample, and haste.\nWhenever enchanted creature deals combat damage to an opponent, it deals that much damage to each other opponent.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Super State:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "EachOpponent"
+                    }
+                },
+                "binding": "ATTACHED",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "EachOpponent"
+                    },
+                    "body": {
+                        "type": "Gated",
+                        "gate": {
+                            "type": "Gate.WhenCondition",
+                            "condition": {
+                                "type": "Not",
+                                "condition": {
+                                    "type": "PlayerIs",
+                                    "player": "You"
+                                }
+                            }
+                        },
+                        "then": {
+                            "type": "DealDamage",
+                            "amount": {
+                                "type": "ContextProperty",
+                                "key": "TRIGGER_DAMAGE_AMOUNT"
+                            },
+                            "target": "Controller",
+                            "damageSource": "DamageSource"
+                        }
+                    }
+                },
+                "descriptionOverride": "Whenever enchanted creature deals combat damage to an opponent, it deals that much damage to each other opponent."
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "SetBasePowerToughnessStatic",
+                "power": 9,
+                "toughness": 9
+            },
+            {
+                "type": "GrantKeyword",
+                "keyword": "FLYING"
+            },
+            {
+                "type": "GrantKeyword",
+                "keyword": "FIRST_STRIKE"
+            },
+            {
+                "type": "GrantKeyword",
+                "keyword": "TRAMPLE"
+            },
+            {
+                "type": "GrantKeyword",
+                "keyword": "HASTE"
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature ctrl:you"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "2081",
+        "rarity": "MYTHIC",
+        "artist": "Tracy Yardley",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/6/a6a39919-a521-4e96-a47a-e09ac4d783bf.jpg?1783906091"
+    }
+}
+
+// The Celestial Toymaker
+{
+    "name": "The Celestial Toymaker",
+    "manaCost": "{W}{U}{B}",
+    "typeLine": "Legendary Creature — Rogue Artificer",
+    "oracleText": "Whenever The Celestial Toymaker attacks, look at the top three cards of your library. Exile any number of them in a face-down pile and the rest in a face-up pile. Defending player chooses one of those piles. Put that pile into your hand.\nAt the beginning of each end step, each opponent loses 2 life for each spell or ability that caused one or more players to guess or to group cards or permanents into a pile this turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "The Celestial Toymaker:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 3
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": "ChooseAnyNumber",
+                            "storeSelected": "selected1",
+                            "storeRemainder": "remainder1",
+                            "prompt": "Choose cards to exile face down. The others will be exiled face up.",
+                            "selectedLabel": "Face-down pile",
+                            "remainderLabel": "Face-up pile",
+                            "alwaysPrompt": true
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile"
+                            },
+                            "faceDown": "HIDDEN"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "remainder1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile"
+                            }
+                        },
+                        {
+                            "type": "ChoosePile",
+                            "pileA": "remainder1",
+                            "pileB": "selected1",
+                            "pileALabel": "Face-up pile",
+                            "pileBLabel": "Face-down pile",
+                            "chooser": "DefendingPlayer",
+                            "storeChosenAs": "chosenPile4",
+                            "storeOtherAs": "otherPile4",
+                            "prompt": "Choose which pile goes into the attacking player's hand"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "chosenPile4",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Hand"
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "id": "The Celestial Toymaker:2",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END",
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "EachOpponent"
+                    },
+                    "body": {
+                        "type": "LoseLife",
+                        "amount": {
+                            "type": "Multiply",
+                            "amount": {
+                                "type": "ContextProperty",
+                                "key": "GUESSES_OR_PILES_THIS_TURN"
+                            },
+                            "multiplier": 2
+                        },
+                        "target": "Controller"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "1582",
+        "rarity": "RARE",
+        "artist": "Jake Murray",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/5/55c9e915-9cee-45c3-96aa-9dfd5a600d0a.jpg?1783913387"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE",
+        "BLACK"
+    ]
+}
+
+// The Fifteenth Doctor
+{
+    "name": "The Fifteenth Doctor",
+    "manaCost": "{2}{U}{R}",
+    "typeLine": "Legendary Creature — Time Lord Doctor",
+    "oracleText": "Whenever The Fifteenth Doctor enters or attacks, mill three cards. You may put an artifact card with mana value 2 or 3 from among them into your hand.\nThe first nonartifact spell you cast each turn has improvise. (Your artifacts can help cast that spell. Each artifact you tap after you're done activating mana abilities pays for {1}.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "The Fifteenth Doctor:1",
+                "trigger": {
+                    "type": "AnyOfEvents",
+                    "events": [
+                        {
+                            "type": "ZoneChangeEvent",
+                            "to": "Battlefield"
+                        },
+                        "AttackEvent"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 3
+                                },
+                                "isMill": true
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            }
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "filter": "artifact mv>=2 mv<=3",
+                            "storeSelected": "selected2",
+                            "prompt": "You may put an artifact with mana value 2 or 3 into your hand",
+                            "selectedLabel": "Put in hand",
+                            "remainderLabel": "Leave in graveyard",
+                            "showAllCards": true
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected2",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Hand"
+                            }
+                        }
+                    ]
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantKeywordToOwnSpells",
+                "keyword": "IMPROVISE",
+                "spellFilter": {
+                    "cardPredicates": [
+                        "IsNonartifact"
+                    ]
+                },
+                "firstEachTurn": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "1584",
+        "rarity": "RARE",
+        "artist": "Kieran Yanner",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/3/530a26f1-cf7a-4e56-886b-6799b057c739.jpg?1783913390"
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "RED"
+    ]
+}
+
+// The Fourteenth Doctor
+{
+    "name": "The Fourteenth Doctor",
+    "manaCost": "{R/G}{W}{U}",
+    "typeLine": "Legendary Creature — Time Lord Doctor",
+    "oracleText": "When you cast this spell, reveal the top fourteen cards of your library. Put all Doctor cards revealed this way into your graveyard and the rest on the bottom of your library in a random order.\nYou may have The Fourteenth Doctor enter as a copy of a Doctor card in your graveyard that was put there from your library this turn. If you do, it gains haste until end of turn.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "The Fourteenth Doctor:1",
+                "trigger": "CastThisSpellEvent",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 14
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "RevealCollection",
+                            "from": "gathered0"
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "gathered0",
+                            "filter": "Doctor",
+                            "storeMatching": "matching2"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "matching2",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            }
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "gathered0",
+                            "collectionFilter": {
+                                "type": "ExcludeOtherCollection",
+                                "otherCollectionName": "matching2"
+                            },
+                            "storeMatching": "matching4"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "matching4",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Library",
+                                "placement": "Bottom"
+                            },
+                            "order": "Random"
+                        }
+                    ]
+                }
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersAsCopy",
+                "copyFilter": {
+                    "cardPredicates": [
+                        {
+                            "type": "HasSubtype",
+                            "subtype": "Doctor"
+                        }
+                    ],
+                    "statePredicates": [
+                        "PutIntoGraveyardFromLibraryThisTurn"
+                    ],
+                    "controllerPredicate": "OwnedByYou"
+                },
+                "copyFromZone": "Graveyard",
+                "grantedUntilEndOfTurn": [
+                    "HASTE"
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "1583",
+        "rarity": "RARE",
+        "artist": "Justyna Dura",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/b/8b8a78cf-ee6c-4852-9651-eeaa634daaa1.jpg?1783913387"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE",
+        "RED",
+        "GREEN"
+    ]
+}
+
+// The Ghoul, Gunslinger
+{
+    "name": "The Ghoul, Gunslinger",
+    "manaCost": "{1}{B}{B}",
+    "typeLine": "Legendary Creature — Zombie Mutant Rogue",
+    "oracleText": "First strike\nWhenever The Ghoul or another nontoken Zombie or Mutant you control dies, target player gets two rad counters. If that player is you, create a Treasure token.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 3
+    },
+    "keywords": [
+        "FIRST_STRIKE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "The Ghoul, Gunslinger:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": {
+                        "anyOf": [
+                            {
+                                "statePredicates": [
+                                    "IsSource"
+                                ]
+                            },
+                            {
+                                "cardPredicates": [
+                                    "IsNontoken",
+                                    {
+                                        "type": "Or",
+                                        "predicates": [
+                                            {
+                                                "type": "HasSubtype",
+                                                "subtype": "Zombie"
+                                            },
+                                            {
+                                                "type": "HasSubtype",
+                                                "subtype": "Mutant"
+                                            }
+                                        ]
+                                    }
+                                ],
+                                "controllerPredicate": "ControlledByYou"
+                            }
+                        ]
+                    },
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "RAD",
+                            "count": 2,
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "PlayerIs",
+                                    "subject": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    },
+                                    "player": "You"
+                                }
+                            },
+                            "then": {
+                                "type": "CreatePredefinedToken",
+                                "tokenType": "Treasure"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetPlayer",
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "2448",
+        "rarity": "MYTHIC",
+        "artist": "Josh Newton",
+        "flavorText": "\"Feo, fuerte, y formal.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/7/e7ed7d2c-c49b-4786-86eb-125863e874a2.jpg?1783904271"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// The Meep
+{
+    "name": "The Meep",
+    "manaCost": "{2}{B}",
+    "typeLine": "Legendary Creature — Alien",
+    "oracleText": "Ward—Pay 3 life.\nWhenever The Meep attacks, you may sacrifice another creature. If you do, creatures you control have base power and toughness X/X until end of turn, where X is the sacrificed creature's mana value.",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 4
+    },
+    "keywords": [
+        "WARD"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Ward",
+            "cost": {
+                "type": "WardCost.Life",
+                "amount": 3
+            }
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "The Meep:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "ControlledPermanents",
+                                "filter": {
+                                    "cardPredicates": [
+                                        "IsCreature"
+                                    ],
+                                    "statePredicates": [
+                                        {
+                                            "type": "StateNot",
+                                            "predicate": "IsSource"
+                                        }
+                                    ]
+                                },
+                                "forSacrifice": true
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected1",
+                            "prompt": "You may sacrifice another creature",
+                            "useTargetingUI": true
+                        },
+                        {
+                            "type": "ConditionalOnCollection",
+                            "collection": "selected1",
+                            "ifNotEmpty": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "StoreNumber",
+                                        "name": "number3",
+                                        "amount": {
+                                            "type": "EntityProperty",
+                                            "entity": {
+                                                "type": "PipelineTarget",
+                                                "collectionName": "selected1"
+                                            },
+                                            "numericProperty": "ManaValue"
+                                        }
+                                    },
+                                    {
+                                        "type": "MoveCollection",
+                                        "from": "selected1",
+                                        "destination": {
+                                            "type": "ToZone",
+                                            "zone": "Graveyard"
+                                        },
+                                        "moveType": "Sacrifice"
+                                    },
+                                    {
+                                        "type": "Gated",
+                                        "gate": {
+                                            "type": "Gate.WhenCondition",
+                                            "condition": "YouSacrificedPermanentThisWay"
+                                        },
+                                        "then": {
+                                            "type": "ForEach",
+                                            "space": {
+                                                "type": "IterationSpace.Group",
+                                                "filter": {
+                                                    "baseFilter": "creature ctrl:you"
+                                                }
+                                            },
+                                            "body": {
+                                                "type": "SetBaseStats",
+                                                "target": "IterationEntity",
+                                                "power": {
+                                                    "type": "VariableReference",
+                                                    "variableName": "number3"
+                                                },
+                                                "toughness": {
+                                                    "type": "VariableReference",
+                                                    "variableName": "number3"
+                                                },
+                                                "duration": "EndOfTurn"
+                                            }
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "1581",
+        "rarity": "RARE",
+        "artist": "Billy Christian",
+        "flavorText": "All hail the Meep.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/6/366c4cdb-c6f2-4ee8-b5fb-acb59a9931bf.jpg?1783913392"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
 }

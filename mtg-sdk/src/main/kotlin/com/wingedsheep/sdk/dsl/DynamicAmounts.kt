@@ -271,6 +271,10 @@ object DynamicAmounts {
     /** The discover value of the triggering discover. */
     fun triggerDiscoverValue(): DynamicAmount = DynamicAmount.ContextProperty(ContextPropertyKey.TRIGGER_DISCOVER_VALUE)
 
+    /** Count each resolving object once, regardless of the number of players, guesses or piles. */
+    fun guessesOrPilesThisTurn(): DynamicAmount =
+        DynamicAmount.ContextProperty(ContextPropertyKey.GUESSES_OR_PILES_THIS_TURN)
+
     /** The mana value of the triggering spell. */
     fun triggeringSpellManaValue(): DynamicAmount =
         DynamicAmount.ContextProperty(ContextPropertyKey.TRIGGERING_SPELL_MANA_VALUE)
@@ -966,6 +970,10 @@ object DynamicAmounts {
     /** Total current power of the attackers that caused this trigger, using LKI for departures. */
     fun triggeringAttackersTotalPower(): DynamicAmount =
         DynamicAmount.ContextProperty(ContextPropertyKey.TRIGGERING_ATTACKERS_TOTAL_POWER)
+
+    /** Greatest current power among the declared attackers that caused this trigger (CR 608.2h). */
+    fun triggeringAttackersGreatestPower(): DynamicAmount =
+        DynamicAmount.ContextProperty(ContextPropertyKey.TRIGGERING_ATTACKERS_GREATEST_POWER)
 
     // =========================================================================
     // Prevention-reaction values

@@ -27,7 +27,7 @@ import com.wingedsheep.engine.state.components.identity.RevealedToComponent
 import com.wingedsheep.engine.state.components.stack.*
 import com.wingedsheep.engine.state.nameVisibleToAll
 import com.wingedsheep.engine.state.permissions.spendCappedMayPlayFor
-import com.wingedsheep.engine.state.permissions.matchesLiveExileCard
+import com.wingedsheep.engine.state.permissions.liveExileGrantsFor
 import com.wingedsheep.engine.state.permissions.removeMayPlayPermissionsForCard
 import com.wingedsheep.engine.view.EventPresentationFactory
 import com.wingedsheep.sdk.core.Color
@@ -348,11 +348,8 @@ internal class SpellCaster(
             newState = endEffectsUntilCreatureSpellCast(newState)
         }
         // A live exile filter must be checked against the original card, before it became a spell.
-        val liveGrants = if (freeCast && castFromZone == Zone.EXILE) {
-            state.mayPlayPermissions.mapNotNullTo(mutableSetOf()) { permission ->
-                permission.id.takeIf { permission.controllerId == casterId &&
-                    permission.matchesLiveExileCard(state, cardId, predicateEvaluator) }
-            }
+        val liveGrants = if (castFromZone == Zone.EXILE) {
+            state.liveExileGrantsFor(cardId, casterId, predicateEvaluator)
         } else emptySet()
         newState = consumeCastPermissions(newState, cardId, casterId, castFaceDown, freeCast, liveGrants)
         // The spell is a new object (CR 400.7): it is no longer the card its owner discarded this turn

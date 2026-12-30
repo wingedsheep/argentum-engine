@@ -36,6 +36,19 @@ class SetCoverageServiceTest : FunSpec({
         service.limitedCardNames("FRA").shouldNotBeNull() shouldContain "Cast Away Doubt"
     }
 
+    test("Secret Lair counts legal exclusives and keeps ordinary reprints outside both totals") {
+        val row = coverage.single { it.code == "SLD" }
+        row.total shouldBe 38
+        row.implemented shouldBe row.total
+        row.extraTotal shouldBe 0
+        val cards = service.detail("SLD").shouldNotBeNull().draft.map { it.name }
+        cards shouldContain "Deadpool, Trading Card"
+        cards shouldContain "Stardew Valley"
+        cards shouldNotContain "Sol Ring"
+        cards shouldNotContain "Applejack"
+        cards shouldNotContain "Rick, Steadfast Leader"
+    }
+
     test("Unfinity counts format-legal cards with digitally representable effects") {
         val row = coverage.single { it.code == "UNF" }
         row.total shouldBe 130

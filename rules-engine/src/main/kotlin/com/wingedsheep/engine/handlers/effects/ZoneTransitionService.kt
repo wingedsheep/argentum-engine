@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects
 
+import com.wingedsheep.engine.handlers.effects.copy.EffectCopyEntry
 import com.wingedsheep.engine.state.components.identity.entryReplacements
 import com.wingedsheep.engine.core.CardExiledWithMadnessEvent
 import com.wingedsheep.engine.core.CardsDiscardedEvent
@@ -1876,6 +1877,11 @@ class ZoneTransitionService(
             }
         }
         val entryCopy = entryCopyChoice?.takeIf { it.copiedCard != null && !options.faceDown }
+        if (entryCopy != null) {
+            newState = EffectCopyEntry.grantUntilEndOfTurn(
+                newState, entityId, destControllerId, entryCopy.replacement.grantedUntilEndOfTurn
+            )
+        }
         entryCopy?.replacement?.whenCopied?.let { effect ->
             entryCopy.copiedEntity?.let { copied ->
                 events += com.wingedsheep.engine.handlers.effects.copy.copyChosenEvent(

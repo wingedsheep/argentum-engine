@@ -923,6 +923,7 @@ export const PASSIVE_COUNTER_TYPES: readonly CounterType[] = [
   CounterType.RALLY,
   CounterType.STORY,
   CounterType.COMPONENT,
+  CounterType.DISCOVERY,
   CounterType.DUTY,
   CounterType.TAKEOVER,
   CounterType.DESCENT,

@@ -377,6 +377,7 @@ internal class PermanentSpellResolver(
                     additionalSubtypes = entersAsCopy.additionalSubtypes,
                     additionalColors = entersAsCopy.additionalColors,
                     additionalKeywords = entersAsCopy.additionalKeywords,
+                    grantedUntilEndOfTurn = entersAsCopy.grantedUntilEndOfTurn,
                     exceptions = entersAsCopy.exceptions,
                     nameOverride = entersAsCopy.nameOverride,
                     powerOverride = entersAsCopy.powerOverride,

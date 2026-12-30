@@ -77,6 +77,8 @@ data class SpellPaymentContext(
     val abilitySourceCardTypes: Set<com.wingedsheep.sdk.core.CardType> = emptySet(),
     /** True when the source whose ability is being activated is a permanent on the battlefield. */
     val isAbilitySourceOnBattlefield: Boolean = false,
+    /** The payer controls the source, and someone else owns it. */
+    val controlsUnownedSource: Boolean = false,
     /**
      * True when the source whose ability is being activated is colorless (CR 105.2c), read off its
      * projected colors. Defaults to false, so a path that doesn't set it refuses the abilities half
@@ -259,6 +261,8 @@ data class SpellPaymentContext(
      * spend through rather than falling back to "not the thing I allow, so no".
      */
     val isSpellCast: Boolean get() = !isAbilityActivation && cardTypes.isNotEmpty()
+    internal val isUnownedPayment: Boolean get() = (isSpellCast && notOwnedByCaster) ||
+        (isAbilityActivation && isAbilitySourceOnBattlefield && controlsUnownedSource)
 }
 
 /** Contextless costs may spend tagged unrestricted mana, without admitting spell-only mana. */
@@ -490,6 +494,8 @@ data class ManaPool(
      * color -> the actual mana that may pay it (`null` = colorless), from [ManaSpendingRules].
      */
     val spendingColors: Map<Color?, Set<Color?>> = emptyMap(),
+    /** Payment-specific replacement for [spendingColors] when a scoped grant is active. */
+    val unownedSpendingColors: Map<Color?, Set<Color?>>? = null,
     /** Payment-local selection memory, never stored in the player component. */
     val dischargedObligations: Set<String> = emptySet()
 ) {
@@ -500,7 +506,7 @@ data class ManaPool(
      * mana to stand in for.
      */
     private fun substitutes(cost: ManaCost, context: SpellPaymentContext?): Boolean =
-        spendingColors.isNotEmpty() ||
+        colorsFor(context).isNotEmpty() ||
             ((context?.spendAsAnyColor == ManaSpentAsAnyColor.COLORLESS || context?.substituteColor != null) &&
                 cost.symbols.any { it.isColoredRequirement() })
 
@@ -1161,7 +1167,7 @@ data class ManaPool(
         allowMonoHybridGeneric: Boolean = false
     ): PartialPaymentResult {
         val symbols = cost.symbols.filter { it !is ManaSymbol.Generic && it !is ManaSymbol.X && it !is ManaSymbol.Snow }
-        val permissions = spendingColors.withSubstitute(context?.substituteColor)
+        val permissions = colorsFor(context).withSubstitute(context?.substituteColor)
         fun options(symbol: ManaSymbol): List<Color?> {
             // Colorless spent as though it were a color comes last: native colors first.
             val anyColorless = context?.spendAsAnyColor == ManaSpentAsAnyColor.COLORLESS
@@ -1176,7 +1182,7 @@ data class ManaPool(
                 is ManaSymbol.Hybrid, is ManaSymbol.HybridPhyrexian -> colors(symbol.color1, symbol.color2)
                 is ManaSymbol.MonocolorHybrid -> if (symbol.colorlessAlternative) colors(symbol.color) + listOf(null)
                     else colors(symbol.color)
-                is ManaSymbol.Colorless -> listOf(null) + spendingColors[null].orEmpty().filterNotNull()
+                is ManaSymbol.Colorless -> listOf(null) + permissions[null].orEmpty().filterNotNull()
                 else -> emptyList()
             }
         }
@@ -1209,7 +1215,7 @@ data class ManaPool(
         val strictPips = symbols.indices.filter { symbols[it] !is ManaSymbol.MonocolorHybrid }
             .sortedBy { choices[it].size }
         for (i in strictPips + symbols.indices.filter { symbols[it] is ManaSymbol.MonocolorHybrid }) augment(i, mutableSetOf())
-        var pool = copy(spendingColors = emptyMap())
+        var pool = copy(spendingColors = emptyMap(), unownedSpendingColors = null)
         var spent = EMPTY
         val unpaid = mutableListOf<ManaSymbol>()
         val generic = cost.genericAmount
@@ -1252,7 +1258,7 @@ data class ManaPool(
             unpaid.add(symbol)
         }
         unpaid.addAll(cost.symbols.filterIsInstance<ManaSymbol.X>())
-        return PartialPaymentResult(pool.copy(spendingColors = spendingColors), ManaCost(unpaid), spent)
+        return PartialPaymentResult(pool.copy(spendingColors = spendingColors, unownedSpendingColors = unownedSpendingColors), ManaCost(unpaid), spent)
     }
 
     /**

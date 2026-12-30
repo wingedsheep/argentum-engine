@@ -158797,6 +158797,168 @@
     ]
   },
   {
+    "code": "SLD",
+    "name": "Secret Lair Drop",
+    "releaseDate": "2019-12-02",
+    "setType": "box",
+    "standardLegal": false,
+    "draft": [
+      {
+        "name": "Abby, Merciless Soldier",
+        "img": "https://cards.scryfall.io/normal/front/2/8/28e11b59-c677-4235-a377-18921c5131f0.jpg"
+      },
+      {
+        "name": "Aloy, Savior of Meridian",
+        "img": "https://cards.scryfall.io/normal/front/9/0/90dee895-037c-45f9-ac4f-b2277da85459.jpg"
+      },
+      {
+        "name": "Amy Rose",
+        "img": "https://cards.scryfall.io/normal/front/6/a/6ac0c02f-6428-4ed0-bd1a-bf9f4af9c3c1.jpg"
+      },
+      {
+        "name": "Atreus, Impulsive Son",
+        "img": "https://cards.scryfall.io/normal/front/2/e/2e53b0b2-dba1-4a95-80c4-622ab1a547a4.jpg"
+      },
+      {
+        "name": "Baron Vladimir Harkonnen",
+        "img": "https://cards.scryfall.io/normal/front/9/0/90923093-b29e-44d6-8e86-7e7c12dd3c92.jpg"
+      },
+      {
+        "name": "Chani, Blade of Sietch Tabr",
+        "img": "https://cards.scryfall.io/normal/front/6/e/6eb17c62-1ba0-4d5f-8947-ff04e09f0b84.jpg"
+      },
+      {
+        "name": "Deadpool, Trading Card",
+        "img": "https://cards.scryfall.io/normal/front/3/a/3a14d6c5-cfd1-4860-834a-5a0dc9df0320.jpg"
+      },
+      {
+        "name": "Dr. Eggman",
+        "img": "https://cards.scryfall.io/normal/front/1/8/18602e92-69be-4626-a28a-463913108f42.jpg"
+      },
+      {
+        "name": "Ellie, Brick Master",
+        "img": "https://cards.scryfall.io/normal/front/e/9/e973462f-589d-4c53-81d7-075ec1d5a9b4.jpg"
+      },
+      {
+        "name": "Ellie, Vengeful Hunter",
+        "img": "https://cards.scryfall.io/normal/front/d/d/dd0b3ace-91aa-46b7-8265-b8bc22dff5f7.jpg"
+      },
+      {
+        "name": "Jaws, Relentless Predator",
+        "img": "https://cards.scryfall.io/normal/front/c/6/c6d16a9e-98c0-46e0-987c-f0de0915a204.jpg"
+      },
+      {
+        "name": "Jin Sakai, Ghost of Tsushima",
+        "img": "https://cards.scryfall.io/normal/front/9/f/9f52160b-dcc0-4ab8-b8b2-b576b1688d57.jpg"
+      },
+      {
+        "name": "Joel, Resolute Survivor",
+        "img": "https://cards.scryfall.io/normal/front/7/1/713ab02f-cd48-420d-a2fe-ef460e6ce2d2.jpg"
+      },
+      {
+        "name": "Knuckles the Echidna",
+        "img": "https://cards.scryfall.io/normal/front/5/4/54b65cca-7844-4d3e-9d7f-ed1f49f94425.jpg"
+      },
+      {
+        "name": "Kratos, God of War",
+        "img": "https://cards.scryfall.io/normal/front/f/b/fb97e2a1-0e86-4c12-8d31-6ff7b825ca10.jpg"
+      },
+      {
+        "name": "Kratos, Stoic Father",
+        "img": "https://cards.scryfall.io/normal/front/7/7/77dcd29e-d0d5-474f-a05b-768ccf6b6293.jpg"
+      },
+      {
+        "name": "Lara Croft, Tomb Raider",
+        "img": "https://cards.scryfall.io/normal/front/0/9/098c976b-6096-4ac7-8d52-2f219ae21d1f.jpg"
+      },
+      {
+        "name": "Lucy MacLean, Positively Armed",
+        "img": "https://cards.scryfall.io/normal/front/2/a/2a5150ee-d177-48f5-9c93-edfaa95922ab.jpg"
+      },
+      {
+        "name": "Maximus, Knight Apparent",
+        "img": "https://cards.scryfall.io/normal/front/b/2/b2caf8e8-f98f-484f-b233-54ccf71ff9b9.jpg"
+      },
+      {
+        "name": "Miles \"Tails\" Prower",
+        "img": "https://cards.scryfall.io/normal/front/7/d/7d4bd7e1-9861-4f8a-9ad5-a41aeaee1928.jpg"
+      },
+      {
+        "name": "Mohiam, Imperial Truthsayer",
+        "img": "https://cards.scryfall.io/normal/front/5/8/589100fa-b201-417f-ade3-5ad531b2d1c5.jpg"
+      },
+      {
+        "name": "Muad'Dib, Prophet Foretold",
+        "img": "https://cards.scryfall.io/normal/front/3/2/3259dcf4-ed05-4d7e-93ed-d9b17f8e2a8a.jpg"
+      },
+      {
+        "name": "Nathan Drake, Treasure Hunter",
+        "img": "https://cards.scryfall.io/normal/front/1/b/1bb5f991-4d05-48b2-ac8d-81fd9ef7f4bb.jpg"
+      },
+      {
+        "name": "Padishah Emperor Shaddam IV",
+        "img": "https://cards.scryfall.io/normal/front/5/2/5254fa46-3984-43ac-902b-e0771b3c6e36.jpg"
+      },
+      {
+        "name": "Paul Atreides, Ducal Heir",
+        "img": "https://cards.scryfall.io/normal/front/3/0/30473f74-454b-4622-9c38-f71dea3b7139.jpg"
+      },
+      {
+        "name": "Princess Irulan Corrino",
+        "img": "https://cards.scryfall.io/normal/front/6/3/63d31118-94db-43c0-822e-ec7f84de2cea.jpg"
+      },
+      {
+        "name": "Reverend Mother Jessica",
+        "img": "https://cards.scryfall.io/normal/front/9/d/9dd5c140-dbde-4d2a-b957-e832f759f073.jpg"
+      },
+      {
+        "name": "Rose Noble",
+        "img": "https://cards.scryfall.io/normal/front/3/9/39edd98a-2ee9-4799-9194-5b5a3efb6255.jpg"
+      },
+      {
+        "name": "Shadow the Hedgehog",
+        "img": "https://cards.scryfall.io/normal/front/6/c/6c184959-a1e5-40d7-8faa-99310c4156ef.jpg"
+      },
+      {
+        "name": "Shai-Hulud",
+        "img": "https://cards.scryfall.io/normal/front/b/1/b1ad67bd-6f37-434b-b6b4-876b4c238a43.jpg"
+      },
+      {
+        "name": "Sonic the Hedgehog",
+        "img": "https://cards.scryfall.io/normal/front/0/7/072a0e6f-e636-4ce1-a253-580ab956410e.jpg"
+      },
+      {
+        "name": "Stardew Valley",
+        "img": "https://cards.scryfall.io/normal/front/9/9/9979db80-83f6-41ed-aea2-0c222e923add.jpg"
+      },
+      {
+        "name": "Super State",
+        "img": "https://cards.scryfall.io/normal/front/a/6/a6a39919-a521-4e96-a47a-e09ac4d783bf.jpg"
+      },
+      {
+        "name": "The Celestial Toymaker",
+        "img": "https://cards.scryfall.io/normal/front/5/5/55c9e915-9cee-45c3-96aa-9dfd5a600d0a.jpg"
+      },
+      {
+        "name": "The Fifteenth Doctor",
+        "img": "https://cards.scryfall.io/normal/front/5/3/530a26f1-cf7a-4e56-886b-6799b057c739.jpg"
+      },
+      {
+        "name": "The Fourteenth Doctor",
+        "img": "https://cards.scryfall.io/normal/front/8/b/8b8a78cf-ee6c-4852-9651-eeaa634daaa1.jpg"
+      },
+      {
+        "name": "The Ghoul, Gunslinger",
+        "img": "https://cards.scryfall.io/normal/front/e/7/e7ed7d2c-c49b-4786-86eb-125863e874a2.jpg"
+      },
+      {
+        "name": "The Meep",
+        "img": "https://cards.scryfall.io/normal/front/3/6/366c4cdb-c6f2-4ee8-b5fb-acb59a9931bf.jpg"
+      }
+    ],
+    "extra": []
+  },
+  {
     "code": "GN2",
     "name": "Game Night 2019",
     "releaseDate": "2019-11-15",

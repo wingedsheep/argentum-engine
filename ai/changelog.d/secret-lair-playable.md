@@ -1,0 +1,4 @@
+- The AI recognizes the recipient of a token copy and can give an opponent a copy to draw a card with Lucy MacLean.
+- The AI can offer an opponent a shared draw with Princess Irulan Corrino.
+- The AI weighs which permanent to offer when using Stardew Valley to draw a card.
+- The AI recognizes Nathan Drake’s chance to cast a spell by paying its cost and The Fourteenth Doctor’s ability to copy a card revealed from the library. It accounts for potentially negative attacker power when evaluating effects such as Aloy’s discover ability.

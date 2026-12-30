@@ -1987,6 +1987,7 @@ class TriggerMatcher(
         if (trigger.excludeTo != null && event.toZone == trigger.excludeTo) return false
         // "if it wasn't sacrificed" (Urza's Miter, CR 701.21) — reject sacrifice deaths.
         if (trigger.excludeSacrifice && event.wasSacrificed) return false
+        if (trigger.sacrificedOrDestroyed && !event.wasSacrificed && event.destroyedBy == null) return false
         if (trigger.movedByOpponentEffect &&
             (event.movedByEffectController ?: event.destroyedBy)?.let { state.areOpponents(controllerId, it) } != true
         ) return false

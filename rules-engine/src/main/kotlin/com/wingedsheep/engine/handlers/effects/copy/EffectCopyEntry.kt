@@ -8,7 +8,11 @@ import com.wingedsheep.engine.handlers.ObjectReferenceEnvironment
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements
 import com.wingedsheep.engine.handlers.effects.permanent.types.withIntrinsicComponentsOf
+import com.wingedsheep.engine.mechanics.layers.Layer
+import com.wingedsheep.engine.mechanics.layers.SerializableModification
+import com.wingedsheep.engine.mechanics.layers.addFloatingEffect
 import com.wingedsheep.engine.registry.CardRegistry
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.*
@@ -33,6 +37,18 @@ data class EntryCopyChoice(
 
 /** Prepare all choices against the pre-entry battlefield, then replay just the move instruction. */
 object EffectCopyEntry {
+    /** A temporary grant is separate from the copy, so another copy won't inherit it. */
+    fun grantUntilEndOfTurn(state: GameState, id: EntityId, controller: EntityId, keywords: List<Keyword>): GameState =
+        keywords.fold(state) { current, keyword ->
+            current.addFloatingEffect(
+                layer = Layer.ABILITY,
+                modification = SerializableModification.GrantKeyword(keyword.name),
+                affectedEntities = setOf(id),
+                duration = Duration.EndOfTurn,
+                context = EffectContext(id, controller),
+            )
+        }
+
     fun prepare(
         state: GameState,
         effect: Effect,

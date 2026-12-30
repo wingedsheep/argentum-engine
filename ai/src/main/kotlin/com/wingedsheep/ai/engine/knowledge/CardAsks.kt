@@ -165,7 +165,10 @@ internal object CardAsks {
                 spellFilter(static)?.let { add(it, DeckSynergy.FEEDERS_WANTED, spells = true) }
                 // "Nonartifact spells you cast have improvise" (Inspiring Statuary) is paid for by
                 // the artifacts you tap: those are what it asks for, not the spells.
-                if (static is GrantKeywordToOwnSpells) addPayers(payersOf(static.keyword))
+                if (static is GrantKeywordToOwnSpells) {
+                    addPayers(payersOf(static.keyword))
+                    static.paidWithManaFrom?.let { addPayers(ofType(it)?.youControl()?.withManaAbility()) }
+                }
                 // "You may pay {0} rather than pay cycling costs" (New Perspectives) is fuelled
                 // only by the deck's own cycling cards.
                 if (static is FreeCyclingCosts) asks.merge(CYCLING, DeckSynergy.FEEDERS_WANTED, ::minOf)
@@ -410,12 +413,16 @@ internal object CardAsks {
 
     /** The filters a trigger watches, each with whether it filters spells (true) or permanents. */
     private fun triggerFilters(pattern: EventPattern): List<Pair<GameObjectFilter?, Boolean>> = when (pattern) {
-        is EventPattern.AnyOf -> pattern.events.flatMap(::triggerFilters)
+        // An explicit "this or another ..." self arm needs no other card from the deck.
+        is EventPattern.AnyOf -> pattern.events.flatMapIndexed { i, event ->
+            if (pattern.bindings.getOrNull(i) == TriggerBinding.SELF) emptyList() else triggerFilters(event)
+        }
         is EventPattern.SpellCastEvent -> listOf(pattern.spellFilter.takeIf { pattern.player == Player.You } to true)
         is EventPattern.NthSpellCastEvent -> listOf(pattern.spellFilter.takeIf { pattern.player == Player.You } to true)
         is EventPattern.ZoneChangeEvent -> listOf(
             pattern.filter.takeIf {
-                pattern.to == Zone.BATTLEFIELD || (pattern.from == Zone.BATTLEFIELD && pattern.to == Zone.GRAVEYARD)
+                pattern.to == Zone.BATTLEFIELD || (pattern.from == Zone.BATTLEFIELD &&
+                    (pattern.to == Zone.GRAVEYARD || pattern.sacrificedOrDestroyed))
             } to false,
         )
         is EventPattern.PermanentsEnteredEvent -> listOf(pattern.filter to false)
@@ -516,7 +523,7 @@ internal object CardAsks {
             ?.let { filter -> ability.castUsing?.let(filter::withKeyword) ?: filter }
         is GrantFlashToSpellType -> ability.filter
         // Improvise granted asks for the artifacts that pay ([payersOf]), not for the spells.
-        is GrantKeywordToOwnSpells -> ability.spellFilter.takeIf { payersOf(ability.keyword) == null }
+        is GrantKeywordToOwnSpells -> ability.spellFilter.takeIf { ability.paidWithManaFrom == null && payersOf(ability.keyword) == null }
         else -> null
     }
 

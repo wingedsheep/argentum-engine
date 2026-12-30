@@ -139,6 +139,25 @@ class EntryReplacementTest : RulesTest({
             returned(pay = true).onBattlefield shouldBe true
             returned(pay = false).inGraveyard shouldBe true
         }
+        fact("a keyword granted on copying expires and is not copied again") {
+            val bear = you.controls(creature(2, 2))
+            val mimic = you.casts(creature(0, 1) {
+                replacementEffect(EntersAsCopy(grantedUntilEndOfTurn = listOf(Keyword.HASTE)))
+            })
+            resolveTop()
+            choose(bear)
+            resolve()
+            (mimic has Keyword.HASTE) shouldBe true
+            val second = you.casts(creature(0, 1) { replacementEffect(EntersAsCopy()) })
+            resolveTop()
+            choose(mimic)
+            resolve()
+            second.stats shouldBe (2 to 2)
+            (second has Keyword.HASTE) shouldBe false
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            (mimic has Keyword.HASTE) shouldBe false
+            mimic.stats shouldBe (2 to 2)
+        }
         rule("707.5", "it may be a copy") {
             val giant = opponent.controls(creature(6, 6, Keyword.FLYING))
             val clone = you.casts(creature(0, 1) { replacementEffect(EntersAsCopy(additionalKeywords = listOf(Keyword.HASTE))) })

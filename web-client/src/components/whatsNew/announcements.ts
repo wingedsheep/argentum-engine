@@ -30,6 +30,15 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-sld',
+    date: '2026-12-29',
+    kind: 'set',
+    setCode: 'SLD',
+    title: 'Secret Lair exclusives are playable',
+    body: 'Mark discoveries with Lara Croft, bargain over tokens with Lucy MacLean or make your opponent choose a pile with the Celestial Toymaker. Set Completion tracks the playable cards still exclusive to Secret Lair.',
+    tryIf: 'building around unusual commanders and unexpected partnerships',
+  },
+  {
     id: 'set-unf',
     date: '2026-12-27',
     kind: 'set',

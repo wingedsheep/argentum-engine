@@ -1682,6 +1682,10 @@ data class MoveCollectionEffect(
      * creatures in addition to their other types" (Dance of the Manse). See [EntersWithCharacteristics].
      */
     val entersWith: EntersWithCharacteristics? = null,
+    /** Explicit grouping into a pile, even when no subsequent pile choice occurs. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val asPile: Boolean = false,
 ) : Effect {
     init {
         require(attackDefender != EnteringAttackDefender.RETURNED_ATTACKER) {
@@ -2050,7 +2054,8 @@ data class SelectTargetEffect(
 @SerialName("GrantMayPlayFromExile")
 @Serializable
 data class GrantMayPlayFromExileEffect(
-    val from: String,
+    /** A snapshot collection, omitted when only the live exile filter supplies cards. */
+    val from: String? = null,
     val expiry: MayPlayExpiry = MayPlayExpiry.EndOfTurn,
     /**
      * When true, mana of any type may be spent to cast the granted cards. Used by
@@ -2262,15 +2267,17 @@ data class GrantMayPlayFromExileEffect(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val withoutPayingManaCost: Boolean = false,
-    /** Extend the cast window to matching cards in the recipient's exile, even ones exiled later. */
+    /** Extend the play window to matching cards in exile, including cards exiled later. Use ownedByYou() to limit ownership. */
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val includeMatchingExiledCards: GameObjectFilter? = null,
 ) : Effect {
     init {
-        require(includeMatchingExiledCards == null || (withoutPayingManaCost && !ownerControls &&
-            !onePerCardType && onPlayRider == null && insteadOfGraveyard == null)) {
-            "A live exile pool needs one recipient and a free-cast permission without per-card riders"
+        require(from != null || includeMatchingExiledCards != null) { "Name a collection or a live exile filter" }
+        require(includeMatchingExiledCards == null || (!ownerControls && !onePerCardType &&
+            onPlayRider == null && insteadOfGraveyard == null && foretellCostReduction == null &&
+            fixedAlternativeManaCost == null && !fixedAlternativeCostIsManaValue)) {
+            "A live exile pool needs one recipient and no per-card riders or fixed alternative costs"
         }
         require(!(withAnyManaColor && spendAsAnyColor != null)) {
             "withAnyManaColor already lets all mana stand in for a color; spendAsAnyColor narrows it — set one"
@@ -2299,6 +2306,8 @@ data class GrantMayPlayFromExileEffect(
         }
         val verb = if (nonLandOnly) "cast" else "play"
         val what = when {
+            from == null && includeMatchingExiledCards != null ->
+                (if (maxPlays == 1) "a " else "") + includeMatchingExiledCards.description
             castColorRestriction != null && maxPlays == 1 -> "a ${castColorRestriction.name.lowercase()} spell from among them"
             castColorRestriction != null -> "${castColorRestriction.name.lowercase()} spells among them"
             castColorCount != null -> "spells with exactly $castColorCount colors from among them"

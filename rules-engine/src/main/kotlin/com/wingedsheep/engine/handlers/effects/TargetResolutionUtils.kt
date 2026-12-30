@@ -640,7 +640,12 @@ object TargetResolutionUtils {
             // (CR 608.2h). Distinct from [Player.TriggeringPlayer], which reads the context's
             // *player* slot and is null when the thing that triggered the ability was an object.
             Player.ControllerOfTriggeringEntity -> damageSourceControllerOfTrigger(context, state)
-                ?: context.triggeringEntityId?.let { controllerOf(state, it) }
+                ?: context.triggeringEntityId?.let { id ->
+                    // A token may have ceased to exist, or a new object may occupy its old id.
+                    context.triggerContext?.triggeringLastKnownSnapshot?.takeIf {
+                        it.entityId == id && !context.objectReferences.isCurrent(context.objectReferences.triggering, state)
+                    }?.controllerId ?: controllerOf(state, id)
+                }
             // Multi-player / list-only references have no single resolution here.
             // OwnersOfLinkedExile is resolved by ForEachExecutor.resolvePlayers (a player loop);
             // EachTargetedPlayer by DynamicAmountEvaluator.resolveUnifiedPlayerIds. Collapsing

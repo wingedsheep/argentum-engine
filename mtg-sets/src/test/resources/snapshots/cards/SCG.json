@@ -5399,7 +5399,8 @@
                             },
                             "order": "Random",
                             "linkToSource": true,
-                            "faceDown": "HIDDEN"
+                            "faceDown": "HIDDEN",
+                            "asPile": true
                         },
                         "ShuffleLibrary",
                         "EmitLibrarySearchedEvent"

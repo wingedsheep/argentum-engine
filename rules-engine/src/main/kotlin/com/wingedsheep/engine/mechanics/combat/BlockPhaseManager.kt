@@ -248,7 +248,13 @@ internal class BlockPhaseManager(
                 remainingPlayers = continuation.remainingPlayers.drop(1), chosenPiles = chosen))
         }
         // Every chooser commits their pile memberships before the one shared shuffle.
-        val (attackers, randomized) = state.nextRandom { shuffle(continuation.attackers) }
+        val grouped = if (chosen.any { it.isNotEmpty() }) {
+            val sources = state.floatingEffects.filter {
+                it.effect.modification is SerializableModification.RandomizedBlockerPiles
+            }.map { "blocker-piles:${it.id}" }
+            state.copy(guessesOrPilesThisTurn = state.guessesOrPilesThisTurn + sources)
+        } else state
+        val (attackers, randomized) = grouped.nextRandom { shuffle(continuation.attackers) }
         val candidates = linkedMapOf<EntityId, MutableList<EntityId>>()
         for ((index, pile) in chosen.withIndex()) {
             val attacker = attackers[index]

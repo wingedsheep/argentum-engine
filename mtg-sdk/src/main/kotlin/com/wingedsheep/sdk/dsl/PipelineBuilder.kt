@@ -1364,7 +1364,8 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         entersWith: EntersWithCharacteristics? = null,
         storeMovedAs: CollectionSlot? = null,
         attackedPlayer: EffectTarget? = null,
-        tappedIf: GameObjectFilter? = null
+        tappedIf: GameObjectFilter? = null,
+        asPile: Boolean = false
     ) {
         nextIndex()
         steps += MoveCollectionEffect(
@@ -1389,6 +1390,7 @@ class PipelineBuilder private constructor(private val shared: Shared) {
             attackDefender = attackDefender,
             attackedPlayer = attackedPlayer,
             tappedIf = tappedIf,
+            asPile = asPile,
             entersWith = entersWith
         )
     }
@@ -1426,7 +1428,8 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         entersWith: EntersWithCharacteristics? = null,
         name: String? = null,
         attackDefender: EnteringAttackDefender = EnteringAttackDefender.JOIN_SOURCE,
-        attackedPlayer: EffectTarget? = null
+        attackedPlayer: EffectTarget? = null,
+        asPile: Boolean = false
     ): CollectionSlot {
         // Reserve this step's output. The move itself advances the index once.
         val slot = CollectionSlot(slotKey("moved", shared.stepIndex, name))
@@ -1437,7 +1440,7 @@ class PipelineBuilder private constructor(private val shared: Shared) {
             underOwnersControl = underOwnersControl, addCounterType = addCounterType,
             markEnteredViaSourceAbility = markEnteredViaSourceAbility, filter = filter,
             attachTo = attachTo, auraHostFilter = auraHostFilter, attackDefender = attackDefender,
-            entersWith = entersWith, storeMovedAs = slot, attackedPlayer = attackedPlayer
+            entersWith = entersWith, storeMovedAs = slot, attackedPlayer = attackedPlayer, asPile = asPile
         )
         return slot
     }
@@ -1475,10 +1478,11 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         from: CollectionSlot,
         owner: Player = Player.You,
         faceDown: FaceDownMode? = null,
-        linkToSource: Boolean = false
+        linkToSource: Boolean = false,
+        asPile: Boolean = false
     ) = move(
         from, CardDestination.ToZone(Zone.EXILE, owner),
-        faceDown = faceDown, linkToSource = linkToSource
+        faceDown = faceDown, linkToSource = linkToSource, asPile = asPile
     )
 
     /** Put the cards in [from] into [player]'s hand. */

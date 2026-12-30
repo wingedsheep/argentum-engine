@@ -48,6 +48,26 @@ class CombatTriggersTest : RulesTest({
     }
 
     section("Attacking") {
+        for (equip in listOf(true, false)) {
+            rule("608.2c", "a later optional target uses the attacker's power after the optional attachment (equip = $equip)") {
+                val leader = you.controls(creature(2, 2) {
+                    triggeredAbility {
+                        trigger = Triggers.self.attacks()
+                        val gear = target(TargetFilter(Filter.Artifact.withSubtype("Equipment")), optional = true)
+                        val ally = target(TargetFilter.OtherCreature.attacking(), optional = true)
+                        effect = Effects.AttachTargetEquipmentToCreature(gear, EffectTarget.Self) then
+                            Effects.ModifyStats(DynamicAmounts.sourcePower(), DynamicAmounts.fixed(0), ally)
+                    }
+                })
+                val ally = you.controls(bear())
+                val gear = opponent.controls(equipment { staticAbility { ability = ModifyStats(3, 0) } })
+                attack(leader, ally)
+                chooseTargetsEach(if (equip) listOf(gear) else emptyList(), listOf(ally))
+                resolve()
+                leader.stats shouldBe ((if (equip) 5 else 2) to 2)
+                ally.stats shouldBe ((if (equip) 7 else 4) to 2)
+            }
+        }
         fires("each creature you attack with", Triggers.a(mine).attacks(), times = 2) { attack(you.controls(bear()), you.controls(bear())) }
         fires("you attack, once however many attack", Triggers.you.attacks()) { attack(you.controls(bear()), you.controls(bear())) }
         fires("creatures attack your opponents, together", TriggerSpec(EventPattern.CreaturesAttackYourOpponentEvent()), players = 3, theirs = 1) {
@@ -360,6 +380,21 @@ class CombatTriggersTest : RulesTest({
             Triggers.self.dealsDamage(Recipient.AnyOf(listOf(Recipient.AnyCreature, Recipient.Opponent))), times = 2) {
             you.does(it) { by -> Effects.DealDamage(1, EffectTarget.PlayerRef(Player.EachOpponent), damageSource = by) }
             you.does(it, opponent.controls(creature(0, 5))) { by, to -> Effects.DealDamage(1, to, damageSource = by) }
+        }
+        rule("120.3f", "the enchanted creature deals the same damage to each other opponent and still has lifelink", players = 3) {
+            val attacker = you.controls(bear(Keyword.LIFELINK))
+            you.resolves(aura {
+                triggeredAbility {
+                    trigger = Triggers.attached.dealsCombatDamage(Recipient.Opponent)
+                    effect = Effects.ForEachPlayer(Player.EachOpponent, Effects.If(
+                        Conditions.Not(Conditions.TriggeringPlayerIs(Player.You)),
+                        Effects.DealDamage(DynamicAmounts.triggerDamageAmount(), EffectTarget.Controller, EffectTarget.DamageSource)
+                    ))
+                }
+            }, attacker)
+            attackEach(attacker to thirdPlayer)
+            combatDamage()
+            listOf(you.life, opponent.life, thirdPlayer.life) shouldBe listOf(24, 18, 18)
         }
         rule("508.5", "an Aura checks the defending player of the enchanted attacker", players = 3) {
             val attacker = you.controls(bear())

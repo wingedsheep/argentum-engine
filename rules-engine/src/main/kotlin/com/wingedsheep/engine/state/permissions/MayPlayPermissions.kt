@@ -8,6 +8,7 @@ import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 
 /**
@@ -158,12 +159,22 @@ fun GameState.activeMayPlayFor(
     } + StaticMayPlayGrants.forCard(this, cardId, playerId, cardRegistry, predicateEvaluator = conditionEvaluator.predicates)
     ).filter { permission -> permission.gateOpen(this, cardId, conditionEvaluator) }
 
+/** A land and a spell draw from the same play budget. Read before the card leaves exile. */
+internal fun GameState.liveExileGrantsFor(
+    cardId: EntityId, playerId: EntityId, predicates: PredicateEvaluator, land: Boolean = false,
+): Set<EntityId> = mayPlayPermissions.mapNotNullTo(mutableSetOf()) { permission ->
+    permission.id.takeIf {
+        permission.controllerId == playerId && (!land || !permission.nonLandOnly) &&
+            permission.matchesLiveExileCard(this, cardId, predicates)
+    }
+}
+
 /** Test the live part of a grant before the card moves and loses its exile characteristics. */
-internal fun MayPlayPermission.matchesLiveExileCard(
+private fun MayPlayPermission.matchesLiveExileCard(
     state: GameState, cardId: EntityId, predicates: PredicateEvaluator,
 ): Boolean {
     val filter = includeMatchingExiledCards ?: return false
-    return cardId in state.getExile(controllerId) && predicates.matches(
+    return state.logicalZone(cardId)?.zoneType == Zone.EXILE && predicates.matches(
         state, state.projectedState, cardId, filter, PredicateContext(controllerId = controllerId, sourceId = sourceId),
     )
 }

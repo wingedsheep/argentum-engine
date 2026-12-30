@@ -236,6 +236,18 @@ class PlayPermissionTest : RulesTest({
             resolve()
             card.onBattlefield shouldBe true
         }
+        rule("702.170a", "when each player plots, the owner gets the permission") {
+            val card = opponent.hasOnTopOfLibrary(artifact("{5}"))
+            you.does(Effects.Pipeline {
+                val top = gather(CardSource.TopOfLibrary(1, Player.EachOpponent))
+                exile(top)
+                run(Effects.MakePlotted(top, ownerControls = true))
+            })
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            opponent.casts(card, paying = "")
+            resolve()
+            card.onBattlefield shouldBe true
+        }
         rule("702.62a", "suspended with time counters") {
             val card = you.hasInExile(artifact("{5}"))
             you.does(card) { Effects.Suspend(it, 1) }
