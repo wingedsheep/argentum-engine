@@ -222,6 +222,30 @@ class SpellKeywordsTest : RulesTest({
             val locked = you.casts(spell, paying = "")
             illegal { opponent.casts(counterSpell, locked) }
         }
+        for (strategy in listOf(PaymentStrategy.FromPool, PaymentStrategy.AutoPay)) {
+            rule("702.61a", "only the spell spending the artifact's floating mana gains split second ($strategy)") {
+                you.controls(static(GrantKeywordToOwnSpells(
+                    Keyword.SPLIT_SECOND, GameObjectFilter.Any, paidWithManaFrom = CardType.ARTIFACT
+                )))
+                val rock = you.controls(artifact {
+                    activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddMana(Color.RED) }
+                })
+                val land = you.controls(land {
+                    activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddMana(Color.GREEN) }
+                })
+                you.activates(rock)
+                you.activates(land)
+                val ordinary = you.casts(instant("{G}") { effect = gainLife() }, paying = "") {
+                    copy(paymentStrategy = strategy)
+                }
+                opponent.resolves(counterSpell, ordinary)
+                you.pool.red shouldBe 1
+                val locked = you.casts(instant("{R}") { effect = gainLife() }, paying = "") {
+                    copy(paymentStrategy = strategy)
+                }
+                illegal { opponent.casts(counterSpell, locked) }
+            }
+        }
         rule("702.61a", "only while its own condition gives it") {
             val disaster = instant("{1}", text = {
                 keywordAbility(KeywordAbility.kicker("{1}"))

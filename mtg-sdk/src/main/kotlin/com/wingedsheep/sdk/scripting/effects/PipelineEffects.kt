@@ -1435,7 +1435,11 @@ data class SelectFromCollectionEffect(
      */
     val alwaysPrompt: Boolean = false,
     /** Marks a random discard instruction, distinct from merely selecting a random card. */
-    val randomDiscard: Boolean = false
+    val randomDiscard: Boolean = false,
+    /** The partition itself forms piles, even if nobody later chooses one. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val asPile: Boolean = false,
 ) : Effect {
     /**
      * "Choose two of those cards" / "An opponent chooses one of those cards" — Oracle's wording,

@@ -697,7 +697,7 @@
                                                         "source": {
                                                             "type": "FromZone",
                                                             "zone": "Hand",
-                                                            "filter": "Construct|Robot|Vehicle"
+                                                            "filter": "permanent Construct|Robot|Vehicle"
                                                         },
                                                         "storeAs": "put_candidates"
                                                     },
@@ -3096,26 +3096,24 @@
                         "players": "EachOpponent"
                     },
                     "body": {
-                        "type": "Gated",
-                        "gate": {
-                            "type": "Gate.WhenCondition",
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Conditional",
                             "condition": {
-                                "type": "Not",
-                                "condition": {
-                                    "type": "PlayerIs",
-                                    "player": "You"
-                                }
-                            }
-                        },
-                        "then": {
-                            "type": "DealDamage",
-                            "amount": {
+                                "type": "PlayerIs",
+                                "player": "You"
+                            },
+                            "ifTrue": {
+                                "type": "Fixed",
+                                "amount": 0
+                            },
+                            "ifFalse": {
                                 "type": "ContextProperty",
                                 "key": "TRIGGER_DAMAGE_AMOUNT"
-                            },
-                            "target": "Controller",
-                            "damageSource": "DamageSource"
-                        }
+                            }
+                        },
+                        "target": "Controller",
+                        "damageSource": "DamageSource"
                     }
                 },
                 "descriptionOverride": "Whenever enchanted creature deals combat damage to an opponent, it deals that much damage to each other opponent."

@@ -33,9 +33,10 @@ val SuperState = card("Super State") {
         // Use the creature that dealt the damage, even if the Aura has moved since combat.
         effect = Effects.ForEachPlayer(
             Player.EachOpponent,
-            Effects.If(
-                Conditions.Not(Conditions.TriggeringPlayerIs(Player.You)),
-                Effects.DealDamage(DynamicAmounts.triggerDamageAmount(), EffectTarget.Controller, EffectTarget.DamageSource)
+            Effects.DealDamage(
+                DynamicAmounts.conditional(Conditions.TriggeringPlayerIs(Player.You),
+                    DynamicAmounts.fixed(0), DynamicAmounts.triggerDamageAmount()),
+                EffectTarget.Controller, EffectTarget.DamageSource
             )
         )
         description = "Whenever enchanted creature deals combat damage to an opponent, it deals that much damage to each other opponent."

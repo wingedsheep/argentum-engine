@@ -27,7 +27,7 @@ val DrEggman = card("Dr. Eggman") {
         // Each opponent makes and completes their choice before the next. Only the original
         // controller sees their hand and chooses whether to put a card onto the battlefield.
         val deploy = Patterns.Hand.putFromHand(
-            GameObjectFilter.Any.withAnySubtype("Construct", "Robot", "Vehicle"),
+            GameObjectFilter.Permanent.withAnySubtype("Construct", "Robot", "Vehicle"),
             prompt = "You may put a Construct, Robot, or Vehicle card onto the battlefield."
         )
         effect = Effects.DrawCards(1) then Effects.ForEachPlayer(

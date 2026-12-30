@@ -502,7 +502,8 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         matchChosenCreatureType: Boolean = false,
         name: String? = null,
         remainderName: String? = null,
-        withRemainder: Boolean = false
+        withRemainder: Boolean = false,
+        asPile: Boolean = false,
     ): SelectFromCollectionEffect {
         val index = nextIndex()
         val selected = slotKey("selected", index, name)
@@ -521,7 +522,8 @@ class PipelineBuilder private constructor(private val shared: Shared) {
             useTargetingUI = useTargetingUI,
             showAllCards = showAllCards,
             restrictions = restrictions,
-            alwaysPrompt = alwaysPrompt
+            alwaysPrompt = alwaysPrompt,
+            asPile = asPile,
         ).also { steps += it }
     }
 
@@ -715,11 +717,12 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         alwaysPrompt: Boolean = false,
         matchChosenCreatureType: Boolean = false,
         name: String? = null,
-        remainderName: String? = null
+        remainderName: String? = null,
+        asPile: Boolean = false,
     ): SelectionSlots = select(
         SelectionMode.ChooseAnyNumber, from, chooser, filter, prompt, selectedLabel, remainderLabel,
         useTargetingUI, showAllCards, restrictions, alwaysPrompt, matchChosenCreatureType,
-        name, remainderName, withRemainder = true
+        name, remainderName, withRemainder = true, asPile = asPile
     ).splitSlots()
 
     /** Like [chooseExactly] with a dynamic count, also keeping the non-selected cards as a remainder slot. */

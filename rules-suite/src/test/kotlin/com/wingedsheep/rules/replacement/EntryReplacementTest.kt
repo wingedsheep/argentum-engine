@@ -139,6 +139,31 @@ class EntryReplacementTest : RulesTest({
             returned(pay = true).onBattlefield shouldBe true
             returned(pay = false).inGraveyard shouldBe true
         }
+        rule("608.3e", "an entry copy of a kindred instant cannot enter, but a creature can") {
+            val spell = you.hasInGraveyard(instant(type = "Kindred Instant — Shapeshifter",
+                text = { keywords(Keyword.CHANGELING) }) { effect = gainLife() })
+            val creatureCard = you.hasInGraveyard(creature(2, 2, Keyword.CHANGELING))
+            val mimic = creature(3, 4) {
+                replacementEffect(EntersAsCopy(copyFromZone = Zone.GRAVEYARD, copyFilter = Filter.Any.withSubtype("Doctor")))
+            }
+            val first = you.casts(mimic)
+            resolveTop()
+            choose(spell)
+            resolve()
+            first.inGraveyard shouldBe true
+            val exiled = you.hasInExile(mimic)
+            you.does(exiled) { Effects.Pipeline {
+                move(gather(CardSource.ChosenTargets), CardDestination.ToZone(Zone.BATTLEFIELD))
+            } }
+            choose(spell)
+            resolve()
+            exiled.zone shouldBe Zone.EXILE
+            val second = you.casts(mimic)
+            resolveTop()
+            choose(creatureCard)
+            resolve()
+            second.stats shouldBe (2 to 2)
+        }
         fact("a keyword granted on copying expires and is not copied again") {
             val bear = you.controls(creature(2, 2))
             val mimic = you.casts(creature(0, 1) {

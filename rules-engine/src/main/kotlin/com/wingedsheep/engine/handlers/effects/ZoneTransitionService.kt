@@ -453,12 +453,15 @@ class ZoneTransitionService(
         // An entry prohibition ("permanent cards in graveyards can't enter the battlefield") beats
         // whatever directed the move (CR 101.2): the card stays where it is, as an instant would
         // (CR 304.4). Checked after the redirect, so it judges the zone the card would really enter.
-        if (actualDestZone == Zone.BATTLEFIELD &&
-            EntryLocks.cantEnter(
-                state, entityId, fromZone, cardRegistry, predicateEvaluator, faceDown = options.faceDown
-            )
-        ) {
-            return ZoneTransitionResult(state, emptyList(), redirectResult, actualDestination = fromZone)
+        if (actualDestZone == Zone.BATTLEFIELD) {
+            // CR 400.4a also applies if an entry replacement copied a kindred instant.
+            val copied = if (options.faceDown) null else options.entryCopy?.let {
+                EffectCopyEntry.copiedIdentity(cardComponent, it)?.typeLine
+            }
+            if (copied?.isInstant == true || copied?.isSorcery == true || EntryLocks.cantEnter(
+                    state, entityId, fromZone, cardRegistry, predicateEvaluator, faceDown = options.faceDown
+                )
+            ) return ZoneTransitionResult(state, emptyList(), redirectResult, actualDestination = fromZone)
         }
 
         // "If this would enter, you may [pay] instead. If you don't, put it into its owner's

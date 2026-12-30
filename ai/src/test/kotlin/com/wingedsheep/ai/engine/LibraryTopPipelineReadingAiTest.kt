@@ -5,7 +5,11 @@ import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.IntentTag
 import com.wingedsheep.ai.engine.knowledge.TargetPolarity
 import com.wingedsheep.ai.engine.knowledge.TargetPolarityAnalyzer
+import com.wingedsheep.engine.core.CardsSelectedResponse
+import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.support.ScenarioTestBase
+import com.wingedsheep.sdk.core.Phase
+import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.Chooser
@@ -14,6 +18,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 
 /**
  * Pipelines that dig through a library top: a reveal-until of unknown depth, an exile-until-mana-value,
@@ -22,6 +27,13 @@ import io.kotest.matchers.shouldBe
 class LibraryTopPipelineReadingAiTest : ScenarioTestBase() {
 
     private fun tagsOf(name: String) = CardIntentAnalyzer.analyze(cardRegistry.requireCard(name)).tags
+
+    private fun TestGame.liveChoice(): CardsSelectedResponse {
+        val decision = state.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>()
+        decision.playerId shouldBe player1Id
+        return AIPlayer.create(cardRegistry, player1Id, AiProfile.LIVE)
+            .respondToDecision(state, decision).shouldBeInstanceOf<CardsSelectedResponse>()
+    }
 
     init {
         test("a spell we may cast immediately from the library at full cost needs spare mana") {
@@ -40,6 +52,29 @@ class LibraryTopPipelineReadingAiTest : ScenarioTestBase() {
             CardIntentAnalyzer.analyzeEffect(theirs).tags shouldNotContain IntentTag.IMPULSE
         }
 
+        test("Drake spends the last blue mana on an opponent's white spell when our spell costs five") {
+            val drake = "Nathan Drake, Treasure Hunter"
+            val game = scenario().withPlayers()
+                .withCardOnBattlefield(1, drake)
+                .withCardOnBattlefield(1, "Island")
+                .withCardOnBattlefield(1, "Island", tapped = true)
+                .withCardOnBattlefield(1, "Mountain", tapped = true)
+                .withCardOnBattlefield(1, "Swamp", tapped = true)
+                .withCardOnBattlefield(1, "Swamp", tapped = true)
+                .withCardInLibrary(1, "Air Elemental")
+                .withCardInLibrary(2, "Savannah Lions")
+                .build()
+            val lions = game.findCardsInLibrary(2, "Savannah Lions").single()
+            game.passUntilPhase(Phase.COMBAT, Step.DECLARE_ATTACKERS)
+            game.declareAttackers(mapOf(drake to 2)).error shouldBe null
+            game.resolveStack()
+            val choice = game.liveChoice()
+            choice.selectedCards shouldBe listOf(lions)
+            game.submitDecision(choice).error shouldBe null
+            game.resolveStack()
+            game.findPermanent("Savannah Lions") shouldBe lions
+        }
+
         test("a cast trigger supplies cards for its own graveyard copy on entry") {
             val doctor = cardRegistry.requireCard("The Fourteenth Doctor")
             val tags = CardIntentAnalyzer.analyze(doctor).tags
@@ -49,6 +84,27 @@ class LibraryTopPipelineReadingAiTest : ScenarioTestBase() {
             AiReadingAudit.read(doctor).readFully shouldBe true
             val mill = doctor.script.triggeredAbilities.single().effect
             CardIntentAnalyzer.analyzeEffect(mill).tags shouldNotContain IntentTag.PERMANENT_COPY
+        }
+
+        for ((candidate, copy) in listOf("Universal Automaton" to false, "Game-Trail Changeling" to true)) {
+            test("The Fourteenth Doctor compares entering unchanged with copying $candidate after combat") {
+                val doctor = "The Fourteenth Doctor"
+                val game = scenario().withPlayers()
+                    .inPhase(Phase.POSTCOMBAT_MAIN, Step.POSTCOMBAT_MAIN)
+                    .withCardOnBattlefield(1, "Forest")
+                    .withCardOnBattlefield(1, "Plains")
+                    .withCardOnBattlefield(1, "Island")
+                    .withCardInHand(1, doctor)
+                    .withCardInLibrary(1, candidate)
+                    .build()
+                game.castSpell(1, doctor).error shouldBe null
+                game.resolveStack()
+                val template = game.findCardsInGraveyard(1, candidate).single()
+                val choice = game.liveChoice()
+                choice.selectedCards shouldBe if (copy) listOf(template) else emptyList()
+                game.submitDecision(choice).error shouldBe null
+                game.findPermanents(if (copy) candidate else doctor).size shouldBe 1
+            }
         }
 
         test("a reveal-until off our own library top reads as the dig it is") {

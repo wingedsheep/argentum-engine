@@ -960,6 +960,16 @@ class CastingPermissionStaticsTest : RulesTest({
             you.resolves(spell, paying = "{1}").controller shouldBe you
             illegal { you.casts(old) }
         }
+        fact("an unlimited creature grant cannot preserve a limited play used for an artifact") {
+            val marked = Filter.Any.withCounter(CounterType.DISCOVERY)
+            val first = you.hasInExile(artifact("{0}")).withCounters(CounterType.DISCOVERY, 1)
+            val second = you.hasInExile(artifact("{0}")).withCounters(CounterType.DISCOVERY, 1)
+            you.does(Effects.GrantMayPlayFromExile(includeMatchingExiledCards = marked, maxPlays = 1))
+            you.does(Effects.GrantMayPlayFromExile(includeMatchingExiledCards = marked,
+                nonLandOnly = true, castSpellTypes = setOf(CardType.CREATURE)))
+            you.resolves(first)
+            illegal { you.casts(second) }
+        }
         rule("611.2c", "the exile permission rechecks counters and expires at cleanup") {
             val marked = you.hasInExile(bear).withCounters(CounterType.DISCOVERY, 1)
             val other = you.hasInExile(bear).withCounters(CounterType.DISCOVERY, 1)

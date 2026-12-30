@@ -4581,9 +4581,10 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   target was sole blocker of become unblocked (CR 509.1h normally keeps them blocked).
 - `DynamicAmounts.guessesOrPilesThisTurn()` counts each spell or ability that caused one or more
   players to guess or group cards or permanents into piles once per resolution, across all players.
-  Guess decisions and `choosePile` track this automatically. For an explicit pile without a pile
-  choice, use `asPile = true` on `move`, `moveTracked` or `exile`. Shuffling an ordinary collection
-  alone does not count.
+  Guess decisions and `choosePile` track this automatically. Use
+  `chooseAnyNumberSplit(from, asPile = true)` when the split forms piles even if nobody later
+  chooses one (Raging River). Use `asPile = true` on `move`, `moveTracked` or `exile` when the move
+  creates a pile. Shuffling an ordinary collection alone does not count.
 - `Effects.OpponentGuessesTopCardKind(onGuessedRight, onGuessedWrong, chooser = Controller, guesser = Opponent)`
   (`OpponentGuessesTopCardKindEffect`) — "Choose land or nonland. An opponent guesses whether the top
   card of your library is the chosen kind. Reveal that card. If they guessed right, [onGuessedRight];
@@ -5926,8 +5927,8 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
     with `spend = true` succeeding also marks it taken — check and spend are one atomic step in the
     executor, so two instances resolving back to back can never both pass. `spend = false` is the
     read-only half, used by the lowering to place a check *outside* an optional ability's consent
-    gate so an already-used instance resolves silently. The budget lives on the source as a
-    `TriggeredAbilityEffectAppliedThisTurnComponent` keyed by ability id and is cleared in cleanup.
+    gate so an already-used instance resolves silently. The controller's
+    `TriggeredAbilityEffectAppliedThisTurnComponent` tracks each source object and ability until cleanup.
     **Cards never author this gate directly** — set `effectOncePerTurn = true` on the triggered
     ability (see §8, and note that it is *not* the `oncePerTurn` trigger cap).
   - The multi-player APNAP `AnyPlayerMayPayEffect` stays a **standalone effect**, not a gate — a
@@ -10634,9 +10635,9 @@ consent gate (`Gate.MayDecide` / `MayPay` / `MayPayX`) so declining costs nothin
 read-only gate sits outside it so an instance whose turn is already used up resolves silently instead
 of raising a yes/no that cannot matter. A mandatory capped ability gets the single spending gate.
 `GatedEffectExecutor` checks and spends in one atomic step against a
-`TriggeredAbilityEffectAppliedThisTurnComponent` on the source permanent, keyed by ability id (two
-capped abilities on one permanent never share a budget, and neither do two copies of the permanent),
-cleared at end of turn by `CleanupPhaseManager`. Once the action is taken, later matching events that
+`TriggeredAbilityEffectAppliedThisTurnComponent` on the ability's controller, keyed by the captured
+source object and ability id. A new controller or a returned permanent gets a fresh use.
+`CleanupPhaseManager` clears these records at end of turn. Once the action is taken, later matching events that
 turn are dropped silently at trigger-processing time — CR 603.2h says they never trigger, so no event
 is emitted. Cards never author `Gate.OnceEachTurn` directly.
 

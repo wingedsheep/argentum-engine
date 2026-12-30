@@ -376,9 +376,8 @@ fun ManaRestriction.isSatisfiedBy(context: SpellPaymentContext): Boolean = when 
  *  - `SpellCastPredicate.PaidWithManaFromSource` (Tecutlan / Barracks / Myriad Pools: "cast … using
  *    mana produced by this land").
  *
- * Counts are proportional approximations (mirroring the legacy Treasure counter): a mana unit from
- * a source with several subtypes contributes to each of them, so the per-subtype counts need not sum
- * to the total mana spent.
+ * Mana from a source with several subtypes contributes to each of them, so the per-subtype
+ * counts need not sum to the total mana spent.
  */
 @Serializable
 data class SpentManaProvenance(
@@ -1259,6 +1258,54 @@ data class ManaPool(
         }
         unpaid.addAll(cost.symbols.filterIsInstance<ManaSymbol.X>())
         return PartialPaymentResult(pool.copy(spendingColors = spendingColors, unownedSpendingColors = unownedSpendingColors), ManaCost(unpaid), spent)
+    }
+
+    /**
+     * Record a spell's floating payment after all pips, including X, have been spent.
+     * A tag still floating belongs to a later payment, even if a different source paid this one.
+     * Snow is counted separately by color, including snow mana with no source tag.
+     */
+    internal fun settleCastProvenance(before: ManaPool): Pair<ManaPool, SpentManaProvenance> {
+        val (remaining, ordinary) = if (before.manaUnits.isEmpty()) {
+            consumeProvenance(before.total - total)
+        } else {
+            consumeTaggedProvenance(before)
+        }
+        return remaining to (ordinary +
+            SpentManaProvenance.ofConsumedRestricted(before.restrictedMana, restrictedMana) +
+            SpentManaProvenance.ofFloatingSnow(before.snowMana, before.snowTotal, snowMana, snowTotal))
+    }
+
+    private fun consumeTaggedProvenance(before: ManaPool): Pair<ManaPool, SpentManaProvenance> {
+        if (before.total == total) return this to SpentManaProvenance()
+        val untaggedSpent = ((before.total - total) - (before.manaUnits.size - manaUnits.size)).coerceAtLeast(0)
+        val original = before.manaUnits.map { it.source }
+        val left = manaUnits.map { it.source }
+        // Only aggregate counts without a corresponding unit use the count-based fallback.
+        fun <K> settle(counts: Map<K, Int>, tagged: Map<K, Int>, retained: Map<K, Int>): Pair<Map<K, Int>, Map<K, Int>> {
+            val remaining = retained.toMutableMap()
+            val consumed = mutableMapOf<K, Int>()
+            for ((key, count) in tagged) {
+                val spent = count - (retained[key] ?: 0)
+                if (spent > 0) consumed[key] = spent
+            }
+            for ((key, count) in counts) {
+                val untagged = count - (tagged[key] ?: 0)
+                if (untagged <= 0) continue
+                val spent = minOf(untagged, untaggedSpent)
+                if (spent > 0) consumed.merge(key, spent, Int::plus)
+                if (untagged > spent) remaining.merge(key, untagged - spent, Int::plus)
+            }
+            return remaining to consumed
+        }
+        val initial = SpentManaProvenance.ofUnits(original)
+        val retained = SpentManaProvenance.ofUnits(left)
+        val (subtypes, spentSubtypes) = settle(manaBySubtype, initial.bySubtype, retained.bySubtype)
+        val (types, spentTypes) = settle(manaByCardType, initial.byCardType, retained.byCardType)
+        val (sources, spentSources) = settle(manaBySource, original.groupingBy { it.sourceId }.eachCount(),
+            left.groupingBy { it.sourceId }.eachCount())
+        return copy(manaBySubtype = subtypes, manaBySource = sources, manaByCardType = types) to
+            SpentManaProvenance(spentSubtypes, spentSources.keys, spentTypes)
     }
 
     /**

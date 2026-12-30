@@ -55,6 +55,30 @@ class TriggeredAbilitiesTest : RulesTest({
             you.resolves(artifact())
             (you.life to decision) shouldBe (21 to null)
         }
+        rule("603.2h", "each controller can take the action once, even if control changes back") {
+            val source = wheneverAnArtifactEnters { effectOncePerTurn = true; effect = Effects.May(gainLife()) }
+            you.resolves(artifact())
+            yes()
+            opponent.does(source) { Effects.GainControl(it) }
+            opponent.does(Effects.CreateTreasure(1))
+            pending<YesNoDecision>().playerId shouldBe opponent.id
+            yes()
+            you.does(source) { Effects.GainControl(it) }
+            you.resolves(artifact())
+            decision shouldBe null
+            (you.life to opponent.life) shouldBe (21 to 21)
+        }
+        rule("400.7", "a pending trigger spends the old permanent's action after a blink") {
+            val source = wheneverAnArtifactEnters { effectOncePerTurn = true; effect = Effects.May(gainLife()) }
+            you.casts(artifact())
+            resolveTop()
+            you.does(source) { Effects.Exile(it) then Effects.Move(it, Zone.BATTLEFIELD) }
+            source.onBattlefield shouldBe true
+            yes()
+            you.resolves(artifact())
+            yes()
+            you.life shouldBe 22
+        }
         fact("only once, ever") {
             wheneverAnArtifactEnters { triggersOnce = true; effect = gainLife() }
             you.resolves(artifact())
@@ -228,6 +252,40 @@ class TriggeredAbilitiesTest : RulesTest({
             you.casts(artifact())
             resolveTop()
             driver.legalActions(you.id).single { (it.action as? ActivateAbility)?.sourceId == resonator.id }.holdPriority shouldBe true
+        }
+    }
+
+    section("Characteristics of the triggering permanent") {
+        rule("608.2h", "a triggering land keeps its last subtype for a check after it leaves") {
+            you.controls(enchantment { triggeredAbility {
+                trigger = Triggers.a(Filter.Land).enters()
+                effect = Effects.If(
+                    Conditions.EntityMatches(EffectTarget.TriggeringEntity, Filter.Land.withSubtype("Desert")),
+                    gainLife()
+                )
+            } })
+            val land = you.holds(land())
+            you.plays(land)
+            you.does(land) { Effects.AddSubtype("Desert", it) then Effects.Destroy(it) }
+            land.inGraveyard shouldBe true
+            you.life shouldBe 21
+        }
+        rule("608.2h", "a triggering permanent keeps its granted keyword even if it returns without it") {
+            wheneverAnArtifactEnters {
+                effect = Effects.If(
+                    Conditions.EntityMatches(EffectTarget.TriggeringEntity, Filter.Any.withKeyword(Keyword.FLYING)),
+                    gainLife()
+                )
+            }
+            val vehicle = you.casts(artifact())
+            resolveTop()
+            you.does(vehicle) {
+                Effects.AddCounters(CounterType.FLYING, 1, it) then
+                    Effects.Exile(it) then Effects.Move(it, Zone.BATTLEFIELD)
+            }
+            vehicle.onBattlefield shouldBe true
+            vehicle.counters(CounterType.FLYING) shouldBe 0
+            you.life shouldBe 21
         }
     }
 

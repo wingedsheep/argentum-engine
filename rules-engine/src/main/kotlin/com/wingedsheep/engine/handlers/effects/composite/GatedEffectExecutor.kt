@@ -571,22 +571,8 @@ class GatedEffectExecutor(
      * Resolve a [Gate.OnceEachTurn] gate — the per-turn action budget behind the printed rider
      * "Do this only once each turn" (see [com.wingedsheep.sdk.scripting.TriggeredAbility.effectOncePerTurn]).
      *
-     * The budget lives on the source permanent as a
-     * [TriggeredAbilityEffectAppliedThisTurnComponent] keyed by ability id, so two capped abilities
-     * on one permanent — or the same ability on two permanents — never share one. Spending it is
-     * part of the same step as the check: the stamped state is what [GatedEffect.then] executes
-     * against, so a second instance resolving immediately afterwards already sees a spent budget.
-     * An already-spent gate falls to [GatedEffect.otherwise] (normally absent), which is how CR
-     * 603.2h's "instances already on the stack do nothing as they resolve" is realised.
-     *
-     * A [Gate.OnceEachTurn.spend]`= false` gate is the read-only half of the same test: it lets
-     * `TriggerProcessor` put a check *outside* an optional ability's consent gate so a spent
-     * instance resolves silently instead of raising a pointless yes/no, without that check itself
-     * consuming the turn's use.
-     *
-     * A source with no entity in state (it left the battlefield before this resolved) has nowhere
-     * to keep the stamp; the effect still applies, matching how the other per-turn trackers behave
-     * for a departed permanent.
+     * The read-only gate suppresses consent after the first use. Only the inner gate, reached
+     * after consent, records a use for this player and this instance of the source permanent.
      */
     private fun executeOnceEachTurn(
         state: GameState,
@@ -594,19 +580,16 @@ class GatedEffectExecutor(
         effect: GatedEffect,
         context: EffectContext
     ): EffectResult {
-        val sourceId = context.sourceId
-        val alreadyApplied = sourceId
-            ?.let { state.getEntity(it) }
-            ?.get<TriggeredAbilityEffectAppliedThisTurnComponent>()
-            ?.hasApplied(gate.abilityId) == true
-
-        if (alreadyApplied) {
+        val source = context.objectReferences.source ?: context.objectReferences.origin
+        val player = context.effectControllerId ?: context.controllerId
+        val tracker = state.getEntity(player)?.get<TriggeredAbilityEffectAppliedThisTurnComponent>()
+        if (source != null && tracker?.hasApplied(source, gate.abilityId) == true) {
             return effect.otherwise
                 ?.let { effectExecutor(state, it, context) }
                 ?: EffectResult.success(state)
         }
 
-        if (!gate.spend) {
+        if (!gate.spend || source == null) {
             return effectExecutor(state, effect.then, context)
         }
         // A mana grant for zero never produces mana, so it leaves a later main phase eligible.
@@ -615,14 +598,8 @@ class GatedEffectExecutor(
             return EffectResult.success(state)
         }
 
-        val stamped = if (sourceId != null && state.getEntity(sourceId) != null) {
-            state.updateEntity(sourceId) { container ->
-                val tracker = container.get<TriggeredAbilityEffectAppliedThisTurnComponent>()
-                    ?: TriggeredAbilityEffectAppliedThisTurnComponent()
-                container.with(tracker.withApplied(gate.abilityId))
-            }
-        } else {
-            state
+        val stamped = state.updateEntity(player) { container ->
+            container.with((tracker ?: TriggeredAbilityEffectAppliedThisTurnComponent()).withApplied(source, gate.abilityId))
         }
         return effectExecutor(stamped, effect.then, context)
     }

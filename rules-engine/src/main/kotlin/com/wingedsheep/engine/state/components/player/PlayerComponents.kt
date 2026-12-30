@@ -46,9 +46,8 @@ data class ManaPoolComponent(
      * maps each producing source's entity id to how many floating units it produced. Both are
      * snapshotted at production ([ManaProvenanceTracker]) — a Treasure sacrificed to pay its own
      * `{T}, Sacrifice` cost is gone by the time the mana is spent, so the tag can't be re-derived
-     * later. Both are fungible counts (no color/position); when mana is spent for a spell,
-     * [CastPaymentProcessor] consumes from them proportional to the unrestricted mana taken from the
-     * pool and records what was consumed on the spell (`SpentManaProvenance`). A single unit from a
+     * later. Spell payments use [manaUnits] to identify which units were spent and update these
+     * counts, falling back to counts alone for mana without individual tags. A single unit from a
      * multi-subtype source contributes to each of its subtypes, so a subtype count can exceed the
      * total floating mana. Both maps clear whenever the pool empties.
      *
@@ -59,7 +58,7 @@ data class ManaPoolComponent(
     val manaBySource: Map<EntityId, Int> = emptyMap(),
     /**
      * Producing-source card type → floating units carrying it (Inga and Esika: "mana from
-     * creatures"). Same snapshot-at-production, proportional-consumption rules as [manaBySubtype].
+     * creatures"). Tracked alongside [manaBySubtype] for the same units.
      */
     val manaByCardType: Map<com.wingedsheep.sdk.core.CardType, Int> = emptyMap(),
     /**

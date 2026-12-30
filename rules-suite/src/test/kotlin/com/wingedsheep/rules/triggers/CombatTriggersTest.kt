@@ -381,20 +381,25 @@ class CombatTriggersTest : RulesTest({
             you.does(it) { by -> Effects.DealDamage(1, EffectTarget.PlayerRef(Player.EachOpponent), damageSource = by) }
             you.does(it, opponent.controls(creature(0, 5))) { by, to -> Effects.DealDamage(1, to, damageSource = by) }
         }
-        rule("120.3f", "the enchanted creature deals the same damage to each other opponent and still has lifelink", players = 3) {
+        rule("120.3f", "the enchanted creature deals the same damage to each other opponent and still has lifelink", players = 4) {
+            you.controls(creature(1, 1) {
+                triggeredAbility { trigger = Triggers.you.gainsLife(); effect = Effects.GetEnergy(1) }
+            })
             val attacker = you.controls(bear(Keyword.LIFELINK))
             you.resolves(aura {
                 triggeredAbility {
                     trigger = Triggers.attached.dealsCombatDamage(Recipient.Opponent)
-                    effect = Effects.ForEachPlayer(Player.EachOpponent, Effects.If(
-                        Conditions.Not(Conditions.TriggeringPlayerIs(Player.You)),
-                        Effects.DealDamage(DynamicAmounts.triggerDamageAmount(), EffectTarget.Controller, EffectTarget.DamageSource)
+                    effect = Effects.ForEachPlayer(Player.EachOpponent, Effects.DealDamage(
+                        DynamicAmounts.conditional(Conditions.TriggeringPlayerIs(Player.You),
+                            DynamicAmounts.fixed(0), DynamicAmounts.triggerDamageAmount()),
+                        EffectTarget.Controller, EffectTarget.DamageSource
                     ))
                 }
             }, attacker)
             attackEach(attacker to thirdPlayer)
             combatDamage()
-            listOf(you.life, opponent.life, thirdPlayer.life) shouldBe listOf(24, 18, 18)
+            seats.map { it.life } shouldBe listOf(26, 18, 18, 18)
+            you.counters(CounterType.ENERGY) shouldBe 2 // once for combat, once for the simultaneous damage to both other opponents
         }
         rule("508.5", "an Aura checks the defending player of the enchanted attacker", players = 3) {
             val attacker = you.controls(bear())

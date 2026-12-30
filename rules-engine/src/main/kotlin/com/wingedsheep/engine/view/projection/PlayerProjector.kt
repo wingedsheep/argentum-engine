@@ -98,7 +98,7 @@ internal class PlayerProjector(
             hasLost = hasLost,
             // Mana pool is public information in MTG - show for all players
             manaPool = container?.get<ManaPoolComponent>()?.let(::manaPool),
-            manaPaymentColors = com.wingedsheep.engine.mechanics.mana.ManaSpendingRules.colors(state, playerId)
+            manaPaymentColors = com.wingedsheep.engine.mechanics.mana.ManaPaymentWindow.paymentColors(state, playerId)
                 .paymentColorSymbols(),
             activeEffects = activeEffects.project(state, playerId, container, viewingPlayerId, isSpectator),
             commanderDamage = commanderDamage(state, playerId),

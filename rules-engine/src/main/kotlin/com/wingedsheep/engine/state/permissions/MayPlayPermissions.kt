@@ -73,26 +73,26 @@ fun GameState.removeMayPlayPermissionsForCard(cardId: EntityId): GameState =
  * that costs them least: the one covering the fewest cards, then the oldest.
  *
  * When an ordinary, unconditional stored grant also covers the card, the play is attributed to
- * that one and the capped grant is left untouched — the player chooses which permission they use,
- * and spending the scarce one would never be their choice. A conditional grant doesn't shield it:
- * its gate isn't re-evaluated here, so it may not have authorized the play.
+ * that one and the capped grant is left untouched. With live exile grants, [matchedExileGrants]
+ * is the set of stored permissions that actually authorized this play before it moved. Otherwise
+ * a conditional grant cannot shield a capped grant since its gate has not been checked.
  */
 fun GameState.spendCappedMayPlayFor(
     cardId: EntityId,
     playerId: EntityId,
     castTypes: Set<com.wingedsheep.sdk.core.CardType> = emptySet(),
     freeCast: Boolean = false,
-    matchedLiveGrants: Set<EntityId> = emptySet(),
+    matchedExileGrants: Set<EntityId>? = null,
 ): GameState {
     // The same card may have an unlimited paid permission and a shared free cast. Only the
     // grant that supplies the chosen alternative cost is spent. Paying for it saves the waiver.
     fun applies(permission: MayPlayPermission) = permission.controllerId == playerId &&
-        (cardId in permission.cardIds || permission.id in matchedLiveGrants)
+        (if (matchedExileGrants == null) cardId in permission.cardIds else permission.id in matchedExileGrants)
     val useWaiver = freeCast && mayPlayPermissions.any { applies(it) && it.withoutPayingManaCost }
     fun covers(permission: MayPlayPermission) = applies(permission) && permission.withoutPayingManaCost == useWaiver
     fun capped(permission: MayPlayPermission) = permission.playsRemaining != null || permission.castTypeHistory != null
     if (mayPlayPermissions.none { capped(it) && covers(it) }) return this
-    if (mayPlayPermissions.any { !capped(it) && it.condition == null && covers(it) }) return this
+    if (mayPlayPermissions.any { !capped(it) && (matchedExileGrants != null || it.condition == null) && covers(it) }) return this
     val spent = mayPlayPermissions
         .filter { capped(it) && covers(it) && (it.castTypeHistory == null || castTypes.isNotEmpty()) }
         .minWithOrNull(compareBy<MayPlayPermission>({ it.cardIds.size }, { it.timestamp })) ?: return this
@@ -160,12 +160,19 @@ fun GameState.activeMayPlayFor(
     ).filter { permission -> permission.gateOpen(this, cardId, conditionEvaluator) }
 
 /** A land and a spell draw from the same play budget. Read before the card leaves exile. */
-internal fun GameState.liveExileGrantsFor(
-    cardId: EntityId, playerId: EntityId, predicates: PredicateEvaluator, land: Boolean = false,
-): Set<EntityId> = mayPlayPermissions.mapNotNullTo(mutableSetOf()) { permission ->
-    permission.id.takeIf {
-        permission.controllerId == playerId && (!land || !permission.nonLandOnly) &&
-            permission.matchesLiveExileCard(this, cardId, predicates)
+internal fun GameState.matchingExileGrantsFor(
+    cardId: EntityId,
+    playerId: EntityId,
+    predicates: PredicateEvaluator,
+    authorizes: (MayPlayPermission) -> Boolean,
+): Set<EntityId>? {
+    if (mayPlayPermissions.none { it.controllerId == playerId && it.includeMatchingExiledCards != null }) return null
+    return mayPlayPermissions.mapNotNullTo(mutableSetOf()) { grant ->
+        grant.id.takeIf {
+            grant.controllerId == playerId &&
+                (cardId in grant.cardIds || grant.matchesLiveExileCard(this, cardId, predicates)) &&
+                grant.gateOpen(this, cardId, predicates.conditions) && authorizes(grant)
+        }
     }
 }
 

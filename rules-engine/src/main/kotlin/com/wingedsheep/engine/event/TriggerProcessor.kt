@@ -145,7 +145,7 @@ class TriggerProcessor(
         // below: an ability that never triggers must not consume its one-shot delayed trigger nor
         // burn its lifetime fire. No shipped card combines those flags with this one.
         if (incomingTrigger.ability.effectOncePerTurn &&
-            effectBudgetSpent(state, incomingTrigger.sourceId, incomingTrigger.ability.id)
+            effectBudgetSpent(state, incomingTrigger)
         ) {
             return ExecutionResult.success(state, emptyList())
         }
@@ -1399,15 +1399,12 @@ class TriggerProcessor(
         pipeline = targetingPipeline(trigger),
     )
 
-    /**
-     * Has this source's controller already taken [abilityId]'s "Do this only once each turn" action
-     * this turn (CR 603.2h)? Read-only mirror of the stamp `GatedEffectExecutor` writes when the
-     * spending budget gate passes.
-     */
-    private fun effectBudgetSpent(state: GameState, sourceId: EntityId, abilityId: AbilityId): Boolean =
-        state.getEntity(sourceId)
+    private fun effectBudgetSpent(state: GameState, trigger: PendingTrigger): Boolean {
+        val source = trigger.objectReferences.source ?: trigger.objectReferences.origin ?: return false
+        return state.getEntity(trigger.controllerId)
             ?.get<TriggeredAbilityEffectAppliedThisTurnComponent>()
-            ?.hasApplied(abilityId) == true
+            ?.hasApplied(source, trigger.ability.id) == true
+    }
 
     /**
      * Lower `TriggeredAbility.effectOncePerTurn` into [Gate.OnceEachTurn] budget gates around the
