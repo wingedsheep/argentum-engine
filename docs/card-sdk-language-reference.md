@@ -5952,6 +5952,9 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
 - `Effects.May(effect, otherwise?, prompt?, decisionMaker?, sourceRequiredZone?, inlineOnTrigger?, hint?, dynamicHint?, feasibility?, descriptionOverride?, choiceLabels?)`
   — "You may [effect]." Lowers to `GatedEffect(Gate.MayDecide(...), then = effect, otherwise = otherwise, decisionMaker = decisionMaker)`.
   `prompt` is the yes/no question when it should differ from the effect's text.
+  Over a `ChooseAction` ("you may A or B. If you do, …"), write the printed sentence as `descriptionOverride`
+  and label the choices with its own words: the question then leaves out a choice whose
+  `feasibilityCheck` fails ("You may discard a card. If you do, …" with no artifact to sacrifice).
   For triggered abilities, targets are chosen when the ability goes on the stack, and the "may"
   gate stays on that stack object until resolution. `sourceRequiredZone = Zone.BATTLEFIELD` also
   requires the original battlefield visit: leaving and returning cannot enable the old source

@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.ExilePatterns
 import com.wingedsheep.sdk.dsl.Filters
 import com.wingedsheep.sdk.dsl.HandPatterns
 import com.wingedsheep.sdk.dsl.LibraryPatterns
@@ -388,6 +389,44 @@ class StepTextDescriptionTest : DescribeSpec({
                 com.wingedsheep.sdk.dsl.DynamicAmounts.attackingCreaturesYouControl(), Player.You
             ).description shouldBe "a number of cards from the bottom of your library equal to " +
                 com.wingedsheep.sdk.dsl.DynamicAmounts.attackingCreaturesYouControl().description
+        }
+
+        it("a single card takes no number") {
+            CardSource.TopOfLibrary(1).description shouldBe "the top card of your library"
+            CardSource.BottomOfLibrary(1, Player.TargetPlayer).description shouldBe
+                "the bottom card of target player's library"
+            CardSource.FromLinkedExile(1).description shouldBe "the top card exiled by this permanent"
+            CardSource.FromLinkedExile(2).description shouldBe "the top 2 cards exiled by this permanent"
+        }
+    }
+
+    describe("an impulse draw reads as Oracle does") {
+
+        it("one card is 'that card', until the end of your next turn") {
+            ExilePatterns.impulse(1, MayPlayExpiry.UntilEndOfNextTurn).description shouldBe
+                "Exile the top card of your library. Until the end of your next turn, you may play that card from exile"
+        }
+
+        it("several stay 'those cards'") {
+            ExilePatterns.impulse(2).description shouldBe
+                "Exile the top 2 cards of your library. Until end of turn, you may play those cards from exile"
+        }
+
+        it("a rider about the cards agrees with their number") {
+            fun impulse(count: Int) = Effects.Pipeline {
+                val cards = gather(CardSource.TopOfLibrary(count))
+                exile(cards)
+                run(Effects.GrantMayPlayFromExile(cards, withAnyManaType = true))
+            }.description.substringAfter(". ")
+            impulse(1) shouldBe "Until end of turn, you may play that card from exile, " +
+                "and mana of any type can be spent to cast it"
+            impulse(2) shouldBe "Until end of turn, you may play those cards from exile, " +
+                "and mana of any type can be spent to cast them"
+        }
+
+        it("one card looked at and moved elsewhere is 'that card' too") {
+            Effects.Pipeline { toHand(gather(CardSource.TopOfLibrary(1), revealed = true)) }.description shouldBe
+                "Reveal the top card of your library. Put that card into a hand"
         }
     }
 

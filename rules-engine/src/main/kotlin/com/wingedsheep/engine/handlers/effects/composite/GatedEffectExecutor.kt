@@ -41,6 +41,7 @@ import com.wingedsheep.sdk.scripting.effects.ChooseActionEffect
 import com.wingedsheep.sdk.scripting.effects.CollectEvidenceEffect
 import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
+import com.wingedsheep.sdk.scripting.effects.EffectChoice
 import com.wingedsheep.sdk.scripting.effects.ChoiceLabels
 import com.wingedsheep.sdk.scripting.effects.DynamicHint
 import com.wingedsheep.sdk.scripting.effects.Gate
@@ -355,7 +356,7 @@ class GatedEffectExecutor(
             id = decisionId,
             playerId = playerId,
             prompt = labels?.prompt ?: namingReturnedCard(
-                SourceReferenceText.sentence(effect, SourceReferenceText.referenceFor(state, context.sourceId)), effect, context, state
+                promptText(state, effect, context, playerId), effect, context, state
             ),
             context = decisionContext(
                 state,
@@ -710,6 +711,28 @@ class GatedEffectExecutor(
         )
 
         return EffectResult.from(state.suspendForDecision(decision, continuation))
+    }
+
+    /**
+     * [effect]'s own text as the question. A "you may A or B" leaves out what [playerId] can't do
+     * (CR 608.2d), as the choice that follows does: "you may sacrifice an artifact or discard a card.
+     * If you do, …" asks a player without an artifact only about the discard. Hand-written text is
+     * narrowed where it lists the choices' labels, generated text is rebuilt from the ones left.
+     */
+    private fun promptText(state: GameState, effect: GatedEffect, context: EffectContext, playerId: EntityId): String {
+        val reference = SourceReferenceText.referenceFor(state, context.sourceId)
+        val choice = (effect.then as? ChooseActionEffect)
+            ?.takeIf { effect.gate is Gate.MayDecide && context.resolvePlayerTarget(it.player, state) == playerId }
+            ?: return SourceReferenceText.sentence(effect, reference)
+        val possible = choice.choices.filter {
+            checkFeasibility(state, playerId, it.feasibilityCheck, predicateEvaluator, manaSolver, context = context)
+        }
+        // Nothing possible is asked with "no" as the only answer, about the whole choice.
+        if (possible.isEmpty() || possible.size == choice.choices.size) return SourceReferenceText.sentence(effect, reference)
+        fun List<EffectChoice>.listed() = map { it.label.replaceFirstChar(Char::lowercaseChar) }
+            .let { if (it.size <= 2) it.joinToString(" or ") else it.dropLast(1).joinToString(", ") + ", or " + it.last() }
+        return SourceReferenceText.sentence(effect.copy(then = choice.copy(choices = possible)), reference)
+            .replace(choice.choices.listed(), possible.listed())
     }
 
     /**

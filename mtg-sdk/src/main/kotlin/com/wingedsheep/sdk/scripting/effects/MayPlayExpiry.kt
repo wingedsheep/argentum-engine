@@ -76,6 +76,9 @@ sealed interface MayPlayExpiry {
             "during your next turn"
         } else if (includeCurrentTurn) {
             "until your next ${step.displayName.lowercase()}"
+        } else if (step == Step.CLEANUP) {
+            // Oracle never names the cleanup step a turn-long permission ends in.
+            "until the end of your next turn"
         } else {
             "until the ${step.displayName.lowercase()} of your next turn"
         }

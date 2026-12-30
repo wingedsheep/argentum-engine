@@ -3837,7 +3837,7 @@
                         }
                     ]
                 },
-                "descriptionOverride": "Opus — Whenever you cast an instant or sorcery spell, this creature gets +1/+0 until end of turn. If five or more mana was spent to cast that spell, look at the top 1 cards of your library. Put those cards into exile. Until the cleanup step of your next turn, you may play those cards from exile."
+                "descriptionOverride": "Opus — Whenever you cast an instant or sorcery spell, this creature gets +1/+0 until end of turn. If five or more mana was spent to cast that spell, exile the top card of your library. Until the end of your next turn, you may play that card from exile."
             }
         ]
     },

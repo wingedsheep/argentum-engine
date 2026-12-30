@@ -49,6 +49,11 @@ class GeneratedEffectTextTest : FunSpec({
             "put a +1/+1 counter on it"
     }
 
+    test("Chase Stein, Runaway: one card exiled off the top is 'that card'") {
+        card("Chase Stein, Runaway").activatedAbilities.single().effect.description shouldBe
+            "Exile the top card of your library. Until the end of your next turn, you may play that card from exile"
+    }
+
     // "You may …" consent prompts: the decision-maker is the implicit subject, so a clause that
     // names one must not repeat it ("You may you gain …") or keep a third-person verb ("You may
     // target creature gets …").

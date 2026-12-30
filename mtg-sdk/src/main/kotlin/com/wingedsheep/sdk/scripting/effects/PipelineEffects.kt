@@ -36,12 +36,13 @@ private fun cardsPhrase(filter: GameObjectFilter): String =
  * Where to gather cards from.
  */
 /**
- * "the top 3 cards of your library" / "the top X cards of …" — or, when the count is a phrase
- * rather than a number ("the number of attacking creatures you control"), Oracle's
+ * "the top card of your library" / "the top 3 cards of …" / "the top X cards of …" — or, when
+ * the count is a phrase rather than a number ("the number of attacking creatures you control"), Oracle's
  * "a number of cards from the top of … library equal to …", since the phrase can't stand
  * between "top" and "cards".
  */
 internal fun libraryEndDescription(end: String, count: DynamicAmount, player: Player): String {
+    if (count == DynamicAmount.Fixed(1)) return "the $end card of ${player.possessive} library"
     val amount = count.description
     return if (count is DynamicAmount.Fixed || amount.none { it.isWhitespace() }) {
         "the $end $amount cards of ${player.possessive} library"
@@ -393,9 +394,10 @@ sealed interface CardSource {
     data class FromLinkedExile(
         val count: Int? = null
     ) : CardSource {
-        override val description: String = buildString {
-            if (count != null) append("the top $count of ") else append("")
-            append("cards exiled by this permanent")
+        override val description: String = when (count) {
+            null -> "cards exiled by this permanent"
+            1 -> "the top card exiled by this permanent"
+            else -> "the top $count cards exiled by this permanent"
         }
     }
 

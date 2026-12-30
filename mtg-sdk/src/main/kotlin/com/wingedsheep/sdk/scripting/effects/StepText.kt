@@ -71,14 +71,16 @@ internal object SearchText {
  *  - **A whole zone moved** — gather a graveyard → move it — is "Exile all cards from target
  *    player's graveyard"; **the targets moved** — gather the chosen targets → move them — is
  *    "Return each target to its owner's hand".
+ *  - **Cards exiled off a library** — gather the top (or bottom) N → exile them — is "Exile the top
+ *    card of your library", not "Look at the top card of your library. Put that card into exile".
  *  - **A battlefield gather** feeding the next step is that step's object: "Put a +1/+1 counter on
  *    each Frog … you control that entered the battlefield this turn", not "Look at … in your
  *    battlefield. Put … on each of those permanents".
  *
  * Some steps also read differently after the step before them: a gate on the collection the
  * previous move recorded is "If you do, …"; a gate on a target the previous sentence named calls it
- * "that creature"; a player already named becomes "that player"; and a single picked card is
- * "that card", not "those cards".
+ * "that creature"; a player already named becomes "that player"; and a single card, picked or
+ * gathered, is "that card", not "those cards".
  *
  * A run that doesn't match any shape exactly falls back to the per-step text, and steps with no
  * text of their own (the library-searched event marker) are skipped rather than joined as empty
@@ -87,6 +89,8 @@ internal object SearchText {
 internal fun describeSteps(effects: List<Effect>, render: (Effect) -> String): String {
     val sentences = mutableListOf<String>()
     val namedPlayers = mutableSetOf<Player>()
+    // Collections that hold one card: later steps over them say "that card".
+    val singles = effects.mapNotNullTo(mutableSetOf(), ::singleCardCollection)
     var i = 0
     while (i < effects.size) {
         val fused = fuseSearch(effects, i)
@@ -94,6 +98,7 @@ internal fun describeSteps(effects: List<Effect>, render: (Effect) -> String): S
             ?: fuseRevealFromHand(effects, i, namedPlayers)
             ?: fuseZoneMove(effects, i)
             ?: fuseTargetsMove(effects, i)
+            ?: fuseLibraryExile(effects, i)
             ?: fuseKeepCount(effects, i)
             ?: fuseKeepCategories(effects, i)
             ?: fuseBattlefieldGather(effects, i, render)
@@ -103,9 +108,9 @@ internal fun describeSteps(effects: List<Effect>, render: (Effect) -> String): S
             continue
         }
         val previous = effects.getOrNull(i - 1)
-        val text = discardMoveText(effects[i], previous, namedPlayers)
+        val text = discardMoveText(effects[i], singles, namedPlayers)
             ?: ifYouDoText(effects[i], previous, render)
-            ?: render(effects[i]).let { thatTarget(effects[i], it, sentences) }.let { singularPick(effects[i], previous, it) }
+            ?: render(effects[i]).let { thatTarget(effects[i], it, sentences) }.let { singularCard(effects[i], singles, it) }
         text.takeIf { it.isNotBlank() }?.let { sentences += it }
         // A player whose zone a step looked at is "that player" in the steps after it.
         ((effects[i] as? GatherCardsEffect)?.source as? CardSource.FromZone)?.let { namedPlayers += it.player }
@@ -229,25 +234,54 @@ private fun fuseTargetsMove(effects: List<Effect>, start: Int): Pair<String, Int
  * A discard move on its own, after a pick: "That player discards that card" (Thieving Sprite),
  * not "Put those cards into a graveyard".
  */
-private fun discardMoveText(step: Effect, previous: Effect?, namedPlayers: Set<Player>): String? {
+private fun discardMoveText(step: Effect, singles: Set<String>, namedPlayers: Set<Player>): String? {
     val move = step as? MoveCollectionEffect ?: return null
     if (move.revealed || !move.isPlainMove(MoveType.Discard)) return null
     val to = move.destination as? CardDestination.ToZone ?: return null
     if (to.zone != Zone.GRAVEYARD) return null
-    return clause(subject(to.player, namedPlayers), "discard", if (isSinglePick(previous, move.from)) "that card" else "those cards")
+    return clause(subject(to.player, namedPlayers), "discard", if (move.from in singles) "that card" else "those cards")
 }
 
-/** [previous] picked exactly one card into [collection]. */
-private fun isSinglePick(previous: Effect?, collection: String): Boolean {
-    val select = previous as? SelectFromCollectionEffect ?: return false
-    if (select.storeSelected != collection) return false
-    return ((select.selection as? SelectionMode.ChooseExactly)?.count as? DynamicAmount.Fixed)?.amount == 1
+/** The collection [step] fills with exactly one card: a pick of one, or the top card gathered. */
+private fun singleCardCollection(step: Effect): String? = when (step) {
+    is SelectFromCollectionEffect ->
+        step.storeSelected.takeIf { (step.selection as? SelectionMode.ChooseExactly)?.count == DynamicAmount.Fixed(1) }
+    is GatherCardsEffect -> step.storeAs.takeIf {
+        when (val source = step.source) {
+            is CardSource.TopOfLibrary -> source.count == DynamicAmount.Fixed(1)
+            is CardSource.BottomOfLibrary -> source.count == DynamicAmount.Fixed(1)
+            is CardSource.FromLinkedExile -> source.count == 1
+            else -> false
+        }
+    }
+    else -> null
 }
 
-/** A move of the one card just picked is a move of "that card". */
-private fun singularPick(step: Effect, previous: Effect?, text: String): String {
-    val move = step as? MoveCollectionEffect ?: return text
-    return if (isSinglePick(previous, move.from)) text.replaceFirst("those cards", "that card") else text
+/** A move of, or a permission to play, a collection of one card is about "that card". */
+private fun singularCard(step: Effect, singles: Set<String>, text: String): String = when (step) {
+    is MoveCollectionEffect -> if (step.from in singles) text.replaceFirst("those cards", "that card") else text
+    is GrantMayPlayFromExileEffect -> if (step.from in singles) text.singularPermission() else text
+    is GrantPlayWithoutPayingCostEffect -> if (step.from in singles) text.singularPermission() else text
+    else -> text
+}
+
+/** "play those cards …, and mana of any type can be spent to cast them" → "play that card … to cast it". */
+private fun String.singularPermission(): String =
+    if ("play those cards" !in this) this
+    else replaceFirst("play those cards", "play that card")
+        .replace("to cast them", "to cast it")
+        .replace("as though they had", "as though it had")
+        .replace("their mana", "its mana")
+
+/** "Exile the top card of your library" — cards gathered off a library's end and exiled as one. */
+private fun fuseLibraryExile(effects: List<Effect>, start: Int): Pair<String, Int>? {
+    val gather = effects[start] as? GatherCardsEffect ?: return null
+    if (gather.search || gather.revealed) return null
+    if (gather.source !is CardSource.TopOfLibrary && gather.source !is CardSource.BottomOfLibrary) return null
+    val move = effects.getOrNull(start + 1) as? MoveCollectionEffect ?: return null
+    if (move.from != gather.storeAs || move.revealed || !move.isPlainMove()) return null
+    if ((move.destination as? CardDestination.ToZone)?.zone != Zone.EXILE) return null
+    return "Exile ${gather.source.description}" to 2
 }
 
 /**
