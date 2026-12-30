@@ -6,25 +6,9 @@
 > (`MagicCompRules_20260417.pdf` / `.txt`, repo root) in full, including edge cases, timing,
 > and interactions. A card is not done until its scenario test proves rules-correct behavior.
 
-**Set:** Antiquities (ATQ), 85 cards, released 1994-03-04. **Implemented: 84 / 85** — every
-card except **Bronze Tablet** (postponed: ante, no engine support — consistent with the ARN
-ante stance). All 36 List B cards (those that needed engine work) are now implemented; the
-engine features they required are listed by group below. Verify with
-`scripts/card-status --set ATQ`.
-
-The set's mechanics are catalogued in [`MECHANICS.md`](MECHANICS.md); the checklist is
-[`cards.md`](cards.md). This file is the **card-for-card triage**: which cards compose from
-existing SDK primitives (no engine work) and which need engine work (with the missing
-mechanic named).
-
-## Scaffolding status
-
-**Complete — all 84 implementable cards done.** `mtg-sets/.../definitions/atq/AntiquitiesSet.kt`
-exists (auto-discovered via `CardDiscovery`, with `basicLandsFallback = PortalSet`), and every
-card except Bronze Tablet has a full `CardDefinition` under `definitions/atq/cards/` with one
-commit each plus a scenario test. The List B engine features named in the groups below were all
-built (`add-feature`) and are documented in `docs/card-sdk-language-reference.md`. Only Bronze
-Tablet (ante) remains postponed.
+The [checklist](cards.md) covers all 85 cards, including Bronze Tablet for ante games.
+See [mechanics](MECHANICS.md) for the set overview. The lists below record the original
+triage and the engine work identified at that time.
 
 ## Data sources — do NOT hit the network
 
@@ -112,7 +96,7 @@ confirm the noted clause during `add-card`; if it surprises you, move it to List
 
 ---
 
-## 🔧 List B — NEEDS ENGINE WORK (37 cards), grouped by missing mechanic
+## List B — Original engine requirements
 
 Each group is a candidate single feature PR. Confirm with `add-card` before building.
 
@@ -227,9 +211,8 @@ suppression, or untap-count restriction primitive exists.
   ability from another creature named Goblin Artisans" needs a self-referential targeting-
   restriction predicate that doesn't exist. Skipped rather than ship with the clause dropped.
 
-### Postpone (no engine support, by project policy)
-- **Bronze Tablet** — ante zone. The engine has no ante support; postpone, consistent with the
-  ARN ante stance (see memory: "Postpone ante cards").
+### Ante
+- **Bronze Tablet** uses ownership changes and is restricted to games played for ante.
 
 ---
 

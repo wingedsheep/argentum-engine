@@ -1,3 +1,4 @@
+import { useCardInspection } from '@/hooks/useCardInspection'
 import React from 'react'
 import { useGameStore } from '@/store/gameStore.ts'
 import type { TargetingState } from '@/store/slices/types'
@@ -60,7 +61,7 @@ function ZoneCardTargetingOverlay({
    */
   onViewBattlefield?: () => void
 }) {
-  const hoverCard = useGameStore((s) => s.hoverCard)
+  const inspect = useCardInspection()
   const gameState = useGameStore((s) => s.gameState)
   const viewingPlayerId = gameState?.viewingPlayerId
   const [minimized, setMinimized] = React.useState(false)
@@ -160,7 +161,7 @@ function ZoneCardTargetingOverlay({
   const toggleCard = (cardId: EntityId) => {
     if (targetingState.selectedTargets.includes(cardId)) {
       onDeselect(cardId)
-    } else if (selectedCount < maxTargets) {
+    } else if (maxTargets === 1 || selectedCount < maxTargets) {
       onSelect(cardId)
     }
   }
@@ -204,6 +205,7 @@ function ZoneCardTargetingOverlay({
 
   return (
     <div
+      className="card-pick-overlay"
       style={{
         position: 'fixed',
         top: 0,
@@ -214,7 +216,7 @@ function ZoneCardTargetingOverlay({
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        justifyContent: 'center',
+        justifyContent: 'safe center',
         gap: responsive.isMobile ? 12 : 20,
         padding: responsive.containerPadding,
         pointerEvents: 'auto',
@@ -364,13 +366,18 @@ function ZoneCardTargetingOverlay({
         </span>
       </div>
 
+      {responsive.isMobile && sortedCards.length > 0 && (
+        <div className="card-pick-hint">Tap to select · Hold to inspect</div>
+      )}
+
       {/* Card ribbon */}
       <div
         style={{
           display: 'flex',
           gap,
           padding: responsive.isMobile ? 12 : 24,
-          justifyContent: sortedCards.length <= 6 ? 'center' : 'flex-start',
+          justifyContent: 'safe center',
+          flexShrink: 0,
           overflowX: 'auto',
           maxWidth: '100%',
           scrollBehavior: 'smooth',
@@ -386,8 +393,16 @@ function ZoneCardTargetingOverlay({
             <div
               key={card.id}
               onClick={() => toggleCard(card.id)}
-              onMouseEnter={(e) => hoverCard(card.id, { x: e.clientX, y: e.clientY })}
-              onMouseLeave={() => hoverCard(null)}
+              {...inspect(card.id)}
+              role="button"
+              aria-pressed={isSelected}
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  toggleCard(card.id)
+                }
+              }}
               style={{
                 width: cardWidth,
                 height: cardHeight,
@@ -397,15 +412,15 @@ function ZoneCardTargetingOverlay({
                 display: 'flex',
                 flexDirection: 'column',
                 overflow: 'hidden',
-                cursor: hasMaxTargets && !isSelected ? 'not-allowed' : 'pointer',
+                cursor: maxTargets > 1 && hasMaxTargets && !isSelected ? 'not-allowed' : 'pointer',
                 transition: 'all 0.2s ease-out',
-                transform: isSelected ? 'translateY(-12px) scale(1.05)' : 'none',
+                transform: isSelected && !responsive.isMobile ? 'translateY(-12px) scale(1.05)' : 'none',
                 boxShadow: isSelected
                   ? '0 12px 28px rgba(251, 191, 36, 0.4), 0 0 20px rgba(251, 191, 36, 0.2)'
                   : '0 4px 12px rgba(0, 0, 0, 0.6)',
                 flexShrink: 0,
                 position: 'relative',
-                opacity: hasMaxTargets && !isSelected ? 0.5 : 1,
+                opacity: maxTargets > 1 && hasMaxTargets && !isSelected ? 0.5 : 1,
               }}
             >
               <img
@@ -449,7 +464,7 @@ function ZoneCardTargetingOverlay({
       )}
 
       {/* Buttons */}
-      <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>
+      <div className="card-pick-actions" style={{ display: 'flex', gap: 12, marginTop: 8 }}>
         {onBack && (
           <button
             onClick={onBack}
@@ -469,6 +484,7 @@ function ZoneCardTargetingOverlay({
           </button>
         )}
         <button
+          className="card-pick-view"
           onClick={() => (onViewBattlefield ? onViewBattlefield() : setMinimized(true))}
           style={{
             padding: responsive.isMobile ? '10px 24px' : '12px 36px',

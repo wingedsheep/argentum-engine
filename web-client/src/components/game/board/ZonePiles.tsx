@@ -1,3 +1,4 @@
+import { useCardInspection } from '@/hooks/useCardInspection'
 import React, { lazy, Suspense, useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useGameStore } from '@/store/gameStore.ts'
@@ -107,7 +108,7 @@ export function ZonePile({
   const outsidePlayableKey = useOutsidePlayableKey()
   const outsidePlayable = React.useMemo(() => splitOutsidePlayable(outsidePlayableKey), [outsidePlayableKey])
   const outsidePlayableCount = outsideCards.filter((c) => outsidePlayable.has(c.id)).length
-  const hoverCard = useGameStore((state) => state.hoverCard)
+  const inspect = useCardInspection()
   const responsive = useResponsiveContext()
   const [browsingGraveyard, setBrowsingGraveyard] = useState(false)
   const [browsingExile, setBrowsingExile] = useState(false)
@@ -256,8 +257,7 @@ export function ZonePile({
             ...(outsidePlayableCount > 0 ? styles.deckPileOutsidePlayable : null),
           }}
           onClick={() => { if (canBrowseDeck) setBrowsingLibrary(true) }}
-          onMouseEnter={(e) => { if (showsTopLibraryCard) hoverCard(topLibraryCard.id, { x: e.clientX, y: e.clientY }) }}
-          onMouseLeave={() => hoverCard(null)}
+          {...inspect(showsTopLibraryCard ? topLibraryCard.id : undefined)}
         >
           {player.librarySize > 0 ? (
             showsTopLibraryCard ? (
@@ -298,8 +298,7 @@ export function ZonePile({
             ...(graveyardTargets.length > 0 ? styles.graveyardPileTargeted : null),
           }}
           onClick={() => { if (graveyardCards.length > 0) setBrowsingGraveyard(true) }}
-          onMouseEnter={(e) => { if (topGraveyardCard) hoverCard(topGraveyardCard.id, { x: e.clientX, y: e.clientY }) }}
-          onMouseLeave={() => hoverCard(null)}
+          {...inspect(topGraveyardCard?.id)}
         >
           {topGraveyardCard ? (
             <img
@@ -331,8 +330,7 @@ export function ZonePile({
           data-exile-id={player.playerId}
           style={{ ...styles.exilePile, ...pileStyle, cursor: exileCards.length > 0 ? 'pointer' : 'default' }}
           onClick={() => { if (exileCards.length > 0) setBrowsingExile(true) }}
-          onMouseEnter={(e) => { if (topExileCard) hoverCard(topExileCard.id, { x: e.clientX, y: e.clientY }) }}
-          onMouseLeave={() => hoverCard(null)}
+          {...inspect(topExileCard?.id)}
         >
           {topExileCard ? (
             <img
@@ -360,8 +358,7 @@ export function ZonePile({
             data-plotted-id={player.playerId}
             style={{ ...styles.plottedPile, ...pileStyle, cursor: 'pointer' }}
             onClick={() => setBrowsingPlotted(true)}
-            onMouseEnter={(e) => { if (topPlottedCard) hoverCard(topPlottedCard.id, { x: e.clientX, y: e.clientY }) }}
-            onMouseLeave={() => hoverCard(null)}
+            {...inspect(topPlottedCard?.id)}
           >
             {topPlottedCard && (
               <img
@@ -392,8 +389,7 @@ export function ZonePile({
             data-paradigm-id={player.playerId}
             style={{ ...styles.paradigmPile, ...pileStyle, cursor: 'pointer' }}
             onClick={() => setBrowsingParadigm(true)}
-            onMouseEnter={(e) => { if (topParadigmCard) hoverCard(topParadigmCard.id, { x: e.clientX, y: e.clientY }) }}
-            onMouseLeave={() => hoverCard(null)}
+            {...inspect(topParadigmCard?.id)}
           >
             {topParadigmCard && (
               <img
@@ -424,8 +420,7 @@ export function ZonePile({
             data-suspended-id={player.playerId}
             style={{ ...styles.suspendedPile, ...pileStyle, cursor: 'pointer' }}
             onClick={() => setBrowsingSuspended(true)}
-            onMouseEnter={(e) => { if (topSuspendedCard) hoverCard(topSuspendedCard.id, { x: e.clientX, y: e.clientY }) }}
-            onMouseLeave={() => hoverCard(null)}
+            {...inspect(topSuspendedCard?.id)}
           >
             {topSuspendedCard && (
               <img
@@ -543,7 +538,7 @@ function GraveyardBrowser({ cards, targets, ownerLabel, onClose }: {
   ownerLabel: string
   onClose: () => void
 }) {
-  const hoverCard = useGameStore((state) => state.hoverCard)
+  const inspect = useCardInspection()
   const responsive = useResponsiveContext()
   const [minimized, setMinimized] = useState(false)
 
@@ -614,8 +609,7 @@ function GraveyardBrowser({ cards, targets, ownerLabel, onClose }: {
                     overflow: 'hidden',
                     ...(sourceNames ? { animation: 'graveyardTargetPulse 1.4s ease-in-out infinite alternate' } : null),
                   }}
-                  onMouseEnter={(e) => hoverCard(card.id, { x: e.clientX, y: e.clientY })}
-                  onMouseLeave={() => hoverCard(null)}
+                  {...inspect(card.id)}
                 >
                   <img
                     src={getCardImageUrl(card.name, card.imageUri, 'normal')}
@@ -673,7 +667,7 @@ function GraveyardBrowser({ cards, targets, ownerLabel, onClose }: {
  * Full-screen overlay for browsing exile cards.
  */
 function ExileBrowser({ cards, ownerLabel, onClose }: { cards: readonly ClientCard[], ownerLabel: string, onClose: () => void }) {
-  const hoverCard = useGameStore((state) => state.hoverCard)
+  const inspect = useCardInspection()
   const responsive = useResponsiveContext()
   const [minimized, setMinimized] = useState(false)
 
@@ -756,8 +750,7 @@ function ExileBrowser({ cards, ownerLabel, onClose }: { cards: readonly ClientCa
                 position: 'relative',
                 boxShadow: card.isPlotted ? '0 0 0 2px #f5d76e, 0 0 14px rgba(245, 215, 110, 0.6)' : 'none',
               }}
-              onMouseEnter={(e) => hoverCard(card.id, { x: e.clientX, y: e.clientY })}
-              onMouseLeave={() => hoverCard(null)}
+              {...inspect(card.id)}
             >
               <img
                 src={getCardImageUrl(viewableFace(card).name, viewableFace(card).imageUri, 'normal')}
@@ -836,7 +829,7 @@ function PlottedBrowser({
   ownerLabel: string
   onClose: () => void
 }) {
-  const hoverCard = useGameStore((state) => state.hoverCard)
+  const inspect = useCardInspection()
   const responsive = useResponsiveContext()
   const [minimized, setMinimized] = useState(false)
 
@@ -911,8 +904,7 @@ function PlottedBrowser({
                 position: 'relative',
                 boxShadow: '0 0 0 2px #f5d76e, 0 0 14px rgba(245, 215, 110, 0.6)',
               }}
-              onMouseEnter={(e) => hoverCard(card.id, { x: e.clientX, y: e.clientY })}
-              onMouseLeave={() => hoverCard(null)}
+              {...inspect(card.id)}
             >
               <img
                 src={getCardImageUrl(card.name, card.imageUri, 'normal')}
@@ -974,7 +966,7 @@ function ParadigmBrowser({
   ownerLabel: string
   onClose: () => void
 }) {
-  const hoverCard = useGameStore((state) => state.hoverCard)
+  const inspect = useCardInspection()
   const responsive = useResponsiveContext()
   const [minimized, setMinimized] = useState(false)
 
@@ -1049,8 +1041,7 @@ function ParadigmBrowser({
                 position: 'relative',
                 boxShadow: '0 0 0 2px #5fded0, 0 0 14px rgba(95, 222, 208, 0.6)',
               }}
-              onMouseEnter={(e) => hoverCard(card.id, { x: e.clientX, y: e.clientY })}
-              onMouseLeave={() => hoverCard(null)}
+              {...inspect(card.id)}
             >
               <img
                 src={getCardImageUrl(card.name, card.imageUri, 'normal')}
@@ -1113,7 +1104,7 @@ function SuspendedBrowser({
   ownerLabel: string
   onClose: () => void
 }) {
-  const hoverCard = useGameStore((state) => state.hoverCard)
+  const inspect = useCardInspection()
   const responsive = useResponsiveContext()
   const [minimized, setMinimized] = useState(false)
 
@@ -1188,8 +1179,7 @@ function SuspendedBrowser({
                 position: 'relative',
                 boxShadow: '0 0 0 2px #9a8cef, 0 0 14px rgba(154, 140, 239, 0.6)',
               }}
-              onMouseEnter={(e) => hoverCard(card.id, { x: e.clientX, y: e.clientY })}
-              onMouseLeave={() => hoverCard(null)}
+              {...inspect(card.id)}
             >
               <img
                 src={getCardImageUrl(card.name, card.imageUri, 'normal')}

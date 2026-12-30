@@ -6,109 +6,109 @@
 
 ## Commander
 
-- [ ] 1 Auntie Ool, Cursewretch
+- [x] 1 Auntie Ool, Cursewretch
 
 ## Creatures (27)
 
 - [x] 1 Archfiend of Ifnir
-- [ ] 1 Carnifex Demon
-- [ ] 1 Channeler Initiate
-- [ ] 1 Devoted Druid
-- [ ] 1 Dread Tiller
-- [ ] 1 Dusk Urchins
-- [ ] 1 Evolution Sage
-- [ ] 1 Ferrafor, Young Yew
-- [ ] 1 Glissa Sunslayer
-- [ ] 1 Grave Titan
-- [ ] 1 Grim Poppet
-- [ ] 1 Hapatra, Vizier of Poisons
-- [ ] 1 Ignoble Hierarch
+- [x] 1 Carnifex Demon
+- [x] 1 Channeler Initiate
+- [x] 1 Devoted Druid
+- [x] 1 Dread Tiller
+- [x] 1 Dusk Urchins
+- [x] 1 Evolution Sage
+- [x] 1 Ferrafor, Young Yew
+- [x] 1 Glissa Sunslayer
+- [x] 1 Grave Titan
+- [x] 1 Grim Poppet
+- [x] 1 Hapatra, Vizier of Poisons
+- [x] 1 Ignoble Hierarch
 - [x] 1 Kulrath Knight
-- [ ] 1 Massacre Girl, Known Killer
-- [ ] 1 Midnight Banshee
-- [ ] 1 Necroskitter
-- [ ] 1 Oft-Nabbed Goat
-- [ ] 1 Puppeteer Clique
-- [ ] 1 Sinister Gnarlbark
-- [ ] 1 Skinrender
-- [ ] 1 Soul Snuffers
-- [ ] 1 The Reaper, King No More
-- [ ] 1 The Scorpion God
-- [ ] 1 Tree of Perdition
-- [ ] 1 Village Pillagers
-- [ ] 1 Wickerbough Elder
+- [x] 1 Massacre Girl, Known Killer
+- [x] 1 Midnight Banshee
+- [x] 1 Necroskitter
+- [x] 1 Oft-Nabbed Goat
+- [x] 1 Puppeteer Clique
+- [x] 1 Sinister Gnarlbark
+- [x] 1 Skinrender
+- [x] 1 Soul Snuffers
+- [x] 1 The Reaper, King No More
+- [x] 1 The Scorpion God
+- [x] 1 Tree of Perdition
+- [x] 1 Village Pillagers
+- [x] 1 Wickerbough Elder
 
 ## Planeswalkers (2)
 
-- [ ] 1 Liliana, Death Wielder
-- [ ] 1 Vraska, Betrayal's Sting
+- [x] 1 Liliana, Death Wielder
+- [x] 1 Vraska, Betrayal's Sting
 
 ## Instants (6)
 
-- [ ] 1 Assassin's Trophy
-- [ ] 1 Cathartic Pyre
-- [ ] 1 Fire Covenant
-- [ ] 1 Infernal Grasp
-- [ ] 1 Putrefy
-- [ ] 1 Terminate
+- [x] 1 Assassin's Trophy
+- [x] 1 Cathartic Pyre
+- [x] 1 Fire Covenant
+- [x] 1 Infernal Grasp
+- [x] 1 Putrefy
+- [x] 1 Terminate
 
 ## Sorceries (12)
 
-- [ ] 1 Aberrant Return
-- [ ] 1 Black Sun's Zenith
-- [ ] 1 Burning Curiosity
-- [ ] 1 Cathartic Reunion
-- [ ] 1 Chain Reaction
-- [ ] 1 Eventide's Shadow
-- [ ] 1 Harmonize
-- [ ] 1 Hoarder's Greed
-- [ ] 1 Incremental Blight
-- [ ] 1 Night's Whisper
-- [ ] 1 Painful Truths
-- [ ] 1 Persist
+- [x] 1 Aberrant Return
+- [x] 1 Black Sun's Zenith
+- [x] 1 Burning Curiosity
+- [x] 1 Cathartic Reunion
+- [x] 1 Chain Reaction
+- [x] 1 Eventide's Shadow
+- [x] 1 Harmonize
+- [x] 1 Hoarder's Greed
+- [x] 1 Incremental Blight
+- [x] 1 Night's Whisper
+- [x] 1 Painful Truths
+- [x] 1 Persist
 
 ## Artifacts (6)
 
-- [ ] 1 Arcane Signet
-- [ ] 1 Chimil, the Inner Sun
-- [ ] 1 Commander's Sphere
-- [ ] 1 Contagion Clasp
-- [ ] 1 Sol Ring
-- [ ] 1 Wickersmith's Tools
+- [x] 1 Arcane Signet
+- [x] 1 Chimil, the Inner Sun
+- [x] 1 Commander's Sphere
+- [x] 1 Contagion Clasp
+- [x] 1 Sol Ring
+- [x] 1 Wickersmith's Tools
 
 ## Enchantments (7)
 
-- [ ] 1 Binding the Old Gods
-- [ ] 1 Blowfly Infestation
-- [ ] 1 Everlasting Torment
-- [ ] 1 Flourishing Defenses
-- [ ] 1 Grave Venerations
-- [ ] 1 Lasting Tarfire
-- [ ] 1 Puca's Covenant
+- [x] 1 Binding the Old Gods
+- [x] 1 Blowfly Infestation
+- [x] 1 Everlasting Torment
+- [x] 1 Flourishing Defenses
+- [x] 1 Grave Venerations
+- [x] 1 Lasting Tarfire
+- [x] 1 Puca's Covenant
 
 ## Lands (39)
 
-- [ ] 1 Canyon Slough
-- [ ] 1 Cinder Glade
-- [ ] 1 Command Tower
-- [ ] 1 Dragonskull Summit
-- [ ] 1 Evolving Wilds
-- [ ] 1 Exotic Orchard
-- [ ] 1 Festering Thicket
-- [ ] 6 Forest
-- [ ] 1 Golgari Rot Farm
-- [ ] 1 Gruul Turf
+- [x] 1 Canyon Slough
+- [x] 1 Cinder Glade
+- [x] 1 Command Tower
+- [x] 1 Dragonskull Summit
+- [x] 1 Evolving Wilds
+- [x] 1 Exotic Orchard
+- [x] 1 Festering Thicket
+- [x] 6 Forest
+- [x] 1 Golgari Rot Farm
+- [x] 1 Gruul Turf
 - [x] 1 Ifnir Deadlands
-- [ ] 4 Mountain
-- [ ] 1 Nesting Grounds
+- [x] 4 Mountain
+- [x] 1 Nesting Grounds
 - [x] 1 Path of Ancestry
-- [ ] 1 Rakdos Carnarium
-- [ ] 1 Riveteers Overlook
-- [ ] 1 Rootbound Crag
-- [ ] 1 Savage Lands
-- [ ] 1 Sheltered Thicket
-- [ ] 1 Smoldering Marsh
-- [ ] 8 Swamp
-- [ ] 1 Terramorphic Expanse
-- [ ] 1 Vernal Fen
-- [ ] 1 Woodland Cemetery
+- [x] 1 Rakdos Carnarium
+- [x] 1 Riveteers Overlook
+- [x] 1 Rootbound Crag
+- [x] 1 Savage Lands
+- [x] 1 Sheltered Thicket
+- [x] 1 Smoldering Marsh
+- [x] 8 Swamp
+- [x] 1 Terramorphic Expanse
+- [x] 1 Vernal Fen
+- [x] 1 Woodland Cemetery

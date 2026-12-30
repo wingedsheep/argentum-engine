@@ -39,6 +39,7 @@ function cancelPendingHoverPosition(): void {
 export interface AnimationSliceState {
   selectedCardId: EntityId | null
   hoveredCardId: EntityId | null
+  isCardHeld: boolean
   hoverPosition: { x: number; y: number } | null
   autoTapPreview: readonly EntityId[] | null
   revealedHandCardIds: readonly EntityId[] | null
@@ -78,7 +79,7 @@ export interface AnimationSliceState {
 
 export interface AnimationSliceActions {
   selectCard: (cardId: EntityId | null) => void
-  hoverCard: (cardId: EntityId | null, position?: { x: number; y: number }) => void
+  hoverCard: (cardId: EntityId | null, position?: { x: number; y: number }, held?: boolean) => void
   updateHoverPosition: (position: { x: number; y: number }) => void
   setAutoTapPreview: (preview: readonly EntityId[] | null) => void
   showRevealedHand: (cardIds: readonly EntityId[]) => void
@@ -108,6 +109,7 @@ export type AnimationSlice = AnimationSliceState & AnimationSliceActions
 export const createAnimationSlice: SliceCreator<AnimationSlice> = (set, get) => ({
   selectedCardId: null,
   hoveredCardId: null,
+  isCardHeld: false,
   hoverPosition: null,
   autoTapPreview: null,
   revealedHandCardIds: null,
@@ -126,10 +128,10 @@ export const createAnimationSlice: SliceCreator<AnimationSlice> = (set, get) => 
   selectCard: (cardId) => {
     // Opening a card's action menu drops any hover preview: the pointer is still over the card
     // that was clicked, and the preview would sit on top of the menu's buttons.
-    set(cardId ? { selectedCardId: cardId, hoveredCardId: null, autoTapPreview: null } : { selectedCardId: cardId })
+    set(cardId ? { selectedCardId: cardId, hoveredCardId: null, isCardHeld: false, autoTapPreview: null } : { selectedCardId: cardId })
   },
 
-  hoverCard: (cardId, position) => {
+  hoverCard: (cardId, position, held = false) => {
     let autoTapPreview: readonly EntityId[] | null = null
     if (cardId) {
       const { legalActions, pendingDecision } = get()
@@ -152,7 +154,7 @@ export const createAnimationSlice: SliceCreator<AnimationSlice> = (set, get) => 
     // Entering (or leaving) a card is a real change of *what* is previewed — apply it now, and
     // drop any coalesced move still queued for the card we just left so it can't land after.
     cancelPendingHoverPosition()
-    set({ hoveredCardId: cardId, hoverPosition: position ?? null, autoTapPreview })
+    set({ hoveredCardId: cardId, isCardHeld: held, hoverPosition: position ?? null, autoTapPreview })
   },
 
   updateHoverPosition: (position) => {

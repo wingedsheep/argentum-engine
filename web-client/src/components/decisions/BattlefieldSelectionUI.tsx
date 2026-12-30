@@ -92,7 +92,7 @@ export function BattlefieldSelectionUI({
 
   // Side banner (similar to ChooseTargetsDecision)
   return (
-    <DraggableBanner className={styles.sideBannerSelection}>
+    <DraggableBanner className={`${styles.sideBannerSelection} ${styles.boardSelection}`}>
       <div className={styles.bannerTitleSelection}>
         {/* The prompt is effect-authored text and may name a cost — Thelon's Curse and Magnetic
             Mountain both price their untap per creature ("pay {U} for each"). Render it through
@@ -102,7 +102,7 @@ export function BattlefieldSelectionUI({
       <div className={styles.hint}>
         {selectedCount > 0
           ? `${selectedCount} / ${maxSelections} selected`
-          : decision.selectionLimits != null ? 'Use + and − on permanents to allocate counters' : 'Click cards to select'}
+          : decision.selectionLimits != null ? 'Use + and − on permanents to allocate counters' : 'Tap cards to select'}
         {conditionalMinimums.length > 0 ? ` (normally ${requiredMinimum})` : minSelections > 0 && ` (min ${minSelections})`}
         {(showSelectAll || showRecommended) && selectedCount > 0 && (
           <>

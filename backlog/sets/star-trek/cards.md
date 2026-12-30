@@ -1,170 +1,194 @@
 # Star Trek (TRK) - Card Checklist
 
-**Set Size:** 256 cards
+**Set Size:** 311 distinct cards
 **Release Date:** November 13, 2026
-**Implemented:** 105 / 258
-> Preview snapshot from October 28, 2026. Scryfall currently marks every TRK printing as `booster: false`, so all cards appear under Extras. Refresh the bootstrap as previews and booster classifications change; this is not the final set size.
+**Implemented:** 311 / 311
 
-| Section    | Total | Done |
-|------------|-------|------|
-| Extras     | 256   | 90   |
+| Section | Total | Done |
+|---------|------:|-----:|
+| Extras  | 311   | 311  |
 
-> Verify status anytime with `scripts/card-status --set TRK` (and `--list`). That command's count is authoritative — keep this file's `Implemented:` line in sync (`just fix-backlog`) as boxes are checked. The set's mechanics are catalogued in [`mechanics.md`](mechanics.md).
+The [coverage catalog](../../../game-server/src/main/resources/coverage/set-totals.json) groups all 311 names under Extras. The game uses a separate booster recipe for Star Trek.
+
+See [mechanics](mechanics.md) for the original preview groups and current engine support.
 
 ---
 
 ### Extras
 
-> Not in boosters — starter decks, promos, bonus sheets. Counted separately by `scripts/card-status`.
-
 - [x] 70,000 Light-Years from Home
-- [ ] A Good Day to Die
-- [ ] Adversary by Algorithm
-- [ ] All Good Things...
-- [ ] Amok Time
+- [x] A Good Day to Die
+- [x] Academy Instructor
+- [x] Adversary by Algorithm
+- [x] All Good Things...
+- [x] Amok Time
 - [x] Andoria
 - [x] Andromedan Automatons
 - [x] Antagonist Incorporator
 - [x] Anthropological Mission
-- [ ] Armus, Skin of Evil
+- [x] Armus, Skin of Evil
+- [x] Artificial Anomaly
 - [x] Assault Drone
-- [ ] Assembly Specialist
-- [ ] Automated Warfare System
+- [x] Assembly Specialist
+- [x] Astute Terraformer
+- [x] Automated Warfare System
 - [x] Bajor
 - [x] Bat'leth
 - [x] Battle-Scarred Survivalist
 - [x] Beckett Mariner, Impetuous Ensign
-- [ ] Blastoneuron
+- [x] Blastoneuron
 - [x] Blood Crypt
-- [ ] Borg Cube
-- [ ] Brad Boimler, Eager Ensign
-- [ ] Branching Timeline
+- [x] Boarding Action
+- [x] Borg Cube
+- [x] Brad Boimler, Eager Ensign
+- [x] Branching Timeline
+- [x] Brazen Bluff
 - [x] Breeding Pool
-- [ ] Cantankerous Captain
-- [ ] Captain Benjamin Sisko
-- [ ] Captain James T. Kirk
+- [x] Cantankerous Captain
+- [x] Captain Benjamin Sisko
+- [x] Captain James T. Kirk
 - [x] Captain Jean-Luc Picard
-- [ ] Captain Jonathan Archer
-- [ ] Captain Kathryn Janeway
-- [ ] Captain Michael Burnham
-- [ ] Captain Pike, Fullness of Time
+- [x] Captain Jonathan Archer
+- [x] Captain Kathryn Janeway
+- [x] Captain Michael Burnham
+- [x] Captain Pike, Fullness of Time
 - [x] Captain's Tutelage
 - [x] Cardassia Prime
 - [x] Cetacean Ops
 - [x] Cha'DIch Investigator
-- [ ] Class-F Shuttlecraft
-- [ ] Cleveland Booker, Empath
+- [x] Class-F Shuttlecraft
+- [x] Cleveland Booker, Empath
+- [x] Cloak and Phaser
 - [x] Cloistered Telepath
 - [x] Cold-Blooded Crew
+- [x] Collation Trimatrix
 - [x] Collective Drone
+- [x] Combadge
 - [x] Command Decision
 - [x] Command Subadjunct
-- [ ] Commander Raffi Musiker
-- [ ] Common Goal
+- [x] Commander Raffi Musiker
+- [x] Common Goal
 - [x] Conquest Mission
 - [x] Consider the Prime Directive
 - [x] Constable Odo
-- [ ] Crystalline Entity
+- [x] Crystalline Entity
+- [x] Culber and Stamets, Star-Crossed
 - [x] Cybernetic Specialist
-- [ ] D-7 Battle Cruiser
-- [ ] D'Ghor Bloodletter
+- [x] D'Ghor Bloodletter
 - [x] D'Vana Tendi, Optimistic Ensign
-- [ ] Dahar Master
+- [x] D-7 Battle Cruiser
+- [x] Dahar Master
 - [x] Dal R'El, Augment Orphan
-- [ ] Daniels, Temporal Agent
+- [x] Daniels, Temporal Agent
 - [x] Data, New Life
-- [ ] Dathon and Picard at El-Adrel
-- [ ] Dathon, His Heart Open
-- [ ] De-evolve
+- [x] Dathon and Picard at El-Adrel
+- [x] Dathon, His Heart Open
+- [x] David and Carol Marcus, Creators
+- [x] De-evolve
 - [x] Deanna Troi, Psychic Counsel
-- [ ] Death Is Irrelevant
-- [ ] Deep Space 9
-- [ ] Deep Space Scan
-- [ ] Dominion Saboteur
-- [ ] Dominion Supervisor
-- [ ] DOT-7 Repair Squad
-- [ ] Dr. Beverly Crusher
-- [ ] Dr. Joseph M'Benga
-- [ ] Dr. McCoy, Surly Surgeon
+- [x] Death Is Irrelevant
+- [x] Deep Space 9
+- [x] Deep Space Scan
+- [x] Dominion Assault Force
+- [x] Dominion Infiltration
+- [x] Dominion Saboteur
+- [x] Dominion Supervisor
+- [x] DOT-7 Repair Squad
+- [x] Dr. Beverly Crusher
+- [x] Dr. Joseph M'Benga
+- [x] Dr. Leonard "Bones" McCoy
+- [x] Dr. McCoy, Surly Surgeon
 - [x] Earth, Sector 001
-- [ ] Eject the Warp Core
-- [ ] Elim Garak, Simple Tailor
+- [x] Eject the Warp Core
+- [x] Elim Garak, Simple Tailor
+- [x] Emergency Holographic Crew
 - [x] Emergency Medical Hologram
+- [x] Encounter the Unknown
 - [x] Energize
-- [ ] Engineered Explosives
+- [x] Engineered Explosives
 - [x] Ensign Pavel Chekov
 - [x] Enterprise NX-01
-- [ ] Erica Ortegas, Plucky Pilot
+- [x] Erica Ortegas, Plucky Pilot
 - [x] Excalbian Gamemaster
-- [ ] Exploratory Mission
+- [x] Exploratory Mission
 - [x] Federation Field Medic
-- [ ] Federation Outpost
+- [x] Federation Outpost
 - [x] Federation Probe
 - [x] Federation Resupply
 - [x] Ferenginar
-- [ ] Final Frontier
-- [ ] First Contact
+- [x] Final Frontier
+- [x] First Contact
 - [x] Forest
 - [x] Free Borg Revolutionaries
-- [ ] Gabriel Lorca, Mirror Menace
-- [x] Ghost of Illyria
+- [x] Fugitive Listener
+- [x] Gabriel Lorca, Mirror Menace
+- [x] Gaseous Anomaly
 - [x] General Chang, Cold Warrior
-- [ ] Genesis Effect
-- [ ] Georgiou, Terran Emperor
+- [x] Genesis Device
+- [x] Genesis Effect
+- [x] Georgiou, Terran Emperor
+- [x] Ghost of Illyria
 - [x] Godless Shrine
 - [x] Gowron, Eager for Battle
-- [ ] Grand Nagus Zek
+- [x] Grand Nagus Zek
 - [x] Gray and Adira, Forever Joined
 - [x] Guidance Failure
-- [ ] H.M.S. Bounty, Unlikely Timeship
+- [x] Gul Dukat, Colonial Prefect
+- [x] Gwyndala, the Progeny
+- [x] H.M.S. Bounty, Unlikely Timeship
 - [x] Hallowed Fountain
 - [x] He's Dead, Jim
 - [x] Hemmer, Fixing What Is Broken
 - [x] Highly Illogical
 - [x] Hit It!
-- [ ] Hive Mind Coprocessor
-- [ ] Holo-Engineer
+- [x] Hive Mind Coprocessor
+- [x] Holo-Engineer
 - [x] Hologram Janeway
-- [ ] Hologram Stalker
+- [x] Hologram Stalker
 - [x] Horta
 - [x] Hoshi Sato, Exolinguist
 - [x] Humpback Whales
-- [ ] I'm a Doctor, Not a . . .
-- [ ] Impossible Choice
-- [ ] In the Pale Moonlight
-- [ ] Infinite Diversity
+- [x] I'm a Doctor, Not a . . .
+- [x] Impossible Choice
+- [x] In the Pale Moonlight
+- [x] Infinite Diversity
 - [x] Interstellar Effigy
 - [x] Island
-- [ ] Jadzia Dax, Living Legacy
-- [ ] Jake Sisko, War Correspondent
+- [x] Isolinear Processor
+- [x] Jadzia Dax, Living Legacy
+- [x] Jake Sisko, War Correspondent
 - [x] Jett Reno, Problem Solver
 - [x] Kai Winn, Faithless Leader
-- [ ] Khaaaaaaaaaaaannn!
-- [ ] Khan, Despot by Design
+- [x] Khaaaaaaaaaaaannn!
+- [x] Khan, Despot by Design
 - [x] Khan, Vengeful Heart
-- [ ] Kira Nerys, Firebrand
+- [x] Kira Nerys, Firebrand
 - [x] Kirk, Commanding Officer
-- [ ] Kobayashi Maru Scenario
+- [x] Kobayashi Maru Scenario
 - [x] L'Rell, Fierce Visionary
-- [ ] La'An Noonien-Singh, Security
-- [ ] Lieutenant Commander Data
-- [ ] Live Long and Prosper
+- [x] La'An Noonien-Singh, Security
+- [x] Lieutenant Commander Data
+- [x] Live Long and Prosper
 - [x] Locutus, the One Who Speaks
 - [x] Lore, Positronic Provocateur
-- [ ] Lt. Cmdr. Geordi La Forge
-- [ ] Lwaxana Troi, Charming Guest
+- [x] Lt. Cmdr. Geordi La Forge
+- [x] Lwaxana Troi, Charming Guest
+- [x] MACO Strike Team
 - [x] Make It So
 - [x] Malfunctioning Holodeck
 - [x] Marooned
-- [ ] Miles O'Brien, Transporter Ops
-- [ ] Mirror Universe Intrusion
+- [x] Melkotian Adjudicator
+- [x] Miles O'Brien, Transporter Ops
+- [x] Mirror Universe Intrusion
 - [x] Moopsy
 - [x] Mountain
-- [ ] Mr. Spock, Science Officer
+- [x] Mr. Spock, Science Officer
 - [x] Mugato
 - [x] Munitions Enthusiast
-- [ ] Nog, Ambitious Cadet
-- [ ] Nyota Uhura, Communications
+- [x] Neelix, Moral Support
+- [x] Ni'Var Science Academy
+- [x] Nog, Ambitious Cadet
+- [x] Nyota Uhura, Communications
 - [x] Oberth-Class Starship
 - [x] Obsidian Order Operative
 - [x] Open Communications
@@ -172,38 +196,46 @@
 - [x] Orion
 - [x] Overflow Submatrix
 - [x] Overgrown Tomb
+- [x] Pah-Wraith
 - [x] Pattern Buffer Preservation
-- [ ] Pah-Wraith
 - [x] Peace in Our Time
-- [ ] Perils of the Past
+- [x] Perils of the Past
 - [x] Pet Sehlat
-- [ ] Phlox, Unorthodox Doctor
-- [ ] Picard, Leading by Example
+- [x] Phlox, Unorthodox Doctor
+- [x] Photosynthetic Physician
+- [x] Picard, Leading by Example
 - [x] Plains
-- [ ] Planetary Bombardment
+- [x] Planetary Bombardment
 - [x] Planetary Patrol
 - [x] Plasma Cascade
 - [x] Primary Unimatrix Adjunct
 - [x] Pure Energy
-- [ ] Q, Stacking the Deck
+- [x] Q Continuum
+- [x] Q, Stacking the Deck
 - [x] Qo'noS
-- [ ] Quark, Humble Proprietor
 - [x] Quark's Bar
-- [ ] Ravenous Cosmozoan
+- [x] Quark, Humble Proprietor
+- [x] Ravenous Cosmozoan
 - [x] Reckless Impulse
+- [x] Red Alert!
 - [x] Relentless Drednok
-- [ ] Replicator
+- [x] Replicator
 - [x] Resistance Is Futile
 - [x] Risa
 - [x] Rogue Artificial Intelligence
-- [ ] Romulan Bird-of-Prey
+- [x] Rok-Tahk, Budding Scientist
+- [x] Romulan Bird-of-Prey
 - [x] Romulus
-- [ ] Rules of Acquisition
+- [x] Rules of Acquisition
 - [x] Rutherford, Upgraded Ensign
-- [ ] Saavik, Stoic Student
+- [x] Saavik, Stoic Student
 - [x] Sacred Foundry
 - [x] Salt Vampire
-- [ ] Saurian Explorer
+- [x] Sarcophagus, Ship of the Dead
+- [x] Sarek, Federation Ambassador
+- [x] Saru, Unthreatened
+- [x] Saurian Explorer
+- [x] Savvy Profiteer
 - [x] Scotty, Miracle Worker
 - [x] Sela, Tal Shiar Paradox
 - [x] Set Phasers to . . .
@@ -211,74 +243,87 @@
 - [x] Seven of Nine, Unassimilated
 - [x] Shields Up!
 - [x] Shuttle Ace
+- [x] Sickbay
 - [x] Silicate Surveyor
 - [x] Spatial Anomaly
+- [x] Species 8472
 - [x] Spock, Always Your Friend
-- [ ] Starfleet Academy
+- [x] Stable Wormhole
+- [x] Starfleet Academy
+- [x] Starfleet Security
 - [x] Starfleet Spanner Jockey
 - [x] Steam Vents
 - [x] Stomping Ground
 - [x] Storied Veteran
 - [x] Stray from History
-- [ ] Subcommander T'Pol
-- [ ] Subspace Anomaly
+- [x] Subcommander T'Pol
+- [x] Subspace Anomaly
 - [x] Sulu, Space Swashbuckler
-- [ ] Support Mission
+- [x] Support Mission
 - [x] Suurok-Class Science Vessel
 - [x] Suus Mahna Practitioner
 - [x] Swamp
-- [ ] Sylvia Tilly, Joy of Discovery
+- [x] Sylvia Tilly, Joy of Discovery
 - [x] Syndicate Liquidators
 - [x] Tactical Officer
+- [x] Tal Shiar Analyst
 - [x] Tal Shiar Operative
-- [ ] Targ Wrangler
-- [ ] Tasha Yar, Out of Time
+- [x] Targ Wrangler
+- [x] Tasha Yar, Out of Time
 - [x] Tea, Earl Grey, Hot
 - [x] Tell Me What You See
 - [x] Temple Garden
-- [ ] Temporal Conqueror
+- [x] Temporal Anomaly
+- [x] Temporal Conqueror
 - [x] Tenacious Drone
 - [x] Test of Conviction
-- [ ] Test of Courage
+- [x] Test of Courage
+- [x] Test of Identity
 - [x] Test of Loyalty
-- [ ] Test of Priorities
-- [ ] The Caretaker
-- [ ] The City on the Edge of Forever
+- [x] Test of Priorities
+- [x] The Caretaker
+- [x] The City on the Edge of Forever
 - [x] The Destruction of Praxis
 - [x] The Doctor, EMH
 - [x] The Duras Sisters
 - [x] The Holodeck
-- [ ] The Inner Light
+- [x] The Inner Light
 - [x] The Measure of a Man
+- [x] The Naked Time
 - [x] The Needs of the Many
-- [ ] The Traveler
-- [ ] The Unicomplex
+- [x] The Traveler
+- [x] The Unicomplex
 - [x] The Wrath of Khan
 - [x] There's Coffee in that Nebula
-- [ ] Those Old Scientists
-- [ ] Tricorder
+- [x] Those Old Scientists
+- [x] Transporter Malfunction
+- [x] Tricorder
 - [x] Troubling Tribbles
 - [x] Type-2 Phaser
-- [ ] U.S.S. Discovery, at Black Alert
+- [x] U.S.S. Cerritos, Following Up
+- [x] U.S.S. Discovery, at Black Alert
 - [x] U.S.S. Enterprise-A, Free Spirit
-- [ ] U.S.S. Enterprise-D, Galaxy-Class
+- [x] U.S.S. Enterprise-D, Galaxy-Class
 - [x] U.S.S. Excelsior, Cutting Edge
 - [x] U.S.S. Reliant, From Hell's Heart
+- [x] U.S.S. Voyager, Lone Wanderer
 - [x] Una Chin-Riley, Number One
 - [x] Unexplored Territory
-- [ ] V'Ger, the Intruder
-- [ ] Vash, Freelance Archaeologist
-- [ ] Vengeance Mission
+- [x] V'Ger, the Intruder
+- [x] Vash, Freelance Archaeologist
+- [x] Vengeance Mission
 - [x] Vexing Drone
 - [x] Vulcan
-- [ ] Warp Core
+- [x] Vulcan Mind-Meld
+- [x] Warp Core
+- [x] Warp Speed
 - [x] Watery Grave
+- [x] Wesley Crusher, Starfleet Cadet
 - [x] Will Riker, First in the Field
 - [x] Worf, Honor-Bound Warrior
 - [x] Worf, Intelligence Contractor
 - [x] Xenobotanist
 - [x] Xindi Surveyors
 - [x] Year of Hell
-- [ ] Zefram Cochrane, Warp Pioneer
+- [x] Zefram Cochrane, Warp Pioneer
 - [x] Zero, Incorporeal Sensate
-

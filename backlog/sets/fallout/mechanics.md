@@ -2,7 +2,7 @@
 
 Engine vocabulary checked against `docs/card-sdk-language-reference.md` and `mtg-sdk` source. A checked section means its base mechanic is expressible, not that every listed card is implemented. The loop re-verifies card-specific interactions during gap analysis. Flavor ability names and Saga chapter numerals are omitted.
 
-Hail, Caesar is the first priority; see [its card list](hail-caesar.txt) and the [official decklists](https://magic.wizards.com/en/news/announcements/magic-the-gathering-fallout-commander-decklists). Its main missing shared capabilities are Squad and dice rolling; the rest of Fallout also needs radiation, Fortifications and mutate.
+See the [Hail, Caesar card list](hail-caesar.txt) and the [official decklists](https://magic.wizards.com/en/news/announcements/magic-the-gathering-fallout-commander-decklists).
 
 ### - [x] Artifact payoffs (84 cards)
 
@@ -20,11 +20,11 @@ Use tokens as sacrifice fuel and reward deaths or departures.
 
 Cards: Bastion of Remembrance, Battle of Hoover Dam, Behemoth of Vault 0, Bighorner Rancher, Black Market, Boomer Scrapper, Bottle-Cap Blast, Break Down, Buried Ruin, C.A.M.P., Caesar, Legion's Emperor, Cass, Hand of Vengeance, Colonel Autumn, Commander Sofia Daguerre, Crimson Caravaneer, Deadly Dispute, Dogmeat, Ever Loyal, Duchess, Wayward Tavernkeep, ED-E, Lonesome Eyebot, Elder Arthur Maxson, Elder Owyn Lyons, Entrapment Maneuver, Evolving Wilds, Expert-Level Safe, Feral Ghoul, Gunner Conscript, HELIOS One, Hancock, Ghoulish Mayor, Harold and Bob, First Numens, Jason Bright, Glowing Prophet, Junk Jet, Junktown, Kellogg, Dangerous Mind, Legate Lanius, Caesar's Ace, Liberty Prime, Recharged, Memorial to Glory, Mind Stone, Mister Gutsy, Myriad Landscape, Nick Valentine, Private Eye, Nuka-Cola Vending Machine, Piper Wright, Publick Reporter, Pitiless Plunderer, Roadside Reliquary, Rose, Cutthroat Raider, Scavenger Grounds, Shaun, Father of Synths, Sierra, Nuka's Biggest Fan, Single Combat, Skullclamp, Solemn Simulacrum, Sticky Fingers, Super Mutant Scavenger, Survivor's Med Kit, Terramorphic Expanse, Three Dog, Galaxy News DJ, Thrill-Kill Disciple, Tireless Tracker, Treasure Vault, Unexpected Windfall, Vault 101: Birthday Party, Vault 112: Sadistic Simulation, Vault 11: Voter's Dilemma, Vault 12: The Necropolis, Vault 13: Dweller's Journey, Vault 21: House Gambit, Vault 75: Middle School, Vault 87: Forced Evolution, Veronica, Dissident Scribe, Wasteland, Wasteland Raider, Wayfarer's Bauble, Yes Man, Personal Securitron
 
-### - [ ] Radiation (22 cards)
+### - [x] Radiation (22 cards)
 
 Player counters mill cards at the precombat main phase, then lose life and remove counters for nonland cards milled.
 
-**Engine support:** Needs radiation counter type and turn-based processing.
+**Engine support:** The engine processes `CounterType.RAD` at the start of the precombat main phase.
 
 Cards: Acquired Mutation, Bloatfly Swarm, Contaminated Drink, Feral Ghoul, Glowing One, Harold and Bob, First Numens, Infesting Radroach, Mariposa Military Base, Megaton's Fate, Mirelurk Queen, Nightkin Ambusher, Nuclear Fallout, Nuka-Nuke Launcher, Screeching Scorchbeast, Strong, the Brutish Thespian, Struggle for Project Purity, Survivor's Med Kit, Tato Farmer, The Master, Transcendent, The Wise Mothman, Vault 12: The Necropolis, Vexing Radgull
 
@@ -148,11 +148,11 @@ Put the top cards of a library into its graveyard.
 
 Cards: Dogmeat, Ever Loyal, Fraying Sanity, Glowing One, Infesting Radroach, Raul, Trouble Shooter, Rex, Cyber-Hound
 
-### - [ ] Squad (6 cards)
+### - [x] Squad (6 cards)
 
 Pay an additional cost any number of times and make that many token copies on entry.
 
-**Engine support:** Needs repeatable cast-payment tracking linked to token-copy creation.
+**Engine support:** `squad(...)` links repeatable additional costs to the number of copies created on entry.
 
 Cards: Gary Clone, Powder Ganger, Ruthless Radrat, Securitron Squadron, Thrill-Kill Disciple, Wasteland Raider
 
@@ -300,7 +300,7 @@ Counter an opposing targeted spell or ability unless its controller pays.
 
 Cards: Nightkin Ambusher, Strong, the Brutish Thespian
 
-### - [x] Basic landcycling (1 cards)
+### - [x] Basic landcycling (1 card)
 
 Pay and discard this card to search for a basic land.
 
@@ -308,7 +308,7 @@ Pay and discard this card to search for a basic land.
 
 Cards: Ash Barrens
 
-### - [x] Connive (1 cards)
+### - [x] Connive (1 card)
 
 Draw, discard, and gain a counter if a nonland card was discarded.
 
@@ -316,15 +316,15 @@ Draw, discard, and gain a counter if a nonland card was discarded.
 
 Cards: Lethal Scheme
 
-### - [ ] Dice rolling (1 cards)
+### - [x] Dice rolling (1 card)
 
 Roll dice and branch on results, including artifact-count bonuses.
 
-**Engine support:** Needs dice outcomes, result tracking and roll-trigger support.
+**Engine support:** Mr. House uses `Effects.RollDice` and responds to roll results.
 
 Cards: Mr. House, President and CEO
 
-### - [x] Double strike (1 cards)
+### - [x] Double strike (1 card)
 
 Deal damage in both combat damage steps.
 
@@ -332,7 +332,7 @@ Deal damage in both combat damage steps.
 
 Cards: Crimson Caravaneer
 
-### - [x] Enlist (1 cards)
+### - [x] Enlist (1 card)
 
 Tap a qualifying nonattacking creature to add its power to an attacker.
 
@@ -340,7 +340,7 @@ Tap a qualifying nonattacking creature to add its power to an attacker.
 
 Cards: Aradesh, the Founder
 
-### - [x] Enrage (1 cards)
+### - [x] Enrage (1 card)
 
 Trigger when this creature is dealt damage.
 
@@ -348,7 +348,7 @@ Trigger when this creature is dealt damage.
 
 Cards: Strong, the Brutish Thespian
 
-### - [x] Evolve (1 cards)
+### - [x] Evolve (1 card)
 
 Gain a counter when a creature enters with greater power or toughness.
 
@@ -356,7 +356,7 @@ Gain a counter when a creature enters with greater power or toughness.
 
 Cards: Watchful Radstag
 
-### - [x] Exploit (1 cards)
+### - [x] Exploit (1 card)
 
 May sacrifice a creature on entry, with a linked payoff.
 
@@ -364,7 +364,7 @@ May sacrifice a creature on entry, with a linked payoff.
 
 Cards: Colonel Autumn
 
-### - [x] Fight (1 cards)
+### - [x] Fight (1 card)
 
 Two creatures deal damage equal to their power to one another.
 
@@ -372,23 +372,23 @@ Two creatures deal damage equal to their power to one another.
 
 Cards: Ayula, Queen Among Bears
 
-### - [ ] Fortify (1 cards)
+### - [x] Fortify (1 card)
 
 Attach a Fortification to a land at sorcery speed.
 
-**Engine support:** Needs land attachment support for Fortifications.
+**Engine support:** C.A.M.P. uses `fortifyAbility("{3}")` to attach to a land.
 
 Cards: C.A.M.P.
 
-### - [ ] Fuse (1 cards)
+### - [x] Fuse (1 card)
 
 Cast both halves of a split card from hand together.
 
-**Engine support:** Split faces exist, but combined Fuse casting is missing; needs a cast-both-halves path.
+**Engine support:** The `castFused` option combines both halves of Wear // Tear when cast from hand.
 
 Cards: Wear
 
-### - [x] Hideaway (1 cards)
+### - [x] Hideaway (1 card)
 
 Exile a selected top card face down and link it to this permanent.
 
@@ -396,7 +396,7 @@ Exile a selected top card face down and link it to this permanent.
 
 Cards: Windbrisk Heights
 
-### - [x] Lieutenant (1 cards)
+### - [x] Lieutenant (1 card)
 
 A bonus while you control your commander.
 
@@ -404,7 +404,7 @@ A bonus while you control your commander.
 
 Cards: Loyal Apprentice
 
-### - [x] Monstrosity (1 cards)
+### - [x] Monstrosity (1 card)
 
 If not monstrous, add counters and become monstrous.
 
@@ -412,7 +412,7 @@ If not monstrous, add counters and become monstrous.
 
 Cards: Alpha Deathclaw
 
-### - [x] Morbid (1 cards)
+### - [x] Morbid (1 card)
 
 A condition checking whether a creature died this turn.
 
@@ -420,15 +420,15 @@ A condition checking whether a creature died this turn.
 
 Cards: Grim Reaper's Sprint
 
-### - [ ] Mutate (1 cards)
+### - [x] Mutate (1 card)
 
 Merge this creature spell with a qualifying non-Human creature.
 
-**Engine support:** Needs merged-permanent and mutate casting support.
+**Engine support:** Gemrazer uses `KeywordAbility.mutate`.
 
 Cards: Gemrazer
 
-### - [x] Overload (1 cards)
+### - [x] Overload (1 card)
 
 Replace targeted wording with an all-object alternative.
 
@@ -436,7 +436,7 @@ Replace targeted wording with an all-object alternative.
 
 Cards: Vandalblast
 
-### - [x] Raid (1 cards)
+### - [x] Raid (1 card)
 
 A condition checking whether you attacked this turn.
 
@@ -444,7 +444,7 @@ A condition checking whether you attacked this turn.
 
 Cards: Rose, Cutthroat Raider
 
-### - [x] Storm (1 cards)
+### - [x] Storm (1 card)
 
 Copy a spell for each spell cast before it this turn.
 
@@ -452,7 +452,7 @@ Copy a spell for each spell cast before it this turn.
 
 Cards: Radstorm
 
-### - [x] Undying (1 cards)
+### - [x] Undying (1 card)
 
 Return a creature that died without a +1/+1 counter, with one.
 

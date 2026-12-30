@@ -1,9 +1,8 @@
 # Vivid (Colors-Among-Permanents Scaling)
 
-**Status:** Partially implemented — cost-reduction half exists as
-`CostReductionSource.ColorsAmongPermanentsYouControl`. The *effect-scaling* half does not.
-**Cards affected in Lorwyn Eclipsed:** 14.
-**Priority:** High — second most common new mechanic, sprinkled across all five colors.
+**Status:** Implemented. Vivid supports both cost reduction and effect scaling. Sanar, Innovative First-Year uses `DynamicAmounts.colorsAmongPermanents()`.
+
+The notes below record the original design.
 
 ## Rules text
 

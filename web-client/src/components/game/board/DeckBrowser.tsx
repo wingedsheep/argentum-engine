@@ -18,6 +18,7 @@
  * Library-order view alone with no tab strip. That masking is the server's call — this component
  * just renders what it was given.
  */
+import { useCardInspection } from '@/hooks/useCardInspection'
 import { useEffect, useState } from 'react'
 import type React from 'react'
 import { useGameStore } from '@/store/gameStore.ts'
@@ -174,7 +175,7 @@ function DeckListTab({ deck, librarySize }: { deck: readonly ClientDeckCard[]; l
  * reveal, so a freshly shuffled library shows entirely face-down.
  */
 function LibraryOrderTab({ slots }: { slots: readonly (EntityId | null)[] }) {
-  const hoverCard = useGameStore((state) => state.hoverCard)
+  const inspect = useCardInspection()
   const cardsMap = useGameStore((state) => selectGameState(state)?.cards)
   const responsive = useResponsiveContext()
 
@@ -206,10 +207,7 @@ function LibraryOrderTab({ slots }: { slots: readonly (EntityId | null)[] }) {
                 position: 'relative',
                 boxShadow: accent ? `0 0 0 2px ${accent}, 0 0 14px ${accent}66` : 'none',
               }}
-              onMouseEnter={(e) => {
-                if (card) hoverCard(card.id, { x: e.clientX, y: e.clientY })
-              }}
-              onMouseLeave={() => hoverCard(null)}
+              {...inspect(card?.id)}
             >
               {card ? (
                 <img
@@ -293,7 +291,7 @@ function OutsideTheGameTab({ cards, playable, onPlay }: {
   playable: ReadonlySet<EntityId>
   onPlay: (cardId: EntityId) => void
 }) {
-  const hoverCard = useGameStore((state) => state.hoverCard)
+  const inspect = useCardInspection()
   const responsive = useResponsiveContext()
 
   const cardWidth = responsive.isMobile ? 120 : 160
@@ -354,8 +352,7 @@ function OutsideTheGameTab({ cards, playable, onPlay }: {
                 : '0 0 0 1px rgba(167, 139, 250, 0.45), 0 0 12px rgba(167, 139, 250, 0.18)',
               opacity: anyPlayable && playableId == null ? 0.45 : 1,
             }}
-            onMouseEnter={(e) => hoverCard(card.id, { x: e.clientX, y: e.clientY })}
-            onMouseLeave={() => hoverCard(null)}
+            {...inspect(card.id)}
           >
             <img
               src={getCardImageUrl(card.name, card.imageUri, 'normal')}

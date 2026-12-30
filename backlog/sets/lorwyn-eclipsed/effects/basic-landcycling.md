@@ -1,9 +1,8 @@
 # Basic Landcycling
 
-**Status:** Likely a thin extension of existing `Typecycling`.
-**Cards affected in Lorwyn Eclipsed:** 2 (`Stratosoarer`, `Kulrath Zealot`). Low volume but the
-set's only cycling variant, so blocking these two cards is cheap.
-**Priority:** Low-medium.
+**Status:** Implemented. Stratosoarer and Kulrath Zealot use `KeywordAbility.basicLandcycling`.
+
+The notes below record the original design.
 
 ## Rules text
 

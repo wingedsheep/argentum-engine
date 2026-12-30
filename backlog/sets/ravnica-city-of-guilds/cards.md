@@ -5,13 +5,13 @@
 **Implemented:** 291 / 291
 | Section    | Total | Done |
 |------------|-------|------|
-| White      | 37    | 33   |
-| Blue       | 39    | 36   |
-| Black      | 37    | 35   |
-| Red        | 39    | 38   |
+| White      | 37    | 37   |
+| Blue       | 39    | 39   |
+| Black      | 37    | 37   |
+| Red        | 39    | 39   |
 | Green      | 37    | 37   |
-| Multicolor | 64    | 57   |
-| Artifact   | 21    | 18   |
+| Multicolor | 64    | 64   |
+| Artifact   | 21    | 21   |
 | Land       | 17    | 17   |
 
 > Verify status anytime with `scripts/card-status --set RAV` (and `--list`). That command's count is authoritative — keep this file's `Implemented:` line in sync (`just fix-backlog`) as boxes are checked. The set's mechanics are catalogued in [`mechanics.md`](mechanics.md).
