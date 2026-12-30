@@ -124,7 +124,7 @@ export function ActionMenu() {
               Rooms and classic split spells like Pain // Suffering are printed portrait
               with the two halves stacked. */}
           {cardImageUrl && (
-            <div className={styles.cardImageColumn}>
+            <div className={styles.cardImageColumn} data-card-surface="">
               <CardImage
                 imageUrl={cardImageUrl}
                 cardName={shownName}

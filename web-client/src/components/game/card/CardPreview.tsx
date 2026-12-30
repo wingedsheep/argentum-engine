@@ -24,6 +24,7 @@ import { castOfferFace } from '@/utils/castFace.ts'
  */
 export function CardPreview() {
   const hoveredCardId = useGameStore((state) => state.hoveredCardId)
+  const held = useGameStore((state) => state.isCardHeld)
   const hoverPosition = useGameStore((state) => state.hoverPosition)
   const combatFocusBounds = useCombatFocusBounds((state) => state.bounds)
   const gameState = useGameStore(selectGameState)
@@ -110,6 +111,10 @@ export function CardPreview() {
   const showCostLadder = costRows.length > 1 || costRows.some((o) => o.manaCostReducedTo)
 
   if (!card) return null
+  // A held preview is transparent to hit testing. Only an explicit View card preview
+  // needs a backdrop that captures the next tap. Ignore legacy mouse hover on phones.
+  if (held) return <MobileCardPreview card={card} />
+  if (!hasHover && hoverPosition) return null
   // Preferences → Display can turn the mouse-hover preview off. Touch previews (long-press) stay:
   // they are asked for explicitly, not triggered by passing over a card.
   if (!hoverPreview && hasHover && !responsive.isMobile) return null
@@ -509,6 +514,8 @@ function MobileCardPreview({ card, dismissible = false }: { card: import('@/type
   // portal to <body> — an in-tree preview lands underneath them.
   return createPortal(
     <div
+      data-card-surface=""
+      data-preview={dismissible ? 'dismissible' : 'passive'}
       style={{
         ...styles.cardPreviewOverlay,
         top: 0, left: 0, right: 0, bottom: 0,
@@ -594,14 +601,10 @@ function MobileCardPreview({ card, dismissible = false }: { card: import('@/type
           )}
         </div>
         {dismissible && (
-          <div style={{
-            color: '#aaa',
-            fontSize: 12,
-            textAlign: 'center',
-            textShadow: '0 1px 3px rgba(0, 0, 0, 0.9)',
-          }}>
-            Tap anywhere to close
-          </div>
+          <button type="button" style={{
+            color: 'white', background: '#222', border: '1px solid #888',
+            minHeight: 44, paddingInline: 24, borderRadius: 10,
+          }}>Close preview</button>
         )}
       </div>
     </div>,

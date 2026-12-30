@@ -249,6 +249,7 @@ export const createLobbySlice: SliceCreator<LobbySlice> = (set, get) => ({
       decisionSelectionState: null,
       damageDistributionState: null,
       hoveredCardId: null,
+      isCardHeld: false,
       draggingBlockerId: null,
       draggingCardId: null,
       revealedHandCardIds: null,

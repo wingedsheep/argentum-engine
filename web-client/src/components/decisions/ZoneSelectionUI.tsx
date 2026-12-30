@@ -1,3 +1,4 @@
+import { useCardInspection } from '@/hooks/useCardInspection'
 import { compatibleSelectionPool } from '@/utils/selectionGroups'
 import { useState, useMemo } from 'react'
 import { useGameStore } from '@/store/gameStore.ts'
@@ -112,6 +113,7 @@ export function ZoneSelectionUI({
 }: ZoneSelectionUIProps) {
   const [selectedCards, setSelectedCards] = useState<EntityId[]>(() => [...initialSelection])
   const [hoveredCardId, setHoveredCardId] = useState<EntityId | null>(null)
+  const [heldId, setHeldId] = useState<EntityId | null>(null)
   const [minimized, setMinimized] = useState(false)
   const hoverCard = useGameStore((s) => s.hoverCard)
 
@@ -158,7 +160,7 @@ export function ZoneSelectionUI({
     (!confirmRequiresSelection || selectedCards.length > 0)
 
   // Get hovered card info
-  const hoveredCard = hoveredCardId ? cards.find((c) => c.id === hoveredCardId) : null
+  const hoveredCard = cards.find((c) => c.id === (heldId ?? hoveredCardId))
 
   // Calculate card size that fits available width
   const availableWidth = responsive.viewportWidth - responsive.containerPadding * 2 - 64
@@ -233,6 +235,7 @@ export function ZoneSelectionUI({
 
   return (
     <div
+      className="card-pick-overlay"
       style={{
         position: 'fixed',
         top: 0,
@@ -243,7 +246,7 @@ export function ZoneSelectionUI({
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        justifyContent: 'center',
+        justifyContent: 'safe center',
         gap: responsive.isMobile ? 16 : 24,
         padding: responsive.containerPadding,
         pointerEvents: 'auto',
@@ -336,7 +339,8 @@ export function ZoneSelectionUI({
           display: 'flex',
           gap,
           padding: responsive.isMobile ? 12 : 24,
-          justifyContent: sortedCards.length <= 6 ? 'center' : 'flex-start',
+          justifyContent: 'safe center',
+          flexShrink: 0,
           overflowX: 'auto',
           maxWidth: '100%',
           scrollBehavior: 'smooth',
@@ -351,6 +355,7 @@ export function ZoneSelectionUI({
             onClick={() => toggleCard(card.id)}
             cardWidth={cardWidth}
             isMobile={responsive.isMobile}
+            localPreview={useGlobalHover ? undefined : setHeldId}
             onMouseEnter={(e: React.MouseEvent) => handleMouseEnter(card.id, e)}
             onMouseLeave={handleMouseLeave}
           />
@@ -364,8 +369,12 @@ export function ZoneSelectionUI({
         </p>
       )}
 
+      {responsive.isMobile && cards.length > 0 && (
+        <div className="card-pick-hint">Tap to select · Hold to inspect</div>
+      )}
       {/* Action buttons */}
       <div
+        className="card-pick-actions"
         style={{
           display: 'flex',
           gap: 16,
@@ -374,6 +383,7 @@ export function ZoneSelectionUI({
       >
         {/* View Battlefield button */}
         <button
+          className="card-pick-view"
           onClick={() => (onViewBattlefield ? onViewBattlefield(selectedCards) : setMinimized(true))}
           style={{
             padding: responsive.isMobile ? '10px 20px' : '12px 28px',
@@ -463,9 +473,9 @@ export function ZoneSelectionUI({
         )}
       </div>
 
-      {/* Card preview on hover (only when not using global hover) */}
-      {hoveredCard && !responsive.isMobile && !useGlobalHover && (
-        <ZoneCardPreview card={hoveredCard} />
+      {/* Hidden-zone choices carry their own image rather than a public game-state card. */}
+      {hoveredCard && (heldId || !responsive.isMobile) && !useGlobalHover && (
+        <ZoneCardPreview card={hoveredCard} held={!!heldId} />
       )}
     </div>
   )
@@ -481,6 +491,7 @@ function ZoneCard({
   onClick,
   cardWidth,
   isMobile,
+  localPreview,
   onMouseEnter,
   onMouseLeave,
 }: {
@@ -490,11 +501,14 @@ function ZoneCard({
   onClick: () => void
   cardWidth: number
   isMobile: boolean
+  localPreview: ((id: EntityId | null) => void) | undefined
   onMouseEnter?: (e: React.MouseEvent) => void
   onMouseLeave?: () => void
 }) {
   const cardImageUrl = getCardImageUrl(card.name, card.imageUri)
 
+  const inspect = useCardInspection()
+  const inspection = inspect(card.id, localPreview ? { preview: localPreview } : {})
   const cardRatio = 1.4
   const cardHeight = Math.round(cardWidth * cardRatio)
 
@@ -504,8 +518,10 @@ function ZoneCard({
   return (
     <div
       onClick={onClick}
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
+      onPointerEnter={(e) => { if (e.pointerType !== 'touch') onMouseEnter?.(e) }}
+      onPointerLeave={(e) => { if (e.pointerType !== 'touch') onMouseLeave?.() }}
+      data-card-surface=""
+      onTouchStart={inspection.onTouchStart}
       style={{
         width: cardWidth,
         height: cardHeight,
@@ -521,7 +537,7 @@ function ZoneCard({
         overflow: 'hidden',
         cursor: 'pointer',
         transition: 'all 0.2s ease-out',
-        transform: isSelected
+        transform: isMobile ? 'none' : isSelected
           ? 'translateY(-12px) scale(1.05)'
           : showHoverEffect
             ? 'translateY(-4px) scale(1.02)'
@@ -629,18 +645,16 @@ function ZoneCard({
 /**
  * Card preview overlay - shows enlarged card when hovering.
  */
-function ZoneCardPreview({ card }: { card: ZoneCardInfo }) {
+function ZoneCardPreview({ card, held }: { card: ZoneCardInfo; held: boolean }) {
   const cardImageUrl = getCardImageUrl(card.name, card.imageUri, 'large')
 
-  const previewWidth = 280
-  const previewHeight = Math.round(previewWidth * 1.4)
+  const previewWidth = held ? 'min(280px, 78vw, 65dvh)' : 280
 
   return (
     <div
       style={{
         position: 'fixed',
-        top: 20,
-        right: 20,
+        ...(held ? { inset: 0, display: 'grid', placeItems: 'center', background: '#000a' } : { top: 20, right: 20 }),
         pointerEvents: 'none',
         zIndex: 1001,
       }}
@@ -648,7 +662,7 @@ function ZoneCardPreview({ card }: { card: ZoneCardInfo }) {
       <div
         style={{
           width: previewWidth,
-          height: previewHeight,
+          aspectRatio: '63 / 88',
           borderRadius: 12,
           overflow: 'hidden',
           boxShadow: '0 8px 32px rgba(0, 0, 0, 0.6)',

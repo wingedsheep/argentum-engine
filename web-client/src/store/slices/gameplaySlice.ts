@@ -683,6 +683,7 @@ export const createGameplaySlice: SliceCreator<GameplaySlice> = (set, get) => ({
       counterDistributionState: null,
       manaSelectionState: null,
       hoveredCardId: null,
+      isCardHeld: false,
       draggingBlockerId: null,
       draggingCardId: null,
       revealedHandCardIds: null,

@@ -1,3 +1,4 @@
+import { useCardInspection } from '@/hooks/useCardInspection'
 import { compatibleSelectionPool } from '@/utils/selectionGroups'
 import { useState, useMemo } from 'react'
 import { useGameStore } from '@/store/gameStore.ts'
@@ -244,7 +245,7 @@ export function GraveyardTargetingUI({
 
   // Multiple graveyards - show tabs
   return (
-    <div className={styles.overlayDarker}>
+    <div className={`${styles.overlayDarker} card-pick-overlay`}>
       {/* Header */}
       <div className={styles.header}>
         <h2 className={styles.title}>
@@ -481,7 +482,8 @@ function GraveyardCardSelection({
         className={styles.cardRibbon}
         style={{
           gap,
-          justifyContent: sortedCards.length <= 6 ? 'center' : 'flex-start',
+          justifyContent: 'safe center',
+          flexShrink: 0,
         }}
       >
         {sortedCards.map((card) => (
@@ -506,8 +508,11 @@ function GraveyardCardSelection({
         </p>
       )}
 
+      {responsive.isMobile && sortedCards.length > 0 && (
+        <div className="card-pick-hint">Tap to select · Hold to inspect</div>
+      )}
       {/* Action buttons */}
-      <div className={styles.optionButtonRow}>
+      <div className={`${styles.optionButtonRow} card-pick-actions`}>
         {onCancel && (
           <button
             onClick={onCancel}
@@ -518,7 +523,7 @@ function GraveyardCardSelection({
         )}
         <button
           onClick={() => (onViewBattlefield ? onViewBattlefield(selectedCards) : onMinimize())}
-          className={styles.viewBattlefieldButton}
+          className={`${styles.viewBattlefieldButton} card-pick-view`}
         >
           View Battlefield
         </button>
@@ -568,6 +573,8 @@ function GraveyardCard({
 }) {
   const cardImageUrl = getCardImageUrl(card.name, card.imageUri)
   const cardHeight = Math.round(cardWidth * 1.4)
+  const inspect = useCardInspection()
+  const inspection = inspect(card.id)
   const showHoverEffect = isHovered && !isSelected && !isBlocked
 
   const cardClasses = [
@@ -583,8 +590,10 @@ function GraveyardCard({
   return (
     <div
       onClick={onClick}
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
+      onPointerEnter={(e) => { if (e.pointerType !== 'touch') onMouseEnter?.(e) }}
+      onPointerLeave={(e) => { if (e.pointerType !== 'touch') onMouseLeave?.() }}
+      data-card-surface=""
+      onTouchStart={inspection.onTouchStart}
       className={cardClasses}
       style={{
         width: cardWidth,

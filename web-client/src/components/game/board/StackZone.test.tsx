@@ -114,3 +114,34 @@ describe('a spell with an ability of its own', () => {
     expect(renderToStaticMarkup(<Harness />)).not.toContain(TARGET_GLOW)
   })
 })
+
+describe('portrait board choices', () => {
+  function Portrait() {
+    return (
+      <ResponsiveContext.Provider value={{ ...useResponsive(), isMobile: true, viewportWidth: 390, viewportHeight: 844 }}>
+        <StackDisplay />
+      </ResponsiveContext.Provider>
+    )
+  }
+
+  it('folds the resolving spell during proliferate but never hides an eligible stack item', () => {
+    const spell = {
+      id: entityId('spell'), name: 'Unnatural Restoration', typeLine: 'Sorcery',
+      controllerId: entityId('p1'), counters: {}, keywords: [], subtypes: [], cardTypes: ['Sorcery'],
+    } as unknown as ClientCard
+    stage(stackWith(spell))
+    const selection = { decisionId: 'proliferate', selectedOptions: [], validOptions: [entityId('giant')] }
+    const original = initial.decisionSelectionState
+    try {
+      Object.assign(initial, { decisionSelectionState: selection })
+      const folded = renderToStaticMarkup(<Portrait />)
+      expect(folded).toContain('aria-expanded="false"')
+      expect(folded).not.toContain('data-learn="stack"')
+      expect(renderToStaticMarkup(<Harness />)).toContain('data-learn="stack"')
+      selection.validOptions = [spell.id]
+      expect(renderToStaticMarkup(<Portrait />)).toContain('data-learn="stack"')
+    } finally {
+      initial.decisionSelectionState = original
+    }
+  })
+})

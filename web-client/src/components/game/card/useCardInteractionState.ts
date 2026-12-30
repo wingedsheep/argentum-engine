@@ -91,7 +91,6 @@ export interface CardInteractionState {
   /** This attackable permanent is already assigned as some selected attacker's target. */
   readonly isTargetedByAttacker: boolean
   // Drag state
-  readonly isBlockerDragActive: boolean
   readonly isDraggingThisBlocker: boolean
   readonly isDraggingThisAttacker: boolean
 }
@@ -354,7 +353,6 @@ export function selectCardInteraction(state: GameStore, input: CardInteractionIn
     isValidAttackTargetCard,
     isAttackTargetWithAttackers,
     isTargetedByAttacker,
-    isBlockerDragActive: draggingBlockerId !== null,
     isDraggingThisBlocker: draggingBlockerId === cardId,
     isDraggingThisAttacker: draggingAttackerId === cardId,
   }

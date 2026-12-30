@@ -1631,3 +1631,34 @@
   font-weight: var(--font-weight-semibold);
   cursor: pointer;
 }
+
+@media (max-width: 639px) {
+  .graveyardCardSelected { transform: none; }
+}
+
+/* Park board choices over the hand and inactive priority controls in portrait. Keep
+   the drag handle for crowded boards. The inline drag coordinates override this anchor. */
+@media (max-width: 639px) and (orientation: portrait) {
+  .boardSelection {
+    top: calc(100% - 6px - env(safe-area-inset-bottom));
+    left: 50%;
+    right: auto;
+    transform: translate(-50%, -100%);
+    width: min(96vw, 420px);
+    max-width: none;
+    max-height: 32dvh;
+    padding: 4px 10px 8px;
+    gap: 4px;
+    overflow-y: auto;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+
+  .boardSelection > * { grid-column: 1 / -1; }
+  .boardSelection .quickSelectRow { grid-column: 1; }
+  .boardSelection .quickSelectRow + .buttonContainerSmall { grid-column: 2; }
+  .boardSelection .buttonContainerSmall { margin: 0; }
+  .boardSelection .confirmButtonSmall,
+  .boardSelection .quickSelectChip { min-height: 40px; }
+}
