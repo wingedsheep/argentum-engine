@@ -1,0 +1,1 @@
+- #5517 In attack-left and attack-right games the AI no longer fears the swing back of a seat that may not attack it: it attacks past that seat's board and keeps creatures it used to chump-block with.
