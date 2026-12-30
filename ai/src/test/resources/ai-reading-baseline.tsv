@@ -48,6 +48,7 @@ Abbey Gargoyles
 Abbey Griffin
 Abbey Matron
 Abbot of Keral Keep
+Abby, Merciless Soldier
 Abdel Adrian, Gorion's Ward
 Abduction
 Aberrant
@@ -660,6 +661,7 @@ Alms of the Vein
 Aloe Alchemist
 Along the Crooked Way
 Alora, Merry Thief
+Aloy, Savior of Meridian
 Alpha Authority
 Alpha Brawl
 Alpha Deathclaw
@@ -762,6 +764,7 @@ Amulet of Safekeeping
 Amulet of Unmaking
 Amulet of Vigor
 Amy Pond
+Amy Rose
 Amy's Home
 Amzu, Swarm's Hunger
 An Offer You Can't Refuse
@@ -1590,6 +1593,7 @@ Atraxa's Skitterfang
 Atraxa, Grand Unifier
 Atraxa, Praetors' Voice
 Atraxi Warden
+Atreus, Impulsive Son
 Atris, Oracle of Half-Truths
 Atrocious Experiment
 Atsushi, the Blazing Sky
@@ -2095,6 +2099,7 @@ Baron Bertram Graywater
 Baron Helmut Zemo
 Baron Sengir
 Baron Strucker, HYDRA Overlord
+Baron Vladimir Harkonnen
 Baron, Airship Kingdom
 Barony Vampire
 Barrage Ogre
@@ -4435,6 +4440,7 @@ Changeling Sentinel
 Changeling Titan
 Changeling Wayfinder
 Changing Loyalty
+Chani, Blade of Sietch Tabr
 Channel	intent: GrantPlayerActionEffect
 Channel Harm
 Channel the Suns
@@ -7343,6 +7349,7 @@ Dowsing Dagger
 Dowsing Device
 Dowsing Shaman
 Dr. Beverly Crusher
+Dr. Eggman
 Dr. Joseph M'Benga
 Dr. Leonard "Bones" McCoy	polarity: CreateDelayedTriggerEffect
 Dr. Madison Li
@@ -8187,6 +8194,8 @@ Elixir of Immortality
 Elixir of Vitality
 Elkin Bottle
 Elkin Lair
+Ellie, Brick Master
+Ellie, Vengeful Hunter
 Ellivere of the Wild Court
 Ellyn Harbreeze, Busybody
 Ellywick Tumblestrum
@@ -14329,6 +14338,7 @@ Jawbone Duelist
 Jawbone Skulkin
 Jaws of Defeat
 Jaws of Stone
+Jaws, Relentless Predator
 Jaxis, the Troublemaker
 Jaya Ballard
 Jaya Ballard, Task Mage
@@ -14428,6 +14438,7 @@ Jidoor, Aristocratic Capital
 Jihad
 Jill, Shiva's Dominant
 Jilt
+Jin Sakai, Ghost of Tsushima
 Jin-Gitaxias
 Jin-Gitaxias, Core Augur
 Jin-Gitaxias, Progress Tyrant
@@ -14445,6 +14456,7 @@ Jodah's Avenger
 Jodah's Codex
 Jodah, Archmage Eternal
 Jodah, the Unifier
+Joel, Resolute Survivor
 Johan	intent: AttacksWithoutTappingGroupEffect; intent: CantAttackEffect
 Johann's Stopgap
 Johann, Apprentice Sorcerer
@@ -15212,6 +15224,7 @@ Knowledge Seeker
 Knowledge Vault
 Knowledge and Power
 Knucklebone Witch
+Knuckles the Echidna
 Koala-Sheep
 Kobayashi Maru Scenario
 Kobold Drill Sergeant
@@ -15336,6 +15349,8 @@ Krark-Clan Ogre
 Krark-Clan Shaman
 Krark-Clan Stoker
 Krasis Incubation
+Kratos, God of War
+Kratos, Stoic Father
 Kraul Foragers
 Kraul Harpooner
 Kraul Raider
@@ -15560,6 +15575,7 @@ Lapse of Certainty
 Laquatus's Champion
 Laquatus's Creativity
 Laquatus's Disdain
+Lara Croft, Tomb Raider
 Larceny
 Larder Zombie
 Large Bear
@@ -16367,6 +16383,7 @@ Luck Bobblehead
 Lucky Clover
 Lucky Offering
 Lucky the Pizza Dog
+Lucy MacLean, Positively Armed
 Ludevic's Test Subject
 Ludevic, Necro-Alchemist
 Ludevic, Necrogenius
@@ -17091,6 +17108,7 @@ Maximize Altitude
 Maximize Velocity
 Maximum Carnage
 Maximum Overdrive
+Maximus, Knight Apparent
 Mayael the Anima
 Mayael's Aria
 Mayhem Devil
@@ -17435,6 +17453,7 @@ Mikey & Leo, Chaos & Order
 Mikokoro, Center of the Sea
 Mila, Crafty Companion
 Mild-Mannered Librarian
+Miles "Tails" Prower
 Miles Morales	combat: GrantEvasionKeywordEffect
 Miles O'Brien, Transporter Ops
 Militant Angel
@@ -17840,6 +17859,7 @@ Mogis's Favor
 Mogis's Marauder
 Mogis's Warhound
 Mogis, God of Slaughter
+Mohiam, Imperial Truthsayer
 Moira Brown, Guide Author	intent: AddCountersEffect; polarity: AddCountersEffect
 Moira and Teshar
 Moira, Urborg Haunt
@@ -18161,6 +18181,7 @@ Mu Yanling
 Mu Yanling, Celestial Wind
 Mu Yanling, Sky Dancer
 Mu Yanling, Wind Rider
+Muad'Dib, Prophet Foretold
 Muck Drubb
 Muck Rats
 Mudbrawler Cohort
@@ -18481,6 +18502,7 @@ Nasty Little Rabbit
 Nath of the Gilt-Leaf
 Nath's Buffoon
 Nath's Elite
+Nathan Drake, Treasure Hunter
 Natural Affinity
 Natural Balance
 Natural Connection
@@ -19801,6 +19823,7 @@ Pact of the Serpent
 Pact of the Titan
 Pactdoll Terror
 Padeem, Consul of Innovation
+Padishah Emperor Shaddam IV
 Page, Loose Leaf
 Pah-Wraith
 Pain // Suffering
@@ -20018,6 +20041,7 @@ Patron of the Wild
 Pattern Buffer Preservation
 Pattern Matcher
 Pattern of Rebirth
+Paul Atreides, Ducal Heir
 Paupers' Cage
 Pause for Reflection
 Pavel Chekov, First Posting
@@ -20876,6 +20900,7 @@ Primordial Sage
 Primordial Wurm
 Prince Imrahil the Fair
 Prince of Thralls
+Princess Irulan Corrino
 Princess Lucrezia
 Princess Yue
 Printlifter Ooze
@@ -22407,6 +22432,7 @@ Revered Dead
 Revered Elder
 Revered Unicorn
 Reverence
+Reverend Mother Jessica
 Reverent Hoplite
 Reverent Howl
 Reverent Hunter
@@ -22918,6 +22944,7 @@ Rope
 Rorix Bladewing
 Rory Williams
 Rosa, Resolute White Mage
+Rose Noble
 Rose Room Treasurer
 Rose Tyler
 Rose, Cutthroat Raider
@@ -23459,7 +23486,7 @@ Sanitarium Skeleton
 Sanitation Automaton
 Sanity Gnawers
 Sanity Grinding
-Sanwell, Avenger Ace	intent: CastFromCollectionWithoutPayingCostEffect; intent: Pipeline(TopOfLibrary→exile|library)
+Sanwell, Avenger Ace
 Sapling Nursery
 Sapling of Colfenor
 Sapphire Charm
@@ -24365,6 +24392,7 @@ Shadow of the Enemy	polarity: Pipeline(graveyard→exile)
 Shadow of the Goblin
 Shadow of the Grave
 Shadow of the Second Sun	polarity: Aura>AddBeginningPhaseEffect
+Shadow the Hedgehog
 Shadow, Mysterious Assassin
 Shadow-Rite Priest
 Shadowbane
@@ -24392,6 +24420,7 @@ Shady Traveler
 Shagrat, Loot Bearer
 Shah of Naar Isle
 Shahrazad	intent: PlaySubgameEffect
+Shai-Hulud
 Shaile, Dean of Radiance	polarity: mixed(AddCountersEffect+DealDamageEffect)
 Shake the Foundations
 Shakedown Heavy
@@ -25657,6 +25686,7 @@ Sonic Burst
 Sonic Screwdriver
 Sonic Seizure
 Sonic Shrieker
+Sonic the Hedgehog
 Sonorous Howlbonder
 Sontaran General
 Soot Imp
@@ -26435,6 +26465,7 @@ Star Whale
 Star of Extinction
 Star-Crowned Stag
 Starbreach Whale
+Stardew Valley
 Starfall
 Starfall Invocation
 Starfield Mystic
@@ -27204,6 +27235,7 @@ Super Intelligence	polarity: Aura>DrawCardsEffect
 Super Mutant Scavenger
 Super Shredder
 Super Speed
+Super State
 Super Strength
 Super Suit
 Super Villain Lockup
@@ -28195,6 +28227,7 @@ The Cauldron of Eternity
 The Cave of Skulls
 The Cave of Two Lovers
 The Caves of Androzani	intent: ForEach>AddCountersEffect
+The Celestial Toymaker
 The Celestus
 The Chain Veil	intent: GrantLoyaltyActivationPermissionEffect; timing: GrantLoyaltyActivationPermissionEffect
 The Chase Is On
@@ -28264,6 +28297,7 @@ The Fallen
 The Fantastic Four
 The Fantasticar
 The Fertile Lands of Saulvinia
+The Fifteenth Doctor
 The Fifth Doctor
 The Filigree Sylex
 The Final Days
@@ -28280,10 +28314,12 @@ The Flesh Is Weak
 The Flood of Mars
 The Flux
 The Foretold Soldier
+The Fourteenth Doctor
 The Fourth Doctor
 The Frightful Four
 The Fugitive Doctor
 The Gaffer
+The Ghoul, Gunslinger
 The Girl in the Fireplace
 The Gitrog Monster
 The Gitrog, Ravenous Ride
@@ -28355,6 +28391,7 @@ The Matrix of Time
 The Measure of a Man
 The Meathook Massacre
 The Mechanist, Aerial Artisan
+The Meep
 The Mending of Dominaria
 The Mightstone and Weakstone
 The Mighty Thor, Jane Foster
@@ -31545,7 +31582,7 @@ Webstrike Elite
 Webweaver Changeling
 Wedding Announcement
 Wedding Invitation
-Wedding Ring	polarity: CreateTokenCopyOfTargetEffect
+Wedding Ring
 Wedding Security
 Wedgelight Rammer
 Wee Champion
