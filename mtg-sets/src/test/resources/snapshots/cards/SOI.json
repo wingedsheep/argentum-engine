@@ -669,7 +669,8 @@
                     "type": "Exists",
                     "player": "You",
                     "zone": "Battlefield",
-                    "filter": "creature Spirit"
+                    "filter": "permanent Spirit",
+                    "excludeSelf": true
                 }
             }
         ]
@@ -5082,7 +5083,7 @@
                 "condition": {
                     "type": "EntityMatches",
                     "entity": "EnchantedPermanent",
-                    "filter": "Human"
+                    "filter": "creature Human"
                 }
             }
         ],

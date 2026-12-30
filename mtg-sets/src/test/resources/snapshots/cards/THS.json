@@ -9156,8 +9156,7 @@
                     "target": {
                         "type": "PlayerRef",
                         "player": "EachOpponent"
-                    },
-                    "damageSource": "Self"
+                    }
                 },
                 "descriptionOverride": "Whenever another creature you control enters, Purphoros deals 2 damage to each opponent."
             }

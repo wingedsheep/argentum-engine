@@ -12279,8 +12279,9 @@
             {
                 "type": "ConditionalStaticAbility",
                 "ability": {
-                    "type": "GrantKeyword",
-                    "keyword": "FLYING",
+                    "type": "ModifyStats",
+                    "powerBonus": 1,
+                    "toughnessBonus": 1,
                     "filter": {
                         "baseFilter": "permanent",
                         "scope": "Self"
@@ -12299,9 +12300,8 @@
             {
                 "type": "ConditionalStaticAbility",
                 "ability": {
-                    "type": "ModifyStats",
-                    "powerBonus": 1,
-                    "toughnessBonus": 1,
+                    "type": "GrantKeyword",
+                    "keyword": "FLYING",
                     "filter": {
                         "baseFilter": "permanent",
                         "scope": "Self"

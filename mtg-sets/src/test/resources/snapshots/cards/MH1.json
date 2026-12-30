@@ -1211,17 +1211,10 @@
                     }
                 },
                 "condition": {
-                    "type": "Compare",
-                    "left": {
-                        "type": "AggregateZone",
-                        "player": "You",
-                        "zone": "Hand"
-                    },
-                    "operator": "LTE",
-                    "right": {
-                        "type": "Fixed",
-                        "amount": 0
-                    }
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Hand",
+                    "negate": true
                 }
             }
         ]
@@ -5606,17 +5599,10 @@
                     ]
                 },
                 "interveningIf": {
-                    "type": "Compare",
-                    "left": {
-                        "type": "AggregateZone",
-                        "player": "You",
-                        "zone": "Hand"
-                    },
-                    "operator": "LTE",
-                    "right": {
-                        "type": "Fixed",
-                        "amount": 0
-                    }
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Hand",
+                    "negate": true
                 }
             }
         ]
@@ -8048,18 +8034,10 @@
                     }
                 },
                 "condition": {
-                    "type": "Compare",
-                    "left": {
-                        "type": "AggregateZone",
-                        "player": "You",
-                        "zone": "Graveyard",
-                        "filter": "land"
-                    },
-                    "operator": "GTE",
-                    "right": {
-                        "type": "Fixed",
-                        "amount": 1
-                    }
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Graveyard",
+                    "filter": "land"
                 }
             }
         ]
@@ -12244,17 +12222,8 @@
                     }
                 },
                 "condition": {
-                    "type": "Compare",
-                    "left": {
-                        "type": "TurnTracking",
-                        "player": "You",
-                        "tracker": "CARDS_DRAWN"
-                    },
-                    "operator": "GTE",
-                    "right": {
-                        "type": "Fixed",
-                        "amount": 2
-                    }
+                    "type": "PlayerDrewCardsThisTurn",
+                    "atLeast": 2
                 }
             }
         ]

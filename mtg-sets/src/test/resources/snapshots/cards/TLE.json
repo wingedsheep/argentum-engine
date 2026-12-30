@@ -164,18 +164,10 @@
                     }
                 },
                 "condition": {
-                    "type": "Compare",
-                    "left": {
-                        "type": "AggregateZone",
-                        "player": "You",
-                        "zone": "Graveyard",
-                        "filter": "Lesson"
-                    },
-                    "operator": "GTE",
-                    "right": {
-                        "type": "Fixed",
-                        "amount": 1
-                    }
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Graveyard",
+                    "filter": "Lesson"
                 }
             }
         ]

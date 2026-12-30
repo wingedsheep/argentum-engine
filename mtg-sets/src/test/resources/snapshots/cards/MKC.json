@@ -790,7 +790,7 @@
                 "ability": {
                     "type": "CantBeBlocked",
                     "filter": {
-                        "baseFilter": "creature Detective ctrl:you"
+                        "baseFilter": "permanent Detective ctrl:you"
                     }
                 },
                 "condition": "PlayerHasCitysBlessing"

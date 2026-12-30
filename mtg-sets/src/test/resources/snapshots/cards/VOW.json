@@ -16139,7 +16139,7 @@
                     "type": "Exists",
                     "player": "You",
                     "zone": "Battlefield",
-                    "filter": "creature Human",
+                    "filter": "permanent Human",
                     "excludeSelf": true
                 }
             }

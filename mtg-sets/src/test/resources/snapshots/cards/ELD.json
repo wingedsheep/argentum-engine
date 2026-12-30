@@ -8636,42 +8636,26 @@
                 "type": "ModifySpellCost",
                 "target": "SelfCast",
                 "modification": {
-                    "type": "ReduceGenericBy",
-                    "source": {
-                        "type": "Dynamic",
-                        "amount": {
-                            "type": "Multiply",
-                            "amount": {
-                                "type": "Min",
-                                "left": {
-                                    "type": "Fixed",
-                                    "amount": 1
-                                },
-                                "right": {
-                                    "type": "Max",
-                                    "left": {
-                                        "type": "Fixed",
-                                        "amount": 0
-                                    },
-                                    "right": {
-                                        "type": "Subtract",
-                                        "left": {
-                                            "type": "GreatestAmongPlayers",
-                                            "players": "EachOpponent",
-                                            "inner": {
-                                                "type": "AggregateZone",
-                                                "player": "You",
-                                                "zone": "Graveyard"
-                                            }
-                                        },
-                                        "right": {
-                                            "type": "Fixed",
-                                            "amount": 6
-                                        }
-                                    }
-                                }
-                            },
-                            "multiplier": 3
+                    "type": "ReduceGeneric",
+                    "amount": 3
+                },
+                "gating": {
+                    "type": "OnlyIf",
+                    "condition": {
+                        "type": "Compare",
+                        "left": {
+                            "type": "GreatestAmongPlayers",
+                            "players": "EachOpponent",
+                            "inner": {
+                                "type": "AggregateZone",
+                                "player": "You",
+                                "zone": "Graveyard"
+                            }
+                        },
+                        "operator": "GTE",
+                        "right": {
+                            "type": "Fixed",
+                            "amount": 7
                         }
                     }
                 }
