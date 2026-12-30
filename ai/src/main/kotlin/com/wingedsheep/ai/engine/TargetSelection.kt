@@ -15,8 +15,10 @@ import com.wingedsheep.ai.engine.knowledge.IntentCatalog
 import com.wingedsheep.ai.engine.knowledge.IntentTag
 import com.wingedsheep.ai.engine.knowledge.TargetPolarity
 import com.wingedsheep.engine.mechanics.AbsorbInstances
+import com.wingedsheep.engine.mechanics.combat.CombatDefenders
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.battlefield.DamageComponent
+import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.ActivationModalTargetContinuation
@@ -49,7 +51,9 @@ import com.wingedsheep.engine.state.components.player.PlayerLostComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.sdk.core.Format
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.scripting.AbilityId
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AdditionalCostPayment
 import com.wingedsheep.sdk.scripting.effects.ModifyStatsEffect
@@ -696,16 +700,32 @@ object TargetSelection {
      * printed activated ability; empty for anything else (a modal, face-down, split, fused or
      * transformed cast), which keeps the owner-sided reading.
      */
-    fun takenSlots(state: GameState, action: LegalAction, intents: IntentCatalog): Set<Int> {
+    fun takenSlots(state: GameState, action: LegalAction, intents: IntentCatalog): Set<Int> =
+        readSlots(state, action, intents, intents::spellTakenSlots, intents::abilityTakenSlots)
+
+    /**
+     * The target slots of [action] that matter only for a creature able to block
+     * ([IntentCatalog.spellBlockerSlots]), read for the same actions as [takenSlots].
+     */
+    fun blockerSlots(state: GameState, action: LegalAction, intents: IntentCatalog): Set<Int> =
+        readSlots(state, action, intents, intents::spellBlockerSlots, intents::abilityBlockerSlots)
+
+    private fun readSlots(
+        state: GameState,
+        action: LegalAction,
+        intents: IntentCatalog,
+        ofSpell: (String) -> Set<Int>,
+        ofAbility: (String, AbilityId) -> Set<Int>,
+    ): Set<Int> {
         if (!intents.isEnabled || action.modalEnumeration != null) return emptySet()
         return when (val base = action.action) {
             is CastSpell -> {
                 if (base.castFaceDown || base.faceIndex != null || base.castFused || base.chosenModes.isNotEmpty() ||
                     castsTransformed(state, base)) return emptySet()
-                state.getEntity(base.cardId)?.get<CardComponent>()?.name?.let(intents::spellTakenSlots).orEmpty()
+                state.getEntity(base.cardId)?.get<CardComponent>()?.name?.let(ofSpell).orEmpty()
             }
             is ActivateAbility -> state.getEntity(base.sourceId)?.get<CardComponent>()?.name
-                ?.let { intents.abilityTakenSlots(it, base.abilityId) }.orEmpty()
+                ?.let { ofAbility(it, base.abilityId) }.orEmpty()
             else -> emptySet()
         }
     }
@@ -731,6 +751,47 @@ object TargetSelection {
             // A copy's slots are re-aligned by [copySlots]; a copied reanimation keeps the owner-sided reading.
             else -> emptySet()
         }
+    }
+
+    /** [blockerSlots] for a triggered ability's target decision, keyed by requirement index. */
+    fun decisionBlockerSlots(state: GameState, decision: ChooseTargetsDecision, intents: IntentCatalog): Set<Int> {
+        val suspension = state.peekContinuation() as? Suspension ?: return emptySet()
+        if (suspension.question.id != decision.id) return emptySet()
+        val trigger = suspension.answer as? TriggeredAbilityContinuation ?: return emptySet()
+        return if (trigger.sequentialTargets != null) emptySet()
+        else intents.effectBlockerSlots(trigger.effect, trigger.targetRequirements)
+    }
+
+    /**
+     * [candidates] of a slot that matters only for a creature able to block ([blockerSlots]), without
+     * the opposing creatures that could not block our side's attack: tapped, unable to block, or under
+     * a player we are not attacking. Before attackers are declared that is a player we may not attack.
+     *
+     * Everything stays when it isn't our turn, once blocks are past, or when no candidate could block —
+     * and in a slot that needs several targets ([minTargets]), which the blockers alone may not fill.
+     */
+    fun withoutNonBlockers(
+        state: GameState,
+        candidates: List<EntityId>,
+        minTargets: Int,
+        playerId: EntityId,
+        intents: IntentCatalog,
+    ): List<EntityId> {
+        val active = state.activePlayerId ?: return candidates
+        if (minTargets > 1 || state.step >= Step.DECLARE_BLOCKERS || playerId !in state.sharedTurnTeam(active)) return candidates
+        val declared = state.step == Step.DECLARE_ATTACKERS
+        val defenders = if (declared) CombatDefenders.defendingPlayers(state)
+        else state.sharedTurnTeam(active).flatMap(state::attackableOpponents).flatMapTo(HashSet(), state::sharedTurnTeam)
+        val projected = state.projectedState
+        fun couldBlock(id: EntityId): Boolean {
+            val controller = projected.getController(id) ?: return false
+            return controller in defenders && !projected.cantBlock(id) &&
+                state.getEntity(id)?.has<TappedComponent>() != true &&
+                (!declared || intents.canBlockAny(state, id, CombatDefenders.blockableAttackers(state, controller)))
+        }
+        val theirs = candidates.filter { projected.isCreature(it) && isTheirs(state, it, playerId) }
+        val nonBlockers = theirs.filterNotTo(HashSet(), ::couldBlock)
+        return if (nonBlockers.size == theirs.size) candidates else candidates.filterNot(nonBlockers::contains)
     }
 
     /** The single Aura being attached anew, when its enchant slot takes a graveyard card; else null. */
@@ -773,6 +834,7 @@ object TargetSelection {
         val rankTarget = ranker(state, action, playerId, intents, polarityFromEffect)
         val slotPolarities = if (polarityFromEffect) polarities(state, action, intents) else emptyList()
         val taken = if (polarityFromEffect) takenSlots(state, action, intents) else emptySet()
+        val blockers = if (polarityFromEffect) blockerSlots(state, action, intents) else emptySet()
         val chosenTargets = mutableListOf<ChosenTarget>()
         val chosenIds = mutableSetOf<EntityId>()
         // How many targets each slot took, kept so a slot left empty *by choice* ahead of a filled
@@ -801,6 +863,11 @@ object TargetSelection {
             // used to do — an `?: available.first()` that could only ever run when `available` was
             // empty, and so could only ever throw.
             val worth = worthTargeting(state, info, available, playerId, slotPolarities.getOrNull(index), index in taken)
+                .let {
+                    // A target the rules make us name (a Flagbearer) stays, able to block or not.
+                    if (index in blockers && info.requiredTargets == null) withoutNonBlockers(state, it, info.minTargets, playerId, intents)
+                    else it
+                }
             if (worth.isEmpty() && available.isNotEmpty()) {
                 // An optional slot whose every candidate is on the wrong side: leave it empty.
                 counts += 0

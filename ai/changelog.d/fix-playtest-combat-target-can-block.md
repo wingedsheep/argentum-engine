@@ -1,0 +1,1 @@
+- #PRNUM On its own attack the AI aims a forced block (Feral Contest) or a tap (Haazda Snare Squad) at a creature that could block it, instead of the best creature on the table even when that one is tapped or belongs to a player it is not attacking.
