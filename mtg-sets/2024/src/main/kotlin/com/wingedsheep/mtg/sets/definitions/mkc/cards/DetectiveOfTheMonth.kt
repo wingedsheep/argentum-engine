@@ -25,7 +25,7 @@ val DetectiveOfTheMonth = card("Detective of the Month") {
     keywords(Keyword.ASCEND)
 
     staticAbility {
-        ability = CantBeBlocked(GroupFilter(GameObjectFilter.Creature.youControl().withSubtype("Detective")))
+        ability = CantBeBlocked(GroupFilter(GameObjectFilter.Permanent.withSubtype("Detective").youControl()))
         condition = Conditions.YouHaveCitysBlessing
     }
 

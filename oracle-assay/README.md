@@ -5830,6 +5830,50 @@ was wrong too, in a different way: an optional target under the gate, so a kicke
 cast with nobody to discard. It now uses the kicker branch, as its comment claimed the SDK could not,
 and has its first scenario test. Divergent 84 → 84.
 
+## Conditional statics
+
+"**During your turn**, ~ has first strike.", "~ gets +0/+3 **as long as it's untapped**.", "**As long as
+enchanted creature is red**, it gets +1/+1 and has haste." Assay read "as long as" for the source with a
+pump or a keyword, and "during your turn" not at all. The SDK wraps a whole static in
+`ConditionalStaticAbility`, so the family (`ConditionalStatics`) is the same shape: one `Predicate` per
+affected group, one sentence per subject, one condition slot.
+
+- **The pronoun follows the condition.** After "as long as enchanted creature is …", "it" is the host and
+  the statics land on the attachment; after a condition about the source, "it" is the source.
+- **One printed order per subject.** The source and the attached creature print the condition last; a
+  group prints it first. The other order is an `alternate`.
+- **"During your turn" is `IsYourTurn`**, and "as long as it's your turn" is its second spelling.
+- **A soulbond pair is a group, not a condition.** `Scope.SoulbondPair` is empty while the source is
+  unpaired, so nothing is wrapped (CR 702.95).
+- **A spell-cost change stays with the cost family.** The SDK refuses one inside a
+  `ConditionalStaticAbility`; it has its own gate.
+
+The condition rows (cards in hand, city's blessing, monarch, devotion, life totals, "you control
+another …" and others) went into `Conditions`, so intervening-ifs and activation restrictions read them
+too.
+
+### What it moved
+
+Whole cards 11,343 → 11,613, with none lost. The gate also found a rule that was not fail-closed:
+`Statics.lordStatic` never compared the group's scope, so a soulbond pair printed as "Permanents have …".
+
+### What the differential found
+
+Four card bugs, fixed. **Dwynen's Elite**, **Apothecary Geist** and **Nessian Hornbeetle** counted
+themselves as "another", and **Reclusive Wight** asked for a land where it prints "another nonland
+permanent". Twenty more cards moved to the spelling the grammar builds.
+
+What stays divergent is two SDK spellings of one meaning, or a different line of the card:
+
+- "Equipped creature is …" as `EquippedCreature` where the grammar builds the host condition Auras use
+  (Champion's Helm, Hero's Heirloom, Butcher's Cleaver, Sharpened Pitchfork, Gimli's Axe).
+- One `CompositeStaticAbility` under the condition where the grammar wraps each half (Thieves' Guild
+  Enforcer, Grand Ball Guest, Tuinvale Guide, Nimana Skitter-Sneak).
+- "Artifact or creature" as `CreatureOrArtifact`, the two types in the other order (Akki War Paint, Gift
+  of Wrath, Twisted Embrace).
+- "Is modified" on the group filter instead of in the condition (Orochi Merge-Keeper).
+- Another line of the card: Kefnet the Mindful's land return and Null Group Biological Assets' rummage.
+
 ## The differential gate
 
 `just assay-differential` diffs Assay's reading of a card against the `CardDefinition` a human wrote

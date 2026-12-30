@@ -42,7 +42,7 @@ val BarrowNaughty = card("Barrow Naughty") {
         ability = ConditionalStaticAbility(
             ability = GrantKeyword(Keyword.LIFELINK, GroupFilter.source()),
             condition = Conditions.YouControl(
-                GameObjectFilter.Creature.withSubtype(Subtype.FAERIE),
+                GameObjectFilter.Permanent.withSubtype(Subtype.FAERIE),
                 excludeSelf = true
             )
         )

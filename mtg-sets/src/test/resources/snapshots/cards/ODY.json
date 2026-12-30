@@ -12500,7 +12500,7 @@
                     "powerBonus": 2,
                     "toughnessBonus": 2,
                     "filter": {
-                        "baseFilter": "creature Squirrel"
+                        "baseFilter": "permanent Squirrel"
                     }
                 },
                 "condition": {

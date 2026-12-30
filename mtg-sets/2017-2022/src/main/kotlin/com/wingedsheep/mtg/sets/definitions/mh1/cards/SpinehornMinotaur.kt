@@ -2,11 +2,9 @@ package com.wingedsheep.mtg.sets.definitions.mh1.cards
 
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Conditions
-import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GrantKeyword
-import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 
 val SpinehornMinotaur = card("Spinehorn Minotaur") {
@@ -18,7 +16,7 @@ val SpinehornMinotaur = card("Spinehorn Minotaur") {
     oracleText = "As long as you've drawn two or more cards this turn, this creature has double strike."
 
     staticAbility {
-        condition = Conditions.CompareAmounts(DynamicAmounts.cardsDrawnThisTurn(), ComparisonOperator.GTE, 2)
+        condition = Conditions.YouDrewCardsThisTurn(2)
         ability = GrantKeyword(Keyword.DOUBLE_STRIKE, GroupFilter.source())
     }
 

@@ -3104,7 +3104,8 @@
                     "type": "Exists",
                     "player": "You",
                     "zone": "Battlefield",
-                    "filter": "creature Elf"
+                    "filter": "permanent Elf",
+                    "excludeSelf": true
                 }
             }
         ]

@@ -28,7 +28,7 @@ val NutCollector = card("Nut Collector") {
 
     staticAbility {
         ability = ConditionalStaticAbility(
-            ability = ModifyStats(2, 2, GroupFilter(GameObjectFilter.Creature.withSubtype("Squirrel"))),
+            ability = ModifyStats(2, 2, GroupFilter(GameObjectFilter.Permanent.withSubtype("Squirrel"))),
             condition = Conditions.CardsInGraveyardAtLeast(7)
         )
     }

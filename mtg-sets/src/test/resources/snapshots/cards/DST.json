@@ -3002,18 +3002,11 @@
                     }
                 },
                 "condition": {
-                    "type": "Compare",
-                    "left": {
-                        "type": "AggregateBattlefield",
-                        "player": "You",
-                        "filter": "artifact creature",
-                        "excludeSelf": true
-                    },
-                    "operator": "GTE",
-                    "right": {
-                        "type": "Fixed",
-                        "amount": 1
-                    }
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Battlefield",
+                    "filter": "artifact creature",
+                    "excludeSelf": true
                 }
             }
         ]

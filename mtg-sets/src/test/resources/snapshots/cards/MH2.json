@@ -15368,7 +15368,7 @@
                     "powerBonus": 1,
                     "toughnessBonus": 1,
                     "filter": {
-                        "baseFilter": "creature Crab ctrl:you"
+                        "baseFilter": "permanent Crab ctrl:you"
                     }
                 },
                 "condition": {

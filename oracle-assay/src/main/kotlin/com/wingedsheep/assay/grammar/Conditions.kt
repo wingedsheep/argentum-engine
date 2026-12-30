@@ -1,10 +1,12 @@
 package com.wingedsheep.assay.grammar
 
 import com.wingedsheep.assay.syntax.Phrase
+import com.wingedsheep.assay.syntax.alternate
 import com.wingedsheep.assay.syntax.bind
 import com.wingedsheep.assay.syntax.constant
 import com.wingedsheep.assay.syntax.oneOf
 import com.wingedsheep.assay.syntax.phrase
+import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.conditions.AnyCondition
@@ -14,6 +16,7 @@ import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.conditions.Exists
 import com.wingedsheep.sdk.scripting.conditions.NotCondition
 import com.wingedsheep.sdk.scripting.conditions.PlayerCastSpellsThisTurn
+import com.wingedsheep.sdk.scripting.conditions.PlayerDrewCardsThisTurn
 import com.wingedsheep.sdk.scripting.conditions.PutCounterKindOnCreatureThisTurn
 import com.wingedsheep.sdk.scripting.conditions.YouWereAttackedThisStep
 import com.wingedsheep.sdk.scripting.references.Player
@@ -241,6 +244,37 @@ object Conditions {
         // only printed spelling. "You attacked with N or more creatures this turn" is the counted
         // sibling, `YouAttackedWithCreaturesThisTurn`, left for a band of its own.
         constant("you attacked this turn", SdkConditions.YouAttackedThisTurn),
+        // The player-state clauses: each is one fixed fact about you with a facade of its own, so each
+        // is a constant.
+        constant("you have no cards in hand", SdkConditions.EmptyHand),
+        constant("you have the city's blessing", SdkConditions.YouHaveCitysBlessing),
+        constant("you're the monarch", SdkConditions.YouAreTheMonarch),
+        constant("you have an enduring story", SdkConditions.YouHaveEnduringStory),
+        constant("you've completed a dungeon", SdkConditions.YouCompletedADungeon),
+        constant("you've committed a crime this turn", SdkConditions.YouCommittedCrimeThisTurn),
+        constant(
+            "two or more nonland permanents entered the battlefield under your control this turn",
+            SdkConditions.Celebration,
+        ),
+        // "You control another artifact" is [existence] with the source left out of the scan, which is
+        // the `excludeSelf` flag rather than a filter predicate — the same split the "other" counts
+        // below draw. "Another" is the determiner, so the noun has no article of its own.
+        existence("you control another {filter}", "you control another permanent", Filters.filter) {
+            SdkConditions.YouControl(it, excludeSelf = true)
+        },
+        existence("there is {filter} in your graveyard", "a card of a kind in your graveyard", Filters.indefiniteCard) {
+            SdkConditions.GraveyardContains(it)
+        },
+        alternate(
+            existence(
+                "there's {filter} in your graveyard",
+                "a card of a kind in your graveyard, contracted",
+                Filters.indefiniteCard,
+            ) { SdkConditions.GraveyardContains(it) },
+        ),
+        devotionBelow("your devotion to {first} is less than {n}", "your devotion is low", pair = false),
+        devotionBelow("your devotion to {first} and {second} is less than {n}", "your joint devotion is low", pair = true),
+        drewCardsThisTurn(),
         spellsCastThisTurn(),
         discardedACardThisTurn,
         eitherControlled,
@@ -272,7 +306,14 @@ object Conditions {
         // "~ enters tapped unless a player has 13 or less life" — the Duskmourn cycle. The threshold
         // is a numeral rather than a number word because Oracle spells a life total in digits, so the
         // leaf is [Primitives.cardinal] and not [Cardinals.word].
-        lifeThreshold(),
+        lifeThreshold("a player has {n} or less life", "a player is low on life") {
+            SdkConditions.APlayerLifeAtMost(it)
+        },
+        lifeThreshold("you have {n} or less life", "you are low on life") { SdkConditions.LifeAtMost(it) },
+        lifeThreshold("you have {n} or more life", "you are high on life") { SdkConditions.LifeAtLeast(it) },
+        lifeThreshold("an opponent has {n} or less life", "an opponent is low on life") {
+            SdkConditions.AnOpponentLifeAtMost(it)
+        },
         putCounterKindOnCreatureThisTurn(),
         countAtLeast(
             "there are {n} or more {filter} in your graveyard",
@@ -296,6 +337,36 @@ object Conditions {
             "your graveyard's size",
             Player.You,
             Zone.GRAVEYARD,
+            ComparisonOperator.GTE,
+        ),
+        // Hellbent's neighbours and the "seven or more cards in hand" cycle. The downward row counts
+        // from one ("one or fewer cards in hand" — Neheb, the Worthy) because Oracle does; the empty
+        // hand is not its zero but a clause of its own, with a facade of its own, below.
+        zoneCount(
+            "you have {n} or more cards in hand",
+            "your hand size is large",
+            Player.You,
+            Zone.HAND,
+            ComparisonOperator.GTE,
+        ),
+        zoneCount(
+            "you have {n} or fewer cards in hand",
+            "your hand size is small",
+            Player.You,
+            Zone.HAND,
+            ComparisonOperator.LTE,
+            count = Cardinals.pronominal,
+        ),
+        // "An opponent has eight or more cards in their graveyard" — the Zendikar Rising Rogues. "An
+        // opponent" is an existential, so the amount is the largest opposing graveyard, which is how
+        // the hand-written cards spell it.
+        threshold(
+            "an opponent has {n} or more cards in their graveyard",
+            "an opponent's graveyard is large",
+            DynamicAmount.GreatestAmongPlayers(
+                Player.EachOpponent,
+                DynamicAmount.AggregateZone(Player.You, Zone.GRAVEYARD),
+            ),
             ComparisonOperator.GTE,
         ),
         // Delirium and Matzalantli's gate — the same graveyard count by *distinct types* rather than
@@ -346,16 +417,25 @@ object Conditions {
         player: Player,
         zone: Zone,
         operator: ComparisonOperator,
+        count: Phrase<Int> = Cardinals.word,
+    ): Phrase<Condition> = threshold(template, name, DynamicAmount.AggregateZone(player, zone), operator, count)
+
+    /** [zoneCount]'s shape over any fixed amount: one number the text spells, compared with [amount]. */
+    private fun threshold(
+        template: String,
+        name: String,
+        amount: DynamicAmount,
+        operator: ComparisonOperator,
+        count: Phrase<Int> = Cardinals.word,
     ): Phrase<Condition> {
-        fun conditionFor(limit: Int): Condition =
-            Compare(DynamicAmount.AggregateZone(player, zone), operator, DynamicAmount.Fixed(limit))
+        fun conditionFor(limit: Int): Condition = Compare(amount, operator, DynamicAmount.Fixed(limit))
         return phrase(template, name = name) {
-            slot("n", Cardinals.word)
+            slot("n", count)
             build { conditionFor(it.int("n")) }
             match { value ->
                 val compare = value as? Compare ?: return@match null
                 val limit = (compare.right as? DynamicAmount.Fixed)?.amount ?: return@match null
-                if (!Cardinals.spellable(limit) || value != conditionFor(limit)) return@match null
+                if (count.unparse(limit) == null || value != conditionFor(limit)) return@match null
                 bind("n" to limit)
             }
         }
@@ -402,10 +482,10 @@ object Conditions {
     }
 
     /**
-     * "A player has 13 or less life" — the Duskmourn lands' shared condition.
+     * "A player has 13 or less life" — the Duskmourn lands' shared condition; "you have 25 or more
+     * life" (Divinity of Pride) and "an opponent has 10 or less life" (Ruthless Cullblade) beside it.
      *
-     * `Conditions.APlayerLifeAtMost` is the whole clause, so the only slot is the threshold, and it reads
-     * digits: Oracle spells a life total as a numeral where it spells a count of permanents as a
+     * Each facade is the whole clause, so the only slot is the threshold, and it reads digits: Oracle spells a life total as a numeral where it spells a count of permanents as a
      * word. The two leaves are not interchangeable in either direction, which is the distinction
      * [Cardinals] exists to keep.
      */
@@ -459,14 +539,58 @@ object Conditions {
             }
         }
 
-    private fun lifeThreshold(): Phrase<Condition> =
-        phrase("a player has {n} or less life", name = "a player is low on life") {
+    /** "you've drawn two or more cards this turn" — [spellsCastThisTurn]'s shape over the draw tally. */
+    private fun drewCardsThisTurn(): Phrase<Condition> =
+        phrase("you've drawn {n} or more cards this turn", name = "you drew a count of cards this turn") {
+            slot("n", Cardinals.word)
+            build { SdkConditions.YouDrewCardsThisTurn(it.int("n")) }
+            match { value ->
+                val atLeast = (value as? PlayerDrewCardsThisTurn)?.atLeast ?: return@match null
+                if (!Cardinals.spellable(atLeast)) return@match null
+                if (value != SdkConditions.YouDrewCardsThisTurn(atLeast)) return@match null
+                bind("n" to atLeast)
+            }
+        }
+
+    /**
+     * "your devotion to black is less than five", "your devotion to red and green is less than seven" —
+     * the Theros gods. The colours are a list on the amount in printed order; one colour and two are two
+     * templates over disjoint list sizes, because the join word exists only in the second.
+     */
+    private fun devotionBelow(template: String, name: String, pair: Boolean): Phrase<Condition> {
+        fun conditionFor(colors: List<Color>, limit: Int): Condition =
+            SdkConditions.CompareAmounts(DynamicAmount.DevotionTo(colors), ComparisonOperator.LT, limit)
+        return phrase(template, name = name) {
+            slot("first", Primitives.color)
+            if (pair) slot("second", Primitives.color)
+            slot("n", Cardinals.word)
+            build { bindings ->
+                val colors = listOfNotNull(
+                    bindings.value<Color>("first"),
+                    if (pair) bindings.value<Color>("second") else null,
+                )
+                conditionFor(colors, bindings.int("n"))
+            }
+            match { value ->
+                val compare = value as? Compare ?: return@match null
+                val colors = (compare.left as? DynamicAmount.DevotionTo)?.colors ?: return@match null
+                val limit = (compare.right as? DynamicAmount.Fixed)?.amount ?: return@match null
+                if (colors.size != (if (pair) 2 else 1) || !Cardinals.spellable(limit)) return@match null
+                if (value != conditionFor(colors, limit)) return@match null
+                if (pair) bind("first" to colors[0], "second" to colors[1], "n" to limit)
+                else bind("first" to colors[0], "n" to limit)
+            }
+        }
+    }
+
+    private fun lifeThreshold(template: String, name: String, condition: (Int) -> Condition): Phrase<Condition> =
+        phrase(template, name = name) {
             slot("n", Primitives.cardinal)
-            build { SdkConditions.APlayerLifeAtMost(it.int("n")) }
+            build { condition(it.int("n")) }
             match { value ->
                 val compare = value as? Compare ?: return@match null
                 val threshold = (compare.right as? DynamicAmount.Fixed)?.amount ?: return@match null
-                if (value != SdkConditions.APlayerLifeAtMost(threshold)) return@match null
+                if (value != condition(threshold)) return@match null
                 bind("n" to threshold)
             }
         }

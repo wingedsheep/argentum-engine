@@ -2723,9 +2723,6 @@
                     "type": "EntityMatches",
                     "entity": "Self",
                     "filter": {
-                        "cardPredicates": [
-                            "IsCreature"
-                        ],
                         "statePredicates": [
                             "IsEnchanted"
                         ]
@@ -4935,9 +4932,6 @@
                     "type": "EntityMatches",
                     "entity": "Self",
                     "filter": {
-                        "cardPredicates": [
-                            "IsCreature"
-                        ],
                         "statePredicates": [
                             "IsEnchanted"
                         ]

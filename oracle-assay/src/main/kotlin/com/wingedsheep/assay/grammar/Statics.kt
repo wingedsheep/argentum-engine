@@ -174,7 +174,7 @@ object Statics {
      * The conditional twin of the unconditional line [Grammar] reads as a card flag: once the lock
      * depends on a condition the SDK can no longer spell it as a property of the card, so it is a
      * `ConditionalStaticAbility` around the same `DOESNT_UNTAP` grant aimed at the source — the
-     * shape [conditionalSelfStatic] builds for "has flying as long as …", with "if" where that one
+     * shape [ConditionalStatics] builds for "has flying as long as …", with "if" where that one
      * says "as long as" because that is the word every one of these cards prints.
      */
     private val conditionalSelfDoesntUntap: Phrase<StaticAbility> = phrase(
@@ -259,7 +259,7 @@ object Statics {
         }
 
     /** Either quoted grant, over one position; see [quotedTriggerGrant] for why they stay two rules. */
-    private val quotedGrant: Phrase<StaticAbility> =
+    internal val quotedGrant: Phrase<StaticAbility> =
         oneOf("a quoted granted ability", quotedTriggerGrant, quotedActivatedGrant)
 
     /** `Enchanted creature has "…"` — the attachment position, over [quotedGrant]. */
@@ -704,7 +704,7 @@ object Statics {
      * than restating them; the alternative was a second three-row generator that would drift from
      * this one the first time either was edited.
      */
-    private fun <V, A> lordStatic(
+    internal fun <V, A> lordStatic(
         verb: String,
         name: String,
         parameter: Phrase<V>,
@@ -729,9 +729,10 @@ object Statics {
                 }
                 match { value ->
                     val (parsed, group) = read(value) ?: return@match null
-                    if (group.excludeSelf != excludeSelf) return@match null
-                    if (group.chosenSubtypeKey != key) return@match null
-                    if (value != ability(parsed, group)) return@match null
+                    // Rebuilt from the printed parts rather than checked field by field: a scoped group
+                    // (`SoulbondPair`, `AttachedTo`) has the same base filter and is a different set.
+                    val printed = GroupFilter(group.baseFilter, excludeSelf = excludeSelf, chosenSubtypeKey = key)
+                    if (group != printed || value != ability(parsed, printed)) return@match null
                     bind("filter" to group.baseFilter, "v" to parsed)
                 }
                 canonical = canonicalForm
@@ -915,100 +916,6 @@ object Statics {
             }
         }
 
-
-    // ---------------------------------------------------------------------------------------
-    // Conditional statics — "as long as …"
-    // ---------------------------------------------------------------------------------------
-
-    /**
-     * "This creature gets +3/+3 as long as no opponent controls a creature." — Vexing Beetle, and
-     * "As long as you control a Beast, this creature gets +2/+2 and has trample." — Skirk Outrider.
-     *
-     * The SDK wraps the whole static in a `ConditionalStaticAbility`, so the condition is a slot
-     * around an ability rather than a field on one — which is why this is a wrapper family and not a
-     * parameter on the rules above, exactly as [Steps.conditionalClause] is a wrapper rather than a
-     * field.
-     *
-     * **Both printed orders exist and mean the same thing.** Oracle puts the clause after the effect
-     * on some cards and in front on others, and the model has no room for which; the trailing form
-     * is canonical because it is the commoner one, and the leading form is an [alternate].
-     *
-     * The affected set is the source in every card here, so it is a literal `GroupFilter.source()`
-     * rather than a slot — a *conditional lord* is a different sentence with a noun phrase in it,
-     * and it declines rather than being printed as one about this creature.
-     */
-    /**
-     * What the conditional sentence says about the source: a stat change, a keyword run, or both.
-     *
-     * Three forms rather than three rules, for [Keywords.keywordRun]'s reason one level up — the
-     * count of granted keywords moved into the slot, and once it had, "gets +2/+0 and has trample"
-     * and "has flying and vigilance" were the same sentence with one clause missing. The forms take
-     * disjoint printed templates *and* disjoint ability lists (a pump is always first, and
-     * [KEYWORDS] has none), so nothing here is left for the printer to choose.
-     */
-    private enum class ConditionalForm(val pumps: Boolean, val grants: Boolean) {
-        PUMP(pumps = true, grants = false),
-        PUMP_AND_KEYWORDS(pumps = true, grants = true),
-        KEYWORDS(pumps = false, grants = true),
-    }
-
-    private fun conditionalSelfStatic(
-        leading: Boolean,
-        form: ConditionalForm,
-    ): Phrase<List<StaticAbility>> {
-        fun abilitiesFor(
-            modifiers: Pair<Int, Int>?,
-            keywords: List<Keyword>,
-            condition: Condition,
-        ): List<StaticAbility> = listOfNotNull(
-            modifiers?.let {
-                ConditionalStaticAbility(ModifyStats(it.first, it.second, GroupFilter.source()), condition)
-            },
-        ) + keywords.map { ConditionalStaticAbility(GrantKeyword(it, GroupFilter.source()), condition) }
-
-        val effect = buildString {
-            append(Normalizer.SELF)
-            if (form.pumps) append(" gets {mod}")
-            if (form.grants) append(if (form.pumps) " and has {kws}" else " has {kws}")
-        }
-        val template =
-            if (leading) "as long as {cond}, $effect." else "$effect as long as {cond}."
-        val name = "the source" + (if (form.pumps) " gets" else "") +
-            (if (form.grants) (if (form.pumps) " and has" else " has") else "") + " under a condition"
-
-        val inner = phrase<List<StaticAbility>>(template, name = name) {
-            slot("cond", Conditions.condition)
-            if (form.pumps) slot("mod", Primitives.statModifiers)
-            if (form.grants) slot("kws", Keywords.keywordRun)
-            build { bindings ->
-                abilitiesFor(
-                    if (form.pumps) bindings.value<Pair<Int, Int>>("mod") else null,
-                    if (form.grants) bindings.value("kws") else emptyList(),
-                    bindings.value("cond"),
-                )
-            }
-            match { abilities ->
-                val first = abilities.firstOrNull() as? ConditionalStaticAbility ?: return@match null
-                val modifiers = if (form.pumps) {
-                    val stats = first.ability as? ModifyStats ?: return@match null
-                    stats.powerBonus to stats.toughnessBonus
-                } else {
-                    null
-                }
-                val granted = abilities.drop(if (form.pumps) 1 else 0)
-                if (form.grants == granted.isEmpty()) return@match null
-                val keywords = granted.map { ability ->
-                    val conditional = ability as? ConditionalStaticAbility ?: return@match null
-                    val grant = conditional.ability as? GrantKeyword ?: return@match null
-                    Keyword.entries.firstOrNull { it.name == grant.keyword } ?: return@match null
-                }
-                if (abilities != abilitiesFor(modifiers, keywords, first.condition)) return@match null
-                bind("cond" to first.condition, "mod" to modifiers, "kws" to keywords)
-            }
-            canonical = !leading
-        }
-        return if (leading) alternate(inner) else inner
-    }
 
     /**
      * "Creatures can't attack you unless their controller pays {2} for each creature they control
@@ -1246,11 +1153,11 @@ object Statics {
      * [Keywords.keywordRun] is also what the effect grants ("gains flying until end of turn") and the
      * token riders slot, and neither of those has a ward to give.
      */
-    private fun wardedGrants(run: Keywords.WardedRun, group: GroupFilter): List<StaticAbility> =
+    internal fun wardedGrants(run: Keywords.WardedRun, group: GroupFilter): List<StaticAbility> =
         run.keywords.map { GrantKeyword(it, group) } + GrantWard(run.cost, group)
 
     /** The warded run a list of grants spells, and the group they share — or null. */
-    private fun readWardedGrants(abilities: List<StaticAbility>): Pair<Keywords.WardedRun, GroupFilter>? {
+    internal fun readWardedGrants(abilities: List<StaticAbility>): Pair<Keywords.WardedRun, GroupFilter>? {
         val ward = abilities.lastOrNull() as? GrantWard ?: return null
         val cost = ward.cost as? WardCost.Mana ?: return null
         val keywords = attachedKeywords(abilities.dropLast(1)) ?: if (abilities.size == 1) emptyList() else return null
@@ -1456,7 +1363,7 @@ object Statics {
     }
 
     /** The keywords a run of plain [GrantKeyword] statics names, or null if any is something else. */
-    private fun attachedKeywords(abilities: List<StaticAbility>): List<Keyword>? {
+    internal fun attachedKeywords(abilities: List<StaticAbility>): List<Keyword>? {
         if (abilities.isEmpty()) return null
         return abilities.map { ability ->
             val grant = ability as? GrantKeyword ?: return null
@@ -1469,8 +1376,7 @@ object Statics {
      * keyword run, one per keyword — plus a pump where the sentence has one.
      *
      * The alternatives take disjoint list *shapes* — [single] is exactly one, [attachedKeywordRun]
-     * two or more grants, [pumpAndKeyword] a pump first, and each [ConditionalForm] a distinct
-     * combination of the two under a condition — so printing is decided by the model rather than by
+     * two or more grants, [pumpAndKeyword] a pump first — so printing is decided by the model rather than by
      * the alternation's order, the property every `oneOf` in this grammar is written to have.
      *
      * [lordPumpAndKeyword] has [pumpAndKeyword]'s list shape and is separated from it by the
@@ -1483,12 +1389,6 @@ object Statics {
         "static abilities",
         listOf(pumpAndKeyword, pumpAndQuotedAbility, attachedKeywordRun, cantAttackOrBlockUnless, attachedWarded, pumpAndWarded) +
             lordPumpAndKeyword + lordWarded + lordPumpAndWarded + cantAttackOrBlock +
-            ConditionalForm.entries.flatMap { form ->
-                listOf(
-                    conditionalSelfStatic(leading = false, form = form),
-                    conditionalSelfStatic(leading = true, form = form),
-                )
-            } +
             single,
     )
 }

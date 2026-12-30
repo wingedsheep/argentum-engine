@@ -30,12 +30,12 @@ val SkyhunterCub = card("Skyhunter Cub") {
     oracleText = "As long as this creature is equipped, it gets +1/+1 and has flying."
 
     staticAbility {
-        ability = GrantKeyword(keyword = Keyword.FLYING.name, filter = GroupFilter.source())
+        ability = ModifyStats(powerBonus = 1, toughnessBonus = 1, filter = GroupFilter.source())
         condition = Conditions.SourceMatches(GameObjectFilter.Any.equipped())
     }
 
     staticAbility {
-        ability = ModifyStats(powerBonus = 1, toughnessBonus = 1, filter = GroupFilter.source())
+        ability = GrantKeyword(keyword = Keyword.FLYING.name, filter = GroupFilter.source())
         condition = Conditions.SourceMatches(GameObjectFilter.Any.equipped())
     }
 

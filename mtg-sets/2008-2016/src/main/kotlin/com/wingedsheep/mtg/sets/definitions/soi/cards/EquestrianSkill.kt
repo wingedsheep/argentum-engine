@@ -40,7 +40,7 @@ val EquestrianSkill = card("Equestrian Skill") {
 
     staticAbility {
         ability = GrantKeyword(Keyword.TRAMPLE, GroupFilter.attachedCreature())
-        condition = Conditions.EnchantedPermanentMatches(GameObjectFilter.Any.withSubtype(Subtype.HUMAN))
+        condition = Conditions.EnchantedPermanentMatches(GameObjectFilter.Creature.withSubtype(Subtype.HUMAN))
     }
 
     metadata {

@@ -1839,7 +1839,7 @@
                             "type": "CostAtomWrapper",
                             "atom": {
                                 "type": "AtomSacrifice",
-                                "filter": "creature Goblin",
+                                "filter": "permanent Goblin",
                                 "excludeSelf": true
                             }
                         }
@@ -1878,7 +1878,7 @@
                     "type": "Exists",
                     "player": "You",
                     "zone": "Battlefield",
-                    "filter": "creature Goblin",
+                    "filter": "permanent Goblin",
                     "excludeSelf": true
                 }
             }

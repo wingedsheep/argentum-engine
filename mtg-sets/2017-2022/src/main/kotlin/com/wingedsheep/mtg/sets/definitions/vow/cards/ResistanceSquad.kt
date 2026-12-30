@@ -25,7 +25,7 @@ val ResistanceSquad = card("Resistance Squad") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         interveningIf = Conditions.YouControl(
-            filter = GameObjectFilter.Creature.withSubtype(Subtype.HUMAN),
+            filter = GameObjectFilter.Permanent.withSubtype(Subtype.HUMAN),
             excludeSelf = true
         )
         effect = Effects.DrawCards(1)

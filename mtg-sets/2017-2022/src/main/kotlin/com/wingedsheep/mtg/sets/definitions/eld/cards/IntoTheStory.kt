@@ -1,15 +1,14 @@
 package com.wingedsheep.mtg.sets.definitions.eld.cards
 
+import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
-import com.wingedsheep.sdk.dsl.minus
-import com.wingedsheep.sdk.dsl.times
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.CostModification
-import com.wingedsheep.sdk.scripting.CostReductionSource
 import com.wingedsheep.sdk.scripting.ModifySpellCost
 import com.wingedsheep.sdk.scripting.SpellCostTarget
+import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.references.Player
 
 /**
@@ -21,9 +20,8 @@ import com.wingedsheep.sdk.scripting.references.Player
  * Draw four cards.
  *
  * "An opponent has seven or more" is existential per opponent, so the gate reads the *greatest*
- * graveyard size among the caster's opponents. `min(1, max(0, greatest - 6))` is exactly 1 when
- * some opponent has seven or more cards and 0 otherwise, so the reduction is that step times 3 —
- * never more than {3}, however many opponents qualify (per the 2019-10-04 ruling).
+ * graveyard size among the caster's opponents. The reduction is never more than {3}, however many
+ * opponents qualify (per the 2019-10-04 ruling).
  */
 val IntoTheStory = card("Into the Story") {
     manaCost = "{5}{U}{U}"
@@ -33,18 +31,17 @@ val IntoTheStory = card("Into the Story") {
         "Draw four cards."
 
     staticAbility {
-        val greatestOpponentGraveyard = DynamicAmounts.greatestAmongPlayers(
-            DynamicAmounts.cardsInYourGraveyard(),
-            Player.EachOpponent,
-        )
-        val sevenOrMore = DynamicAmounts.min(
-            DynamicAmounts.fixed(1),
-            DynamicAmounts.nonNegative(greatestOpponentGraveyard - 6),
-        )
         ability = ModifySpellCost(
             target = SpellCostTarget.SelfCast,
-            modification = CostModification.ReduceGenericBy(
-                CostReductionSource.Dynamic(sevenOrMore * 3),
+            modification = CostModification.ReduceGeneric(3),
+        ).onlyIf(
+            Conditions.CompareAmounts(
+                DynamicAmounts.greatestAmongPlayers(
+                    DynamicAmounts.cardsInYourGraveyard(),
+                    Player.EachOpponent,
+                ),
+                ComparisonOperator.GTE,
+                7,
             ),
         )
     }

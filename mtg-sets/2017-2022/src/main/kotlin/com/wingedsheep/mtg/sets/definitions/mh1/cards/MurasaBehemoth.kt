@@ -1,16 +1,12 @@
 package com.wingedsheep.mtg.sets.definitions.mh1.cards
 
 import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Conditions
-import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.ModifyStats
-import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
-import com.wingedsheep.sdk.scripting.references.Player
 
 val MurasaBehemoth = card("Murasa Behemoth") {
     manaCost = "{4}{G}{G}"
@@ -24,7 +20,7 @@ val MurasaBehemoth = card("Murasa Behemoth") {
     keywords(Keyword.TRAMPLE)
 
     staticAbility {
-        condition = Conditions.CompareAmounts(DynamicAmounts.count(Player.You, Zone.GRAVEYARD, GameObjectFilter.Land), ComparisonOperator.GTE, 1)
+        condition = Conditions.GraveyardContains(GameObjectFilter.Land)
         ability = ModifyStats(3, 3, GroupFilter.source())
     }
 

@@ -2,18 +2,15 @@ package com.wingedsheep.mtg.sets.definitions.tle.cards
 
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.dsl.Conditions
-import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
-import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantKeyword
-import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
-import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val AangALotToLearn = card("Aang, A Lot to Learn") {
@@ -27,11 +24,7 @@ val AangALotToLearn = card("Aang, A Lot to Learn") {
 
     staticAbility {
         ability = GrantKeyword(Keyword.VIGILANCE, GroupFilter.source())
-        condition = Conditions.CompareAmounts(
-            DynamicAmounts.count(Player.You, Zone.GRAVEYARD, GameObjectFilter.Any.withSubtype("Lesson")),
-            ComparisonOperator.GTE,
-            1
-        )
+        condition = Conditions.GraveyardContainsSubtype(Subtype.LESSON)
     }
 
     triggeredAbility {
