@@ -3,6 +3,7 @@ package com.wingedsheep.ai.engine.evaluation
 import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.IntentCatalog
 import com.wingedsheep.ai.engine.knowledge.IntentTag
+import com.wingedsheep.ai.engine.ableToAttack
 import com.wingedsheep.ai.engine.sidesFor
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.state.GameState
@@ -53,7 +54,7 @@ class FinisherStrike(private val intents: IntentCatalog) : BoardFeature {
     }
 
     private fun wins(state: GameState, projected: ProjectedState, attackers: List<EntityId>, defenders: List<EntityId>): Boolean {
-        val strikers = attackers.sumOf { player ->
+        val strikers = state.ableToAttack(attackers, defenders).sumOf { player ->
             projected.getBattlefieldControlledBy(player).count { canAttackNow(state, projected, it) && strikesForTheGame(state, projected, it) }
         }
         if (strikers == 0) return false

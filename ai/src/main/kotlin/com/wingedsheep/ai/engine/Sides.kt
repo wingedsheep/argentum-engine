@@ -1,6 +1,8 @@
 package com.wingedsheep.ai.engine
 
+import com.wingedsheep.engine.mechanics.combat.CombatDefenders
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.sdk.core.AttackMode
 import com.wingedsheep.sdk.model.EntityId
 
 /**
@@ -129,6 +131,25 @@ internal fun GameState.lifePoolsOf(side: List<EntityId>): List<Int> =
  */
 internal fun GameState.isOpponentTo(candidate: EntityId, playerId: EntityId): Boolean =
     candidate != playerId && candidate in turnOrder && candidate !in teamOf(playerId)
+
+/**
+ * The opponents [playerId]'s creatures may attack from the seats as they are now (CR 802 / 803,
+ * [CombatDefenders.legalDefendingPlayers]): all of them, unless the game is played attack-left or
+ * attack-right. An opponent left out is still one to beat, and becomes attackable when the seats
+ * between are eliminated, so this answers only "who can we swing at next".
+ */
+internal fun GameState.attackableOpponents(playerId: EntityId): List<EntityId> =
+    if (attackMode == AttackMode.MULTIPLE) getOpponents(playerId)
+    else CombatDefenders.legalDefendingPlayers(this, playerId).toList()
+
+/**
+ * The players on [side] whose creatures may attack someone on [defenders] from the seats as they
+ * are now — the ones whose board is a combat threat to [defenders]. All of [side] unless the game
+ * is played attack-left or attack-right.
+ */
+internal fun GameState.ableToAttack(side: List<EntityId>, defenders: List<EntityId>): List<EntityId> =
+    if (attackMode == AttackMode.MULTIPLE) side
+    else side.filter { attacker -> attackableOpponents(attacker).any { it in defenders } }
 
 /**
  * *An* opponent of [playerId], arbitrarily the first in turn order.

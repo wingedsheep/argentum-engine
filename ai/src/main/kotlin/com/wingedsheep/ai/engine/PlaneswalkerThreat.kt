@@ -260,7 +260,8 @@ object PlaneswalkerThreat {
             projected.isCreature(it) && !projected.cantBlock(it) && state.getEntity(it)?.has<TappedComponent>() != true
         }
         return sides.opponents.map { team ->
-            val attackers = team.flatMap { projected.getBattlefieldControlledBy(it) }.filter {
+            // A walker is attackable exactly when its controller is.
+            val attackers = state.ableToAttack(team, listOf(controllerId)).flatMap { projected.getBattlefieldControlledBy(it) }.filter {
                 projected.isCreature(it) && !projected.cantAttack(it) &&
                     Keyword.DEFENDER.name !in projected.getKeywords(it) &&
                     (state.getEntity(it)?.has<TappedComponent>() != true || !projected.doesntUntapDuringUntapStep(it))
