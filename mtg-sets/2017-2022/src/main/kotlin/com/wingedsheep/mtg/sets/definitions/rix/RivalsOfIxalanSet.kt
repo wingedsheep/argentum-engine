@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.rix
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.mtg.sets.tokens.TokenArtData
 import com.wingedsheep.sdk.limited.BoosterStrategy
 import com.wingedsheep.sdk.limited.StandardBooster
 import com.wingedsheep.sdk.model.CardDefinition
@@ -46,7 +47,8 @@ object RivalsOfIxalanSet : MtgSet {
      */
     override val tokenArt: List<TokenPrinting> = listOf(
         TokenPrinting(name = "Treasure", imageUri = "/images/tokens/rix-treasure.jpeg"),
-    )
+    ) +
+        TokenArtData.borrowedFrom("XLN", code, "Dinosaur", "Merfolk", "Vampire")
 
     private const val CARDS_PACKAGE = "com.wingedsheep.mtg.sets.definitions.rix.cards"
 }

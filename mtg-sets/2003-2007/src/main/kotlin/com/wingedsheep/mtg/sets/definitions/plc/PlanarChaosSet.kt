@@ -10,6 +10,7 @@ import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.model.TokenPrinting
 
 /**
  * Planar Chaos (2007)
@@ -55,6 +56,19 @@ object PlanarChaosSet : MtgSet {
             ),
         )
     }
+
+    override val tokenArt: List<TokenPrinting> = listOf(
+        // TTSR #11
+        TokenPrinting(
+            name = "Insect",
+            imageUri = "https://cards.scryfall.io/normal/front/0/f/0ff2e2bd-b8e9-4563-85ad-fdbb0607fb7c.jpg?1783927694",
+        ),
+        // TTSR #13
+        TokenPrinting(
+            name = "Saproling",
+            imageUri = "https://cards.scryfall.io/normal/front/e/d/ed58cd8c-b11a-4109-b789-0eb92eaf0184.jpg?1783927694",
+        ),
+    )
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

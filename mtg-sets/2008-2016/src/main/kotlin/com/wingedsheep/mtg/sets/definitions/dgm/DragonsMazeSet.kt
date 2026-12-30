@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.dgm
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.mtg.sets.tokens.TokenArtData
 import com.wingedsheep.sdk.limited.BoosterStrategy
 import com.wingedsheep.sdk.limited.DedicatedSlot
 import com.wingedsheep.sdk.limited.DedicatedSlotBooster
@@ -10,6 +11,7 @@ import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.model.TokenPrinting
 
 /**
  * Dragon's Maze
@@ -49,6 +51,9 @@ object DragonsMazeSet : MtgSet {
     }
 
     override val boosterGuestCards: Map<String, String> get() = SHOCKLANDS
+
+    override val tokenArt: List<TokenPrinting> =
+        TokenArtData.borrowedFrom("RTR", code, "Centaur", "Wurm")
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

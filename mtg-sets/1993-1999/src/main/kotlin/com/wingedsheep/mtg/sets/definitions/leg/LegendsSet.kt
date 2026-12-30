@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.limited.PrintSheetBooster
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
+import com.wingedsheep.sdk.model.TokenPrinting
 
 /**
  * Legends (1994)
@@ -26,6 +27,24 @@ object LegendsSet : MtgSet {
     override val displayName = "Legends"
     override val releaseDate = "1994-06-01"
     override val basicLandsFallbackCode = "POR"
+
+    override val tokenArt: List<TokenPrinting> = listOf(
+        // The Wretched
+        TokenPrinting(
+            name = "Minor Demon",
+            imageUri = "https://cards.scryfall.io/art_crop/front/1/4/14c45416-a826-42e9-9967-8838158cf16d.jpg?1783948062",
+        ),
+        // Serpent Generator
+        TokenPrinting(
+            name = "Snake",
+            imageUri = "https://cards.scryfall.io/art_crop/front/7/c/7c350c38-6cbb-4b8b-823f-45d6a16568cc.jpg?1783948026",
+        ),
+        // Master of the Hunt
+        TokenPrinting(
+            name = "Wolves of the Hunt",
+            imageUri = "https://cards.scryfall.io/art_crop/front/4/e/4e6bf56e-2d74-4e4d-a667-885853979377.jpg?1783948046",
+        ),
+    )
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

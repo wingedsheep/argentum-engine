@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.emn
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.mtg.sets.tokens.TokenArtData
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.limited.BoosterStrategy
 import com.wingedsheep.sdk.limited.DedicatedSlot
@@ -84,7 +85,8 @@ object EldritchMoonSet : MtgSet {
             name = "Human Soldier",
             imageUri = "https://cards.scryfall.io/normal/front/d/9/d9cbf36e-4044-4f08-9bae-f0dcb2455716.jpg?1783937683",
         ),
-    )
+    ) +
+        TokenArtData.borrowedFrom("SOI", code, "Insect", "Wolf")
 
     /** Eldritch Moon's 15 transforming double-faced cards and 6 meld cards, which shared their own print sheet. */
     val DOUBLE_FACED_SHEET: Set<String> = setOf(

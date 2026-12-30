@@ -1,9 +1,11 @@
 package com.wingedsheep.mtg.sets.definitions.lcc
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.mtg.sets.tokens.TokenArtData
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
+import com.wingedsheep.sdk.model.TokenPrinting
 
 /**
  * The Lost Caverns of Ixalan Commander (2023)
@@ -19,6 +21,9 @@ object LostCavernsOfIxalanCommanderSet : MtgSet {
     override val displayName = "The Lost Caverns of Ixalan Commander"
     override val releaseDate = "2023-11-17"
     override val sealedSupported = false
+
+    override val tokenArt: List<TokenPrinting> =
+        TokenArtData.borrowedFrom("LCI", code, "Map", "Treasure")
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

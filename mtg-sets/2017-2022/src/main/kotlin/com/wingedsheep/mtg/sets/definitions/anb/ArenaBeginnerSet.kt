@@ -1,9 +1,11 @@
 package com.wingedsheep.mtg.sets.definitions.anb
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.mtg.sets.tokens.TokenArtData
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
+import com.wingedsheep.sdk.model.TokenPrinting
 
 /**
  * Arena Beginner Set (2020)
@@ -19,6 +21,9 @@ object ArenaBeginnerSet : MtgSet {
     override val displayName = "Arena Beginner Set"
     override val releaseDate = "2020-08-13"
     override val sealedSupported = false
+
+    override val tokenArt: List<TokenPrinting> =
+        TokenArtData.borrowedFrom("M19", code, "Goblin")
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

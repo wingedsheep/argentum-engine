@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.jmp
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.mtg.sets.tokens.TokenArtData
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
@@ -69,7 +70,13 @@ object JumpstartSet : MtgSet {
             colors = setOf(Color.WHITE),
         ),
         TokenPrinting(name = "Treasure", imageUri = "/images/tokens/jmp-treasure.jpeg"),
-    )
+        // Blessed Sanctuary
+        TokenPrinting(
+            name = "Unicorn",
+            imageUri = "https://cards.scryfall.io/art_crop/front/f/f/ff80029e-650e-469d-8393-0edf7d9cd695.jpg?1783930511",
+        ),
+    ) +
+        TokenArtData.borrowedFrom("JOU", code, "Minotaur")
 
     private const val CARDS_PACKAGE = "com.wingedsheep.mtg.sets.definitions.jmp.cards"
 }

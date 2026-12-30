@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.ltc
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.mtg.sets.tokens.TokenArtData
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
@@ -44,7 +45,8 @@ object TalesOfMiddleEarthCommanderSet : MtgSet {
             power = 6,
             toughness = 6,
         ),
-    )
+    ) +
+        TokenArtData.borrowedFrom("LTR", code, "Food", "Treasure")
 
     private const val CARDS_PACKAGE = "com.wingedsheep.mtg.sets.definitions.ltc.cards"
 }

@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.limited.StandardBooster
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
+import com.wingedsheep.sdk.model.TokenPrinting
 
 /**
  * Future Sight (2007)
@@ -34,6 +35,24 @@ object FutureSightSet : MtgSet {
      * common in 9 packs of 40 is cosmetic and not modelled. Figures from mtg.wtf/pack/fut.
      */
     override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 11, mythicChance = 0.0)
+
+    override val tokenArt: List<TokenPrinting> = listOf(
+        // TTSR #13
+        TokenPrinting(
+            name = "Saproling",
+            imageUri = "https://cards.scryfall.io/normal/front/e/d/ed58cd8c-b11a-4109-b789-0eb92eaf0184.jpg?1783927694",
+        ),
+        // Festering Goblin
+        TokenPrinting(
+            name = "Festering Goblin",
+            imageUri = "https://cards.scryfall.io/art_crop/front/e/7/e7209cc8-b519-4f27-87d8-b12e239a121f.jpg",
+        ),
+        // Goldmeadow Harrier
+        TokenPrinting(
+            name = "Goldmeadow Harrier",
+            imageUri = "https://cards.scryfall.io/art_crop/front/b/6/b6a7508c-2815-40eb-92f7-3e66dfb28484.jpg?1783942915",
+        ),
+    )
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

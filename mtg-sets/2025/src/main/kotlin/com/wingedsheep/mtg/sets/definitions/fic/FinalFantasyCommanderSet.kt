@@ -1,9 +1,11 @@
 package com.wingedsheep.mtg.sets.definitions.fic
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.mtg.sets.tokens.TokenArtData
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
+import com.wingedsheep.sdk.model.TokenPrinting
 
 /**
  * Final Fantasy Commander (2025)
@@ -21,6 +23,9 @@ object FinalFantasyCommanderSet : MtgSet {
     override val displayName = "Final Fantasy Commander"
     override val releaseDate = "2025-06-13"
     override val sealedSupported = false
+
+    override val tokenArt: List<TokenPrinting> =
+        TokenArtData.borrowedFrom("FIN", code, "Food", "Treasure")
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

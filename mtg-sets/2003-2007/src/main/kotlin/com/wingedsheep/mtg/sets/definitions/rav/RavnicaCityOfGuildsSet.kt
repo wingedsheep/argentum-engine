@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.rav
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.mtg.sets.tokens.TokenArtData
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
@@ -45,7 +46,17 @@ object RavnicaCityOfGuildsSet : MtgSet {
             toughness = 1,
             colors = setOf(Color.GREEN),
         ),
-    )
+        // Centaur Safeguard
+        TokenPrinting(
+            name = "Centaur",
+            imageUri = "https://cards.scryfall.io/art_crop/front/6/4/647d3e06-93e6-4948-a3ec-6a00bdfc0f99.jpg",
+        ),
+    ) +
+        TokenArtData.borrowedFrom("WOE", code, "Faerie") +
+        TokenArtData.borrowedFrom("RTR", code, "Goblin") +
+        TokenArtData.borrowedFrom("C21", code, "Horror") +
+        TokenArtData.borrowedFrom("CM2", code, "Knight") +
+        TokenArtData.borrowedFrom("MKC", code, "Spirit")
 
     private const val CARDS_PACKAGE = "com.wingedsheep.mtg.sets.definitions.rav.cards"
 }

@@ -59,6 +59,11 @@ object MirrodinSet : MtgSet {
             toughness = 1,
             colors = setOf(Color.WHITE),
         ),
+        // Nuisance Engine
+        TokenPrinting(
+            name = "Pest",
+            imageUri = "https://cards.scryfall.io/art_crop/front/2/6/266df8c3-5872-4d83-90bc-8f6f854ac838.jpg?1783944509",
+        ),
     )
 
     private const val CARDS_PACKAGE = "com.wingedsheep.mtg.sets.definitions.mrd.cards"

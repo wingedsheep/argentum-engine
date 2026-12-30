@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.ncc
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.mtg.sets.tokens.TokenArtData
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
@@ -35,7 +36,8 @@ object NewCapennaCommanderSet : MtgSet {
      */
     override val tokenArt: List<TokenPrinting> = listOf(
         TokenPrinting(name = "Treasure", imageUri = "/images/tokens/ncc-treasure.jpeg"),
-    )
+    ) +
+        TokenArtData.borrowedFrom("SNC", code, "Citizen")
 
     private const val CARDS_PACKAGE = "com.wingedsheep.mtg.sets.definitions.ncc.cards"
 }

@@ -1,12 +1,14 @@
 package com.wingedsheep.mtg.sets.definitions.mat
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.mtg.sets.tokens.TokenArtData
 import com.wingedsheep.sdk.limited.BoosterStrategy
 import com.wingedsheep.sdk.limited.PlayBooster
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.model.TokenPrinting
 
 /**
  * March of the Machine: The Aftermath (2023)
@@ -45,6 +47,10 @@ object MarchOfTheMachineTheAftermathSet : MtgSet {
             )
         },
     )
+
+    override val tokenArt: List<TokenPrinting> =
+        TokenArtData.borrowedFrom("WOE", code, "Food") +
+        TokenArtData.borrowedFrom("MOM", code, "Thopter")
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

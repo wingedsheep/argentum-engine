@@ -1,11 +1,14 @@
 package com.wingedsheep.mtg.sets.definitions.mor
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.mtg.sets.tokens.TokenArtData
+import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.limited.BoosterStrategy
 import com.wingedsheep.sdk.limited.StandardBooster
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
+import com.wingedsheep.sdk.model.TokenPrinting
 
 /**
  * Morningtide (2008)
@@ -32,6 +35,10 @@ object MorningtideSet : MtgSet {
      * cosmetic and not modelled. Every card opens (60 / 40 / 50). Figures from mtg.wtf/pack/mor.
      */
     override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 11, mythicChance = 0.0)
+
+    override val tokenArt: List<TokenPrinting> =
+        TokenArtData.borrowedFrom("LRW", code, "Elemental", "Elf Warrior")
+            .filter { it.colors == setOf(Color.GREEN) }
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

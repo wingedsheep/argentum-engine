@@ -20,7 +20,8 @@ import com.wingedsheep.sdk.model.TokenPrinting
  *
  * ## Resolution order (see the token executors)
  * 1. An explicit `imageUri` on the effect — a deliberate per-card override, always wins.
- * 2. This registry, for the set the creating card was printed in.
+ * 2. This registry, preferring the printing's sheet, then the original set's, within each
+ *    matching tier (token identity before name alone).
  * 3. The engine-wide generic fallback keyed by creature type
  *    ([com.wingedsheep.engine.handlers.effects.token.TokenArt]).
  *
@@ -103,18 +104,20 @@ class TokenArtRegistry {
         colors: Set<Color> = emptySet(),
         sourcePrintingSetCode: String? = null,
     ): List<String> {
-        val setCode = setCodeFor(sourceCardDefinitionId, sourcePrintingSetCode) ?: return emptyList()
-        val rows = bySet[setCode] ?: return emptyList()
-        return TokenPrinting.allMatches(rows, tokenName, power, toughness, colors)
+        val printed = bySet[sourcePrintingSetCode].orEmpty()
+        val exact = printed.filter { it.matches(tokenName, power, toughness, colors) }
+        if (exact.isNotEmpty()) return exact.map { it.imageUri }
+
+        // A reprint sheet can be partial or print only a different variant of the same name.
+        val originalCode = canonicalSetCode(sourceCardDefinitionId)
+        val original = if (originalCode == sourcePrintingSetCode) emptyList() else bySet[originalCode].orEmpty()
+        return original.filter { it.matches(tokenName, power, toughness, colors) }
+            .ifEmpty { printed.filter { it.matchesName(tokenName) } }
+            .ifEmpty { original.filter { it.matchesName(tokenName) } }
             .map { it.imageUri }
     }
 
-    /** Set code that should supply token art for a creating entity, or null if unknown. */
-    private fun setCodeFor(cardDefinitionId: String?, printingSetCode: String?): String? {
-        // The printing the player actually brought is the answer whenever it's known, and it's the
-        // only one that can be right for a reprint: a definition id keeps the *oracle* definition's
-        // coordinates, so an Innistrad Remastered Garruk still reads `#ISD-181` below.
-        if (printingSetCode != null && printingSetCode in bySet) return printingSetCode
+    private fun canonicalSetCode(cardDefinitionId: String?): String? {
         val id = cardDefinitionId ?: return null
         // "Name#SET-CN" — the printing the entity was built from. A bare "Name#CN" (definitions
         // with a collector number but no set) has no dash and correctly falls through to the name

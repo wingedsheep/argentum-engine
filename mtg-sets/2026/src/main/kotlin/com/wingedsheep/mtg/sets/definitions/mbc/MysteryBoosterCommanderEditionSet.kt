@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.mbc
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.mtg.sets.tokens.TokenArtData
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
@@ -32,7 +33,26 @@ object MysteryBoosterCommanderEditionSet : MtgSet {
         // No separate Sanctum printing. Frame the art from its creator as a land token.
         TokenPrinting(name = "Sanctum", imageUri = "https://cards.scryfall.io/art_crop/front/c/1/c1a428e0-2e96-4c38-9ea5-ae4de39c3bce.jpg?1792741831"),
         TokenPrinting(name = "Scryb Sprites", imageUri = "https://cards.scryfall.io/normal/front/6/d/6d929c38-91e6-457c-937a-d1884f4bba44.jpg?1783948673"),
-    )
+        // TRVR #9
+        TokenPrinting(
+            name = "Goblin",
+            imageUri = "https://cards.scryfall.io/normal/front/7/9/79707ef3-9ac8-4774-b34b-f227546ff4bd.jpg?1783913156",
+        ),
+        // Worzel, the Protector
+        TokenPrinting(
+            name = "Cat",
+            imageUri = "https://cards.scryfall.io/art_crop/front/3/0/309a0207-41a3-4038-98c2-fc9badbf671c.jpg?1792739700",
+        ),
+    ) +
+        TokenArtData.borrowedFrom("EVE", code, "Bird") +
+        TokenArtData.borrowedFrom("MKM", code, "Clue", "Merfolk") +
+        TokenArtData.borrowedFrom("ELD", code, "Food") +
+        TokenArtData.borrowedFrom("BRO", code, "Forest Dryad", "Powerstone") +
+        TokenArtData.borrowedFrom("DSK", code, "Gremlin") +
+        TokenArtData.borrowedFrom("BLB", code, "Otter") +
+        TokenArtData.borrowedFrom("NEO", code, "Rat Rogue") +
+        TokenArtData.borrowedFrom("10E", code, "Soldier", "Zombie") +
+        TokenArtData.borrowedFrom("FDN", code, "Treasure")
 
     private const val CARDS_PACKAGE = "com.wingedsheep.mtg.sets.definitions.mbc.cards"
 }
