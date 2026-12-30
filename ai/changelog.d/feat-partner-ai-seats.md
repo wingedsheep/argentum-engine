@@ -1,0 +1,1 @@
+- #5519 Pairs a commander that has a partner ability with a legal partner when it builds a Commander deck, and builds for both colour identities; an AI seat can also be handed a deck with two commanders
