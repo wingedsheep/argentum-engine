@@ -145,6 +145,15 @@ object ManaPaymentWindow {
         val excludeSources: Set<EntityId> = emptySet(),
     )
 
+    /** The alternate colors shown while a cast or activation waits for a manual mana payment. */
+    internal fun paymentColors(state: GameState, payerId: EntityId): Map<Color?, Set<Color?>> {
+        val pending = state.continuationStack.lastOrNull() as? Suspension
+        val paying = pending?.question as? SelectManaSourcesDecision
+        val unowned = pending != null && paying?.playerId == payerId &&
+            termsOf(pending.answer).context?.isUnownedPayment == true
+        return ManaSpendingRules.colors(ManaSpendingRules.grants(state, payerId), includeUnowned = unowned)
+    }
+
     /** The terms an open window was built with, read back from the [answer] it waits for. */
     private fun termsOf(answer: AnswerContinuation): PaymentTerms = when (answer) {
         is MayPayManaSelectionContinuation -> PaymentTerms(

@@ -54,6 +54,8 @@ internal fun buildAbilityPaymentContext(
         isAbilityActivation = true,
         abilitySourceCardTypes = cardTypes,
         isAbilitySourceOnBattlefield = sourceId in projected.getBaseState().getBattlefield(),
+        controlsUnownedSource = cardComponent.ownerId != null && cardComponent.ownerId != payerId &&
+            projected.getController(sourceId) == payerId,
         // Projected colors in any zone (ProjectedState.colorsOf): Mycosynth Lattice, devoid, printed.
         isAbilitySourceColorless = projected.colorsOf(sourceId).isEmpty(),
         subtypes = subtypes,

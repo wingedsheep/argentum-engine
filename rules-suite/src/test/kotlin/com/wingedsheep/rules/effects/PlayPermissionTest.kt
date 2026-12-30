@@ -222,7 +222,7 @@ class PlayPermissionTest : RulesTest({
             resolve()
             bear.onBattlefield shouldBe true
         }
-        rule("702.170a", "plotted, so cast free on a later turn") {
+        rule("702.170c", "a card plotted by an effect must wait until a later turn") {
             val card = you.hasOnTopOfLibrary(artifact("{5}"))
             you.does(Effects.Pipeline {
                 val top = gather(CardSource.TopOfLibrary(1))
@@ -233,6 +233,18 @@ class PlayPermissionTest : RulesTest({
             advanceTo(Step.PRECOMBAT_MAIN, opponent)
             advanceTo(Step.PRECOMBAT_MAIN, you)
             you.casts(card, paying = "")
+            resolve()
+            card.onBattlefield shouldBe true
+        }
+        rule("702.170d", "the owner may cast a card plotted by another player’s effect") {
+            val card = opponent.hasOnTopOfLibrary(artifact("{5}"))
+            you.does(Effects.Pipeline {
+                val top = gather(CardSource.TopOfLibrary(1, Player.EachOpponent))
+                exile(top)
+                run(Effects.MakePlotted(top, ownerControls = true))
+            })
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            opponent.casts(card, paying = "")
             resolve()
             card.onBattlefield shouldBe true
         }

@@ -44,7 +44,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
-from card_coverage import CARD_DSL_RE, PRINTING_NAME_RE, eligible_for_coverage, unescape_kotlin  # noqa: E402
+from card_coverage import CARD_DSL_RE, PRINTING_NAME_RE, eligible_for_coverage, exclusive_oracle_ids, unescape_kotlin  # noqa: E402
 from card_exclusions import load_exclusions  # noqa: E402
 from set_dirs import definitions_roots, dir_for_codes, set_dir_paths  # noqa: E402
 
@@ -635,10 +635,14 @@ def main(argv: list[str]) -> int:
 
     set_meta = resolve_set(args.set)
     code = set_meta["code"].lower()
-    printings = load_dump(set_meta, refresh=args.refresh)
+    exclusive_ids = exclusive_oracle_ids(code, SCRYFALL_BASE, scryfall_get)
+    printings = load_dump(set_meta, refresh=args.refresh or exclusive_ids is not None)
     if not printings:
         sys.exit(f"bootstrap-set: Scryfall returned no cards for set '{code}'")
-    cards = SetCards([row for row in printings if eligible_for_coverage(code, row)])
+    cards = SetCards([
+        dict(row, booster=True) if exclusive_ids is not None else row
+        for row in printings if eligible_for_coverage(code, row, exclusive_ids)
+    ])
 
     slug = args.slug or re.sub(r"[^a-z0-9]+", "-", set_meta["name"].lower()).strip("-")
     dir_name = args.dir_name or RESERVED_DIR_NAMES.get(code, code)

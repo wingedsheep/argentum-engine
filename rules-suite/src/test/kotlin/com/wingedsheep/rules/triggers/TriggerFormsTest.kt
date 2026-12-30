@@ -731,6 +731,13 @@ class TriggerFormsTest : RulesTest({
             you.controls(creature(7, 7))
             attack(you.controls(bear), you.controls(creature(3, 3)))
         }
+        amounts("greatest power among just those attackers, including one that left combat",
+            Triggers.you.attacks(with = Filter.ArtifactCreature), DynamicAmounts.triggeringAttackersGreatestPower(), 5) {
+            val largest = you.controls(creature(5, 5, type = "Artifact Creature — Golem"))
+            val other = you.controls(creature(3, 3, type = "Artifact Creature — Golem"))
+            attack(largest, other, you.controls(creature(7, 7)))
+            you.does(largest) { Effects.Destroy(it) }
+        }
         val threeTargets = instant {
             target(TargetFilter.Creature); target(Targets.Player); target(TargetFilter(anything, zone = Zone.GRAVEYARD))
             effect = Effects.Nothing

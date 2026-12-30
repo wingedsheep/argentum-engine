@@ -42,6 +42,22 @@ class PlayerReferenceTest : RulesTest({
         order("all, starting with you", Player.EachStartingWithYou, 0, 1, 2)
         order("all, starting with the next opponent", Player.EachStartingWithNextOpponent, 1, 2, 0)
         order("each other player", Player.EachOtherPlayer, 1, 2)
+        rule("121.2c", "only the caster and the chosen opponent draw, starting with the active opponent", players = 3) {
+            val sharedDraw = instant {
+                val other = target(Targets.Opponent)
+                effect = Effects.ForEachPlayer(Player.ActivePlayerFirst, Effects.If(
+                    condition = Conditions.Any(
+                        Conditions.PlayerIs(Player.You, Player.ControllerOfSource),
+                        Conditions.PlayerIs(Player.You, other.asPlayer),
+                    ),
+                    then = Effects.DrawCards(2)
+                ))
+            }
+            val before = driver.events.size
+            opponent.resolves(sharedDraw, you)
+            driver.events.drop(before).filterIsInstance<CardsDrawnEvent>().map { it.playerId to it.count } shouldBe
+                listOf(you.id to 2, opponent.id to 2)
+        }
         rule("102.3", "each teammate", players = 4, format = Format.TwoHeadedGiant()) {
             val hands = seats.map { it.hand.size }
             you.does(Effects.ForEachPlayer(Player.EachTeammate, Effects.DrawCards(1)))
@@ -127,6 +143,27 @@ class PlayerReferenceTest : RulesTest({
                 Effects.DealDamage(DynamicAmounts.count(Player.ControllerOf("target creature"), Zone.BATTLEFIELD, Filter.NonbasicLand), it)
             }
             stolen.damage shouldBe 2
+        }
+        rule("608.2b", "a player target must still differ from the departed token's last controller", players = 3) {
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.a(Filter.Permanent.token()).enters()
+                    val recipient = target(TargetPlayer(
+                        restriction = Conditions.Not(Conditions.candidateIs(Player.ControllerOfTriggeringEntity))
+                    ))
+                    effect = Effects.GainLife(2, recipient)
+                }
+            })
+            you.casts(instant { effect = Effects.CreateToken(2, 2, creatureTypes = setOf("Bear")) })
+            resolveTop()
+            pending<ChooseTargetsDecision>().legalTargets[0]!!.toSet() shouldBe setOf(opponent.id, thirdPlayer.id)
+            chooseTargets(opponent)
+            val token = you.battlefield.last()
+            opponent.casts(targeting(TargetFilter.Creature) { Effects.GainControl(it) then Effects.Destroy(it) }, token)
+            resolveTop()
+            token.onBattlefield shouldBe false
+            resolve()
+            opponent.life shouldBe 20
         }
         fact("only a player who fits the description") {
             val attacker = you.controls(creature(1, 1))

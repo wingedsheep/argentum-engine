@@ -48,6 +48,19 @@ class CardAsksTest : FunSpec({
         answers("Garruk's Packleader", "Grizzly Bears") shouldBe false
     }
 
+    test("a spell grant gated by artifact mana asks for mana-producing artifacts") {
+        answers("Shadow the Hedgehog", "Sol Ring") shouldBe true
+        answers("Shadow the Hedgehog", "Great Furnace") shouldBe true
+        answers("Shadow the Hedgehog", "Bonesplitter") shouldBe false
+        answers("Shadow the Hedgehog", "Llanowar Elves") shouldBe false
+        answers("Shadow the Hedgehog", "Raging Goblin") shouldBe true
+    }
+
+    test("sacrifice or destruction rewards the kind of permanent that leaves") {
+        answers("Jaws, Relentless Predator", "Bonesplitter") shouldBe true
+        answers("Jaws, Relentless Predator", "Ornithopter") shouldBe false
+    }
+
     test("a free-cycling static asks for the deck's cycling cards") {
         // New Perspectives: "you may pay {0} rather than pay cycling costs" — cycling and
         // typecycling cards feed it; a card with no cycling doesn't.

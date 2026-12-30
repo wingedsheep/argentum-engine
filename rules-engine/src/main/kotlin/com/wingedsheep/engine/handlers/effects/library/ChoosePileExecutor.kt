@@ -5,6 +5,7 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.ChooserResolution
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.handlers.recordGuessOrPile
 import com.wingedsheep.engine.state.nameVisibleToAll
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.model.EntityId
@@ -31,11 +32,12 @@ class ChoosePileExecutor : EffectExecutor<ChoosePileEffect> {
         context: EffectContext
     ): EffectResult {
         val piles = effect.piles.map { context.pipeline.storedCollections[it] ?: emptyList() }
+        val grouped = if (piles.any { it.isNotEmpty() }) state.recordGuessOrPile(context) else state
 
         if (effect.atRandom) {
             // "Chooses one of their piles at random" — each pile, empty or not, has an equal
             // chance; no player makes this choice, so nothing is presented.
-            val (pick, advanced) = state.nextRandom { nextInt(piles.size) }
+            val (pick, advanced) = grouped.nextRandom { nextInt(piles.size) }
             return EffectResult.success(advanced).copy(
                 updatedCollections = ChoosePileRouting.route(piles, pick, effect.storeChosenAs, effect.storeOtherAs)
             )
@@ -96,7 +98,7 @@ class ChoosePileExecutor : EffectExecutor<ChoosePileEffect> {
             storedCollections = context.pipeline.storedCollections
         )
 
-        return EffectResult.from(state.suspendForDecision(decision, continuation))
+        return EffectResult.from(grouped.suspendForDecision(decision, continuation))
     }
 }
 

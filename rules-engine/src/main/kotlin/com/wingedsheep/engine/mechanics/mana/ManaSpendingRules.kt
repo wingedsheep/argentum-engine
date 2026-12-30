@@ -25,21 +25,10 @@ object ManaSpendingRules {
      * by mana of that color, exactly as without any permission.
      */
     fun colors(state: GameState, payerId: EntityId): Map<Color?, Set<Color?>> {
-        val onlyColorless = mutableSetOf<Color>()
-        var result: MutableMap<Color, MutableSet<Color?>>? = null
-        fun add(permission: SpendManaAsColor) {
-            if (permission.otherManaOnlyAsColorless) {
-                Color.entries.filterTo(onlyColorless) { it != permission.fromColor }
-            }
-            val froms: List<Color?> = permission.fromColor?.let { listOf(it) } ?: ANY_MANA
-            val tos = permission.toColor?.let { listOf(it) } ?: Color.entries
-            val map = result ?: mutableMapOf<Color, MutableSet<Color?>>().also { result = it }
-            for (to in tos) {
-                val allowed = froms.filter { it != to }
-                if (allowed.isEmpty()) continue
-                map.getOrPut(to) { mutableSetOf(to) }.addAll(allowed)
-            }
-        }
+        return colors(grants(state, payerId), includeUnowned = false)
+    }
+
+    internal fun grants(state: GameState, payerId: EntityId): List<SpendManaAsColor> = buildList {
         val projected = state.projectedState
         for (id in state.getBattlefield()) {
             val entity = state.getEntity(id) ?: continue
@@ -75,6 +64,26 @@ object ManaSpendingRules {
             // Text-changing effects never change externally granted abilities.
             collectGranted(grant.ability, holder, controllerId)
         }
+    }
+
+    internal fun colors(grants: List<SpendManaAsColor>, includeUnowned: Boolean): Map<Color?, Set<Color?>> {
+        if (grants.isEmpty()) return emptyMap()
+        val onlyColorless = mutableSetOf<Color>()
+        var result: MutableMap<Color, MutableSet<Color?>>? = null
+        for (permission in grants) {
+            if (permission.unownedOnly && !includeUnowned) continue
+            if (permission.otherManaOnlyAsColorless) {
+                Color.entries.filterTo(onlyColorless) { it != permission.fromColor }
+            }
+            val froms: List<Color?> = permission.fromColor?.let { listOf(it) } ?: ANY_MANA
+            val tos = permission.toColor?.let { listOf(it) } ?: Color.entries
+            val map = result ?: mutableMapOf<Color, MutableSet<Color?>>().also { result = it }
+            for (to in tos) {
+                val allowed = froms.filter { it != to }
+                if (allowed.isEmpty()) continue
+                map.getOrPut(to) { mutableSetOf(to) }.addAll(allowed)
+            }
+        }
         val map = result ?: return emptyMap()
         // Five colors bound this closure; cycles never duplicate or create mana.
         repeat(Color.entries.size) {
@@ -104,8 +113,18 @@ object ManaSpendingRules {
     }
 }
 
-fun ManaPool.withSpendingColors(state: GameState, payerId: EntityId): ManaPool =
-    copy(spendingColors = ManaSpendingRules.colors(state, payerId))
+fun ManaPool.withSpendingColors(state: GameState, payerId: EntityId): ManaPool {
+    val grants = ManaSpendingRules.grants(state, payerId)
+    return copy(
+        spendingColors = ManaSpendingRules.colors(grants, includeUnowned = false),
+        unownedSpendingColors = if (grants.any { it.unownedOnly })
+            ManaSpendingRules.colors(grants, includeUnowned = true) else null
+    )
+}
+
+/** A scoped grant must never leak to other costs paid from the same floating pool. */
+internal fun ManaPool.colorsFor(context: SpellPaymentContext?): Map<Color?, Set<Color?>> =
+    if (context?.isUnownedPayment == true) unownedSpendingColors ?: spendingColors else spendingColors
 
 /** Add a payment-local permission, including mana already spendable as the substitute. */
 internal fun Map<Color?, Set<Color?>>.withSubstitute(color: Color?): Map<Color?, Set<Color?>> {

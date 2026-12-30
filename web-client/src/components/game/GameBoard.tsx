@@ -688,7 +688,7 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
       manaSelectionState.selectedSources,
       sources,
       0,
-      viewingPlayer?.manaPaymentColors,
+      manaSelectionState.actionInfo.manaPaymentColors ?? viewingPlayer?.manaPaymentColors,
     )
     const colorSatisfied: Record<string, number> = {}
     let satisfied = 0

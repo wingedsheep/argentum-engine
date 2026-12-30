@@ -144,7 +144,7 @@ data class TriggeredAbility(
      *    [com.wingedsheep.sdk.scripting.effects.Gate.OnceEachTurn] gate placed *inside* the consent
      *    gate, so only an action actually taken counts.
      *
-     * The budget is per (source permanent, ability): two copies of the permanent each get their own.
+     * Each controller gets one use per source object and ability, including after a control change.
      *
      * Do not model this wording with [oncePerTurn]: a trigger cap is spent by the first trigger
      * even when the player declines, which makes "decline down to the biggest damage number" (or

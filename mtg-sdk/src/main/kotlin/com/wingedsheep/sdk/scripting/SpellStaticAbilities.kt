@@ -1,5 +1,6 @@
 package com.wingedsheep.sdk.scripting
 
+import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.ManaCost
@@ -400,6 +401,8 @@ data class GrantKeywordToOwnSpells(
     /** Which players' spells receive the keyword, relative to the source controller. */
     val player: Player = Player.You,
     val fromZoneOtherThan: Zone? = null,
+    /** A post-payment grant. The producing permanent's types are captured when it makes the mana. */
+    val paidWithManaFrom: CardType? = null,
 ) : StaticAbility {
     init {
         require(fromZone == null || fromZoneOtherThan == null) { "Name one zone the spells are or aren't cast from" }
@@ -418,6 +421,7 @@ data class GrantKeywordToOwnSpells(
         append(keyword.displayName.lowercase())
         keywordParameter?.let { append(" $it") }
         keywordCost?.let { append(" $it") }
+        paidWithManaFrom?.let { append(" if mana from ${it.displayName.lowercase()}s was spent to cast them") }
     }
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = spellFilter.applyTextReplacement(replacer)

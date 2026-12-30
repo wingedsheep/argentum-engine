@@ -188,6 +188,7 @@ export const counterManaClass: Record<string, string> = {
   DIVINITY: 'counter-devotion',
   KI: 'counter-devotion',
   POSSESSION: 'counter-devotion',
+  DISCOVERY: 'counter-pin',
   LANDMARK: 'counter-charge',
   LEVEL: 'level',
   DREAD: 'counter-doom',

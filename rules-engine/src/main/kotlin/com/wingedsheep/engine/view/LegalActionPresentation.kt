@@ -5,6 +5,11 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.engine.core.GameAction
 import kotlinx.serialization.Serializable
 
+/** "C" is actual colorless mana, including when spent as though it were a color. */
+internal fun Map<Color?, Set<Color?>>.paymentColorSymbols(): Map<String, List<String>> =
+    mapKeys { it.key?.symbol?.toString() ?: "C" }
+        .mapValues { (_, colors) -> colors.map { it?.symbol?.toString() ?: "C" } }
+
 @Serializable
 data class ManaSourceInfo(
     val entityId: EntityId,
@@ -229,6 +234,8 @@ data class LegalActionInfo(
      * MV4+ mana and grey out a cast the server would happily accept.
      */
     val eligibleRestrictedMana: List<ClientRestrictedManaEntry>? = null,
+    /** Overrides the player's general color permissions for this payment only. */
+    val manaPaymentColors: Map<String, List<String>>? = null,
     val requiresManaColorChoice: Boolean = false,
     /**
      * Restricted color names ("WHITE", "BLUE", ...) when the ability can only produce a

@@ -1,11 +1,11 @@
 package com.wingedsheep.engine.mechanics.targeting
 
+import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.TargetFinder
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.sdk.model.EntityId
-import com.wingedsheep.sdk.scripting.conditions.Condition
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.TargetOpponent
 import com.wingedsheep.sdk.scripting.targets.TargetOpponentOrPlaneswalker
@@ -39,8 +39,7 @@ object PlayerTargetRestriction {
         candidatePlayerId: EntityId,
         controllerId: EntityId,
         sourceId: EntityId? = null,
-        triggeringEntityId: EntityId? = null,
-        triggeringPlayerId: EntityId? = null,
+        predicateContext: PredicateContext? = null,
         alreadyChosen: Boolean = false,
         predicateEvaluator: PredicateEvaluator
     ): Boolean {
@@ -51,39 +50,12 @@ object PlayerTargetRestriction {
             is TargetPlayer -> requirement.restriction
             is TargetOpponent -> requirement.restriction.takeUnless { alreadyChosen && requirement.restrictionOnlyWhenChosen }
             else -> null
-        }
-        return isSatisfied(state, restriction, candidatePlayerId, controllerId, sourceId,
-            triggeringEntityId, triggeringPlayerId, predicateEvaluator)
-    }
-
-    /**
-     * True if [candidatePlayerId] satisfies [restriction] (or there is no restriction).
-     *
-     * @param controllerId the player choosing the target — used to resolve `Player.You`/`Opponent`
-     *   inside the restriction, so "an opponent who ..." reads relative to the chooser.
-     * @param sourceId the targeting source, for source-relative restriction reads.
-     * @param triggeringEntityId / [triggeringPlayerId] the trigger's bound entity and player, when a
-     *   triggered ability is choosing — so a restriction can read [Player.TriggeringPlayer]
-     *   ("choose another target player" than the one who cast the spell, The Lord of Pain).
-     */
-    private fun isSatisfied(
-        state: GameState,
-        restriction: Condition?,
-        candidatePlayerId: EntityId,
-        controllerId: EntityId,
-        sourceId: EntityId? = null,
-        triggeringEntityId: EntityId? = null,
-        triggeringPlayerId: EntityId? = null,
-        predicateEvaluator: PredicateEvaluator
-    ): Boolean {
-        if (restriction == null) return true
-        val context = EffectContext(
-            sourceId = sourceId,
-            controllerId = controllerId,
-            candidatePlayerId = candidatePlayerId,
-            triggeringEntityId = triggeringEntityId,
-            triggeringPlayerId = triggeringPlayerId
-        )
+        } ?: return true
+        // A trigger can read a permanent that has already left. Keep the same captured object
+        // references and last-known snapshot as permanent targets, both when choosing and on
+        // the CR 608.2b recheck. A bare entity id cannot identify a departed token's controller.
+        val context = predicateContext?.toEffectContext()?.copy(candidatePlayerId = candidatePlayerId)
+            ?: EffectContext(sourceId = sourceId, controllerId = controllerId, candidatePlayerId = candidatePlayerId)
         return predicateEvaluator.conditions.evaluate(state, restriction, context)
     }
 }

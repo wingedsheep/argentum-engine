@@ -1609,6 +1609,7 @@ class DynamicAmountEvaluator(
         ContextPropertyKey.COLORS_SPENT_ON_TRIGGERING_SPELL -> context.triggerContext?.colorsSpentOnTriggeringSpell ?: 0
 
         ContextPropertyKey.TRIGGERING_SPELL_MANA_VALUE -> context.triggerContext?.manaValueOfTriggeringSpell ?: 0
+        ContextPropertyKey.GUESSES_OR_PILES_THIS_TURN -> state.guessesOrPilesThisTurn.size
 
         ContextPropertyKey.TIMES_TRIGGERING_SPELL_WAS_KICKED -> context.triggerContext?.timesTriggeringSpellWasKicked ?: 0
         ContextPropertyKey.X_VALUE_OF_TRIGGERING_SPELL ->
@@ -1638,10 +1639,12 @@ class DynamicAmountEvaluator(
 
         ContextPropertyKey.DIED_BATCH_TOTAL_POWER -> context.triggerContext?.diedBatchTotalPower ?: 0
 
-        ContextPropertyKey.TRIGGERING_ATTACKERS_TOTAL_POWER -> context.triggerContext?.let { trigger ->
-            trigger.capturedEntityIds.orEmpty().sumOf { attacker ->
+        ContextPropertyKey.TRIGGERING_ATTACKERS_TOTAL_POWER,
+        ContextPropertyKey.TRIGGERING_ATTACKERS_GREATEST_POWER -> context.triggerContext?.let { trigger ->
+            val powers = trigger.capturedEntityIds.orEmpty().map { attacker ->
                 trigger.departedAttackerPower[attacker] ?: state.projectedState.getPower(attacker) ?: 0
             }
+            if (key == ContextPropertyKey.TRIGGERING_ATTACKERS_TOTAL_POWER) powers.sum() else powers.maxOrNull()
         } ?: 0
 
         ContextPropertyKey.GREATEST_POWER_SACRIFICED_THIS_WAY ->

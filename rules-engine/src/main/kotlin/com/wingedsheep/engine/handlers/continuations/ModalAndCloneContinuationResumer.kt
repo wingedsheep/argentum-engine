@@ -848,8 +848,13 @@ class ModalAndCloneContinuationResumer(
         // The rest of entry runs from the copied identity (CR 614.12): its "as this enters" choices,
         // amplify / devour / pay-life-or-tapped, then the move itself and any OnEnterRun. Each
         // of those resumers completes entry — and emits the resolved event — if it pauses.
-        val entry = services.stackResolver.resolvePermanentSpellAfterEntryCopy(newState, spellId)
+        var entry = services.stackResolver.resolvePermanentSpellAfterEntryCopy(newState, spellId)
         if (copyApplied && selectedCreatureId != null) {
+            if (continuation.grantedUntilEndOfTurn.isNotEmpty()) {
+                entry = entry.copy(state = EffectCopyEntry.grantUntilEndOfTurn(
+                    entry.state, spellId, controllerId, continuation.grantedUntilEndOfTurn
+                ))
+            }
             continuation.whenCopied?.let { effect ->
                 events += com.wingedsheep.engine.handlers.effects.copy.copyChosenEvent(
                     entry.state, spellId, finalCardComponent.name, controllerId, selectedCreatureId, effect
@@ -951,6 +956,9 @@ class ModalAndCloneContinuationResumer(
 
         val finalCardComponent = newState.getEntity(entityId)?.get<CardComponent>() ?: originalCardComponent
         if (copyApplied && selectedId != null) {
+            newState = EffectCopyEntry.grantUntilEndOfTurn(
+                newState, entityId, continuation.controllerId, continuation.grantedUntilEndOfTurn
+            )
             continuation.whenCopied?.let { effect ->
                 outEvents += com.wingedsheep.engine.handlers.effects.copy.copyChosenEvent(
                     newState, entityId, finalCardComponent.name, continuation.controllerId, selectedId, effect

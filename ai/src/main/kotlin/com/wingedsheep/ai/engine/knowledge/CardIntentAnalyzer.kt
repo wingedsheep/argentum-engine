@@ -88,6 +88,7 @@ import com.wingedsheep.sdk.scripting.MustBeBlocked
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.EntersAsCopy
 import com.wingedsheep.sdk.scripting.EntersTapped
 import com.wingedsheep.sdk.scripting.EntersWithCounters
 import com.wingedsheep.sdk.scripting.EntersWithDevour
@@ -2541,6 +2542,18 @@ object CardIntentAnalyzer {
         requirements: List<TargetRequirement>,
     ): Set<IntentTag> = buildSet {
         addAll(markerCounterTags(source, leaves, requirements))
+        // The Fourteenth Doctor stocks the exact zone its copy replacement reads on entry.
+        // Self-mill by itself earns neither a copy nor an opponent-mill payoff.
+        if (source?.script?.replacementEffects?.any {
+                it is EntersAsCopy && it.copyFromZone == Zone.GRAVEYARD &&
+                    StatePredicate.PutIntoGraveyardFromLibraryThisTurn in it.copyFilter.statePredicates
+            } == true
+        ) {
+            val top = collectionsFromTop(leaves) { it == Player.You }
+            if (leaves.any {
+                    it is MoveCollectionEffect && it.from in top && it.destination == CardDestination.ToZone(Zone.GRAVEYARD)
+                }) add(IntentTag.PERMANENT_COPY)
+        }
         // A roll can enable the source's own "whenever you roll" combat abilities.
         // Read the actual grants, without treating every roll as a combat trick.
         if (source != null && leaves.any { it is com.wingedsheep.sdk.scripting.effects.RollDiceEffect &&
@@ -4338,9 +4351,17 @@ object CardIntentAnalyzer {
         val exiled = if (freeFromExile.isEmpty()) emptySet() else closedCollections(leaves) {
             it is CardSource.FromZone && it.zone == Zone.EXILE && it.player == Player.You
         }
-        val grantsThemToUs = grants.any { it.from in playable && isLastingImpulse(it, turnAhead) }
-        val grantsThemThisTurn = grants.any { it.from in playable }
+        // A live play window can supply its own cards without capturing a pile at resolution.
+        val accessible = grants.filter { it.from in playable || (it.from == null && it.includeMatchingExiledCards != null) }
+        val grantsThemToUs = accessible.any { isLastingImpulse(it, turnAhead) }
+        val grantsThemThisTurn = accessible.isNotEmpty()
         val castsThemNow = leaves.any { it is CastAnyNumberFromCollectionWithoutPayingCostEffect && it.from in fromLibrary }
+        // A single spell from the revealed cards, cast now at its normal cost (Nathan Drake).
+        // We need mana left to use the opportunity, even when the card belongs to an opponent.
+        val paidCastNow = leaves.any {
+            it is CastFromCollectionWithoutPayingCostEffect && it.payManaCost &&
+                it.caster == Chooser.Controller && it.from in fromLibrary
+        }
         val offersThemToOurHand = EffectWalker.payoffLeaves(root).any {
             it is ForEachEffect && (it.space as? IterationSpace.Collection)?.collection in fromOurTop &&
                 EffectWalker.payoffLeaves(it.body).any(::putsTheIteratedCardIntoHand)
@@ -4364,7 +4385,7 @@ object CardIntentAnalyzer {
             movesThemToOurHand || grantsThemToUs || castsThemNow || offersThemToOurHand || putsThemOntoOurBattlefield ->
                 setOf(IntentTag.DRAW)
             freeFromExile.any { it.from in exiled } -> setOf(IntentTag.FREE_SPELL)
-            grantsThemThisTurn -> setOf(IntentTag.IMPULSE)
+            grantsThemThisTurn || paidCastNow -> setOf(IntentTag.IMPULSE)
             else -> emptySet()
         } + stolenSearchTags(leaves, turnAhead)
     }

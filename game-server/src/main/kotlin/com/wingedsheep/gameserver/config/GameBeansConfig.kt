@@ -109,13 +109,15 @@ class GameBeansConfig(
         cardRegistry: CardRegistry,
         setCoverageService: SetCoverageService,
     ): BoosterGenerator = BoosterGenerator(
-        // Every set with a non-empty card pool is selectable, not just the sealed-curated few.
+        // Secret Lair's completion pool only contains rare and mythic exclusives.
+        // It cannot make boosters, even with partial sets enabled.
         // Sets that aren't `sealedSupported` (or are flagged incomplete) ride along as "partial":
         // clients hide them behind a default-off toggle, but a host can still pick them. An empty
         // pool can't produce a booster, so those are the only sets excluded here — and an
         // all-reprint set's pool is resolved from its printings (see [boosterCardPool]) so it
         // isn't wrongly treated as empty.
         activeSets()
+            .filterNot { it.code == "SLD" }
             .mapNotNull { set ->
                 val limitedNames = setCoverageService.limitedCardNames(set.code)
                 val pool = set.boosterCardPool(cardRegistry, limitedNames)

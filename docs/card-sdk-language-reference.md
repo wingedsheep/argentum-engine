@@ -1968,6 +1968,8 @@ supplementary sources, and `state.getBattlefield()` for permanents.
 - Use `TargetPlayer(chooser = TargetChooser.TriggeringPlayer, restriction = …)` when the triggering player
   chooses the target. `Conditions.candidateIsOpponentOf(Player.ActivePlayer)` checks their opponent relation
   while the source controller still determines targeting permissions (Oath of Druids).
+- `Triggers.a(filter).leaves(sacrificedOrDestroyed = true)` accepts sacrifices as costs or effects and
+  destruction by any player. It checks the departure's cause independently of its destination (Jaws).
 - `Triggers.a(filter).leaves(destroyedByOpponent = true)` binds the triggering player to the controller of the
   spell or ability that destroyed the permanent. A sacrifice or lethal damage does not qualify.
 - `Triggers.a(filter).dies(movedByOpponentEffect = true)`: "whenever a spell or ability an opponent controls
@@ -1992,6 +1994,9 @@ supplementary sources, and `state.getBattlefield()` for permanents.
 - `GrantSupertype("BASIC", GroupFilter(GameObjectFilter.Land.youControl()), ownedZones = setOf(Zone.LIBRARY))`
   grants the supertype to the battlefield group and to your land cards in the library. Searches for
   basic lands use the granted supertype. `ownedZones` is a set because the card leaves out your other zones. This does not grant a basic land subtype or a mana ability.
+- `GrantKeywordToOwnSpells(Keyword.SPLIT_SECOND, GameObjectFilter.Any, paidWithManaFrom = CardType.ARTIFACT)`
+  checks the spell's paid mana on the stack. One unit from a qualifying source suffices, using its types
+  when it produced the mana even if that source has since left (Shadow the Hedgehog).
 - `GrantKeywordToOwnSpells(Keyword.CONVOKE, GameObjectFilter.Noncreature, player = Player.Each)`
   gives all players' noncreature spells convoke. The default scope is `Player.You`.
   Use `Player.EachOpponent` to affect only opposing casters.
@@ -3120,9 +3125,11 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
 - `Effects.GrantMayPlayFromExile(cards, nonLandOnly = true, maxPlays = 1, withoutPayingManaCost = true)`
   offers one free cast shared across the collection. A paid cast or land play through a separate permission
   preserves the free cast for the remaining cards. The allowance expires at the grant's own deadline.
-- `includeMatchingExiledCards = filter` extends a free-cast grant to matching cards in the recipient's
-  exile as the turn progresses. A card exiled after resolution can use the same allowance as the
-  original collection, even when that collection was empty (Singing Towers of Darillium).
+- `includeMatchingExiledCards = filter` extends a grant to matching cards in exile as the turn progresses.
+  Include `.ownedByYou()` for a grant limited to the player's own cards (Singing Towers of Darillium).
+  Omit `from` for a purely live permission. For Lara Croft, Tomb Raider,
+  `Effects.GrantMayPlayFromExile(includeMatchingExiledCards = GameObjectFilter.Any.withCounter(CounterType.DISCOVERY), maxPlays = 1)`
+  permits either one land play or one paid cast this turn, regardless of who owns the card.
 - `Effects.GrantMayPlayFromExile(from, MayPlayExpiry.Permanent, nonLandOnly = true, foretellCostReduction = n)`
   makes a face-down card in exile foretold. Use after `exile(chosen, faceDown = FaceDownMode.HIDDEN)`.
   A later turn permits casting each spell face for its mana cost reduced by `n` generic mana.
@@ -4572,6 +4579,12 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
 - `RemoveFromCombatEffect(target, unblockSoleBlockedAttackers = false)` — yank target out of combat.
   Set `unblockSoleBlockedAttackers = true` for the old-rules behavior (Ydwen Efreet): attackers the
   target was sole blocker of become unblocked (CR 509.1h normally keeps them blocked).
+- `DynamicAmounts.guessesOrPilesThisTurn()` counts each spell or ability that caused one or more
+  players to guess or group cards or permanents into piles once per resolution, across all players.
+  Guess decisions and `choosePile` track this automatically. Use
+  `chooseAnyNumberSplit(from, asPile = true)` when the split forms piles even if nobody later
+  chooses one (Raging River). Use `asPile = true` on `move`, `moveTracked` or `exile` when the move
+  creates a pile. Shuffling an ordinary collection alone does not count.
 - `Effects.OpponentGuessesTopCardKind(onGuessedRight, onGuessedWrong, chooser = Controller, guesser = Opponent)`
   (`OpponentGuessesTopCardKindEffect`) — "Choose land or nonland. An opponent guesses whether the top
   card of your library is the chosen kind. Reveal that card. If they guessed right, [onGuessedRight];
@@ -5914,8 +5927,8 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
     with `spend = true` succeeding also marks it taken — check and spend are one atomic step in the
     executor, so two instances resolving back to back can never both pass. `spend = false` is the
     read-only half, used by the lowering to place a check *outside* an optional ability's consent
-    gate so an already-used instance resolves silently. The budget lives on the source as a
-    `TriggeredAbilityEffectAppliedThisTurnComponent` keyed by ability id and is cleared in cleanup.
+    gate so an already-used instance resolves silently. The controller's
+    `TriggeredAbilityEffectAppliedThisTurnComponent` tracks each source object and ability until cleanup.
     **Cards never author this gate directly** — set `effectOncePerTurn = true` on the triggered
     ability (see §8, and note that it is *not* the `oncePerTurn` trigger cap).
   - The multi-player APNAP `AnyPlayerMayPayEffect` stays a **standalone effect**, not a gate — a
@@ -10622,9 +10635,9 @@ consent gate (`Gate.MayDecide` / `MayPay` / `MayPayX`) so declining costs nothin
 read-only gate sits outside it so an instance whose turn is already used up resolves silently instead
 of raising a yes/no that cannot matter. A mandatory capped ability gets the single spending gate.
 `GatedEffectExecutor` checks and spends in one atomic step against a
-`TriggeredAbilityEffectAppliedThisTurnComponent` on the source permanent, keyed by ability id (two
-capped abilities on one permanent never share a budget, and neither do two copies of the permanent),
-cleared at end of turn by `CleanupPhaseManager`. Once the action is taken, later matching events that
+`TriggeredAbilityEffectAppliedThisTurnComponent` on the ability's controller, keyed by the captured
+source object and ability id. A new controller or a returned permanent gets a fresh use.
+`CleanupPhaseManager` clears these records at end of turn. Once the action is taken, later matching events that
 turn are dropped silently at trigger-processing time — CR 603.2h says they never trigger, so no event
 is emitted. Cards never author `Gate.OnceEachTurn` directly.
 
@@ -15404,8 +15417,8 @@ staticAbility {
   even when another player receives it. Colorless mana and mana already in a pool stay unchanged.
   **False Dawn** grants the controller this rule and `SpendManaAsColor(Color.WHITE, null)`
   until end of turn.
-- `SpendManaAsColor(fromColor, toColor, players = Player.You, otherManaOnlyAsColorless = false)` — the controller may spend mana of one color as though it were
-  another for **any** mana payment (Sunglasses of Urza: `WHITE` → `RED`). `fromColor = null` is "mana" of every
+- `SpendManaAsColor(fromColor, toColor, players = Player.You, otherManaOnlyAsColorless = false, unownedOnly = false)` — the controller may spend mana of one color as though it were
+  another for any mana payment by default (Sunglasses of Urza: `WHITE` → `RED`). `fromColor = null` is "mana" of every
   type — each color **and colorless** — and `toColor = null` is "mana of any color", so
   `SpendManaAsColor(null, null, players = Player.Each)` is Mycosynth Lattice's "Players may spend mana as though it
   were mana of any color" (its ruling: "even colorless mana", restrictions still apply). `players` is who holds the
@@ -15425,6 +15438,10 @@ staticAbility {
   `GrantStaticAbility` permissions (including grants to players) use their normal gates and durations.
   Payment and affordability use the same rule for spells, abilities, special actions and resolution
   payments. The server sends `ClientPlayer.manaPaymentColors` for the existing payment readouts.
+  With `unownedOnly = true`, the permission applies only when casting a spell someone else owns
+  or activating an ability of a permanent the payer controls but someone else owns (Nathan Drake,
+  Treasure Hunter). The server sends the combined permissions in `LegalActionInfo.manaPaymentColors`
+  for the affected actions.
   Existing auto-payment limits remain: generic mono-hybrid alternatives split across floating
   mana and sources, and greedy planning for sources with multiple mana, bonuses or activation costs.
   New Assay grammar vocabulary; no Oracle grammar band is introduced here.
@@ -21838,6 +21855,8 @@ the creatures that died:
 - `DynamicAmounts.triggeringAttackersTotalPower()` sums the current power of the attackers captured by
   `Triggers.you.attacks(with = filter)`. The set of attackers is fixed when they attack. An attacker
   that leaves the battlefield contributes its last known power, even if the card returns.
+  `DynamicAmounts.triggeringAttackersGreatestPower()` finds the highest of those same values
+  (Aloy, Savior of Meridian). Both return zero for an empty group.
 - `DynamicAmounts.diedBatchTotalPower()` — the summed **last-known** power of the creatures that died
   in the batch that fired this trigger, counting only the deaths that match the trigger's filter
   (so a `.nontoken()` trigger ignores dying tokens). Desugars to
@@ -24192,7 +24211,8 @@ both frozen from the public face-down values; transforming it cannot reveal the 
 adds its upkeep ability to that otherwise anonymous identity. Turning the original face up does
 not update an existing copy.
 
-- `EntersAsCopy(optional, copyFilter, copyFromZone, filterByTotalManaSpent, additionalSubtypes, additionalColors, additionalKeywords, nameOverride, powerOverride, toughnessOverride, exileCopiedCard, tappedIfCopied, entersWithCounters, exceptions, duration, copyOf, condition, additionalExileCounters)` —
+- `EntersAsCopy(optional, copyFilter, copyFromZone, filterByTotalManaSpent, additionalSubtypes, additionalColors, additionalKeywords, nameOverride, powerOverride, toughnessOverride, exileCopiedCard, tappedIfCopied, entersWithCounters, exceptions, duration, copyOf, condition, additionalExileCounters, grantedUntilEndOfTurn)` —
+  `grantedUntilEndOfTurn` grants temporary keywords only on a successful copy. Subsequent copies do not inherit them.
   For The Mimeoplasm, use `copyFromZone = Zone.GRAVEYARD`, `exileCopiedCard = true` and
   `additionalExileCounters = CopyEntryCounters(DynamicAmounts.sourcePower())`. The first choice
   picks the copy, and the second chooses a different card matching the same filter. Exile

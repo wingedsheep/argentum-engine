@@ -2940,6 +2940,10 @@ data class EntersAsCopy(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val whenCopied: Effect? = null,
+    /** Granted after copying, outside the copiable values. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val grantedUntilEndOfTurn: List<Keyword> = emptyList(),
     override val appliesTo: EventPattern = EventPattern.ZoneChangeEvent(
         filter = GameObjectFilter.Any,
         to = Zone.BATTLEFIELD
@@ -3028,6 +3032,9 @@ data class EntersAsCopy(
             val allExceptions = exceptions + this@EntersAsCopy.exceptions.clauses()
             if (allExceptions.isNotEmpty()) append(", except ${allExceptions.joinToString(" and ")}")
             conditionalExceptions.forEach { append(if (allExceptions.isEmpty()) ", except " else ", and ").append(it.description) }
+            if (grantedUntilEndOfTurn.isNotEmpty()) {
+                append(". If you do, it gains ${grantedUntilEndOfTurn.joinToString(" and ") { it.displayName.lowercase() }} until end of turn")
+            }
             if (exileCopiedCard && additionalExileCounters == null) append(". When you do, exile that card")
         }
     }
@@ -3041,17 +3048,19 @@ data class EntersAsCopy(
         val newConditional = conditionalExceptions.applyTextReplacement(replacer)
         val newAdditionalSubtypes = additionalSubtypes.map(replacer::replaceCreatureType)
         val newAdditionalKeywords = additionalKeywords.replaceWords(replacer)
+        val newGranted = grantedUntilEndOfTurn.replaceWords(replacer)
         val newAdditionalColors = additionalColors.replaceColorWords(replacer)
         val newEntersWithCounters = entersWithCounters.applyTextReplacement(replacer)
         val newAdditionalExileCounters = additionalExileCounters?.applyTextReplacement(replacer)
         return if (newAppliesTo !== appliesTo || newExceptions !== exceptions || newCondition !== condition ||
             newConditional !== conditionalExceptions || newCopyFilter !== copyFilter ||
             newWhenCopied !== whenCopied || newAdditionalSubtypes != additionalSubtypes ||
-            newAdditionalKeywords != additionalKeywords || newAdditionalColors != additionalColors || newEntersWithCounters !== entersWithCounters ||
+            newGranted != grantedUntilEndOfTurn || newAdditionalKeywords != additionalKeywords || newAdditionalColors != additionalColors || newEntersWithCounters !== entersWithCounters ||
             newAdditionalExileCounters !== additionalExileCounters)
             copy(appliesTo = newAppliesTo, exceptions = newExceptions, condition = newCondition,
                 conditionalExceptions = newConditional, copyFilter = newCopyFilter, whenCopied = newWhenCopied,
                 additionalSubtypes = newAdditionalSubtypes, additionalKeywords = newAdditionalKeywords,
+                grantedUntilEndOfTurn = newGranted,
                 additionalColors = newAdditionalColors,
                 entersWithCounters = newEntersWithCounters,
                 additionalExileCounters = newAdditionalExileCounters) else this

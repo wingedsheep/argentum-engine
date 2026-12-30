@@ -1334,6 +1334,8 @@ export interface LegalActionInfo {
    * mana pool payload carries only a human-readable restriction string.
    */
   readonly eligibleRestrictedMana?: readonly ClientRestrictedManaEntry[]
+  /** Overrides the player-wide accepted colors for this action only. */
+  readonly manaPaymentColors?: Readonly<Record<string, readonly string[]>>
   /** Whether this ability produces mana of any color and needs a color choice from the player */
   readonly requiresManaColorChoice?: boolean
   /**

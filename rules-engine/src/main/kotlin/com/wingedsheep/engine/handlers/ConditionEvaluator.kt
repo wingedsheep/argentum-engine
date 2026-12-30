@@ -3,6 +3,7 @@ package com.wingedsheep.engine.handlers
 import com.wingedsheep.engine.handlers.ConditionEvaluationContext.Projection
 import com.wingedsheep.engine.handlers.ConditionEvaluationContext.Resolution
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
+import com.wingedsheep.engine.handlers.effects.lastKnownRead
 import com.wingedsheep.engine.handlers.effects.linkedexile.LinkedExileLookup
 import com.wingedsheep.engine.state.CastSpellRecord
 import com.wingedsheep.engine.state.GameState
@@ -70,7 +71,6 @@ import com.wingedsheep.sdk.scripting.conditions.TriggeringSpellCastWithoutPaying
 import com.wingedsheep.sdk.scripting.conditions.TriggeringSpellManaSpentAtLeast
 import com.wingedsheep.sdk.scripting.conditions.YouWonTheClash
 import com.wingedsheep.sdk.scripting.conditions.YouControlMostOfChosenType
-import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import com.wingedsheep.sdk.scripting.conditions.AllConditions
 import com.wingedsheep.sdk.scripting.conditions.AnyCondition
 import com.wingedsheep.sdk.scripting.conditions.ExiledAsCostHadSubtype
@@ -1152,8 +1152,8 @@ class ConditionEvaluator(
      * - [EffectTarget.ContextTarget] / [EffectTarget.BoundVariable]: resolution-only; resolve the
      *   chosen target (by position / by name) to a game object (false for a player target) and
      *   match live.
-     * - [EffectTarget.TriggeringEntity]: resolution-only; match the triggering spell by its static
-     *   cast characteristics so the answer survives the spell leaving the stack (CR 603.4).
+     * - [EffectTarget.TriggeringEntity]: match a permanent live or as it last existed, or a
+     *   triggering spell by its cast characteristics.
      * - [EffectTarget.SacrificedAsCost]: resolution-only; match the snapshot taken as the permanent was
      *   sacrificed.
      *
@@ -1189,13 +1189,23 @@ class ConditionEvaluator(
         is EffectTarget.TriggeringEntity ->
             (ctx as? Resolution)?.let {
                 val triggeringId = it.effectContext.triggeringEntityId
-                val departed = it.effectContext.triggerContext?.triggeringLastKnownSnapshot
-                // The card may already have returned as a new object before a dies trigger resolves.
-                // Combat history belongs to the object that actually died.
-                if (departed != null && departed.entityId == triggeringId &&
-                    condition.filter.statePredicates.any { p -> p is StatePredicate.BlockPairedWithMatchingThisTurn }
-                ) {
-                    predicates.matchesSnapshot(state, departed, condition.filter, PredicateContext.fromEffectContext(it.effectContext))
+                // The ability keeps the departing object's characteristics through a blink.
+                // While it remains on the battlefield, later changes still matter (CR 608.2h).
+                val departed = triggeringId?.let { id ->
+                    it.effectContext.lastKnownRead(EffectTarget.TriggeringEntity, id, state)?.takeIf { snapshot ->
+                        // A card in a different zone can still carry an earlier battlefield visit.
+                        snapshot === it.effectContext.triggerContext?.triggeringLastKnownSnapshot ||
+                            snapshot.objectRef == it.effectContext.objectReferences.triggering
+                    }
+                }
+                val frozenMatch = departed?.let { snapshot ->
+                    predicates.matchesSnapshotOrNull(
+                        state, snapshot, condition.filter, PredicateContext.fromEffectContext(it.effectContext),
+                        zone = Zone.BATTLEFIELD
+                    )
+                }
+                if (frozenMatch != null) {
+                    frozenMatch
                 } else if (triggeringId != null && state.getBattlefield().contains(triggeringId)) {
                     // The triggering object is a battlefield permanent (e.g. a delayed trigger
                     // watching "that Equipment"). Match against projected state so state predicates
