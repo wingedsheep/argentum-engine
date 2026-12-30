@@ -3528,7 +3528,7 @@ Brokers Hideout
 Brokers Initiate
 Brokers Veteran
 Brokkos, Apex of Forever
-Brontotherium	intent: ProvokeEffect; polarity: ProvokeEffect
+Brontotherium
 Bronze Bombshell
 Bronze Cudgels
 Bronze Guardian
@@ -5648,7 +5648,7 @@ Crenellated Wall
 Creosote Heath
 Crescendo of War
 Crescent Island Temple
-Crested Craghorn	intent: ProvokeEffect; polarity: ProvokeEffect
+Crested Craghorn
 Crested Herdcaller
 Crested Sunmare
 Cresting Mosasaurus
@@ -6627,7 +6627,7 @@ Deflection
 Defossilize
 Deft Dismissal
 Deft Duelist
-Deftblade Elite	intent: ProvokeEffect; polarity: ProvokeEffect
+Deftblade Elite
 Defy Death
 Defy Gravity
 Dega Disciple
@@ -9450,7 +9450,7 @@ Feral Ridgewolf
 Feral Roar
 Feral Shadow
 Feral Thallid
-Feral Throwback	intent: ProvokeEffect; polarity: ProvokeEffect
+Feral Throwback
 Ferenginar
 Ferocification
 Ferocious Charge
@@ -11397,7 +11397,7 @@ Goblin Glider
 Goblin Glory Chaser
 Goblin Goliath
 Goblin Goon
-Goblin Grappler	intent: ProvokeEffect; polarity: ProvokeEffect
+Goblin Grappler
 Goblin Grenade
 Goblin Grenadiers
 Goblin Guide
@@ -15100,7 +15100,7 @@ Kitesail Apprentice
 Kitesail Cleric
 Kitesail Corsair
 Kitesail Freebooter
-Kitesail Larcenist	intent: BecomeArtifactEffect; polarity: BecomeArtifactEffect
+Kitesail Larcenist
 Kitesail Scout
 Kitesail Skirmisher
 Kithkeeper
@@ -15394,7 +15394,7 @@ Krosan Reclamation
 Krosan Restorer
 Krosan Tusker
 Krosan Verge
-Krosan Vorine	intent: ProvokeEffect; polarity: ProvokeEffect
+Krosan Vorine
 Krosan Warchief
 Krosan Wayfarer
 Krotiq Nestguard
@@ -16334,7 +16334,7 @@ Lovisa Coldeyes
 Lowland Basilisk
 Lowland Giant
 Lowland Oaf
-Lowland Tracker	intent: ProvokeEffect; polarity: ProvokeEffect
+Lowland Tracker
 Loxodon Anchorite
 Loxodon Battle Priest
 Loxodon Convert
@@ -27422,7 +27422,7 @@ Swirling Torrent
 Switcheroo
 Swooping Lookout
 Swooping Protector
-Swooping Talon	intent: ProvokeEffect; polarity: ProvokeEffect
+Swooping Talon
 Sword Coast Sailor
 Sword Coast Serpent
 Sword Dancer
@@ -31108,7 +31108,7 @@ Vraska's Final Mercy
 Vraska's Finisher
 Vraska's Scorn
 Vraska's Stoneglare
-Vraska, Betrayal's Sting	intent: BecomeArtifactEffect; polarity: BecomeArtifactEffect
+Vraska, Betrayal's Sting
 Vraska, Golgari Queen
 Vraska, Regal Gorgon
 Vraska, Relic Seeker
