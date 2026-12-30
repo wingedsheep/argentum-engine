@@ -100,6 +100,7 @@ export function LobbyScreen() {
   // tab *is* the Cards value on a quick lobby (Random pool is the Random tab).
   const [deckValid, setDeckValid] = useState(true)
   const [deckNeedsCommander, setDeckNeedsCommander] = useState(false)
+  const [deckPasted, setDeckPasted] = useState(false)
   // Whatever created this lobby had things to say about it that no message could carry — which tab
   // the deck picker opens on, which saved deck to preselect, whether to start straight away, and
   // anything a setup couldn't restore. Read once, on mount. See `pendingLobbyIntent.ts`.
@@ -145,7 +146,8 @@ export function LobbyScreen() {
    * clears the picker's own selection but not the submission, so the footer keeps naming what
    * you would actually play.
    */
-  const pickedNow = savedDeckName ?? exampleName ?? (deckTab === 'random' ? 'Random deck' : null)
+  const pickedNow = savedDeckName ?? exampleName
+    ?? (deckTab === 'random' ? 'Random deck' : deckPasted ? 'Pasted deck' : null)
   const [lastPicked, setLastPicked] = useState<string | null>(null)
   useEffect(() => { if (pickedNow) setLastPicked(pickedNow) }, [pickedNow])
   const [savingSetup, setSavingSetup] = useState(false)
@@ -612,6 +614,7 @@ export function LobbyScreen() {
             onValidityChange={setDeckValid}
             commanderRules={view.axes.rules === 'COMMANDER'}
             onCommanderMissingChange={setDeckNeedsCommander}
+            onPastedChange={setDeckPasted}
             initialSavedDeckName={intent?.deckName}
             onSavedDeckNameChange={setSavedDeckName}
             initialExampleName={intent?.exampleName}
@@ -640,21 +643,17 @@ export function LobbyScreen() {
 
       {tournamentDeckMounted && lobbyState && view.kind === 'TOURNAMENT' && view.isWaiting &&
         lobbyState.settings.format === 'PREMADE_DECKS' && (
-          <DeckPickerModal
-            title="Your deck"
+          <PremadeDeckDialog
+            lobbyState={lobbyState}
+            playerId={playerId}
             hidden={!tournamentDeckOpen}
             onClose={() => setTournamentDeckOpen(false)}
-          >
-            <PremadeDeckPickerPanel
-              lobbyState={lobbyState}
-              playerId={playerId}
-              initialSavedDeckName={intent?.deckName}
-              onSavedDeckNameChange={setSavedDeckName}
-              initialExampleName={intent?.exampleName}
-              onExampleNameChange={setExampleName}
-              autoSubmit={Boolean(intent?.deckName) || Boolean(intent?.exampleName)}
-            />
-          </DeckPickerModal>
+            initialSavedDeckName={intent?.deckName}
+            onSavedDeckNameChange={setSavedDeckName}
+            initialExampleName={intent?.exampleName}
+            onExampleNameChange={setExampleName}
+            autoSubmit={Boolean(intent?.deckName) || Boolean(intent?.exampleName)}
+          />
       )}
 
       {aiDeckSeat && (() => {
@@ -969,6 +968,7 @@ function QuickGameDeckPicker({
   onValidityChange,
   commanderRules,
   onCommanderMissingChange,
+  onPastedChange,
   initialSavedDeckName,
   onSavedDeckNameChange,
   initialExampleName,
@@ -985,6 +985,7 @@ function QuickGameDeckPicker({
   commanderRules: boolean
   /** Whether the chosen deck lacks the commander these rules need. */
   onCommanderMissingChange: (missing: boolean) => void
+  onPastedChange: (pasted: boolean) => void
   /** A saved setup's deck, preselected once the library hydrates. */
   initialSavedDeckName: string | undefined
   onSavedDeckNameChange: (name: string | null) => void
@@ -1086,6 +1087,7 @@ function QuickGameDeckPicker({
       onValidityChange={onValidityChange}
       commanderRules={commanderRules}
       onCommanderMissingChange={onCommanderMissingChange}
+      onPastedChange={onPastedChange}
       onSetCodesChange={setSetCode}
       initialSetCode={youSetCode}
       {...(youSetCodes ? { initialSetCodes: youSetCodes } : {})}
@@ -1156,12 +1158,14 @@ function SaveSetupDialog({
 }
 
 /**
- * Embedded deck picker for the Premade Decks tournament format. Each player picks and submits
+ * The deck dialog for the Premade Decks tournament format. Each player picks and submits
  * their deck right in the lobby; the host can only start once everybody has.
  */
-function PremadeDeckPickerPanel({
+function PremadeDeckDialog({
   lobbyState,
   playerId,
+  hidden,
+  onClose,
   initialSavedDeckName,
   onSavedDeckNameChange,
   initialExampleName,
@@ -1170,6 +1174,8 @@ function PremadeDeckPickerPanel({
 }: {
   lobbyState: LobbyState
   playerId: string | null
+  hidden: boolean
+  onClose: () => void
   initialSavedDeckName: string | undefined
   onSavedDeckNameChange: (name: string | null) => void
   initialExampleName: string | undefined
@@ -1249,63 +1255,58 @@ function PremadeDeckPickerPanel({
     pendingSecondCommander, pendingSideboard, pendingCompanion, pendingPrintings, pendingSupplements,
   ])
 
+  const submit = () => submitLobbyDeck(
+    pendingDeck,
+    isCommanderShape ? pendingCommander : null,
+    pendingSideboard,
+    isCommanderShape ? pendingSecondCommander : null,
+    pendingCompanion,
+    pendingPrintings, pendingSupplements,
+  )
+
   if (hasSubmitted) {
     return (
-      <div className={styles.deckSubmittedCard} role="status">
-        <div className={styles.deckSubmittedIcon} aria-hidden>✓</div>
-        <div className={styles.deckSubmittedBody}>
-          <span className={styles.deckSubmittedTitle}>Deck submitted</span>
-          <span className={styles.deckSubmittedSubtitle}>Waiting for the host to start.</span>
+      <DeckPickerModal title="Your deck" subtitle="You can still swap it until the host starts." hidden={hidden} onClose={onClose}>
+        <div className={styles.deckSubmittedCard} role="status">
+          <div className={styles.deckSubmittedIcon} aria-hidden>✓</div>
+          <div className={styles.deckSubmittedBody}>
+            <span className={styles.deckSubmittedTitle}>Deck submitted</span>
+            <span className={styles.deckSubmittedSubtitle}>Waiting for the host to start.</span>
+          </div>
+          <button onClick={unsubmitLobbyDeck} className={styles.deckSubmittedEditButton}>Edit deck</button>
         </div>
-        <button onClick={unsubmitLobbyDeck} className={styles.deckSubmittedEditButton}>Edit deck</button>
-      </div>
+      </DeckPickerModal>
     )
   }
 
   return (
-    <div className={styles.settingsPanel}>
-      <div className={styles.settingsRow} style={{ alignItems: 'flex-start', flexDirection: 'column', gap: 12 }}>
-        <span className={styles.settingsLabel}>Your Deck</span>
-        {deckFormat && (
-          <span className={styles.formatRestrictionNotice}>
-            <span className={styles.formatRestrictionBadge}>{labelForFormat(deckFormat)}</span>
-            <span>Only cards legal in this format will be accepted.</span>
-          </span>
-        )}
-        <DeckPicker
-          tabs={['saved', 'examples', 'paste']}
-          onDeckChange={handleDeckChange}
-          onValidityChange={setIsValid}
-          commanderRules={isCommanderShape}
-          onCommanderMissingChange={setCommanderMissing}
-          format={deckFormat ?? null}
-          initialSavedDeckName={initialSavedDeckName}
-          onSavedDeckNameChange={onSavedDeckNameChange}
-          initialExampleName={initialExampleName}
-          onExampleNameChange={onExampleNameChange}
-        />
-        <div className={styles.submitDeckRow}>
-          <button
-            onClick={() => submitLobbyDeck(
-              pendingDeck,
-              isCommanderShape ? pendingCommander : null,
-              pendingSideboard,
-              isCommanderShape ? pendingSecondCommander : null,
-              pendingCompanion,
-              pendingPrintings, pendingSupplements,
-            )}
-            disabled={!canSubmit}
-            aria-describedby={blockedReason ? 'submit-deck-blocked' : undefined}
-            className={styles.startButton}
-          >
-            Submit Deck
-          </button>
-          {blockedReason && (
-            <span id="submit-deck-blocked" className={styles.deckPickerModalReason}>{blockedReason}</span>
-          )}
-        </div>
-      </div>
-    </div>
+    <DeckPickerModal
+      title="Your deck"
+      subtitle={deckFormat
+        ? `Every card has to be legal in ${labelForFormat(deckFormat)}.`
+        : 'Pick what you bring to this lobby.'}
+      hidden={hidden}
+      onClose={onClose}
+      primary={{
+        label: 'Submit Deck',
+        disabled: !canSubmit,
+        reason: blockedReason ?? undefined,
+        onRun: submit,
+      }}
+    >
+      <DeckPicker
+        tabs={['saved', 'examples', 'paste']}
+        onDeckChange={handleDeckChange}
+        onValidityChange={setIsValid}
+        commanderRules={isCommanderShape}
+        onCommanderMissingChange={setCommanderMissing}
+        format={deckFormat ?? null}
+        initialSavedDeckName={initialSavedDeckName}
+        onSavedDeckNameChange={onSavedDeckNameChange}
+        initialExampleName={initialExampleName}
+        onExampleNameChange={onExampleNameChange}
+      />
+    </DeckPickerModal>
   )
 }
 

@@ -21,7 +21,7 @@
  *   POST /api/decks/validate   — authoritative validation pass when a list is non-empty
  */
 import { type SupplementaryDecks, supplementaryDecks } from '@/types/supplementaryDecks'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { PrintingRef } from '@/types'
 import type { AvailableSet } from '@/types/messages'
 import {
@@ -56,6 +56,7 @@ import { PasteCommanderPicker } from './PasteCommanderPicker'
 import { catalogLookup } from '../deckbuilder/parseArenaDeck'
 import type { CardSummary } from '../deckbuilder/cardFilter'
 import { SetSelector, rollRandomSet } from './SetSelector'
+import { HelpTip } from '@/components/help/HelpTip'
 import styles from './DeckPicker.module.css'
 
 export type DeckPickerTab = 'saved' | 'examples' | 'paste' | 'random'
@@ -96,6 +97,8 @@ export interface DeckPickerProps {
   commanderRules?: boolean | undefined
   /** Fired with whether a deck is chosen that {@link commanderRules} can't play for want of a commander. */
   onCommanderMissingChange?: (missing: boolean) => void
+  /** Fired with whether a pasted list is what is being played: it has no name to report. */
+  onPastedChange?: (pasted: boolean) => void
   /** Set selection for quick-game Random decks. Empty means the server chooses a set. */
   onSetCodesChange?: (setCodes: readonly string[]) => void
   /** Initial set code for the Random tab — used to re-hydrate after a reconnect. */
@@ -180,6 +183,7 @@ export function DeckPicker({
   onValidityChange,
   commanderRules,
   onCommanderMissingChange,
+  onPastedChange,
   onSetCodesChange,
   initialSetCode = null,
   initialSetCodes,
@@ -250,6 +254,7 @@ export function DeckPicker({
     setUncontrolledTab(next)
     onTabChange?.(next)
   }, [onTabChange])
+  const listId = useId()
   const [pasteText, setPasteText] = useState('')
   // The commander picked by hand in the Paste tab, over whatever the text itself designates.
   const [commanderOverride, setCommanderOverride] = useState<CommanderOverride | null>(null)
@@ -482,6 +487,10 @@ export function DeckPicker({
   useEffect(() => {
     onCommanderMissingChange?.(commanderMissing)
   }, [commanderMissing, onCommanderMissingChange])
+  const pasted = tab === 'paste' && Object.keys(currentDeck).length > 0
+  useEffect(() => {
+    onPastedChange?.(pasted)
+  }, [pasted, onPastedChange])
 
   // The constructed sideboard ("outside the game", CR 400.11a) the wish effects fetch from.
   // Saved decks carry one (the deckbuilder persists it) and a pasted list carries whatever sat
@@ -706,7 +715,7 @@ export function DeckPicker({
   }, [decks, format, legalityMap])
 
   return (
-    <div className={styles.picker}>
+    <div className={styles.picker} data-tab={tab}>
       <div className={styles.tabs} role="tablist" aria-label="Where the deck comes from">
         {showSaved && <TabButton label="My Decks" count={decks.length || undefined} active={tab === 'saved'} onClick={() => setTab('saved')} disabled={disabled} />}
         {showExamples && <TabButton label="Starter" title="Starter decks — ready-made lists to play or customise" active={tab === 'examples'} onClick={() => setTab('examples')} disabled={disabled} />}
@@ -714,6 +723,7 @@ export function DeckPicker({
         {showRandom && <TabButton label="Random" active={tab === 'random'} onClick={() => setTab('random')} disabled={disabled} />}
       </div>
 
+      <div className={styles.body}>
       <div className={styles.panel}>
         {tab === 'saved' && (
           <SavedDecksPanel
@@ -735,23 +745,10 @@ export function DeckPicker({
           />
         )}
 
-        {tab === 'saved' && commanderMissing && selectedSaved && (
-          <p className={styles.commanderHint} role="status">
-            {selectedSaved.name} has no commander, and this lobby plays Commander.{' '}
-            <button
-              type="button"
-              className={styles.inlineButton}
-              disabled={disabled || !showPaste}
-              onClick={() => handleEditSaved(selectedSaved)}
-            >
-              Choose its commander
-            </button>
-          </p>
-        )}
-
         {tab === 'examples' && (
           <ExampleDecksPanel
             examples={visibleExamples}
+            showFormat={!format}
             catalog={cards}
             loading={examples.length === 0}
             disabled={disabled}
@@ -762,38 +759,29 @@ export function DeckPicker({
         )}
 
         {tab === 'paste' && (
-          <>
+          <div className={styles.editor}>
+            <div className={styles.editorHeader}>
+              <label htmlFor={listId} className={styles.editorTitle}>Decklist</label>
+              <HelpTip topicId="deck-import-export" label="Which decklists you can paste" size="sm" />
+              {pasteSideboardCount > 0 && (
+                <span className={styles.editorNote}>
+                  Sideboard: {pasteSideboardCount} card{pasteSideboardCount === 1 ? '' : 's'}
+                </span>
+              )}
+            </div>
             <textarea
+              id={listId}
               value={pasteText}
-              onChange={(e) => {
-                setPasteText(e.target.value)
-              }}
+              onChange={(e) => setPasteText(e.target.value)}
               disabled={disabled}
               className={styles.textarea}
-              placeholder={'4 Lightning Bolt\n4 Goblin Guide\n12 Mountain\n…'}
+              spellCheck={false}
+              placeholder={needsCommander
+                ? 'Paste a list from Moxfield, Archidekt, MTG Arena and others, or type one card per line:\n\nCommander\n1 Krenko, Mob Boss\n\nDeck\n1 Sol Ring\n35 Mountain'
+                : 'Paste a list from MTG Arena, Moxfield, MTGO and others, or type one card per line:\n\n4 Lightning Bolt\n4 Goblin Guide\n20 Mountain\n\nSideboard\n2 Smash to Smithereens'}
             />
-            <p className={styles.helperText}>
-              One card per line. Format: "4 Card Name" or "Card Name x4". A{' '}
-              <code>Sideboard</code> header (or per-line <code>SB:</code>) starts the sideboard, and a{' '}
-              <code>Commander</code> header names your commander.
-              {pasteSideboardCount > 0
-                ? ` Sideboard: ${pasteSideboardCount} card${pasteSideboardCount === 1 ? '' : 's'}.`
-                : ''}
-            </p>
-            {Object.keys(parsedPaste.cards).length > 0 &&
-              (needsCommander || pasteCommanders.length > 0) && (
-              <PasteCommanderPicker
-                cards={parsedPaste.cards}
-                lookup={lookupCard}
-                loading={Object.keys(cards).length === 0}
-                commanders={pasteCommanders}
-                required={needsCommander}
-                disabled={disabled}
-                onChange={(names) => setCommanderOverride({ over: parsedPaste.commanders, names })}
-              />
-            )}
             {pasteSupplementText && (
-              <p className={styles.helperText}>
+              <p className={styles.editorSupplement}>
                 This deck also brings {pasteSupplementText}.{' '}
                 <button
                   type="button"
@@ -810,10 +798,12 @@ export function DeckPicker({
                 value={pendingName}
                 onChange={(e) => setPendingName(e.target.value)}
                 placeholder="Deck name"
+                aria-label="Deck name"
                 className={styles.nameInput}
                 disabled={disabled}
               />
               <button
+                type="button"
                 onClick={handleSaveCurrent}
                 disabled={disabled || !pendingName.trim() || Object.keys(currentDeck).length === 0}
                 className={styles.saveButton}
@@ -821,7 +811,7 @@ export function DeckPicker({
                 Save deck
               </button>
             </div>
-          </>
+          </div>
         )}
 
         {tab === 'random' && (
@@ -867,10 +857,54 @@ export function DeckPicker({
       </div>
 
       {tab !== 'random' && (
-        <div className={styles.summaryWrapper}>
-          <DeckSummary validation={validation} totalCards={totalCards} stats={stats} compactOnSmallScreens />
-        </div>
+        <aside className={styles.aside} aria-label="The chosen deck">
+          {totalCards === 0 ? (
+            <p className={styles.asideEmpty}>
+              {tab === 'paste'
+                ? 'Your deck’s colours, mana curve and legality show here as you paste.'
+                : 'Pick a deck to see its colours, mana curve and legality.'}
+            </p>
+          ) : (
+            <>
+              {tab === 'paste' && (needsCommander || pasteCommanders.length > 0) && (
+                <PasteCommanderPicker
+                  cards={parsedPaste.cards}
+                  lookup={lookupCard}
+                  loading={Object.keys(cards).length === 0}
+                  commanders={pasteCommanders}
+                  required={needsCommander}
+                  disabled={disabled}
+                  onChange={(names) => setCommanderOverride({ over: parsedPaste.commanders, names })}
+                />
+              )}
+              {tab === 'saved' && commanderMissing && selectedSaved && (
+                <div className={styles.callout} role="status">
+                  <strong>{selectedSaved.name} has no commander</strong>
+                  <span>This lobby plays Commander rules, so the deck needs one.</span>
+                  {showPaste && (
+                    <button
+                      type="button"
+                      className={styles.emptyAction}
+                      disabled={disabled}
+                      onClick={() => handleEditSaved(selectedSaved)}
+                    >
+                      Choose its commander
+                    </button>
+                  )}
+                </div>
+              )}
+              <DeckSummary
+                validation={validation}
+                totalCards={totalCards}
+                stats={stats}
+                missing={commanderMissing ? 'No commander' : undefined}
+                compactOnSmallScreens
+              />
+            </>
+          )}
+        </aside>
       )}
+      </div>
     </div>
   )
 }
@@ -954,7 +988,8 @@ function SavedDecksPanel({
         <div className={styles.deckGrid}>
           {tiles.map(({ deck, total, colors, hero }) => {
             // One chip only: the format the deck was saved as, else the first format it's legal in.
-            const shownFormat = deck.format ?? legalityMap[deck.id]?.[0] ?? null
+            // None when the lobby fixes the format: every deck listed fits it.
+            const shownFormat = format ? null : deck.format ?? legalityMap[deck.id]?.[0] ?? null
             return (
               <DeckTile
                 key={deck.id}
@@ -1014,9 +1049,11 @@ function SavedDecksPanel({
  * card names, which read as "now edit this" when all you wanted was to play it.
  */
 function ExampleDecksPanel({
-  examples, catalog, loading, disabled, selectedId, onSelect, onCustomize,
+  examples, showFormat, catalog, loading, disabled, selectedId, onSelect, onCustomize,
 }: {
   examples: ExampleDeck[]
+  /** Off when the lobby fixes the format, which every deck listed then shares. */
+  showFormat: boolean
   catalog: Record<string, CardSummary>
   loading: boolean
   disabled: boolean
@@ -1048,7 +1085,7 @@ function ExampleDecksPanel({
             total={total}
             colors={colors}
             hero={hero}
-            format={example.format ?? null}
+            format={showFormat ? example.format ?? null : null}
             formatTitle={example.format ? `Built for ${labelForFormat(example.format)}` : undefined}
             selected={example.id === selectedId}
             badge={example.id === selectedId ? 'Selected' : undefined}
