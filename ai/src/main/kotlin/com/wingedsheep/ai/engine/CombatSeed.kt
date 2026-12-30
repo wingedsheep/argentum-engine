@@ -203,7 +203,12 @@ object CombatSeed {
                 // Estimate opponent's crack-back damage through our optimal blocking.
                 // Accounts for evasion — flying creatures we can't block deal guaranteed damage.
                 val myLife = state.lifeTotal(playerId)
-                val allOpponentAttackers = projected.getBattlefieldControlledBy(opponentId).filter {
+                // The seat we attack is the one that swings back, unless attack-left or attack-right
+                // points it elsewhere: then it is whoever may attack us.
+                val ourSide = state.sharedTurnTeam(playerId)
+                val swingingBack = state.ableToAttack(listOf(opponentId), ourSide)
+                    .ifEmpty { state.ableToAttack(state.getOpponents(playerId), ourSide) }
+                val allOpponentAttackers = swingingBack.flatMap { projected.getBattlefieldControlledBy(it) }.filter {
                     projected.isCreature(it) && Keyword.DEFENDER.name !in projected.getKeywords(it)
                 }
                 val myPotentialBlockers = validAttackers.filter { it !in seedMap && !projected.cantBlock(it) }

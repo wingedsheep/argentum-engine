@@ -7,6 +7,7 @@ import com.wingedsheep.engine.mechanics.targeting.UntargetableByRules
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.ai.engine.OpponentAggregate
 import com.wingedsheep.ai.engine.PlaneswalkerThreat
+import com.wingedsheep.ai.engine.ableToAttack
 import com.wingedsheep.ai.engine.isOpponentTo
 import com.wingedsheep.ai.engine.knowledge.TargetPolarity
 import com.wingedsheep.ai.engine.knowledge.CardIntent
@@ -1852,7 +1853,13 @@ object ThreatAssessment : BoardFeature {
 
         return sides.against(OpponentAggregate.THREAT) { opponent ->
             val theirLife = sideLife(state, opponent)
-            val theirAttackPower = attackPotential(state, projected, opponent, fight)
+            // Attack-left and attack-right decide who the next combat can be between. A seat that may
+            // not attack us has no clock on us. Our clock on a seat we may not attack stays, as the
+            // measure of what our power is worth against an opponent still to beat; only the claims
+            // about the coming combat (lethal on board, evasive damage) need a legal attack.
+            val theirAttackers = state.ableToAttack(opponent, sides.mine)
+            val ourAttackers = state.ableToAttack(sides.mine, opponent)
+            val theirAttackPower = attackPotential(state, projected, theirAttackers, fight)
             val theirDefense = defensePotential(state, projected, opponent, fight)
 
             // Score: positive if we're the faster clock
@@ -1878,12 +1885,12 @@ object ThreatAssessment : BoardFeature {
             }
 
             // Lethal on board next turn is very valuable
-            if (hasLethalOnBoard(myAttackPower, theirLife, theirDefense)) score += 8.0
+            if (ourAttackers.isNotEmpty() && hasLethalOnBoard(myAttackPower, theirLife, theirDefense)) score += 8.0
             if (hasLethalOnBoard(theirAttackPower, myLife, myDefense)) score -= 10.0
 
             // Evasive damage (flying power they can't block)
-            val theirEvasivePower = evasivePower(state, projected, opponent, sides.mine, evasionAfterAttacking, fight)
-            val myEvasivePower = evasivePower(state, projected, sides.mine, opponent, evasionAfterAttacking, fight)
+            val theirEvasivePower = evasivePower(state, projected, theirAttackers, sides.mine, evasionAfterAttacking, fight)
+            val myEvasivePower = evasivePower(state, projected, ourAttackers, opponent, evasionAfterAttacking, fight)
             score += (myEvasivePower - theirEvasivePower) * 0.5
 
             score
@@ -1902,7 +1909,8 @@ object ThreatAssessment : BoardFeature {
         attackPower >= life && attackPower > defense
 
     /**
-     * Whether some opposing side can kill [playerId] with the board exactly as it stands.
+     * Whether some opposing side that may attack [playerId] can kill them with the board exactly as
+     * it stands.
      *
      * The same claim [score]'s `−10.0` term makes, exposed because one consumer needs it as a
      * **veto** rather than as a number: [com.wingedsheep.ai.engine.knowledge.RemovalPatience] must
@@ -1918,7 +1926,7 @@ object ThreatAssessment : BoardFeature {
         val myLife = sideLife(state, sides.mine)
         val myDefense = defensePotential(state, projected, sides.mine)
         return sides.opponents.any { opponent ->
-            hasLethalOnBoard(attackPotential(state, projected, opponent), myLife, myDefense)
+            hasLethalOnBoard(attackPotential(state, projected, state.ableToAttack(opponent, sides.mine)), myLife, myDefense)
         }
     }
 

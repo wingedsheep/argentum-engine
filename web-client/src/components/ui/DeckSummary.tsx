@@ -3,6 +3,7 @@
  * (quick-game / tournament Custom Decks lobbies). Renders card count, legality,
  * colour pips, and a stacked-by-colour mana curve.
  */
+import { ManaSymbol } from './ManaSymbols'
 import styles from './DeckSummary.module.css'
 
 export interface DeckValidationIssue {
@@ -145,6 +146,15 @@ export interface DeckStats {
   curveByColor: Array<Record<string, number>>
 }
 
+/** Mana-pip symbol per colour key, matching the deckbuilder's colour token order. */
+export const COLOR_PIP_SYMBOL: Record<string, string> = {
+  WHITE: 'W',
+  BLUE: 'U',
+  BLACK: 'B',
+  RED: 'R',
+  GREEN: 'G',
+}
+
 export const COLOR_DOT: Record<string, string> = {
   WHITE: '#f5f3da',
   BLUE: '#62a8ff',
@@ -264,19 +274,23 @@ export function DeckSummary({
   totalCards,
   stats,
   compactOnSmallScreens = false,
+  missing,
 }: {
   validation: DeckValidationResult | null
   totalCards: number
   stats: DeckStats
   /** Drop the curve chart on phones and short screens, where the summary shares a dialog. */
   compactOnSmallScreens?: boolean
+  /** What an otherwise legal deck still lacks here ("No commander"), said in place of "Legal". */
+  missing?: string | undefined
 }) {
+  const incomplete = missing !== undefined && validation?.valid === true
   return (
     <div className={styles.summary} data-compact={compactOnSmallScreens || undefined}>
       <div className={styles.summaryRow}>
         <span>{totalCards} cards</span>
-        <span className={statusClass(validation, totalCards)}>
-          {statusLabel(validation, totalCards)}
+        <span className={incomplete ? styles.statusMissing : statusClass(validation, totalCards)}>
+          {incomplete ? missing : statusLabel(validation, totalCards)}
         </span>
       </div>
 
@@ -305,7 +319,7 @@ export function DeckSummary({
             <span className={styles.colorPips}>
               {stats.colorCounts.map(([color, n]) => (
                 <span key={color} className={styles.colorPip} title={`${color}: ${n}`}>
-                  <span className={styles.colorDot} style={{ background: COLOR_DOT[color] ?? '#888' }} />
+                  <ManaSymbol symbol={COLOR_PIP_SYMBOL[color] ?? 'C'} size={14} />
                   {n}
                 </span>
               ))}

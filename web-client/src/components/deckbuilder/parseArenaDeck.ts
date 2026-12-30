@@ -398,7 +398,7 @@ export const MAX_COMMANDERS = 2
  * them into. Server validation decides whether the pair is legal.
  */
 export function designatedCommanders(
-  commanderEntries: readonly ParsedEntry[],
+  commanderEntries: readonly Pick<ParsedEntry, 'name'>[],
   canonicalName: (name: string) => string = (name) => name,
 ): string[] {
   const out: string[] = []

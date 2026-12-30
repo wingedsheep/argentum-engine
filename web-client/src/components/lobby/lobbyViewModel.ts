@@ -143,13 +143,20 @@ export interface UnifiedLobbyView {
 /**
  * @param opts.deckValid the deck picker's live validity — component-local state, so it has to be
  *   passed in rather than read. A quick lobby's ready button gates on it.
+ * @param opts.deckNeedsCommander the picked deck names no commander and the game needs one. The server
+ *   closes the whole lobby when a seat starts without one, so readying up has to wait for it.
  * @param opts.deckTab the deck picker's live tab, which *is* the Cards axis on a quick lobby:
  *   Random pool is the picker's Random tab, so hoisting it is what keeps the axis row, the header
  *   chip and the picker from disagreeing.
  */
 export function fromQuickGameLobby(
   lobby: QuickGameLobbyStateMessage,
-  opts: { deckValid: boolean; deckTab: DeckPickerTab | undefined; aiEnabled: boolean },
+  opts: {
+    deckValid: boolean
+    deckNeedsCommander?: boolean
+    deckTab: DeckPickerTab | undefined
+    aiEnabled: boolean
+  },
 ): UnifiedLobbyView {
   const you = lobby.players.find((p) => p.playerId === lobby.youPlayerId)
   // The queue fixed a matchmade lobby's settings, so nobody hosts it: no settings panel, no invite
@@ -163,6 +170,8 @@ export function fromQuickGameLobby(
   const youReady = you?.ready ?? false
   const needsDeck = !isMomir && (!opts.deckValid || !you?.deckSelected)
   const axes = axesFromQuickGameLobby(lobby, you, opts.deckTab)
+  const needsCommander =
+    !isMomir && !needsDeck && axes.rules === 'COMMANDER' && (opts.deckNeedsCommander ?? false)
   // Only a host-*picked* deck can be missing a commander; the generated sources choose their own.
   // Mirrors the server's ready-up gate in `QuickGameLobbyHandler.handleSetReady`.
   const needsAiCommander =
@@ -197,6 +206,7 @@ export function fromQuickGameLobby(
     isHost,
     youReady,
     needsDeck,
+    needsCommander,
     needsAiCommander,
     invitable,
     bringsDeck: axes.cards.kind === 'BRING_A_DECK',
@@ -224,12 +234,14 @@ export function fromQuickGameLobby(
       : {
           kind: 'READY',
           label: "I'm ready",
-          disabled: needsDeck || needsAiCommander,
+          disabled: needsDeck || needsCommander || needsAiCommander,
           reason: needsDeck
             ? you?.deckSelected ? 'Your deck isn’t legal in this lobby' : 'Pick a deck first'
-            : needsAiCommander
-              ? 'Pick a Commander deck for the AI'
-              : undefined,
+            : needsCommander
+              ? 'Choose your deck’s commander'
+              : needsAiCommander
+                ? 'Pick a Commander deck for the AI'
+                : undefined,
         },
     guidance,
     isPublic: lobby.isPublic,
@@ -254,6 +266,7 @@ function quickGuidance({
   isHost,
   youReady,
   needsDeck,
+  needsCommander,
   needsAiCommander,
   invitable,
   bringsDeck,
@@ -264,6 +277,7 @@ function quickGuidance({
   isHost: boolean
   youReady: boolean
   needsDeck: boolean
+  needsCommander: boolean
   needsAiCommander: boolean
   invitable: boolean
   /** Only a brought deck is a choice; Random and Momir have nothing to pick while you wait. */
@@ -281,6 +295,13 @@ function quickGuidance({
       detail: invitable
         ? 'Use “Choose deck” on your row, then ready up.'
         : 'Use “Choose deck” on your row — the game starts as soon as you’re ready.',
+      tone: 'action',
+    }
+  }
+  if (needsCommander) {
+    return {
+      title: 'Choose your commander',
+      detail: 'Your deck doesn’t say which card leads it. Open it on your row and pick its commander.',
       tone: 'action',
     }
   }

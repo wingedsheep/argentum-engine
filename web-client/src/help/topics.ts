@@ -843,7 +843,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { kind: 'ul', items: [
         'My decks — your saved decks, from this browser or your account.',
         'Examples — ready-made starter decks served by the server.',
-        'Paste — a decklist in `4 Lightning Bolt` form; a `Sideboard` header or `SB:` starts the sideboard.',
+        'Paste — a decklist in `4 Lightning Bolt` form; a `Sideboard` header or `SB:` starts the sideboard. In a Commander lobby, pick which card is your commander beside the list; a `Commander` header picks it for you.',
         'Random — the server builds you a deck, optionally from sets you choose.',
       ] },
       { kind: 'p', text: 'The deck is validated as you pick it, against the lobby’s legality restriction if there is one.' },
@@ -1676,7 +1676,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { kind: 'h', text: 'Searching inside your colours' },
       { kind: 'p', text: 'Once a commander is crowned in a Commander, Brawl or Standard Brawl deck, the card search shows only cards inside the commander’s colour identity (both commanders’ combined for a pair). The ♛ Identity chip beside the search box turns that off when you want to browse everything; crowning a different commander turns it back on.' },
       { kind: 'p', text: 'Some commanders allow specific cards outside their colours: Seluma, Light of Aysen lets you include Angels of any colour. With one of those the search shows every colour, and the server checks the exception. A commander that takes a colour you choose, such as The Prismatic Piper, takes the first extra colour you put in the deck.' },
-      { kind: 'p', text: 'Imported lists get their commander set automatically — from a `Commander` section, an Archidekt `Commander` category or a `*CMDR*` marker, and both of them when two are listed. MTGO and Moxfield exports that put the commander on the sideboard (or in a last block after a blank line) work too: in a 100-card list, a one- or two-card sideboard of cards that can lead the deck together is read as the commanders, and the import preview says so. The lobby’s Paste tab reads the same lists and shows who it took as the commanders. Importing a deck with a commander switches the deckbuilder to the Commander format. A Commander deck shows up in the Commander mode’s deck picker and can be handed to an AI seat.' },
+      { kind: 'p', text: 'Imported lists get their commander set automatically — from a `Commander` section, an Archidekt `Commander` category or a `*CMDR*` marker, and both of them when two are listed. MTGO and Moxfield exports that put the commander on the sideboard (or in a last block after a blank line) work too: in a 100-card list, a one- or two-card sideboard of cards that can lead the deck together is read as the commanders, and the import preview says so. The lobby’s Paste tab reads the same markers, for your deck and an AI seat’s alike, and asks you to pick a commander when the list names nobody. Importing a deck with a commander switches the deckbuilder to the Commander format. A Commander deck shows up in the Commander mode’s deck picker and can be handed to an AI seat.' },
     ],
     related: ['rules-commander', 'deck-legality', 'deckbuilder', 'deck-import-export', 'companions'],
   },
@@ -1727,7 +1727,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     section: 'decks',
     title: 'Import and export',
     summary:
-      'Paste a decklist exported from MTG Arena, MTGO, Moxfield, Archidekt, TappedOut, deckstats or plain text (`4 Lightning Bolt`) straight into the deckbuilder or a lobby deck picker, and export the same way.',
+      'Paste a decklist exported from MTG Arena, MTGO, Moxfield, Archidekt, TappedOut, deckstats or plain text (4 Lightning Bolt) straight into the deckbuilder or a lobby deck picker, and export the same way.',
     body: [
       { kind: 'p', text: 'The common deck sites’ exports are accepted interchangeably, so whatever your other tool exports should paste in as-is. These line shapes are recognised:' },
       { kind: 'ul', items: [

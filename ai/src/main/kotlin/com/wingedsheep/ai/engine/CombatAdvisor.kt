@@ -1567,10 +1567,11 @@ class CombatAdvisor(
 
         // Estimate our next-turn attack potential: what damage can we push through?
         // Scored against the opponent it pays off best against — in a pod we get to choose who to
-        // swing at, so the counter-attack is worth what its *best* target is worth. In 1v1 there is
-        // one opponent and this is the original single calculation.
+        // swing at, so the counter-attack is worth what its *best* target is worth (attack-left and
+        // attack-right leave one). In 1v1 there is one opponent and this is the original single
+        // calculation.
         val myAttackers = CombatMath.getCreaturesThatCanAttack(scored, postProjected, playerId)
-        val counterAttackBonus = scored.getOpponents(playerId).maxOfOrNull { opponentId ->
+        val counterAttackBonus = scored.attackableOpponents(playerId).maxOfOrNull { opponentId ->
             val opponentBlockers = CombatMath.getOpponentUntappedCreatures(scored, postProjected, opponentId)
             val ourDamageThrough = if (myAttackers.isNotEmpty()) {
                 CombatMath.calculateDamageThroughOptimalBlocking(scored, postProjected, myAttackers, opponentBlockers, cardRegistry = cardRegistry)
@@ -1660,6 +1661,8 @@ class CombatAdvisor(
      * Summed within a team (CR 805.10 — teammates attack in one combat, against one set of
      * blockers) but maxed across teams, because opposing teams attack on separate turns and we
      * untap in between. In a two-player game this is one team of one player: the original call.
+     * Only players the attack mode lets attack us count ([ableToAttack]): in an attack-left pod
+     * the runaway board across the table swings at someone else.
      *
      * In life units: a swing that kills us with commander damage (CR 903.10a) — one opposing
      * commander reaching the damage it still needs through our best blocks
@@ -1690,9 +1693,11 @@ class CombatAdvisor(
         // A creature that can't block is no defence, however untapped it is. Counting it made
         // attacking with one (Aesthir Glider) look like it opened the crack-back it never closed.
         val blockers = myBlockers.filterNot { projected.cantBlock(it) }
+        val ourSide = state.sharedTurnTeam(playerId)
         return sides.opponents.maxOf { team ->
-            val damage = team.sumOf { CombatMath.estimateNextTurnDamage(state, projected, it, blockers, chumpBlocks, stackOnTramplers, cardRegistry) }
-            val commanderLethal = team.any { opponent ->
+            val attackingPlayers = state.ableToAttack(team, ourSide)
+            val damage = attackingPlayers.sumOf { CombatMath.estimateNextTurnDamage(state, projected, it, blockers, chumpBlocks, stackOnTramplers, cardRegistry) }
+            val commanderLethal = attackingPlayers.any { opponent ->
                 CombatMath.commanderDamageLethal(
                     state, projected, CombatMath.nextTurnAttackers(state, projected, opponent), playerId, blockers,
                     chumpBlocks, stackOnTramplers, commanderDamageThisCombat,
@@ -1769,9 +1774,9 @@ class CombatAdvisor(
     }
 
     /**
-     * Creature value we would have to chump away to survive the strongest opposing side's next
-     * attack after this combat resolves under [plan] — [Double.POSITIVE_INFINITY] when it cannot
-     * be survived, or this combat already kills us.
+     * Creature value we would have to chump away to survive the strongest next attack an opposing
+     * side can aim at us ([ableToAttack]) after this combat resolves under [plan] —
+     * [Double.POSITIVE_INFINITY] when it cannot be survived, or this combat already kills us.
      *
      * Their attackers are every creature that can attack next turn, summoning-sick ones included
      * (they will not be by then), less the ones [plan] kills. Our blockers are every creature that
@@ -1796,8 +1801,9 @@ class CombatAdvisor(
                 untapsInTime(state, projected, it)
         }
         val sides = state.sidesFor(playerId) ?: return 0.0
+        val ourSide = state.sharedTurnTeam(playerId)
         return sides.opponents.maxOfOrNull { team ->
-            val theirAttackers = team.flatMap { projected.getBattlefieldControlledBy(it) }.filter {
+            val theirAttackers = state.ableToAttack(team, ourSide).flatMap { projected.getBattlefieldControlledBy(it) }.filter {
                 projected.isCreature(it) && it !in deadAttackers &&
                     Keyword.DEFENDER.name !in projected.getKeywords(it) && !projected.cantAttack(it) &&
                     untapsInTime(state, projected, it)
@@ -1848,6 +1854,7 @@ class CombatAdvisor(
         plan: Map<EntityId, List<EntityId>>,
     ): Boolean {
         val opponent = state.getOpponents(playerId).singleOrNull() ?: return false
+        if (opponent !in state.attackableOpponents(playerId)) return false
         val (deadBlockers, deadAttackers) = combatCasualties(state, projected, plan)
         val ourAttackers = projected.getBattlefieldControlledBy(playerId).filter {
             projected.isCreature(it) && it !in deadBlockers && !projected.cantAttack(it) &&
@@ -2382,7 +2389,7 @@ class CombatAdvisor(
                 Keyword.DEFENDER.name !in projected.getKeywords(it) && untapsInTime(state, projected, it)
         }
         if (ourAttackers.isEmpty()) return 0.0
-        val urgency = state.getOpponents(playerId).maxOfOrNull { opponent ->
+        val urgency = state.attackableOpponents(playerId).maxOfOrNull { opponent ->
             val life = LifeDifferential.expendableLife(state, opponent)
             if (life <= 0) return@maxOfOrNull 1.0
             val blockers = projected.getBattlefieldControlledBy(opponent).filter {

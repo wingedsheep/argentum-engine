@@ -119,7 +119,7 @@ export function SetSelector({
           {/* The one chip that stands for an absence: nothing is selected, and that *is* the
               answer — the server rolls a set when the game starts. */}
           {!hasSelection ? (
-            <span className={styles.setChip} title="A random set is rolled when the game starts">
+            <span className={`${styles.setChip} ${styles.setChipFixed}`} title="A random set is rolled when the game starts">
               <span className={styles.setChipIcon} aria-hidden>🎲</span>
               <span className={styles.setChipName}>Random Set</span>
             </span>

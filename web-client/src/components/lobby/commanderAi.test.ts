@@ -137,6 +137,18 @@ describe('an AI seat in a Commander lobby', () => {
     expect(action?.disabled).toBe(false)
   })
 
+  it('holds a player whose own deck names no commander, instead of letting the server close the lobby', () => {
+    const lobby = quickLobby({ kind: 'auto', setCodes: [], label: null, cardCount: 0, commander: null })
+    const opts = { deckValid: true, deckNeedsCommander: true, deckTab: undefined, aiEnabled: true }
+
+    const view = fromQuickGameLobby(lobby, opts)
+    expect(view.primaryAction).toMatchObject({ disabled: true, reason: 'Choose your deck’s commander' })
+    expect(view.guidance.title).toBe('Choose your commander')
+
+    const standard = fromQuickGameLobby({ ...lobby, rules: 'STANDARD', format: null } as QuickGameLobbyStateMessage, opts)
+    expect(standard.primaryAction?.disabled).toBe(false)
+  })
+
   it('but still asks for a commander when the host picked an exact list without one', () => {
     // The one case the host has to answer: a `deck` spec names its cards but not its leader. The
     // server's ready-up gate refuses the same thing, so the button has to say why first.

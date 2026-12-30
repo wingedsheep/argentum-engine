@@ -6,8 +6,29 @@
 .picker {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-4);
   width: 100%;
+  /* The columns follow the picker's own width: it sits in dialogs of more than one size. */
+  container: deck-picker / inline-size;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+@container deck-picker (min-width: 720px) {
+  .body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: var(--space-5);
+    align-items: stretch;
+    /* One height for every tab and state, so the dialog doesn't jump as a deck takes shape. */
+    min-height: min(536px, calc(100vh - 290px));
+  }
+  .picker[data-tab='random'] .body { grid-template-columns: minmax(0, 1fr); }
+  .tabs { align-self: flex-start; grid-auto-columns: minmax(116px, auto); }
 }
 
 /* A segmented control rather than underlined text tabs: the picker always lives inside a dialog,
@@ -76,14 +97,14 @@
 }
 
 /* Deck gallery — the shared full-art <DeckTile/> grid used by the "My Decks" and
- * "Examples" tabs. Two columns at the picker's 540px cap.
+ * "Starter" tabs, as tall as the picker's body so the dialog has one scroll edge.
  *
  * The scroll cap lives on the wrapper, never on the grid itself: a grid that *is* the
  * scroll container has a definite block size, and its `auto` rows then get squashed to
  * fit it — the tiles' `aspect-ratio` height overflows its row and every tile's caption
  * lands on the row below. Keeping the grid content-sized avoids that. */
 .deckGridScroll {
-  max-height: min(440px, 48vh);
+  max-height: min(536px, calc(100vh - 290px));
   overflow-y: auto;
   /* Room for the tiles' hover lift + shadow, which the scroll container would clip. */
   padding: 3px 2px;
@@ -130,28 +151,72 @@
 
 .emptyAction:hover { background: rgba(255, 255, 255, 0.12); }
 
-.textarea {
-  width: 100%;
-  min-height: 220px;
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: var(--radius-sm);
-  padding: var(--space-2);
-  color: var(--text-primary);
-  font-family: var(--font-mono, monospace);
-  font-size: 0.85rem;
-  resize: vertical;
+.editor {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-xl);
+  background: rgba(0, 0, 0, 0.26);
+  overflow: hidden;
+  transition: border-color var(--transition-fast);
 }
+
+/* The frame is the field: focus lights all of it rather than a box inside a box. */
+.editor:has(.textarea:focus-visible) { border-color: var(--color-focus-ring); }
+
+.editorHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 42px;
+  padding: 0 var(--space-3) 0 var(--space-4);
+  border-bottom: 1px solid var(--border-light);
+}
+
+.editorTitle {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.editorNote {
+  margin-left: auto;
+  font-size: 0.8rem;
+  color: var(--text-tertiary);
+}
+
+.editorSupplement {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--border-light);
+  font-size: 0.8rem;
+  color: var(--text-tertiary);
+}
+
+.textarea {
+  flex: 1;
+  width: 100%;
+  min-height: 320px;
+  padding: var(--space-3) var(--space-4);
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+  resize: none;
+  scrollbar-width: thin;
+}
+
+.textarea::placeholder { color: var(--text-muted); }
 
 .helperText {
   font-size: 0.75rem;
   color: var(--text-muted);
-}
-
-/* Who leads the pasted deck: gold like the crown everywhere else a commander is marked. */
-.commanderLine {
-  font-size: 0.8rem;
-  color: #f0c75e;
 }
 
 .inlineButton {
@@ -168,16 +233,47 @@
   cursor: not-allowed;
 }
 
-/* Wraps the shared <DeckSummary/> so it gets the same divider the inline summary used to have. */
-.summaryWrapper {
-  padding-top: var(--space-2);
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+/* What the chosen list adds up to, beside it when there is room and under it when there isn't. */
+.aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  --deck-curve-height: 72px;
+  --deck-summary-size: 0.85rem;
 }
+
+.asideEmpty {
+  margin: 0;
+  max-width: 34ch;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.callout {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: var(--space-3);
+  border: 1px solid rgba(242, 180, 92, 0.45);
+  border-radius: var(--radius-xl);
+  background: rgba(242, 180, 92, 0.05);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--text-tertiary);
+}
+
+.callout strong { font-size: 0.95rem; font-weight: 600; color: var(--text-primary); }
+.callout button { margin-top: 4px; }
 
 .actionsRow {
   display: flex;
   gap: var(--space-2);
   align-items: center;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border-top: 1px solid var(--border-light);
 }
 
 /* ── Random tab ─────────────────────────────────────────────────────────────
@@ -195,9 +291,9 @@
   gap: var(--space-2);
   text-align: center;
   padding: var(--space-3);
-  border: 1px dashed rgba(255, 255, 255, 0.14);
-  border-radius: var(--radius-sm);
-  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-xl);
+  background: rgba(0, 0, 0, 0.18);
 }
 
 .randomDie {
@@ -226,10 +322,7 @@
   display: flex;
   gap: var(--space-3);
   align-items: flex-start;
-  align-self: stretch;
-  margin-top: var(--space-1);
-  padding-top: var(--space-3);
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  margin-top: var(--space-3);
 }
 
 .randomSetRow > label {
@@ -238,23 +331,35 @@
 
 .nameInput {
   flex: 1;
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: var(--radius-sm);
-  padding: var(--space-1) var(--space-2);
-  color: var(--text-primary);
-  font-size: 0.85rem;
-}
-
-.saveButton {
-  background: var(--accent-primary, #6aa3ff);
-  color: #fff;
+  min-width: 0;
+  min-height: 34px;
+  padding: 0 var(--space-1);
   border: none;
   border-radius: var(--radius-sm);
-  padding: var(--space-1) var(--space-3);
-  cursor: pointer;
-  font-size: 0.85rem;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.88rem;
 }
+
+.nameInput::placeholder { color: var(--text-muted); }
+.nameInput:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 1px; }
+
+.saveButton {
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.saveButton:hover:not(:disabled) { background: rgba(255, 255, 255, 0.13); }
+.saveButton:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 1px; }
 
 .saveButton:disabled {
   opacity: 0.4;
@@ -270,7 +375,6 @@
 @media (max-width: 640px), (max-height: 820px) {
   .deckGridScroll { max-height: none; overflow: visible; }
   .panel { min-height: 160px; }
-  .summaryWrapper { position: relative; }
 }
 
 @media (max-width: 640px) {
@@ -278,8 +382,8 @@
   .tab { min-height: 40px; font-size: 0.8rem; padding: 0 4px; }
   .tabCount { display: none; }
   .deckGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .textarea { min-height: 180px; font-size: 16px; }
-  .nameInput { font-size: 16px; min-height: 40px; }
+  .textarea { min-height: 200px; font-size: 16px; }
+  .nameInput { font-size: 16px; min-height: 40px; flex: 1 1 140px; }
   .saveButton { min-height: 40px; }
   .actionsRow { flex-wrap: wrap; }
   .randomSetRow { flex-direction: column; gap: var(--space-2); }
