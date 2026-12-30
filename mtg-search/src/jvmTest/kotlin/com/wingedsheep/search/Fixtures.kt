@@ -20,6 +20,7 @@ data class TestCard(
     override val keywords: List<String> = emptyList(),
     override val legalFormats: List<String> = emptyList(),
     override val isDoubleFaced: Boolean = false,
+    override val backFaceName: String? = null,
     override val printingSetCodes: List<String> = emptyList(),
     override val printedNames: List<String> = emptyList(),
     override val loyalty: String? = null,

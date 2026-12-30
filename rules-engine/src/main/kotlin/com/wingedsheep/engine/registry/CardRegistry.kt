@@ -37,6 +37,9 @@ class CardRegistry(private val parent: CardRegistry? = null) {
     // Composite definitions of merged permanents, built on first lookup. Concurrent: the registry
     // is shared by every game the server runs, and these entries appear mid-game.
     private val mergedDefinitions = java.util.concurrent.ConcurrentHashMap<String, CardDefinition>()
+    // Faces registered for gameplay lookup only. A card explicitly registered under the same
+    // name always owns that name, regardless of registration order.
+    private val secondaryFaceNames = mutableSetOf<String>()
     // Reverse DFC index: back face name -> front face name
     private val backFaceToFrontFace = mutableMapOf<String, String>()
     // Names of the meld cards some registered meld result is made of (CR 712.5)
@@ -50,6 +53,7 @@ class CardRegistry(private val parent: CardRegistry? = null) {
      * carries no further `backFace` pointer — it stands alone as the back-face identity.
      */
     fun register(card: CardDefinition) {
+        secondaryFaceNames.remove(card.name)
         registerName(card.name, card)
         // Also register by name#collectorNumber for variants.
         // When setCode is present, use "Name#SetCode-CollectorNumber" to avoid collisions
@@ -71,6 +75,7 @@ class CardRegistry(private val parent: CardRegistry? = null) {
             // Don't clobber an existing registration (e.g., if someone already registered the back face).
             if (!cardsByName.containsKey(backFace.name)) {
                 registerName(backFace.name, backFace)
+                secondaryFaceNames.add(backFace.name)
             }
             // Track the reverse mapping so scenario builders can find the front face.
             backFaceToFrontFace[backFace.name] = card.name
@@ -80,6 +85,7 @@ class CardRegistry(private val parent: CardRegistry? = null) {
         card.flipSide?.let { flipSide ->
             if (!cardsByName.containsKey(flipSide.name)) {
                 registerName(flipSide.name, flipSide)
+                secondaryFaceNames.add(flipSide.name)
             }
         }
     }
@@ -155,9 +161,14 @@ class CardRegistry(private val parent: CardRegistry? = null) {
             .filter { (_, typeLine) -> predicate(typeLine) }
             .mapTo(linkedSetOf()) { it.first }
 
-    private fun effectiveDefinitions(): Sequence<CardDefinition> =
-        cardsByName.values.asSequence() +
-            parent?.effectiveDefinitions()?.filter { it.name !in cardsByName }.orEmpty()
+    /** One definition per registered card, excluding lookup-only back faces and flip sides. */
+    fun primaryCards(): Sequence<CardDefinition> = effectiveDefinitions(includeSecondaryFaces = false)
+
+    private fun effectiveDefinitions(includeSecondaryFaces: Boolean = true): Sequence<CardDefinition> {
+        val own = cardsByName.values.asSequence()
+        val visible = if (includeSecondaryFaces) own else own.filterNot { it.name in secondaryFaceNames }
+        return visible + parent?.effectiveDefinitions(includeSecondaryFaces)?.filter { it.name !in cardsByName }.orEmpty()
+    }
 
     /**
      * Every name of [definition] a player may choose, with the type line that decides whether it
@@ -239,6 +250,7 @@ class CardRegistry(private val parent: CardRegistry? = null) {
         cardsByName.clear()
         lookup.clear()
         variantsByName.clear()
+        secondaryFaceNames.clear()
         backFaceToFrontFace.clear()
         meldPartNames.clear()
     }

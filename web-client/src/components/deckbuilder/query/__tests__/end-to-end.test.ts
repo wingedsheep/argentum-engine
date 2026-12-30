@@ -26,6 +26,18 @@ describe('end-to-end search', () => {
     expect(run('!Lightning')).toEqual([])
   })
 
+  it('matches the same card by either face name', () => {
+    const card = {
+      ...CARDS[0]!,
+      name: "Agadeem's Awakening",
+      backFaceName: 'Agadeem, the Undercrypt',
+      isDoubleFaced: true,
+    }
+    for (const q of ['awakening', 'undercrypt', '!"Agadeem, the Undercrypt"', 'name:/undercrypt$/i']) {
+      expect(parseQuery(q).predicate(card)).toBe(true)
+    }
+  })
+
   it('regex name match', () => {
     expect(run('name:/^bolt$/i')).toEqual([])
     expect(run('name:/llano/')).toEqual(['Llanowar Elves'])
