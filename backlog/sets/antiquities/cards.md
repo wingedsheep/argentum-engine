@@ -2,7 +2,7 @@
 
 **Set Size:** 85 cards
 **Release Date:** March 4, 1994
-**Implemented:** 84 / 85
+**Implemented:** 85 / 85
 | Color       | Count |
 |-------------|-------|
 | White       | 7     |
@@ -72,7 +72,7 @@
 - [x] Ashnod's Battle Gear
 - [x] Ashnod's Transmogrant
 - [x] Battering Ram
-- [ ] Bronze Tablet
+- [x] Bronze Tablet
 - [x] Candelabra of Tawnos
 - [x] Clay Statue
 - [x] Clockwork Avian

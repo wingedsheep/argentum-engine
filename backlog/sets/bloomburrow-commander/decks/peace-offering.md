@@ -11,31 +11,31 @@
 ## Creatures (26)
 
 - [x] 1 Baird, Steward of Argive
-- [ ] 1 Bloodroot Apothecary
-- [ ] 1 Body of Knowledge
-- [ ] 1 Chasm Skulker
-- [ ] 1 Coiling Oracle
+- [x] 1 Bloodroot Apothecary
+- [x] 1 Body of Knowledge
+- [x] 1 Chasm Skulker
+- [x] 1 Coiling Oracle
 - [x] 1 Faeburrow Elder
 - [x] 1 Forgotten Ancient
-- [ ] 1 Jolly Gerbils
-- [ ] 1 Jolrael, Mwonvuli Recluse
-- [ ] 1 Kalonian Hydra
-- [ ] 1 Kwain, Itinerant Meddler
-- [ ] 1 Loran of the Third Path
-- [ ] 1 Managorger Hydra
-- [ ] 1 Mangara, the Diplomat
+- [x] 1 Jolly Gerbils
+- [x] 1 Jolrael, Mwonvuli Recluse
+- [x] 1 Kalonian Hydra
+- [x] 1 Kwain, Itinerant Meddler
+- [x] 1 Loran of the Third Path
+- [x] 1 Managorger Hydra
+- [x] 1 Mangara, the Diplomat
 - [x] 1 Mr. Foxglove
-- [ ] 1 Octomancer
-- [ ] 1 Psychosis Crawler
-- [ ] 1 Realm-Cloaked Giant // Cast Off
-- [ ] 1 Rishkar, Peema Renegade
-- [ ] 1 Selvala, Explorer Returned
-- [ ] 1 Sphinx of Enlightenment
-- [ ] 1 Spore Frog
-- [ ] 1 Steelburr Champion
-- [ ] 1 Sunscorch Regent
-- [ ] 1 Triskaidekaphile
-- [ ] 1 Twenty-Toed Toad
+- [x] 1 Octomancer
+- [x] 1 Psychosis Crawler
+- [x] 1 Realm-Cloaked Giant // Cast Off
+- [x] 1 Rishkar, Peema Renegade
+- [x] 1 Selvala, Explorer Returned
+- [x] 1 Sphinx of Enlightenment
+- [x] 1 Spore Frog
+- [x] 1 Steelburr Champion
+- [x] 1 Sunscorch Regent
+- [x] 1 Triskaidekaphile
+- [x] 1 Twenty-Toed Toad
 
 ## Planeswalkers (1)
 
@@ -43,81 +43,81 @@
 
 ## Instants (11)
 
-- [ ] 1 An Offer You Can't Refuse
-- [ ] 1 Broken Wings
+- [x] 1 An Offer You Can't Refuse
+- [x] 1 Broken Wings
 - [x] 1 Generous Gift
-- [ ] 1 Illusionist's Gambit
-- [ ] 1 Intellectual Offering
-- [ ] 1 Long River's Pull
-- [ ] 1 Peerless Recycling
-- [ ] 1 Perch Protection
-- [ ] 1 Perplexing Test
-- [ ] 1 Riot Control
+- [x] 1 Illusionist's Gambit
+- [x] 1 Intellectual Offering
+- [x] 1 Long River's Pull
+- [x] 1 Peerless Recycling
+- [x] 1 Perch Protection
+- [x] 1 Perplexing Test
+- [x] 1 Riot Control
 - [x] 1 Swords to Plowshares
 
 ## Sorceries (7)
 
 - [x] 1 Cultivate
 - [x] 1 Farseek
-- [ ] 1 Promise of Loyalty
-- [ ] 1 Secret Rendezvous
-- [ ] 1 Tempt with Bunnies
-- [ ] 1 Tempt with Discovery
-- [ ] 1 Wear Down
+- [x] 1 Promise of Loyalty
+- [x] 1 Secret Rendezvous
+- [x] 1 Tempt with Bunnies
+- [x] 1 Tempt with Discovery
+- [x] 1 Wear Down
 
 ## Artifacts (8)
 
 - [x] 1 Arcane Signet
-- [ ] 1 Coveted Jewel
+- [x] 1 Coveted Jewel
 - [x] 1 Fellwar Stone
-- [ ] 1 Ghirapur Orrery
+- [x] 1 Ghirapur Orrery
 - [x] 1 Mind Stone
 - [x] 1 Sol Ring
-- [ ] 1 Swiftfoot Boots
+- [x] 1 Swiftfoot Boots
 - [x] 1 Thought Vessel
 
 ## Enchantments (8)
 
-- [ ] 1 Communal Brewing
-- [ ] 1 Fisher's Talent
-- [ ] 1 Hoofprints of the Stag
-- [ ] 1 Martial Impetus
-- [ ] 1 Rites of Flourishing
+- [x] 1 Communal Brewing
+- [x] 1 Fisher's Talent
+- [x] 1 Hoofprints of the Stag
+- [x] 1 Martial Impetus
+- [x] 1 Rites of Flourishing
 - [x] 1 Simic Ascendancy
 - [x] 1 Tenuous Truce
-- [ ] 1 Wizard Class
+- [x] 1 Wizard Class
 
 ## Lands (38)
 
 - [x] 1 Adarkar Wastes
 - [x] 1 Brushland
-- [ ] 1 Canopy Vista
+- [x] 1 Canopy Vista
 - [x] 1 Command Tower
 - [x] 1 Evolving Wilds
 - [x] 1 Exotic Orchard
-- [ ] 1 Flooded Grove
-- [ ] 2 Forest
-- [ ] 2 Forest
-- [ ] 1 Glacial Fortress
+- [x] 1 Flooded Grove
+- [x] 2 Forest
+- [x] 2 Forest
+- [x] 1 Glacial Fortress
 - [x] 1 Hinterland Harbor
-- [ ] 2 Island
-- [ ] 2 Island
-- [ ] 1 Overflowing Basin
-- [ ] 2 Plains
-- [ ] 2 Plains
-- [ ] 1 Prairie Stream
+- [x] 2 Island
+- [x] 2 Island
+- [x] 1 Overflowing Basin
+- [x] 2 Plains
+- [x] 2 Plains
+- [x] 1 Prairie Stream
 - [x] 1 Razorverge Thicket
 - [x] 1 Reliquary Tower
 - [x] 1 Seachrome Coast
-- [ ] 1 Seaside Citadel
-- [ ] 1 Skycloud Expanse
-- [ ] 1 Sungrass Prairie
-- [ ] 1 Sunpetal Grove
+- [x] 1 Seaside Citadel
+- [x] 1 Skycloud Expanse
+- [x] 1 Sungrass Prairie
+- [x] 1 Sunpetal Grove
 - [x] 1 Temple of Enlightenment
 - [x] 1 Temple of Mystery
 - [x] 1 Temple of Plenty
 - [x] 1 Terramorphic Expanse
-- [ ] 1 Thriving Grove
-- [ ] 1 Thriving Heath
-- [ ] 1 Thriving Isle
+- [x] 1 Thriving Grove
+- [x] 1 Thriving Heath
+- [x] 1 Thriving Isle
 - [x] 1 Yavimaya Coast

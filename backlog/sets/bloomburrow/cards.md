@@ -1,8 +1,8 @@
 # Bloomburrow (BLB) - Card Checklist
 
-**Set Size:** 266 cards
+**Set Size:** 279 distinct cards
 **Release Date:** August 2, 2024
-**Implemented:** 266 / 266
+**Implemented:** 279 / 279
 
 | Color      | Total | Done |
 |------------|-------|------|
@@ -14,6 +14,7 @@
 | Multicolor | 39    | 39   |
 | Colorless  | 9     | 9    |
 | Land       | 15    | 15   |
+| Extras     | 13    | 13   |
 
 ---
 
@@ -283,3 +284,19 @@
 - [x] Wishing Well
 - [x] Ygra, Eater of All
 - [x] Zoraline, Cosmos Caller
+
+### Extras
+
+- [x] Blossoming Sands
+- [x] Bria, Riptide Rogue
+- [x] Byrke, Long Ear of the Law
+- [x] Charmed Sleep
+- [x] Colossification
+- [x] Flame Lash
+- [x] Giant Growth
+- [x] Mind Spring
+- [x] Rabid Bite
+- [x] Serra Redeemer
+- [x] Swiftwater Cliffs
+- [x] Sword of Vengeance
+- [x] Thieving Otter

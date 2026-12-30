@@ -132,8 +132,7 @@ A signature Antiquities clause, in two flavours:
   (recur artifact cards).
 
 ## 24. Ante (banned / house-ruled)
-- Bronze Tablet (swaps ownership of permanents via the ante zone). The engine has no ante
-  support — postpone, consistent with the project's ARN ante stance.
+- Bronze Tablet can exchange ownership of two permanents in a game played for ante.
 
 ## 25. Library manipulation
 - Millstone (mill), Feldon's Cane (graveyard → library), Drafna's Restoration (graveyard →

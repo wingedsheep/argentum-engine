@@ -1,8 +1,8 @@
 # Dominaria (DOM) - Card Checklist
 
-**Set Size:** 280 cards (249 unique card names + basic land variants)
+**Set Size:** 265 distinct cards
 **Release Date:** April 27, 2018
-**Implemented:** 249 / 249
+**Implemented:** 265 / 265
 
 | Color      | Total | Done |
 |------------|-------|------|
@@ -13,7 +13,8 @@
 | Green      | 37    | 37   |
 | Multicolor | 19    | 19   |
 | Colorless  | 30    | 30   |
-| Land       | 12    | 12   |
+| Land       | 17    | 17   |
+| Extras     | 11    | 11   |
 
 ---
 
@@ -88,6 +89,7 @@
 - [x] Fire Elemental
 - [x] Firefist Adept
 - [x] Forebear's Blade
+- [x] Forest
 - [x] Frenzied Rage
 - [x] Fungal Infection
 - [x] Fungal Plots
@@ -118,6 +120,7 @@
 - [x] Icy Manipulator
 - [x] In Bolas's Clutches
 - [x] Invoke the Divine
+- [x] Island
 - [x] Isolated Chapel
 - [x] Jaya Ballard
 - [x] Jaya's Immolating Inferno
@@ -155,6 +158,7 @@
 - [x] Merfolk Trickster
 - [x] Mesa Unicorn
 - [x] Mishra's Self-Replicator
+- [x] Mountain
 - [x] Mox Amber
 - [x] Muldrotha, the Gravetide
 - [x] Multani, Yavimaya's Avatar
@@ -170,6 +174,7 @@
 - [x] Pegasus Courser
 - [x] Phyrexian Scriptures
 - [x] Pierce the Sky
+- [x] Plains
 - [x] Powerstone Shard
 - [x] Precognition Field
 - [x] Primevals' Glorious Rebirth
@@ -214,6 +219,7 @@
 - [x] Steel Leaf Champion
 - [x] Stronghold Confessor
 - [x] Sulfur Falls
+- [x] Swamp
 - [x] Sylvan Awakening
 - [x] Syncopate
 - [x] Tatyova, Benthic Druid
@@ -266,3 +272,17 @@
 - [x] Yawgmoth's Vile Offering
 - [x] Zahid, Djinn of the Lamp
 - [x] Zhalfirin Void
+
+### Extras
+
+- [x] Chandra's Outburst
+- [x] Chandra, Bold Pyromancer
+- [x] Firesong and Sunspeaker
+- [x] Karplusan Hound
+- [x] Meandering River
+- [x] Niambi, Faithful Healer
+- [x] Pyromantic Pilgrim
+- [x] Teferi's Sentinel
+- [x] Teferi, Timebender
+- [x] Temporal Machinations
+- [x] Timber Gorge
