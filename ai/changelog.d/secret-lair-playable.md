@@ -1,1 +1,1 @@
-- #5510 The AI weighs token gifts with Lucy MacLean, shared draws with Princess Irulan Corrino and permanent offers with Stardew Valley. It checks which spells Nathan Drake can cast now and whether The Fourteenth Doctor benefits from copying a card in the graveyard.
+- #5514 The AI weighs token gifts with Lucy MacLean, shared draws with Princess Irulan Corrino and permanent offers with Stardew Valley. It checks which spells Nathan Drake can cast now and whether The Fourteenth Doctor benefits from copying a card in the graveyard.
