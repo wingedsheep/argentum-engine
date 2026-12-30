@@ -19,8 +19,8 @@ import com.wingedsheep.sdk.scripting.events.Recipient
  * Whenever Kitsune enters or deals combat damage to a player, you may exchange
  * control of two other target creatures controlled by different players.
  *
- * In the engine's two-player game, "controlled by different players" is exactly
- * one creature you control and one an opponent controls.
+ * "Controlled by different players" doesn't have to include you: with several opponents, two of
+ * them can be made to swap creatures.
  */
 val KitsuneDragonsDaughter = card("Kitsune, Dragon's Daughter") {
     manaCost = "{4}{U}{U}"
@@ -34,17 +34,15 @@ val KitsuneDragonsDaughter = card("Kitsune, Dragon's Daughter") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        val yours = target(TargetFilter(GameObjectFilter.Creature.youControl(), excludeSelf = true))
-        val theirs = target(TargetFilter.CreatureOpponentControls)
-        effect = Effects.May(Effects.ExchangeControl(yours, theirs))
+        val (first, second) = targets(TargetFilter.OtherCreature, count = 2, differentControllers = true)
+        effect = Effects.May(Effects.ExchangeControl(first, second))
         description = "When Kitsune enters, you may exchange control of two other target creatures controlled by different players."
     }
 
     triggeredAbility {
         trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer)
-        val yours = target(TargetFilter(GameObjectFilter.Creature.youControl(), excludeSelf = true))
-        val theirs = target(TargetFilter.CreatureOpponentControls)
-        effect = Effects.May(Effects.ExchangeControl(yours, theirs))
+        val (first, second) = targets(TargetFilter.OtherCreature, count = 2, differentControllers = true)
+        effect = Effects.May(Effects.ExchangeControl(first, second))
         description = "Whenever Kitsune deals combat damage to a player, you may exchange control of two other target creatures controlled by different players."
     }
 

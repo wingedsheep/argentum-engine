@@ -59,7 +59,7 @@ export function CardBrowser({
 
   const resultLabel = loading
     ? 'Loading…'
-    : `Showing ${displayed.length} of ${filtered.length}`
+    : `Showing ${displayed.length.toLocaleString()} of ${filtered.length.toLocaleString()}`
 
   return (
     <div className={styles.browser}>

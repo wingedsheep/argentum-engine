@@ -1871,6 +1871,10 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
          * Andros). On a `TriggerBinding.SELF` trigger it is the source-side "whenever this deals
          * damage to one or more creatures" (Briarbridge Patrol): once per batch however many
          * matching recipients the source hit, where the unbatched form fires per recipient.
+         *
+         * With [Recipient.AnyPlayer] it is the source-side "whenever one or more [sources] deal damage
+         * to a player" (The Thing, Ben Grimm): once for each player damaged. [Recipient.Opponent] is
+         * "… to your opponents" (Malcolm, Keen-Eyed Navigator): once however many were damaged.
          */
         val batch: Boolean = false,
         /** Only damage of exactly this amount ("dealt exactly 2 damage"); null for any amount. */

@@ -12699,7 +12699,7 @@
                 "targetRequirement": {
                     "type": "TargetObject",
                     "filter": {
-                        "baseFilter": "artifact|enchantment ctrl:opponent"
+                        "baseFilter": "artifact|enchantment ctrl:triggering-player"
                     },
                     "id": "t0"
                 }

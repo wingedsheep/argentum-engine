@@ -4,6 +4,8 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.targets.OwnerDistribution
 
 /**
  * Blatant Thievery
@@ -11,7 +13,9 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * Sorcery
  * For each opponent, gain control of target permanent that player controls.
  *
- * In 1v1 this is effectively "Gain control of target permanent an opponent controls."
+ * One target declaration distributed over the opponents by projected controller
+ * ([OwnerDistribution.EXACTLY_ONE] with `distributeByController`, Sylvan Primordial's shape): one
+ * target for each opponent who controls a permanent.
  */
 val BlatantThievery = card("Blatant Thievery") {
     manaCost = "{4}{U}{U}{U}"
@@ -20,8 +24,12 @@ val BlatantThievery = card("Blatant Thievery") {
     oracleText = "For each opponent, gain control of target permanent that player controls."
 
     spell {
-        val t = target(TargetFilter.PermanentOpponentControls)
-        effect = Effects.GainControl(t)
+        targets(
+            TargetFilter.PermanentOpponentControls,
+            ownerDistribution = OwnerDistribution.EXACTLY_ONE,
+            distributeByController = true,
+        )
+        effect = Effects.ForEachTarget(Effects.GainControl(EffectTarget.ContextTarget(0)))
     }
 
     metadata {

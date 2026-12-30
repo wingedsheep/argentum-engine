@@ -10073,85 +10073,43 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "Composite",
-                    "effects": [
-                        {
-                            "type": "BecomeArtifact",
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t0"
+                    "type": "ForEach",
+                    "space": "IterationSpace.Targets",
+                    "body": {
+                        "type": "BecomeArtifact",
+                        "subtypes": [
+                            "Treasure"
+                        ],
+                        "colors": null,
+                        "grantedAbility": {
+                            "id": "Kitesail Larcenist:1",
+                            "cost": {
+                                "type": "CostComposite",
+                                "costs": [
+                                    "CostTap",
+                                    "CostSacrificeSelf"
+                                ]
                             },
-                            "subtypes": [
-                                "Treasure"
-                            ],
-                            "colors": null,
-                            "grantedAbility": {
-                                "id": "Kitesail Larcenist:1",
-                                "cost": {
-                                    "type": "CostComposite",
-                                    "costs": [
-                                        "CostTap",
-                                        "CostSacrificeSelf"
-                                    ]
-                                },
-                                "effect": "AddManaOfChoice",
-                                "isManaAbility": true,
-                                "descriptionOverride": "{T}, Sacrifice this artifact: Add one mana of any color."
-                            },
-                            "duration": {
-                                "type": "WhileSourceOnBattlefield",
-                                "sourceDescription": "Kitesail Larcenist"
-                            }
+                            "effect": "AddManaOfChoice",
+                            "isManaAbility": true,
+                            "descriptionOverride": "{T}, Sacrifice this artifact: Add one mana of any color."
                         },
-                        {
-                            "type": "BecomeArtifact",
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t1"
-                            },
-                            "subtypes": [
-                                "Treasure"
-                            ],
-                            "colors": null,
-                            "grantedAbility": {
-                                "id": "Kitesail Larcenist:1",
-                                "cost": {
-                                    "type": "CostComposite",
-                                    "costs": [
-                                        "CostTap",
-                                        "CostSacrificeSelf"
-                                    ]
-                                },
-                                "effect": "AddManaOfChoice",
-                                "isManaAbility": true,
-                                "descriptionOverride": "{T}, Sacrifice this artifact: Add one mana of any color."
-                            },
-                            "duration": {
-                                "type": "WhileSourceOnBattlefield",
-                                "sourceDescription": "Kitesail Larcenist"
-                            }
+                        "duration": {
+                            "type": "WhileSourceOnBattlefield",
+                            "sourceDescription": "Kitesail Larcenist"
                         }
-                    ]
+                    }
                 },
                 "targetRequirement": {
                     "type": "TargetObject",
-                    "optional": true,
                     "filter": {
-                        "baseFilter": "creature|artifact ctrl:you",
+                        "baseFilter": "creature|artifact",
                         "excludeSelf": true
                     },
-                    "id": "t0"
+                    "id": "t0",
+                    "ownerDistribution": "UP_TO_ONE",
+                    "distributeByController": true
                 },
-                "additionalTargetRequirements": [
-                    {
-                        "type": "TargetObject",
-                        "optional": true,
-                        "filter": {
-                            "baseFilter": "creature|artifact ctrl:opponent"
-                        },
-                        "id": "t1"
-                    }
-                ],
                 "descriptionOverride": "When this creature enters, for each player, choose up to one other target artifact or creature that player controls. For as long as this creature remains on the battlefield, the chosen permanents become Treasure artifacts with \"{T}, Sacrifice this artifact: Add one mana of any color\" and lose all other abilities."
             }
         ]

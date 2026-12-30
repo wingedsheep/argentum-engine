@@ -290,6 +290,18 @@ class CombatTriggersTest : RulesTest({
             attack(you.controls(bear()), you.controls(bear()))
             combatDamage()
         }
+        for ((to, recipient, times) in listOf(
+            Triple("a player, once for each player", Recipient.AnyPlayer, 2),
+            Triple("your opponents, once however many", Recipient.Opponent, 1),
+        )) {
+            rule("603.2c", "one or more creatures deal damage to $to", players = 3) {
+                you.controls(enchantment { countsEach(Triggers.a(mine).dealsDamage(recipient, batch = true)) })
+                attackEach(you.controls(bear()) to opponent, you.controls(bear()) to opponent, you.controls(bear()) to thirdPlayer)
+                combatDamage()
+                resolve()
+                you.counters(CounterType.ENERGY) shouldBe times
+            }
+        }
         fact("creatures deal combat damage to you, together") {
             opponent.controls(enchantment { countsEach(Triggers.oneOrMore(creatures).dealCombatDamageToYou()) })
             attack(you.controls(bear()), you.controls(bear()))

@@ -26,7 +26,7 @@ val SkirkCommando = card("Skirk Commando") {
 
     triggeredAbility {
         trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer)
-        val t = target(TargetFilter.CreatureOpponentControls)
+        val t = target(TargetFilter.Creature.controlledByTriggeringPlayer())
         effect = Effects.May(Effects.DealDamage(2, t))
     }
 

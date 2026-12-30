@@ -74,6 +74,7 @@
   font-size: 15px;
   line-height: 1.45;
   color: #b4bccd;
+  text-wrap: balance;
 }
 
 .error {

@@ -452,7 +452,7 @@ function CubeBuilder({
               onSortChange={browse.setSortMode}
               errors={browse.errors}
               explanation={browse.explanation}
-              resultLabel={loading ? 'Loading…' : `Showing ${browse.displayed.length} of ${browse.filtered.length}`}
+              resultLabel={loading ? 'Loading…' : `Showing ${browse.displayed.length.toLocaleString()} of ${browse.filtered.length.toLocaleString()}`}
             />
             {error ? (
               <p className={styles.notice}>Couldn’t load the card catalogue: {error}</p>

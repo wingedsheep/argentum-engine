@@ -4,6 +4,7 @@
 
 package com.wingedsheep.mtg.sets.definitions.usg.cards
 
+import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
@@ -23,7 +24,13 @@ val Gamble = card("Gamble") {
     typeLine = "Sorcery"
     oracleText = "Search your library for a card, put that card into your hand, discard a card at random, then shuffle."
     spell {
-        effect = Patterns.Library.searchLibrary(filter = GameObjectFilter.Any, destination = SearchDestination.HAND)
+        effect = Patterns.Library.searchLibrary(
+            filter = GameObjectFilter.Any,
+            destination = SearchDestination.HAND,
+            shuffleAfter = false,
+        ) then
+            Patterns.Hand.discardRandom(1) then
+            Effects.ShuffleLibrary()
     }
     metadata {
         rarity = Rarity.RARE

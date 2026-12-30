@@ -6,7 +6,6 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.scripting.effects.CardSource
 
 /**
  * Cerebral Download
@@ -22,18 +21,7 @@ val CerebralDownload = card("Cerebral Download") {
 
     spell {
         val artifactCount = DynamicAmounts.battlefield(Player.You, GameObjectFilter.Artifact).count()
-        val surveilEffect = Effects.Pipeline {
-            val surveiled = gather(CardSource.TopOfLibrary(artifactCount))
-            val (toGraveyardCards, toTop) = chooseUpToSplit(
-                artifactCount,
-                from = surveiled,
-                selectedLabel = "Put in graveyard",
-                remainderLabel = "Put on top"
-            )
-            toGraveyard(toGraveyardCards)
-            toLibraryTop(toTop)
-        }
-        effect = surveilEffect then Effects.DrawCards(3)
+        effect = Effects.Surveil(artifactCount) then Effects.DrawCards(3)
     }
 
     metadata {

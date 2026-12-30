@@ -4694,9 +4694,9 @@
                 },
                 "binding": "ATTACHED",
                 "effect": {
-                    "type": "MoveToZone",
+                    "type": "SacrificeTarget",
                     "target": "EnchantedCreature",
-                    "destination": "Graveyard"
+                    "sacrificedByItsController": true
                 }
             }
         ],

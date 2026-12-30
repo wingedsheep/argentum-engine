@@ -20,13 +20,17 @@ val ElvenFarsight = card("Elven Farsight") {
     oracleText = "Scry 3, then you may reveal the top card of your library. If it's a creature card, draw a card."
 
     spell {
-        // Scry 3, then reveal the top card; if it's a creature card, put it into your hand (draw it).
-        effect = Effects.Pipeline {
-            run(Patterns.Library.scry(3))
-            val revealed = gather(CardSource.TopOfLibrary(1), revealed = true)
-            val creature = selectAll(from = revealed, filter = GameObjectFilter.Creature)
-            toHand(creature)
-        }
+        // A real draw, not a move to hand: it triggers draw abilities and can be replaced.
+        effect = Patterns.Library.scry(3) then Effects.May(
+            Effects.Pipeline {
+                val top = gather(CardSource.TopOfLibrary(1))
+                reveal(top)
+                ifNotEmpty(top, filter = GameObjectFilter.Creature) {
+                    run(Effects.DrawCards(1))
+                }
+            },
+            prompt = "Reveal the top card of your library? If it's a creature card, draw a card.",
+        )
     }
 
     metadata {

@@ -21,11 +21,8 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *
  * `Triggers.you.isAttacked()` already applies the CR 509.1b scoping the trigger needs: it only
  * fires for attackers declared against the controller themself, not against a planeswalker they
- * control. "Those creatures" is then resolved the way the rest of the codebase models "creatures
- * attacking you" (Blessed Reversal, `DynamicAmounts.creaturesAttackingYou`) — attacking creatures
- * an opponent controls, evaluated at resolution. That's exact in a two-player game; in multiplayer
- * it would also catch attackers aimed at a different player, which the SDK has no
- * defender-scoped group filter to express yet.
+ * control. "Those creatures" are the ones attacking that player at resolution, so attackers aimed at
+ * someone else in a multiplayer game are left alone.
  *
  * The exhaust ability is a plain [activatedAbility] with `isExhaust = true`; the DSL adds the
  * once-per-object activation restriction (CR 702.177a) and the "Exhaust — " rendering.
@@ -46,7 +43,7 @@ val SabotageStrategist = card("Sabotage Strategist") {
     triggeredAbility {
         trigger = Triggers.you.isAttacked()
         effect = Effects.ForEachInGroup(
-            GroupFilter(GameObjectFilter.Creature.attacking().opponentControls()),
+            GroupFilter(GameObjectFilter.Creature.attackingPlayer(EffectTarget.Controller)),
             Effects.ModifyStats(-1, 0, EffectTarget.IterationEntity)
         )
         description = "Whenever one or more creatures attack you, those creatures get -1/-0 until " +

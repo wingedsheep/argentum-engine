@@ -7,6 +7,8 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.targets.OwnerDistribution
 
 /**
  * Celebrate the Mountain-king
@@ -20,11 +22,9 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * Two separate enters triggers, exactly as printed — they go on the stack together and their
  * controller orders them, so the recruit can be resolved before or after the exile.
  *
- * "For each opponent, … up to one target … that player controls" follows the corpus convention for
- * this wording (Blatant Thievery, Riptide Gearhulk, Omega, Heartless Evolution): one *optional*
- * target restricted to a nonland permanent an opponent controls — exactly right in 1v1, and the
- * shape the multiplayer per-opponent targeting work generalizes. `optional = true` carries the "up
- * to one", so declining is legal and the trigger still resolves.
+ * "For each opponent, … up to one target … that player controls" is one target declaration
+ * distributed over the opponents by projected controller ([OwnerDistribution.UP_TO_ONE] with
+ * `distributeByController`, Grasp of Fate's shape), so no opponent yields two and zero targets is legal.
  *
  * The exile half is Banishing Light's [Effects.MoveUntilSourceLeaves]: the card returns under its
  * owner's control the moment this enchantment leaves. Bouncing or destroying the enchantment in
@@ -41,8 +41,12 @@ val CelebrateTheMountainKing = card("Celebrate the Mountain-king") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        val exiled = target(TargetFilter.NonlandPermanentOpponentControls, optional = true)
-        effect = Effects.MoveUntilSourceLeaves(exiled, Zone.EXILE)
+        targets(
+            TargetFilter.NonlandPermanentOpponentControls,
+            ownerDistribution = OwnerDistribution.UP_TO_ONE,
+            distributeByController = true,
+        )
+        effect = Effects.ForEachTarget(Effects.MoveUntilSourceLeaves(EffectTarget.ContextTarget(0), Zone.EXILE))
         description = "When this enchantment enters, for each opponent, exile up to one target " +
             "nonland permanent that player controls until this enchantment leaves the battlefield."
     }

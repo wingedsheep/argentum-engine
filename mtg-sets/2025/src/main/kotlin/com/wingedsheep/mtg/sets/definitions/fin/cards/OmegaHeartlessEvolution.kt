@@ -10,6 +10,8 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.targets.OwnerDistribution
 
 /**
  * Omega, Heartless Evolution
@@ -22,16 +24,13 @@ import com.wingedsheep.sdk.scripting.references.Player
  * is the number of nonbasic lands you control.
  *
  * Modeling:
- *  - "Wave Cannon" is an ability word (flavor only). The clause is an enter trigger with an
- *    optional target — "up to one target nonland permanent that opponent controls" via
- *    `TargetPermanent(optional = true, filter = NonlandPermanentOpponentControls)`. Following the
- *    corpus convention for "for each opponent, … target … that player controls" (Blatant Thievery),
- *    the per-opponent structure is modeled as a single optional target — exactly right in 1v1 and
- *    the shape multiplayer targeting will generalize.
+ *  - "Wave Cannon" is an ability word (flavor only). "For each opponent, … up to one target … that
+ *    opponent controls" is one target declaration distributed over the opponents by projected
+ *    controller ([OwnerDistribution.UP_TO_ONE] with `distributeByController`, Grasp of Fate's shape).
  *  - X = the number of nonbasic lands you control (`DynamicAmounts.count(You, BATTLEFIELD, NonbasicLand)`), read
- *    once at resolution. The chosen permanent is tapped, gets X stun counters (`AddDynamicCounters`
- *    with `CounterType.STUN`, so it stays tapped through its controller's next untap), and you gain X
- *    life. The life gain is independent of whether a permanent was chosen, so it uses its own step.
+ *    once at resolution. Each chosen permanent is tapped and gets X stun counters (`AddDynamicCounters`
+ *    with `CounterType.STUN`, so it stays tapped through its controller's next untap).
+ *    You gain X life once, however many permanents were chosen, so the life gain is its own step.
  *    With no target chosen the tap/counters steps simply no-op and you still gain X life.
  */
 val OmegaHeartlessEvolution = card("Omega, Heartless Evolution") {
@@ -47,14 +46,20 @@ val OmegaHeartlessEvolution = card("Omega, Heartless Evolution") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        val permanent = target(TargetFilter.NonlandPermanentOpponentControls, optional = true)
+        targets(
+            TargetFilter.NonlandPermanentOpponentControls,
+            ownerDistribution = OwnerDistribution.UP_TO_ONE,
+            distributeByController = true,
+        )
         val nonbasicLands = DynamicAmounts.count(
             Player.You,
             Zone.BATTLEFIELD,
             GameObjectFilter.NonbasicLand
         )
-        effect = Effects.Tap(permanent) then
-            Effects.AddDynamicCounters(CounterType.STUN, nonbasicLands, permanent) then
+        effect = Effects.ForEachTarget(
+            Effects.Tap(EffectTarget.ContextTarget(0)),
+            Effects.AddDynamicCounters(CounterType.STUN, nonbasicLands, EffectTarget.ContextTarget(0)),
+        ) then
             Effects.GainLife(nonbasicLands)
     }
 

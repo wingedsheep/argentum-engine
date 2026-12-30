@@ -2208,7 +2208,7 @@
                     {
                         "type": "TargetObject",
                         "filter": {
-                            "baseFilter": "creature own:you",
+                            "baseFilter": "creature|Vehicle own:you",
                             "zone": "Graveyard"
                         },
                         "id": "t0"
@@ -4360,22 +4360,13 @@
                 },
                 "targetRequirement": {
                     "type": "TargetObject",
-                    "optional": true,
                     "filter": {
-                        "baseFilter": "creature ctrl:you"
+                        "baseFilter": "creature"
                     },
-                    "id": "t0"
-                },
-                "additionalTargetRequirements": [
-                    {
-                        "type": "TargetObject",
-                        "optional": true,
-                        "filter": {
-                            "baseFilter": "creature ctrl:opponent"
-                        },
-                        "id": "t1"
-                    }
-                ]
+                    "id": "t0",
+                    "ownerDistribution": "UP_TO_ONE",
+                    "distributeByController": true
+                }
             }
         ]
     },
@@ -13851,24 +13842,29 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "MoveToZone",
-                    "target": {
-                        "type": "BoundVariable",
-                        "name": "t0"
-                    },
-                    "destination": "Library",
-                    "positionFromTop": {
-                        "type": "Fixed",
-                        "amount": 2
+                    "type": "ForEach",
+                    "space": "IterationSpace.Targets",
+                    "body": {
+                        "type": "MoveToZone",
+                        "target": {
+                            "type": "ContextTarget",
+                            "index": 0
+                        },
+                        "destination": "Library",
+                        "positionFromTop": {
+                            "type": "Fixed",
+                            "amount": 2
+                        }
                     }
                 },
                 "targetRequirement": {
                     "type": "TargetObject",
-                    "optional": true,
                     "filter": {
                         "baseFilter": "nonland permanent ctrl:opponent"
                     },
-                    "id": "t0"
+                    "id": "t0",
+                    "ownerDistribution": "UP_TO_ONE",
+                    "distributeByController": true
                 },
                 "descriptionOverride": "When this creature enters, for each opponent, put up to one target nonland permanent that player controls into its owner's library third from the top."
             }
@@ -14327,8 +14323,16 @@
         "spellEffect": {
             "type": "DealDamage",
             "amount": {
-                "type": "Fixed",
-                "amount": 2
+                "type": "Add",
+                "left": {
+                    "type": "AggregateBattlefield",
+                    "player": "You",
+                    "filter": "permanent Mount|Vehicle"
+                },
+                "right": {
+                    "type": "Fixed",
+                    "amount": 2
+                }
             },
             "target": {
                 "type": "BoundVariable",
@@ -14960,7 +14964,17 @@
                     "space": {
                         "type": "IterationSpace.Group",
                         "filter": {
-                            "baseFilter": "creature attacking ctrl:opponent"
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "statePredicates": [
+                                    {
+                                        "type": "IsAttackingPlayer",
+                                        "player": "Controller"
+                                    }
+                                ]
+                            }
                         }
                     },
                     "body": {

@@ -23,7 +23,7 @@ val AvalancheTusker = card("Avalanche Tusker") {
 
     triggeredAbility {
         trigger = Triggers.self.attacks()
-        val creature = target(TargetFilter.CreatureOpponentControls)
+        val creature = target(TargetFilter.Creature.defendingPlayerControls())
         effect = Effects.ForceBlock(creature)
     }
 

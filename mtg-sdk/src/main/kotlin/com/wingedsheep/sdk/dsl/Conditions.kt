@@ -239,17 +239,6 @@ object Conditions {
         )
 
     /**
-     * If you control more creatures than opponent.
-     * Used for CantAttackUnless / CantBlockUnless (e.g. Goblin Goon).
-     */
-    val ControlMoreCreatures: ConditionInterface =
-        Compare(
-            DynamicAmount.AggregateBattlefield(Player.You, GameObjectFilter.Creature),
-            ComparisonOperator.GT,
-            DynamicAmount.AggregateBattlefield(Player.EachOpponent, GameObjectFilter.Creature)
-        )
-
-    /**
      * If the defending player controls a land of a specific subtype (resolved per
      * attack declaration via the defender bound into the evaluation context). Used
      * for CantAttackUnless (e.g. Deep-Sea Serpent, Slipstream Eel, Dandân) — oracle

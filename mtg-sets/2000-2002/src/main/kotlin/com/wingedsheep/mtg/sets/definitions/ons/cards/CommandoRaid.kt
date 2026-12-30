@@ -28,8 +28,8 @@ val CommandoRaid = card("Commando Raid") {
         effect = Effects.GrantTriggeredAbility(
             ability = grantedTriggeredAbility {
                 trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer)
-                val creatureOpponentControls = target(TargetFilter.CreatureOpponentControls)
-                effect = Effects.May(Effects.DealDamage(DynamicAmounts.sourcePower(), creatureOpponentControls))
+                val damagedPlayersCreature = target(TargetFilter.Creature.controlledByTriggeringPlayer())
+                effect = Effects.May(Effects.DealDamage(DynamicAmounts.sourcePower(), damagedPlayersCreature))
             },
             target = t
         )

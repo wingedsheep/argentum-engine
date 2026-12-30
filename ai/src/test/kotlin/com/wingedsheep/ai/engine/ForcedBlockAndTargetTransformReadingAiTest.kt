@@ -14,6 +14,8 @@ import com.wingedsheep.mtg.sets.definitions.emn.cards.KessigProwler
 import com.wingedsheep.mtg.sets.definitions.emn.cards.PropheticRavings
 import com.wingedsheep.mtg.sets.definitions.emn.cards.WaxingMoon
 import com.wingedsheep.mtg.sets.definitions.ktk.cards.AvalancheTusker
+import com.wingedsheep.mtg.sets.definitions.lci.cards.KitesailLarcenist
+import com.wingedsheep.mtg.sets.definitions.lgn.cards.Brontotherium
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
@@ -22,7 +24,7 @@ import io.kotest.matchers.shouldBe
 
 /**
  * "Target creature defending player controls blocks it this combat if able" (`ForceBlockEffect`)
- * is a lure aimed at the opponent's creature — harmful to it, a combat enhancement for us — and
+ * (and provoke, the same with an untap) is a lure aimed at the opponent's creature — harmful to it, a combat enhancement for us — and
  * "transform target Werewolf you control" (`TransformEffect` on a slot) is a gift to our own
  * double-faced permanent. Unread, the AI couldn't tell which side either slot belonged on, and
  * Impetuous Devils / Avalanche Tusker's attack trigger had no intent at all.
@@ -36,7 +38,7 @@ import io.kotest.matchers.shouldBe
 class ForcedBlockAndTargetTransformReadingAiTest : FunSpec({
 
     test("a forced block aims at the opponent's creature and reads as a combat enhancement") {
-        for (card in listOf(ImpetuousDevils, AvalancheTusker)) {
+        for (card in listOf(ImpetuousDevils, AvalancheTusker, Brontotherium)) {
             val trigger = card.script.triggeredAbilities.first()
             withClue(card.name) {
                 TargetPolarityAnalyzer.forRequirements(
@@ -47,6 +49,14 @@ class ForcedBlockAndTargetTransformReadingAiTest : FunSpec({
                 AiReadingAudit.read(card).readFully shouldBe true
             }
         }
+    }
+
+    test("turning each target into a bare Treasure shuts it off") {
+        val trigger = KitesailLarcenist.script.triggeredAbilities.first()
+        TargetPolarityAnalyzer.forRequirements(trigger.effect, listOfNotNull(trigger.targetRequirement)) shouldBe
+            listOf(TargetPolarity.HARMFUL)
+        CardIntentAnalyzer.analyze(KitesailLarcenist).tags shouldContain IntentTag.NEUTRALIZE
+        AiReadingAudit.read(KitesailLarcenist).readFully shouldBe true
     }
 
     test("transforming a target permanent of ours is a gift, and the team trample is a held team trick") {

@@ -47,7 +47,7 @@ val GrimgrinCorpseBorn = card("Grimgrin, Corpse-Born") {
 
     triggeredAbility {
         trigger = Triggers.self.attacks()
-        val creature = target(TargetFilter.CreatureOpponentControls)
+        val creature = target(TargetFilter.Creature.defendingPlayerControls())
         effect = Effects.Destroy(creature) then
             Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.Self)
     }

@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.effects.SacrificeSelfEffect
 import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.TargetObject
 import com.wingedsheep.sdk.dsl.Effects
@@ -35,7 +36,7 @@ val ChoraleOfTheVoid = card("Chorale of the Void") {
 
     triggeredAbility {
         trigger = Triggers.attached.attacks()
-        val creature = target(TargetFilter.CreatureInGraveyard.ownedByOpponent())
+        val creature = target(TargetFilter.CreatureInGraveyard.ownedBy(EffectTarget.PlayerRef(Player.DefendingPlayer)))
         effect = Effects.Move(
             target = creature,
             destination = Zone.BATTLEFIELD,

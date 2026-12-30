@@ -23,8 +23,8 @@ import com.wingedsheep.sdk.scripting.effects.ZonePlacement
  * Modeled as a strict alternation of single picks over one revealed pile, with the remainder of
  * each selection feeding the next, so the five revealed cards are partitioned exactly: three you
  * choose go to your hand, two an opponent chooses go to the bottom of your library, and the final
- * leftover goes to your hand. The opponent is the sole opponent ([Chooser.Opponent]); in a
- * two-player game "choose an opponent" is unambiguous.
+ * leftover goes to your hand. One opponent is chosen for both picks ([Effects.ChooseOpponent] with
+ * [Chooser.ChosenOpponent]); [Chooser.Opponent] would pick afresh at each step.
  */
 val MemoriesReturning = card("Memories Returning") {
     manaCost = "{2}{U}{U}"
@@ -48,14 +48,15 @@ val MemoriesReturning = card("Memories Returning") {
             // You put one of them into your hand.
             val (hand1, rem1) = pickOne(revealed, Chooser.Controller, "Put a card into your hand")
             toHand(hand1)
-            // An opponent puts one on the bottom of your library.
-            val (bottom1, rem2) = pickOne(rem1, Chooser.Opponent, "An opponent puts a card on the bottom of your library")
+            // Then choose an opponent, who puts one on the bottom of your library.
+            run(Effects.ChooseOpponent())
+            val (bottom1, rem2) = pickOne(rem1, Chooser.ChosenOpponent, "An opponent puts a card on the bottom of your library")
             move(bottom1, toBottom)
             // You put one into your hand.
             val (hand2, rem3) = pickOne(rem2, Chooser.Controller, "Put a card into your hand")
             toHand(hand2)
-            // An opponent puts one on the bottom of your library.
-            val (bottom2, rem4) = pickOne(rem3, Chooser.Opponent, "An opponent puts a card on the bottom of your library")
+            // The same opponent puts one on the bottom of your library.
+            val (bottom2, rem4) = pickOne(rem3, Chooser.ChosenOpponent, "An opponent puts a card on the bottom of your library")
             move(bottom2, toBottom)
             // Put the other (the last remaining card) into your hand.
             toHand(rem4)

@@ -30,17 +30,13 @@ class DemonicJunkerScenarioTest : ScenarioTestBase() {
     private fun plusOneCounters(game: TestGame, id: EntityId): Int =
         game.state.getEntity(id)?.get<CountersComponent>()?.getCount(CounterType.PLUS_ONE_PLUS_ONE) ?: 0
 
-    /**
-     * The two "up to one" slots are separate target requirements — index 0 is your creature,
-     * index 1 the opponent's — so each has to be answered on its own key. Pass null to decline a
-     * slot.
-     */
+    /** One requirement distributed over the players: at most one creature each. Null declines a player. */
     private fun chooseVictims(game: TestGame, yours: EntityId?, theirs: EntityId?) {
         val decisionId = game.getPendingDecision()!!.id
         game.submitDecision(
             TargetsResponse(
                 decisionId,
-                mapOf(0 to listOfNotNull(yours), 1 to listOfNotNull(theirs))
+                mapOf(0 to listOfNotNull(yours, theirs))
             )
         ).error shouldBe null
     }

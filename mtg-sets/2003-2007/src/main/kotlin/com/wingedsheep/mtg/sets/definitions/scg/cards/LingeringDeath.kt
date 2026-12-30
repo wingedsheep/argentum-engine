@@ -1,7 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.scg.cards
 
 import com.wingedsheep.sdk.core.Step
-import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
@@ -27,10 +26,7 @@ val LingeringDeath = card("Lingering Death") {
 
     triggeredAbility {
         trigger = Triggers.attached.beginningOf(Step.END)
-        effect = Effects.Move(
-            target = EffectTarget.EnchantedCreature,
-            destination = Zone.GRAVEYARD
-        )
+        effect = Effects.SacrificeTarget(EffectTarget.EnchantedCreature, sacrificedByItsController = true)
     }
 
     metadata {

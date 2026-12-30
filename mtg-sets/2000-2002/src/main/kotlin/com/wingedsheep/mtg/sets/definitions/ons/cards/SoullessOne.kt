@@ -13,7 +13,6 @@ import com.wingedsheep.sdk.scripting.references.Player
  * {3}{B}
  * Creature — Zombie Avatar
  * *|*
- * Trample
  * Soulless One's power and toughness are each equal to the number of Zombies on the battlefield
  * plus the number of Zombie cards in all graveyards.
  */
@@ -21,7 +20,7 @@ val SoullessOne = card("Soulless One") {
     manaCost = "{3}{B}"
     colorIdentity = "B"
     typeLine = "Creature — Zombie Avatar"
-    oracleText = "Trample\nSoulless One's power and toughness are each equal to the number of Zombies on the battlefield plus the number of Zombie cards in all graveyards."
+    oracleText = "Soulless One's power and toughness are each equal to the number of Zombies on the battlefield plus the number of Zombie cards in all graveyards."
 
     dynamicStats(
         DynamicAmounts.battlefield(Player.Each, GameObjectFilter.Creature.withSubtype("Zombie")).count() +

@@ -20,8 +20,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * Equip {2}
  *
  * The attack trigger binds to the attached (equipped) creature
- * ([TriggerBinding.ATTACHED]); "creature defending player controls" is the opponent's
- * creature during your attack, matching Heart-Piercer Bow's "defending player controls".
+ * ([TriggerBinding.ATTACHED]).
  */
 val ThunderLasso = card("Thunder Lasso") {
     manaCost = "{2}{W}"
@@ -47,7 +46,7 @@ val ThunderLasso = card("Thunder Lasso") {
     // Whenever equipped creature attacks, tap target creature defending player controls
     triggeredAbility {
         trigger = Triggers.attached.attacks()
-        val creature = target(TargetFilter.CreatureOpponentControls)
+        val creature = target(TargetFilter.Creature.defendingPlayerControls())
         effect = Effects.Tap(creature)
     }
 

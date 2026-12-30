@@ -2,6 +2,7 @@ package com.wingedsheep.ai.engine.knowledge
 
 import com.wingedsheep.sdk.scripting.effects.VariantDeckEffect
 import com.wingedsheep.sdk.scripting.effects.VariantDeckEffect.Operation as DeckOperation
+import com.wingedsheep.sdk.scripting.effects.BecomeArtifactEffect
 import com.wingedsheep.sdk.scripting.effects.ProvokeEffect
 import com.wingedsheep.sdk.scripting.CostGating
 import com.wingedsheep.sdk.scripting.JoinAttackOf
@@ -4885,6 +4886,13 @@ object CardIntentAnalyzer {
         // "Target creature loses all abilities" strips its evasion, deathtouch and triggers: still on
         // the battlefield, shut off — the Pacifism reading without the static.
         is RemoveAllAbilitiesEffect -> if (hitsAnotherPermanent(effect.target)) setOf(IntentTag.NEUTRALIZE) else emptySet()
+        // "Becomes a Treasure artifact and loses all other card types and abilities" (Kitesail
+        // Larcenist): shut off the same way. A creature that already died and comes back to us as a
+        // Treasure (Vraska, the Silencer) is a reward, not an answer.
+        is BecomeArtifactEffect ->
+            if (TargetPolarityAnalyzer.stripsToNoncreature(effect) && hitsAnotherPermanent(effect.target) &&
+                effect.target != EffectTarget.TriggeringEntity
+            ) setOf(IntentTag.NEUTRALIZE) else emptySet()
         // "Turn target creature with a morph ability face down" (Backslide, Master of the Veil): it
         // becomes a 2/2 with no name, types or abilities until its controller pays to unmorph it —
         // shut off like the loss of all abilities. The source turning itself face down (Obscuring
@@ -5377,6 +5385,8 @@ object CardIntentAnalyzer {
         // "Target creature defending player controls blocks it this combat if able" (Impetuous
         // Devils, Avalanche Tusker): the same lure, pinned to the attacker that names it.
         is ForceBlockEffect -> if (hitsAnotherPermanent(effect.target)) setOf(IntentTag.COMBAT_ENHANCEMENT) else emptySet()
+        // Provoke: the same pinned lure, reaching tapped creatures too.
+        is ProvokeEffect -> if (hitsAnotherPermanent(effect.target)) setOf(IntentTag.COMBAT_ENHANCEMENT) else emptySet()
         // "This creature can attack this turn as though it didn't have defender" (Hightide Hermit,
         // Roving Keep): the one-turn form of the static [CanAttackDespiteDefender] — a wall turned
         // attacker for the fight, to be activated before attacks.

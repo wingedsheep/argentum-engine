@@ -4252,7 +4252,7 @@
                 "targetRequirement": {
                     "type": "TargetObject",
                     "filter": {
-                        "baseFilter": "creature own:opponent",
+                        "baseFilter": "creature own:triggering-player",
                         "zone": "Graveyard"
                     },
                     "id": "t0"

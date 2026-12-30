@@ -38,10 +38,10 @@ val SwoopingTalon = card("Swooping Talon") {
 
     // Provoke
     triggeredAbility {
-        val creatureOpponentControls = target(TargetFilter.CreatureOpponentControls)
+        val defendersCreature = target(TargetFilter.Creature.defendingPlayerControls())
         trigger = Triggers.self.attacks()
         optional = true
-        effect = Effects.Provoke(creatureOpponentControls)
+        effect = Effects.Provoke(defendersCreature)
     }
 
     metadata {

@@ -75,19 +75,11 @@ class CloakAndDaggerEntwinedScenarioTest : ScenarioTestBase() {
                 while (game.state.pendingDecision !is ChooseTargetsDecision && guard < 20) {
                     game.resolveStack(); guard++
                 }
-                val td = game.state.pendingDecision as? ChooseTargetsDecision
-                    ?: error("expected ChooseTargetsDecision for the ETB; got ${game.state.pendingDecision}")
-
-                val chosenCreature = creatureTarget(game)
-                game.submitDecision(
-                    TargetsResponse(
-                        td.id,
-                        mapOf(
-                            0 to listOf(game.player2Id),
-                            1 to listOfNotNull(chosenCreature),
-                        )
-                    )
-                )
+                // "They" are the chosen opponent, so the creature is asked for only once the opponent is known.
+                for (targets in listOf(listOf(game.player2Id), listOfNotNull(creatureTarget(game)))) {
+                    val td = game.state.pendingDecision as? ChooseTargetsDecision ?: break
+                    game.submitDecision(TargetsResponse(td.id, mapOf(0 to targets)))
+                }
                 return game
             }
 

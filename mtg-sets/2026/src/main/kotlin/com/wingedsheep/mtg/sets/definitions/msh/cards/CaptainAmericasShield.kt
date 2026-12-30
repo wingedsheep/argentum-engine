@@ -53,7 +53,7 @@ val CaptainAmericasShield = card("Captain America's Shield") {
     // Whenever equipped creature attacks, tap target creature defending player controls.
     triggeredAbility {
         trigger = Triggers.attached.attacks()
-        val creature = target(TargetFilter.CreatureOpponentControls)
+        val creature = target(TargetFilter.Creature.defendingPlayerControls())
         effect = Effects.Tap(creature)
     }
 

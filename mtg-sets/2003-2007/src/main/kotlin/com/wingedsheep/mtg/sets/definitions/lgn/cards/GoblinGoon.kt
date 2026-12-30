@@ -1,10 +1,14 @@
 package com.wingedsheep.mtg.sets.definitions.lgn.cards
 
 import com.wingedsheep.sdk.dsl.Conditions
+import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.CantAttackUnless
 import com.wingedsheep.sdk.scripting.CantBlockUnless
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
+import com.wingedsheep.sdk.scripting.references.Player
 
 /**
  * Goblin Goon
@@ -23,11 +27,23 @@ val GoblinGoon = card("Goblin Goon") {
     oracleText = "Goblin Goon can't attack unless you control more creatures than defending player.\nGoblin Goon can't block unless you control more creatures than attacking player."
 
     staticAbility {
-        ability = CantAttackUnless(Conditions.ControlMoreCreatures)
+        ability = CantAttackUnless(
+            Conditions.CompareAmounts(
+                DynamicAmounts.battlefield(Player.You, GameObjectFilter.Creature).count(),
+                ComparisonOperator.GT,
+                DynamicAmounts.battlefield(Player.DefendingPlayer, GameObjectFilter.Creature).count()
+            )
+        )
     }
 
     staticAbility {
-        ability = CantBlockUnless(Conditions.ControlMoreCreatures)
+        ability = CantBlockUnless(
+            Conditions.CompareAmounts(
+                DynamicAmounts.battlefield(Player.You, GameObjectFilter.Creature).count(),
+                ComparisonOperator.GT,
+                DynamicAmounts.battlefield(Player.ControllerOfIterationEntity, GameObjectFilter.Creature).count()
+            )
+        )
     }
 
     metadata {

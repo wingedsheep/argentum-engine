@@ -27,7 +27,7 @@
   gap: 8px;
   margin: 0;
   color: var(--text-primary);
-  font-size: var(--font-sm);
+  font-size: 14px;
   font-weight: var(--font-weight-semibold);
 }
 

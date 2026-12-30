@@ -1654,7 +1654,7 @@ export function DeckbuilderPage() {
               resultLabel={
                 catalog.length === 0
                   ? 'Loading…'
-                  : `Showing ${displayed.length} of ${filtered.length}`
+                  : `Showing ${displayed.length.toLocaleString()} of ${filtered.length.toLocaleString()}`
               }
               filterChip={
                 primordialSummary?.pool && poolSetCodes.length > 0 ? (

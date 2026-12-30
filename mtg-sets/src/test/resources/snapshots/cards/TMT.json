@@ -4547,31 +4547,24 @@
                         "type": "ExchangeControl",
                         "target1": {
                             "type": "BoundVariable",
-                            "name": "t0"
+                            "name": "t0[0]"
                         },
                         "target2": {
                             "type": "BoundVariable",
-                            "name": "t1"
+                            "name": "t0[1]"
                         }
                     }
                 },
                 "targetRequirement": {
                     "type": "TargetObject",
+                    "count": 2,
                     "filter": {
-                        "baseFilter": "creature ctrl:you",
+                        "baseFilter": "creature",
                         "excludeSelf": true
                     },
-                    "id": "t0"
+                    "id": "t0",
+                    "differentControllers": true
                 },
-                "additionalTargetRequirements": [
-                    {
-                        "type": "TargetObject",
-                        "filter": {
-                            "baseFilter": "creature ctrl:opponent"
-                        },
-                        "id": "t1"
-                    }
-                ],
                 "descriptionOverride": "When Kitsune enters, you may exchange control of two other target creatures controlled by different players."
             },
             {
@@ -4591,31 +4584,24 @@
                         "type": "ExchangeControl",
                         "target1": {
                             "type": "BoundVariable",
-                            "name": "t2"
+                            "name": "t1[0]"
                         },
                         "target2": {
                             "type": "BoundVariable",
-                            "name": "t3"
+                            "name": "t1[1]"
                         }
                     }
                 },
                 "targetRequirement": {
                     "type": "TargetObject",
+                    "count": 2,
                     "filter": {
-                        "baseFilter": "creature ctrl:you",
+                        "baseFilter": "creature",
                         "excludeSelf": true
                     },
-                    "id": "t2"
+                    "id": "t1",
+                    "differentControllers": true
                 },
-                "additionalTargetRequirements": [
-                    {
-                        "type": "TargetObject",
-                        "filter": {
-                            "baseFilter": "creature ctrl:opponent"
-                        },
-                        "id": "t3"
-                    }
-                ],
                 "descriptionOverride": "Whenever Kitsune deals combat damage to a player, you may exchange control of two other target creatures controlled by different players."
             }
         ]
@@ -10193,7 +10179,7 @@
                     "type": "TargetObject",
                     "optional": true,
                     "filter": {
-                        "baseFilter": "creature own:opponent",
+                        "baseFilter": "creature own:triggering-player",
                         "zone": "Graveyard"
                     },
                     "id": "t0"

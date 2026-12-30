@@ -147,7 +147,7 @@
   text-shadow: 0 1px 14px rgba(0, 0, 0, 0.5);
 }
 
-.lede { margin: 4px 0 0; font-size: 15px; line-height: 1.5; color: #c3c9d7; }
+.lede { margin: 4px 0 0; font-size: 15px; line-height: 1.5; color: #c3c9d7; text-wrap: balance; }
 .muted { color: #8f98ac; }
 
 .button,
