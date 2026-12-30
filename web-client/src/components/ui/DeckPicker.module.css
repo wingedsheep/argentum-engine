@@ -148,6 +148,12 @@
   color: var(--text-muted);
 }
 
+/* Who leads the pasted deck: gold like the crown everywhere else a commander is marked. */
+.commanderLine {
+  font-size: 0.8rem;
+  color: #f0c75e;
+}
+
 .inlineButton {
   padding: 0;
   border: none;

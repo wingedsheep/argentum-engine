@@ -10,6 +10,7 @@ import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.scripting.AbilityCost
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.TimingRule
 import com.wingedsheep.sdk.scripting.effects.SearchDestination
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
@@ -285,6 +286,82 @@ class CommanderDeckGeneratorTest : FunSpec({
         val deck = generatorOver(drafted).generateFromPool(drafted, deckSize = 60, allowDuplicates = false)!!
 
         deck.deckList.filterKeys { it !in basicNames }.values.forEach { it shouldBe 1 }
+    }
+
+    fun CardDefinition.with(partner: KeywordAbility) = copy(keywordAbilities = listOf(partner))
+    fun background(name: String, cost: String) = CardDefinition.enchantment(
+        name = name,
+        manaCost = ManaCost.parse(cost),
+        subtypes = setOf(Subtype.BACKGROUND),
+        supertypes = setOf(Supertype.LEGENDARY),
+    ).copy(legalFormats = setOf(DeckFormat.COMMANDER))
+    val spells = pool().filter { "Legend" !in it.name }
+
+    test("a commander with partner leads with a partner, 100 cards counting both (CR 702.124b, c)") {
+        val cards = spells + listOf(
+            legend("Green Partner", "{2}{G}").with(KeywordAbility.partner()),
+            legend("Blue Partner", "{2}{U}").with(KeywordAbility.partner()),
+        )
+        val deck = generatorOver(cards).generate(listOf("AAA"), DeckFormat.COMMANDER)!!
+
+        deck.commanders.toSet() shouldBe setOf("Green Partner", "Blue Partner")
+        deck.deckList.values.sum() shouldBe 98
+        deck.totalCards shouldBe 100
+        deck.submissionList.values.sum() shouldBe 100
+        withClue("a commander in the command zone is not in the library") {
+            deck.deckList.keys.none { it in deck.commanders } shouldBe true
+        }
+        withClue("both colours of the pair are played: ${deck.deckList}") {
+            deck.deckList.keys.map(::baseName).toSet().containsAll(setOf("Forest", "Island")) shouldBe true
+            deck.deckList.keys.any { it.startsWith("Blue ") } shouldBe true
+            deck.deckList.keys.any { it.startsWith("Green ") } shouldBe true
+        }
+    }
+
+    test("partner abilities of different kinds are never paired (CR 702.124f)") {
+        val cards = spells + listOf(
+            legend("Green Partner", "{2}{G}").with(KeywordAbility.partner()),
+            legend("Blue Friend", "{2}{U}").with(KeywordAbility.partnerNamed("Friends forever")),
+            legend("Mono Green Legend", "{2}{G}"),
+        )
+        repeat(8) { seed ->
+            val deck = generatorOver(cards, kotlin.random.Random(seed)).generate(listOf("AAA"), DeckFormat.COMMANDER)!!
+            deck.commanders.size shouldBe 1
+            deck.totalCards shouldBe 100
+        }
+    }
+
+    test("a Background joins the commander that chooses one, and never leads (CR 702.124k)") {
+        val cards = spells + listOf(
+            legend("Green Chooser", "{2}{G}").with(KeywordAbility.chooseABackground()),
+            background("Blue Background", "{1}{U}"),
+        )
+        repeat(8) { seed ->
+            val deck = generatorOver(cards, kotlin.random.Random(seed)).generate(listOf("AAA"), DeckFormat.COMMANDER)!!
+            deck.commanders shouldBe listOf("Green Chooser", "Blue Background")
+        }
+    }
+
+    test("a partner that would stretch the manabase past three colours is left out") {
+        val cards = spells + listOf(
+            legend("Green Blue Partner", "{G}{U}").with(KeywordAbility.partner()),
+            legend("White Black Partner", "{W}{B}").with(KeywordAbility.partner()),
+        )
+        val deck = generatorOver(cards).generate(listOf("AAA"), DeckFormat.COMMANDER)!!
+        deck.secondCommander shouldBe null
+        deck.totalCards shouldBe 100
+    }
+
+    test("a Commander Masters pool pairs mono-coloured commanders that have no partner (CR 903.13f)") {
+        val drafted = (1..30).map { spell("Green $it", "{${it % 4}}{G}") } +
+            (1..30).map { spell("Blue $it", "{${it % 4}}{U}") } +
+            legend("Mono Green Legend", "{2}{G}") + legend("Mono Blue Legend", "{2}{U}")
+
+        generatorOver(drafted).generateFromPool(drafted, deckSize = 60)!!.commanders.size shouldBe 1
+
+        val paired = generatorOver(drafted).generateFromPool(drafted, deckSize = 60, monoColoredPartners = true)!!
+        paired.commanders.toSet() shouldBe setOf("Mono Green Legend", "Mono Blue Legend")
+        paired.totalCards shouldBe 60
     }
 
     test("a limited pool with no legal commander returns null") {

@@ -38,10 +38,10 @@ import { SettingsLabel } from '../ui/SettingsLabel'
 import {
   LobbyAiDeckModal,
   QuickAiDeckModal,
-  aiDeckSummary,
   initialAiSource,
   type AiDeckSource,
 } from './AiDeckChooser'
+import { aiDeckCommanders, aiDeckSummary } from './aiDeckLabel'
 import {
   CardsAxisBody,
   CardsAxisStrip,
@@ -422,9 +422,9 @@ export function LobbyScreen() {
                   <button
                     onClick={() => setAiDeckSeat(player.playerId)}
                     className={styles.settingsButton}
-                    title={`Choose what ${player.name} plays`}
+                    title={[`Choose what ${player.name} plays`, ...aiDeckCommanders(player.aiDeck)].join('\n')}
                   >
-                    {aiDeckSummary(player.aiDeck)}
+                    {aiDeckSummary(player.aiDeck, view.axes.rules === 'COMMANDER')}
                   </button>
                 )}
                 {!(view.kind === 'QUICK' && !isMomir && (player.isYou || (player.isAi && view.isHost))) &&
@@ -665,6 +665,7 @@ export function LobbyScreen() {
             playerName={seat.name}
             aiDeck={seat.aiDeck ?? null}
             format={lobbyState?.settings.deckFormat ?? null}
+            commanderRules={view.axes.rules === 'COMMANDER'}
             onClose={() => setAiDeckSeat(null)}
           />
         )
@@ -1219,14 +1220,14 @@ function PremadeDeckPickerPanel({
     autoSubmitted.current = true
     submitLobbyDeck(
       pendingDeck,
-      isCommanderShape ? pendingCommander : null,
+      pendingCommander,
       pendingSideboard,
-      isCommanderShape ? pendingSecondCommander : null,
+      pendingSecondCommander,
       pendingCompanion,
       pendingPrintings, pendingSupplements,
     )
   }, [
-    autoSubmit, hasSubmitted, canSubmit, submitLobbyDeck, pendingDeck, isCommanderShape, pendingCommander,
+    autoSubmit, hasSubmitted, canSubmit, submitLobbyDeck, pendingDeck, pendingCommander,
     pendingSecondCommander, pendingSideboard, pendingCompanion, pendingPrintings, pendingSupplements,
   ])
 
@@ -1258,6 +1259,7 @@ function PremadeDeckPickerPanel({
           onDeckChange={handleDeckChange}
           onValidityChange={setIsValid}
           format={deckFormat ?? null}
+          commanderRules={isCommanderShape}
           initialSavedDeckName={initialSavedDeckName}
           onSavedDeckNameChange={onSavedDeckNameChange}
           initialExampleName={initialExampleName}
@@ -1266,9 +1268,9 @@ function PremadeDeckPickerPanel({
         <button
           onClick={() => submitLobbyDeck(
             pendingDeck,
-            isCommanderShape ? pendingCommander : null,
+            pendingCommander,
             pendingSideboard,
-            isCommanderShape ? pendingSecondCommander : null,
+            pendingSecondCommander,
             pendingCompanion,
             pendingPrintings, pendingSupplements,
           )}

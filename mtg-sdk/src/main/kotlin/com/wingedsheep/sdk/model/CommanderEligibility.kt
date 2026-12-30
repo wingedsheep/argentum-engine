@@ -60,9 +60,24 @@ object CommanderEligibility {
         else -> null
     }
 
-    /** The partner abilities printed on [card] (CR 702.124a); empty when it has none. */
-    fun partnerKinds(card: CardDefinition): List<PartnerKind> =
-        card.keywordAbilities.filterIsInstance<KeywordAbility.Partner>().map { it.kind }
+    /**
+     * Sets whose draft boosters give every commander of one or fewer colors the partner ability for
+     * deck construction (CR 903.13f) — Commander Masters.
+     */
+    val MONO_COLORED_PARTNER_SETS: Set<String> = setOf("CMM")
+
+    /**
+     * The partner abilities [card] has for deck construction (CR 702.124a); empty when it has none.
+     * That is the printed ones, plus "partner" itself under [monoColoredPartners] — a draft with
+     * [MONO_COLORED_PARTNER_SETS] boosters — for a card that can be a commander by itself and has
+     * at most one color in its color identity (CR 903.13f).
+     */
+    fun partnerKinds(card: CardDefinition, monoColoredPartners: Boolean = false): List<PartnerKind> {
+        val printed = card.keywordAbilities.filterIsInstance<KeywordAbility.Partner>().map { it.kind }
+        val granted = monoColoredPartners && PartnerKind.Plain !in printed &&
+            card.colorIdentity.size <= 1 && isLegalCommander(card)
+        return if (granted) printed + PartnerKind.Plain else printed
+    }
 
     /** True if [card] has any partner ability — i.e. it *may* be one half of a commander pair. */
     fun hasPartnerAbility(card: CardDefinition): Boolean = partnerKinds(card).isNotEmpty()
@@ -92,8 +107,14 @@ object CommanderEligibility {
      *
      * Each card must also be a legal commander in its own right (CR 903.3), except the Background
      * half of a choose-a-Background pair, which is what that ability exists to admit.
+     *
+     * [monoColoredPartners] applies the Commander Masters draft rule — see [partnerKinds].
      */
-    fun pairingError(first: CardDefinition, second: CardDefinition): String? {
+    fun pairingError(
+        first: CardDefinition,
+        second: CardDefinition,
+        monoColoredPartners: Boolean = false,
+    ): String? {
         if (first.name == second.name) {
             return "A deck can't have two copies of ${first.name} as its commanders"
         }
@@ -110,14 +131,14 @@ object CommanderEligibility {
         }
         // The Doctor half of a Doctor's companion pair needs no partner ability of its own.
         if (isDoctorPair(first, second) || isDoctorPair(second, first)) return null
-        if (!hasPartnerAbility(first) || !hasPartnerAbility(second)) {
-            val missing = if (!hasPartnerAbility(first)) first else second
+        val firstKinds = partnerKinds(first, monoColoredPartners)
+        val secondKinds = partnerKinds(second, monoColoredPartners)
+        if (firstKinds.isEmpty() || secondKinds.isEmpty()) {
+            val missing = if (firstKinds.isEmpty()) first else second
             return "${missing.name} has no partner ability, so it can't share command with ${
                 if (missing === first) second.name else first.name
             }"
         }
-        val firstKinds = partnerKinds(first)
-        val secondKinds = partnerKinds(second)
         val paired = firstKinds.any { a -> secondKinds.any { b -> kindsPair(a, first, b, second) } }
         if (paired) return null
         return "${first.name} (${firstKinds.joinToString { it.description }}) and " +
@@ -126,7 +147,11 @@ object CommanderEligibility {
     }
 
     /** True when [first] and [second] form a legal two-commander pair. */
-    fun canPair(first: CardDefinition, second: CardDefinition): Boolean = pairingError(first, second) == null
+    fun canPair(
+        first: CardDefinition,
+        second: CardDefinition,
+        monoColoredPartners: Boolean = false,
+    ): Boolean = pairingError(first, second, monoColoredPartners) == null
 
     /**
      * The combined color identity of a deck's commanders (CR 903.4, 702.124c) — the union of each

@@ -13,6 +13,7 @@ import com.wingedsheep.sdk.core.Format
 import com.wingedsheep.sdk.limited.BoosterStrategy
 import com.wingedsheep.sdk.limited.CommanderDraftBooster
 import com.wingedsheep.sdk.model.CardDefinition
+import com.wingedsheep.sdk.model.CommanderEligibility
 import com.wingedsheep.sdk.model.EntityId
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -611,6 +612,15 @@ class TournamentLobby(
      * even observe it. Everything now reads this.
      */
     val usesCommanderRules: Boolean get() = rules.usesCommanders
+
+    /**
+     * Whether this lobby's packs include Commander Masters boosters, which give every commander of
+     * one or fewer colours the partner ability for deck building (CR 903.13f). A cube is its own
+     * card list, not that set's boosters, and a brought deck comes from no packs at all.
+     */
+    val monoColoredPartners: Boolean
+        get() = usesCommanderRules && !isCube && format != TournamentFormat.PREMADE_DECKS &&
+            setCodes.any { it in CommanderEligibility.MONO_COLORED_PARTNER_SETS && boosterDistribution[it] != 0 }
 
     /** Both brackets and pods use the same deck shape and casual mulligan rule. */
     fun commanderGameFormat(): Format.Commander {
@@ -2313,6 +2323,7 @@ class TournamentLobby(
                 ranked = ranked,
                 rankedEligible = rankedEligible,
                 playingForAnte = playingForAnte,
+                monoColoredPartners = monoColoredPartners,
             ),
             isHost = isHost(forPlayerId)
         )

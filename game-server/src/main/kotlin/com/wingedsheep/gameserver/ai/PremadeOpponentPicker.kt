@@ -5,7 +5,6 @@ import com.wingedsheep.gameserver.controller.DecksController
 import com.wingedsheep.gameserver.deck.DeckValidator
 import com.wingedsheep.gameserver.protocol.DeckRequestConverter
 import com.wingedsheep.sdk.core.DeckFormat
-import com.wingedsheep.sdk.model.Deck
 import org.springframework.stereotype.Component
 import kotlin.random.Random
 
@@ -53,8 +52,11 @@ class PremadeOpponentPicker(
             .filter { format == null || isLegal(it, format) }
             .randomOrNull(random)
             ?.let { starter ->
-                val commanders = listOfNotNull(starter.commander)
-                GeneratedDeck(DeckRequestConverter.stripCommanders(starter.cards, commanders), starter.commander)
+                GeneratedDeck(
+                    DeckRequestConverter.stripCommanders(starter.cards, starter.commanders),
+                    commander = starter.commander,
+                    secondCommander = starter.secondCommander,
+                )
             }
     }
 
@@ -92,9 +94,8 @@ class PremadeOpponentPicker(
 
     private fun isLegal(starter: DecksController.ExampleDeckDTO, format: DeckFormat): Boolean =
         if (starter.commander != null) {
-            val library = DeckRequestConverter.stripCommanders(starter.cards, listOf(starter.commander))
             deckValidator.validate(
-                Deck(cards = library.flatMap { (name, n) -> List(n) { name } }, commander = starter.commander),
+                DeckRequestConverter.toCommanderDeck(starter.cards, starter.commander, starter.secondCommander),
                 format,
             ).valid
         } else {

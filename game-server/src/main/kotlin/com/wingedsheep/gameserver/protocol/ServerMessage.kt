@@ -669,6 +669,11 @@ sealed interface ServerMessage {
         val rankedEligible: Boolean = false,
         /** Whether the lobby's games are played for ante (CR 407). Never true together with [ranked]. */
         val playingForAnte: Boolean = false,
+        /**
+         * True when the packs include Commander Masters boosters: while building from them, every
+         * commander of one or fewer colours has partner (CR 903.13f).
+         */
+        val monoColoredPartners: Boolean = false,
     )
 
     /**

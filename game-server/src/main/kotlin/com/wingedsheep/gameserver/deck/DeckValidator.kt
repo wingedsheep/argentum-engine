@@ -96,8 +96,17 @@ class DeckValidator @Autowired constructor(
      * format-legality checks (so e.g. submitting a commander a second time inside [Deck.cards]
      * trips the singleton cap), and so a two-commander deck's 100 cards include both commanders
      * (CR 702.124b).
+     *
+     * [commanderRules] says the game is a Commander one whatever [format] restricts decks to. A
+     * lobby can run Commander with no deck-legality restriction, and which two cards may share
+     * command is then still a rule of the game (CR 702.124), so an illegal pair is refused there too.
      */
-    fun validate(deck: Deck, format: DeckFormat? = null, playingForAnte: Boolean = false): DeckValidationResult {
+    fun validate(
+        deck: Deck,
+        format: DeckFormat? = null,
+        playingForAnte: Boolean = false,
+        commanderRules: Boolean = format?.isCommanderShape == true,
+    ): DeckValidationResult {
         val commanders = deck.commanders
         val counts = deck.cards.groupingBy { it }.eachCount().toMutableMap()
         for (commander in commanders) counts.merge(commander, 1, Int::plus)
@@ -119,7 +128,28 @@ class DeckValidator @Autowired constructor(
             supplementary = SupplementaryDecks(deck.attractions, deck.stickerSheets),
             sideboard = deck.sideboard.map { it.name },
             playingForAnte = playingForAnte,
-        )
+        ).let { result ->
+            if (!commanderRules || format?.isCommanderShape == true) return@let result
+            val issue = commanderPairIssue(commanders) ?: return@let result
+            result.copy(valid = false, errors = result.errors + issue)
+        }
+    }
+
+    /**
+     * Why [commanders] can't lead a deck together, or null when there are fewer than two of them or
+     * they are a legal pair. An unknown card isn't this check's business — UNKNOWN_CARD covers it.
+     */
+    private fun commanderPairIssue(
+        commanders: List<String>,
+        monoColoredPartners: Boolean = false,
+    ): DeckValidationIssue? {
+        if (commanders.size < 2) return null
+        // No partner ability can give a deck more than two commanders (CR 702.124g).
+        val message = if (commanders.size > 2) "A deck can have at most two commanders" else {
+            val (first, second) = commanders.map { cardRegistry.getCard(it) ?: return null }
+            CommanderEligibility.pairingError(first, second, monoColoredPartners) ?: return null
+        }
+        return DeckValidationIssue(code = "INVALID_COMMANDER_PAIR", message = message, cardName = null)
     }
 
     /**
@@ -574,6 +604,7 @@ class DeckValidator @Autowired constructor(
         countsByBaseName: Map<String, Int>,
         formatLabel: String,
         errors: MutableList<DeckValidationIssue>,
+        monoColoredPartners: Boolean = false,
     ) {
         if (commanders.isEmpty()) {
             errors += DeckValidationIssue(
@@ -586,45 +617,24 @@ class DeckValidator @Autowired constructor(
         // UNKNOWN_CARD is already raised by the main loop for a commander missing from the
         // registry — no second error needed.
         val commanderCards = commanders.map { cardRegistry.getCard(it) ?: return }
-        when (commanderCards.size) {
-            1 -> {
-                val commanderCard = commanderCards.single()
-                if (!CommanderEligibility.isLegalCommander(commanderCard)) {
-                    val why = if (CommanderEligibility.isBackground(commanderCard)) {
-                        " on its own — a Background needs a commander with \"Choose a Background\" beside it"
-                    } else {
-                        ""
-                    }
-                    errors += DeckValidationIssue(
-                        code = "INVALID_COMMANDER",
-                        message = "${commanderCard.name} cannot be a $formatLabel commander$why",
-                        cardName = commanderCard.name,
-                    )
-                    // Identity check against an illegal commander would be misleading — bail.
-                    return
-                }
+        commanderPairIssue(commanders, monoColoredPartners)?.let {
+            errors += it
+            return
+        }
+        val soleCommander = commanderCards.singleOrNull()
+        if (soleCommander != null && !CommanderEligibility.isLegalCommander(soleCommander)) {
+            val why = if (CommanderEligibility.isBackground(soleCommander)) {
+                " on its own — a Background needs a commander with \"Choose a Background\" beside it"
+            } else {
+                ""
             }
-            2 -> {
-                val (first, second) = commanderCards
-                val pairingError = CommanderEligibility.pairingError(first, second)
-                if (pairingError != null) {
-                    errors += DeckValidationIssue(
-                        code = "INVALID_COMMANDER_PAIR",
-                        message = pairingError,
-                        cardName = null,
-                    )
-                    return
-                }
-            }
-            else -> {
-                // No partner ability can give a deck more than two commanders (CR 702.124g).
-                errors += DeckValidationIssue(
-                    code = "INVALID_COMMANDER_PAIR",
-                    message = "A deck can have at most two commanders",
-                    cardName = null,
-                )
-                return
-            }
+            errors += DeckValidationIssue(
+                code = "INVALID_COMMANDER",
+                message = "${soleCommander.name} cannot be a $formatLabel commander$why",
+                cardName = soleCommander.name,
+            )
+            // Identity check against an illegal commander would be misleading — bail.
+            return
         }
 
         val commanderNames = commanderCards.map { it.name }.toSet()
@@ -842,13 +852,17 @@ class DeckValidator @Autowired constructor(
      *    on non-basics. When false, paper-Commander singleton rules apply (max 1, with the usual
      *    "any number named X" oracle override).
      *  - The commander must be in [pool] and [CommanderEligibility.isLegalCommander]-legal, and
-     *    every other card's colour identity must fit within the commander's identity.
+     *    every other card's colour identity must fit within the commander's identity. Two
+     *    commanders pair as they do in constructed (CR 702.124), except that [monoColoredPartners]
+     *    — a Commander Masters draft — gives every commander of one or fewer colours partner
+     *    (CR 903.13f).
      */
     fun validateCommanderLimited(
         deck: Deck,
         pool: List<CardDefinition>,
         minDeckSize: Int = 60,
         allowDuplicates: Boolean = true,
+        monoColoredPartners: Boolean = false,
     ): DeckValidationResult {
         val errors = mutableListOf<DeckValidationIssue>()
         val warnings = mutableListOf<DeckValidationIssue>()
@@ -911,6 +925,7 @@ class DeckValidator @Autowired constructor(
             countsByBaseName = allCounts,
             formatLabel = "Commander Draft",
             errors = errors,
+            monoColoredPartners = monoColoredPartners,
         )
 
         deck.companion?.let { companion ->

@@ -7,6 +7,7 @@
  * into the textarea when a saved deck is opened for editing.
  */
 import { describe, expect, it } from 'vitest'
+import type { CardSummary } from '@/components/deckbuilder/cardFilter'
 import { formatDeckText, parseDeckText } from '../deckPasteText'
 
 const ARENA_EXPORT = `Deck
@@ -66,6 +67,30 @@ describe('DeckPicker paste parsing', () => {
     expect(parsed.sideboard).toEqual({ 'Lurrus of the Dream-Den': 1 })
     // A Companion section names the deck's companion (CR 702.139).
     expect(parsed.companion).toBe('Lurrus of the Dream-Den')
+    expect(parsed.commanders).toEqual(["Atraxa, Praetors' Voice"])
+  })
+
+  it('round-trips a partner pair under a Commander header', () => {
+    const cards = { 'Ishai, Ojutai Dragonspeaker': 1, 'Ravos, Soultender': 1, 'Sol Ring': 1, Plains: 97 }
+    const pair = ['Ishai, Ojutai Dragonspeaker', 'Ravos, Soultender']
+    const text = formatDeckText(cards, undefined, null, pair)
+    expect(text).toBe('Commander\n1 Ishai, Ojutai Dragonspeaker\n1 Ravos, Soultender\n\nDeck\n1 Sol Ring\n97 Plains')
+    const again = parseDeckText(text)
+    expect(again.commanders).toEqual(pair)
+    expect(again.cards).toEqual(cards)
+  })
+
+  it('designates commanders by the catalogue’s spelling, bare names included', () => {
+    const known = 'Ishai, Ojutai Dragonspeaker'
+    const lookup = (name: string) =>
+      name.toLowerCase() === known.toLowerCase() ? ({ name: known } as CardSummary) : undefined
+    const parsed = parseDeckText('Commander\nishai, ojutai dragonspeaker\n\nDeck\n99 Plains', { lookup })
+    expect(parsed.commanders).toEqual([known])
+    expect(parsed.cards).toEqual({ [known]: 1, Plains: 99 })
+  })
+
+  it('names no commander for a list without one', () => {
+    expect(parseDeckText(ARENA_EXPORT).commanders).toEqual([])
   })
 
   it('writes a companion back under its own header so the paste reads it again', () => {

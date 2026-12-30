@@ -52,6 +52,7 @@ import {
 } from '@/components/deck/DeckTile'
 import { formatDeckText, parseDeckText } from './deckPasteText'
 import type { CardSummary } from '../deckbuilder/cardFilter'
+import { catalogLookup } from '../deckbuilder/parseArenaDeck'
 import { SetSelector, rollRandomSet } from './SetSelector'
 import styles from './DeckPicker.module.css'
 
@@ -60,9 +61,9 @@ type Tab = DeckPickerTab
 
 export interface DeckPickerProps {
   /**
-   * Emitted whenever the deck content changes. The deck list is the full deck (including the
-   * commander, when applicable, merged into the card counts). The optional `commander` is the
-   * designated commander card name when the active selection is a saved deck with one. Quick
+   * Emitted whenever the deck content changes. The deck list is the library: a designated
+   * commander is named by `commander` and left out of the counts. Any selection can carry one — a
+   * saved deck, a starter, or a pasted list's `Commander` section. Quick
    * Game / Premade-Decks tournament flows pass it through to the server so commander-shape
    * formats can wire the engine into Format.Commander. `secondCommander` is the partner of
    * `commander` for a partner pair (CR 702.124); both are stripped from `deckList` alike.
@@ -105,6 +106,11 @@ export interface DeckPickerProps {
    * Null/undefined = no restriction.
    */
   format?: string | null
+  /**
+   * Whether the game runs Commander rules. Asked apart from {@link format} because a lobby can run
+   * Commander with no deck-legality restriction. Defaults to what the format implies.
+   */
+  commanderRules?: boolean | undefined
   /**
    * Optional controlled tab. Pass it together with {@link onTabChange} to hoist the picker's tab
    * out of the picker — the unified lobby does this so that "Random pool" on its **Cards** axis
@@ -155,6 +161,8 @@ interface ExampleDeck {
   commanderPrinting?: PrintingRef | null
   /** The second commander of a partner pair, when the example has one. */
   secondCommander?: string | null
+  /** Preferred printing for the second commander. */
+  secondCommanderPrinting?: PrintingRef | null
 }
 
 type ValidationResult = DeckValidationResult
@@ -174,6 +182,7 @@ export function DeckPicker({
   disabled = false,
   tabs = ALL_TABS,
   format = null,
+  commanderRules,
   tab: controlledTab,
   onTabChange,
   initialSavedDeckName,
@@ -196,6 +205,7 @@ export function DeckPicker({
   // what this decides — *not* whether the set choice matters, which it does either way (see
   // `randomDescription`).
   const randomIsConstructed = format !== null && !COMMANDER_SHAPES.includes(format.toUpperCase())
+  const isCommanderGame = commanderRules ?? (format !== null && COMMANDER_SHAPES.includes(format.toUpperCase()))
   const formatLabel = format?.replace('_', ' ').toLowerCase() ?? ''
   const constructedSize = autoBuiltDeckSize(format)
 
@@ -236,11 +246,6 @@ export function DeckPicker({
     onTabChange?.(next)
   }, [onTabChange])
   const [pasteText, setPasteText] = useState('')
-  // Commander designation that rides along with the Paste tab. The paste textarea has no
-  // commander UI of its own — loading a commander-shape example is the only way this gets
-  // populated. Cleared whenever the user edits the paste text manually so a stale designation
-  // can't outlive the original example contents.
-  const [pasteCommanders, setPasteCommanders] = useState<readonly string[]>([])
   const [selectedSavedId, setSelectedSavedId] = useState<string | null>(null)
   const [selectedExampleId, setSelectedExampleId] = useState<string | null>(null)
   const [pendingName, setPendingName] = useState('')
@@ -404,7 +409,11 @@ export function DeckPicker({
     }
   }, [])
 
-  const parsedPaste = useMemo(() => parseDeckText(pasteText), [pasteText])
+  const lookupCard = useMemo(() => catalogLookup(Object.values(cards)), [cards])
+  const parsedPaste = useMemo(
+    () => parseDeckText(pasteText, { commanderDeck: isCommanderGame, lookup: lookupCard }),
+    [pasteText, isCommanderGame, lookupCard],
+  )
 
   // The deck list emitted to the parent based on the active tab.
   const currentDeck: Record<string, number> = useMemo(() => {
@@ -440,21 +449,21 @@ export function DeckPicker({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [parsedPaste.deckName])
 
-  // Commander designation. Saved decks store one explicitly; commander-shape examples carry
-  // theirs through Paste via [pasteCommanders]. Random has no commander hint.
+  // Commander designation. Saved decks and examples store one explicitly; a pasted list names its
+  // own under a `Commander` header. Random has no commander hint.
   // A partner pair (CR 702.124) designates two; the first is `commander`, the second its partner.
   const currentCommanders: readonly string[] = useMemo(() => {
     if (tab === 'saved') {
       const saved = decks.find((d) => d.id === selectedSavedId)
       return saved ? commandersOf(saved) : []
     }
-    if (tab === 'paste') return pasteCommanders
+    if (tab === 'paste') return parsedPaste.commanders
     if (tab === 'examples') {
       const ex = examples.find((e) => e.id === selectedExampleId)
       return ex ? commandersOf(ex) : []
     }
     return []
-  }, [tab, decks, selectedSavedId, pasteCommanders, examples, selectedExampleId])
+  }, [tab, decks, selectedSavedId, parsedPaste, examples, selectedExampleId])
   const currentCommander: string | null = currentCommanders[0] ?? null
   const currentSecondCommander: string | null = currentCommanders[1] ?? null
 
@@ -506,6 +515,9 @@ export function DeckPicker({
       return {
         ...ex.printings,
         ...(ex.commander && ex.commanderPrinting ? { [ex.commander]: ex.commanderPrinting } : {}),
+        ...(ex.secondCommander && ex.secondCommanderPrinting
+          ? { [ex.secondCommander]: ex.secondCommanderPrinting }
+          : {}),
       }
     }
     return {}
@@ -553,6 +565,7 @@ export function DeckPicker({
       body: JSON.stringify({
         deckList: deckListForServer,
         ...(format ? { format } : {}),
+        ...(isCommanderGame ? { commanderRules: true } : {}),
         ...(currentCommander ? { commander: currentCommander } : {}),
         ...(currentCommander && currentSecondCommander ? { secondCommander: currentSecondCommander } : {}),
         // A companion is checked against the deck on the same pass (CR 702.139).
@@ -579,7 +592,7 @@ export function DeckPicker({
     }
   }, [
     currentDeck, deckListForServer, currentCommander, currentSecondCommander, currentCompanion, currentSideboard, supplements,
-    onValidityChange, format,
+    onValidityChange, format, isCommanderGame,
   ])
 
   const stats = useMemo(() => computeDeckStats(currentDeck, cards), [currentDeck, cards])
@@ -598,8 +611,7 @@ export function DeckPicker({
   ].filter(Boolean).join(' and ')
 
   const handleCustomizeExample = (ex: ExampleDeck) => {
-    setPasteText(formatDeckText(ex.cards))
-    setPasteCommanders(commandersOf(ex))
+    setPasteText(formatDeckText(ex.cards, undefined, null, commandersOf(ex)))
     setPendingName(ex.name)
     setPendingDetails(ex.note ? { note: ex.note } : {})
     setTab('paste')
@@ -610,7 +622,9 @@ export function DeckPicker({
     // Routes to the account when signed in (then refresh so the new cloud deck appears), else local.
     const { id } = await saveDeckRouted({
       name: pendingName.trim(),
-      cards: currentDeck,
+      cards: deckListForServer,
+      ...(currentCommander ? { commander: currentCommander } : {}),
+      ...(currentCommander && currentSecondCommander ? { secondCommander: currentSecondCommander } : {}),
       ...(Object.keys(currentSideboard).length > 0 ? { sideboard: currentSideboard } : {}),
       ...(currentCompanion ? { companion: currentCompanion } : {}),
       ...pendingDetails,
@@ -689,7 +703,9 @@ export function DeckPicker({
               // which is stored separately on `SavedDeck` but should appear in the
               // text the user can edit.
               setPasteText(
-                formatDeckText(mergeCommanderIntoCards(d.cards, ...commandersOf(d)), d.sideboard, d.companion),
+                formatDeckText(
+                  mergeCommanderIntoCards(d.cards, ...commandersOf(d)), d.sideboard, d.companion, commandersOf(d),
+                ),
               )
               setPendingName(d.name)
               setPendingDetails({
@@ -719,15 +735,12 @@ export function DeckPicker({
           <>
             <textarea
               value={pasteText}
-              onChange={(e) => {
-                setPasteText(e.target.value)
-                // A manual edit voids any commander designation an example may have carried —
-                // the user might have removed the commander card from the list entirely.
-                if (pasteCommanders.length > 0) setPasteCommanders([])
-              }}
+              onChange={(e) => setPasteText(e.target.value)}
               disabled={disabled}
               className={styles.textarea}
-              placeholder={'4 Lightning Bolt\n4 Goblin Guide\n12 Mountain\n…'}
+              placeholder={isCommanderGame
+                ? 'Commander\n1 Ishai, Ojutai Dragonspeaker\n1 Ravos, Soultender\n\nDeck\n1 Sol Ring\n…'
+                : '4 Lightning Bolt\n4 Goblin Guide\n12 Mountain\n…'}
             />
             <p className={styles.helperText}>
               One card per line. Format: "4 Card Name" or "Card Name x4". A{' '}
@@ -736,6 +749,17 @@ export function DeckPicker({
                 ? ` Sideboard: ${pasteSideboardCount} card${pasteSideboardCount === 1 ? '' : 's'}.`
                 : ''}
             </p>
+            {currentCommanders.length > 0 ? (
+              <p className={styles.commanderLine} data-testid="paste-commanders">
+                <span aria-hidden>♛</span>{' '}
+                {currentCommanders.length > 1 ? 'Commanders' : 'Commander'}:{' '}
+                <strong>{currentCommanders.join(' + ')}</strong>
+              </p>
+            ) : isCommanderGame && Object.keys(currentDeck).length > 0 && (
+              <p className={styles.helperText} data-testid="paste-commanders">
+                No commander yet. Put it under a <code>Commander</code> header, or two partners to lead together.
+              </p>
+            )}
             {pasteSupplementText && (
               <p className={styles.helperText}>
                 This deck also brings {pasteSupplementText}.{' '}

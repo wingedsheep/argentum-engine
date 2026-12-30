@@ -14,6 +14,7 @@
  * This module is pure: no store reads, no side effects. The commands that write back live in
  * `useLobbyCommands.ts`.
  */
+import { aiDeckSummary } from './aiDeckLabel'
 import type { LobbyState } from '@/store/slices/types'
 import { labelForFormat } from '@/utils/deckLegality'
 import type { AiDeckSpecView, QuickGameLobbyStateMessage } from '@/types'
@@ -168,6 +169,12 @@ export function fromQuickGameLobby(
     lobby.vsAi && axes.rules === 'COMMANDER'
     && lobby.aiDeck?.kind === 'deck' && !lobby.aiDeck.commander
 
+  // A Commander deck picked for the AI goes by its commanders, not the server's "Chosen deck (100)".
+  const deckLabel = (p: (typeof lobby.players)[number]) =>
+    p.isAi && axes.rules === 'COMMANDER' && lobby.aiDeck?.kind === 'deck' && lobby.aiDeck.commander
+      ? aiDeckSummary(lobby.aiDeck, true)
+      : p.deckLabel
+
   const players = lobby.players.map((p): LobbyViewPlayer => ({
     playerId: p.playerId,
     name: p.playerName,
@@ -179,8 +186,8 @@ export function fromQuickGameLobby(
     status: !p.deckSelected
       ? 'Choosing deck…'
       : p.ready
-        ? `✓ Ready · ${p.deckLabel}`
-        : `Deck: ${p.deckLabel}`,
+        ? `✓ Ready · ${deckLabel(p)}`
+        : `Deck: ${deckLabel(p)}`,
     tone: p.ready ? 'ready' : 'joined',
     ...(p.playerId === lobby.youPlayerId && !isMomir && !p.deckSelected ? { needsDeck: true } : {}),
   }))

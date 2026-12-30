@@ -521,15 +521,20 @@ sealed, or premade), then one N-player game".
 - **`SetLobbyAiDeck { playerId, spec }`** is the per-seat twin of `SetQuickGameAiDeck`: the host picks
   what *one* AI brings, in the same `AiDeckSpec` vocabulary (`auto` / `sets` / `deck`). Held per seat
   on `LobbyPlayerState.aiDeckSpec` and echoed back as `LobbyPlayerInfo.aiDeck` — an `AiDeckSpecView`
-  summary (kind, sets, label, card count, designated commander), never the decklist itself, since
-  lobby state re-broadcasts on every change. A `deck` spec carries an optional `commander`; the list
+  summary (kind, sets, label, card count, designated commanders), never the decklist itself, since
+  lobby state re-broadcasts on every change. A `deck` spec carries an optional `commander`, and
+  `secondCommander` for a partner pair (CR 702.124) — both kept out of `deckList`; the list
   is validated against the lobby's `deckFormat` on arrival, and the
   seat's deck is re-rolled immediately rather than at game start: the premade start gate wants every
   seat to have submitted, so the deck has to exist while the host is still looking at the lobby.
-  Rejected outside `PREMADE_DECKS`, where the AI builds from the pool it was dealt.
+  Rejected outside `PREMADE_DECKS`, where the AI builds from the pool it was dealt. Without Commander
+  rules a deck's commanders, a player's or an AI's, are ordinary cards of its library.
 - **Commander AI.** Every source picks its own commander. `auto` / `sets` build a singleton deck to
   the lobby's commander-shaped `deckFormat` — or to paper Commander when the Rules axis says Commander
   and no legality was set — and a limited pool is built from with `CommanderDeckGenerator.generateFromPool`.
+  A generated commander with a partner ability is paired with a partner from the same cards. With
+  Commander Masters boosters in the packs (`LobbySettings.monoColoredPartners`) every commander of one
+  or fewer colours has partner for deck building (CR 903.13f), for players and the AI alike.
   A `deck` spec is the one source that can be *missing* a commander, since the host chose the list; the
   server validates the full Commander deck on arrival and the lobby holds at its normal deck-submission
   gate until the choice exists. A seat whose pool holds no legal commander at all stays un-submitted

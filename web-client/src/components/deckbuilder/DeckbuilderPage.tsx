@@ -2793,7 +2793,7 @@ function SavedDecksBrowser({
   const legalityInput = useMemo(() => {
     const out: LegalityDecks = {}
     for (const d of decks) {
-      out[d.id] = { cards: mergeCommanderIntoCards(d.cards, d.commander ?? null), ...supplementaryDecks(d) }
+      out[d.id] = { cards: mergeCommanderIntoCards(d.cards, ...commandersOf(d)), ...supplementaryDecks(d) }
     }
     return out
   }, [decks])

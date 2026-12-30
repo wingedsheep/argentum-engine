@@ -120,4 +120,12 @@ object DeckRequestConverter {
         }
         return next
     }
+
+    /**
+     * Inverse of [stripCommanders]: put each of [commanders] back that [deckList] doesn't list. A
+     * game without Commander rules has no command zone to hold them, so there they are ordinary
+     * cards of the deck.
+     */
+    fun mergeCommanders(deckList: Map<String, Int>, commanders: List<String>): Map<String, Int> =
+        deckList + commanders.filterNot { (deckList[it] ?: 0) > 0 }.associateWith { 1 }
 }

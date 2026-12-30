@@ -49,21 +49,6 @@ export function initialAiSource(aiDeck: AiDeckSpecView | null | undefined): AiDe
   return (aiDeck?.kind as AiDeckSource | undefined) ?? 'auto'
 }
 
-/** The roster-row summary: what this seat is bringing, short enough to sit beside a name. */
-export function aiDeckSummary(aiDeck: AiDeckSpecView | null | undefined): string {
-  if (!aiDeck) return 'Auto'
-  switch (aiDeck.kind) {
-    case 'sets':
-      return aiDeck.setCodes?.length ? aiDeck.setCodes.join(', ') : 'Auto'
-    case 'deck':
-      return aiDeck.cardCount
-        ? `${aiDeck.label ?? 'Chosen deck'} (${aiDeck.cardCount})`
-        : (aiDeck.label ?? 'Chosen deck')
-    default:
-      return 'Auto'
-  }
-}
-
 export interface AiDeckChooserProps {
   /** The server's summary of the current choice; re-hydrates the controls after a reconnect. */
   aiDeck: AiDeckSpecView | null
@@ -134,7 +119,7 @@ export function AiDeckChooser({
       deckList: Record<string, number>,
       commander?: string | null,
       _sideboard?: Record<string, number>,
-      _secondCommander?: string | null,
+      secondCommander?: string | null,
       _companion?: string | null,
       _deckFormat?: string | null,
       printings: Readonly<Record<string, PrintingRef>> = {},
@@ -142,7 +127,7 @@ export function AiDeckChooser({
     ) => {
       const total = Object.values(deckList).reduce((a, b) => a + b, 0)
       if (total === 0) return
-      const key = `${Object.entries(deckList).sort().map(([n, c]) => `${n}:${c}`).join('|')}|${commander ?? ''}|${serializePrintings(printings)}|${JSON.stringify(supplements)}`
+      const key = `${Object.entries(deckList).sort().map(([n, c]) => `${n}:${c}`).join('|')}|${commander ?? ''}|${secondCommander ?? ''}|${serializePrintings(printings)}|${JSON.stringify(supplements)}`
       if (key === lastDeckKeyRef.current) return
       lastDeckKeyRef.current = key
       onSpecChange({
@@ -150,6 +135,7 @@ export function AiDeckChooser({
         deckList,
         label: 'Chosen deck',
         commander: commander ?? null,
+        secondCommander: secondCommander ?? null,
         printings,
         ...supplements,
       } satisfies AiDeckSpec)
@@ -177,7 +163,7 @@ export function AiDeckChooser({
           {source === 'auto' && (
             <div className={styles.variantCaption}>
               {isCommanderShape
-                ? `The server picks the AI a commander and builds it a ${commanderSize}-card singleton deck in that commander's colours.`
+                ? `The server picks the AI a commander — or a pair of partners — and builds it a ${commanderSize}-card singleton deck in their colours.`
                 : format
                   ? `The server builds the AI a ${constructedSize}-card ${formatLabel}-legal deck.`
                   : 'The server opens eight boosters from your set and auto-builds the AI a 40-card deck.'}
@@ -220,7 +206,9 @@ export function AiDeckChooser({
           <div className={styles.aiDeckSectionHeader}>
             <span className={styles.aiDeckSectionTitle}>The AI opponent’s deck</span>
             <span className={styles.aiDeckSectionHint}>
-              Checked against the lobby format when you pick it.
+              {isCommanderShape
+                ? 'One commander or two partners — both start in the AI’s command zone.'
+                : 'Checked against the lobby format when you pick it.'}
             </span>
           </div>
           <DeckPicker
@@ -228,6 +216,7 @@ export function AiDeckChooser({
             availableSets={availableSets}
             disabled={disabled}
             format={format}
+            commanderRules={isCommanderShape}
             tabs={['saved', 'examples', 'paste']}
           />
         </div>
@@ -316,12 +305,14 @@ export function LobbyAiDeckModal({
   playerName,
   aiDeck,
   format,
+  commanderRules,
   onClose,
 }: {
   playerId: string
   playerName: string
   aiDeck: AiDeckSpecView | null
   format: string | null
+  commanderRules: boolean
   onClose: () => void
 }) {
   const setLobbyAiDeck = useGameStore((s) => s.setLobbyAiDeck)
@@ -338,6 +329,7 @@ export function LobbyAiDeckModal({
       <AiDeckChooser
         aiDeck={aiDeck}
         format={format}
+        commanderRules={commanderRules}
         onSpecChange={onSpecChange}
       />
     </DeckPickerModal>

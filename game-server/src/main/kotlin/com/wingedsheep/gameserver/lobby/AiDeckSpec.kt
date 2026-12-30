@@ -64,12 +64,27 @@ sealed interface AiDeckSpec {
         val label: String = "Custom",
         /** Designated commander for commander-shaped formats; absent for ordinary decks. */
         val commander: String? = null,
-        /** The printings picked for the deck and its commander, card name → printing. Art only. */
+        /**
+         * The other half of a partner pair (CR 702.124). Honoured only beside [commander] and, like
+         * it, kept out of [deckList]; whether the two may be paired is the validator's question.
+         */
+        val secondCommander: String? = null,
+        /** The printings picked for the deck and its commanders, card name → printing. Art only. */
         val printings: Map<String, com.wingedsheep.sdk.model.PrintingRef> = emptyMap(),
         val attractions: List<DeckEntryDTO> = emptyList(),
         val stickerSheets: List<Int> = emptyList(),
     ) : AiDeckSpec {
         val supplementary: SupplementaryDecks get() = SupplementaryDecks.from(attractions, stickerSheets)
+
+        /** The designated commanders in order: none, [commander] alone, or the pair. */
+        val commanders: List<String>
+            get() {
+                val first = commander?.takeIf { it.isNotBlank() } ?: return emptyList()
+                return listOfNotNull(first, secondCommander?.takeIf { it.isNotBlank() })
+            }
+
+        /** Every card the seat brings, its commanders included (CR 702.124b). */
+        val cardCount: Int get() = deckList.values.sum() + commanders.size
 
         fun validate(
             validator: DeckValidator,
@@ -77,14 +92,18 @@ sealed interface AiDeckSpec {
             usesCommanderRules: Boolean,
         ): com.wingedsheep.gameserver.deck.DeckValidationResult {
             DeckRequestConverter.countError(deckList)?.let { return it }
-            if (!usesCommanderRules) return validator.validate(deckList, format, supplementary = supplementary)
+            if (!usesCommanderRules) {
+                val everyCard = DeckRequestConverter.mergeCommanders(deckList, commanders)
+                return validator.validate(everyCard, format, supplementary = supplementary)
+            }
             val deck = DeckRequestConverter.toDeck(
                 deckList = deckList,
-                commander = commander?.takeIf { it.isNotBlank() },
+                commander = commanders.getOrNull(0),
+                secondCommander = commanders.getOrNull(1),
                 attractions = attractions,
                 stickerSheets = stickerSheets,
             )
-            return validator.validate(deck, format)
+            return validator.validate(deck, format, commanderRules = true)
         }
     }
 }
@@ -110,6 +129,8 @@ data class AiDeckSpecView(
     val cardCount: Int = 0,
     /** Designated commander for [AiDeckSpec.Fixed]; null otherwise. */
     val commander: String? = null,
+    /** The other half of a partner pair (CR 702.124); null for a deck with one commander or none. */
+    val secondCommander: String? = null,
 ) {
     companion object {
         fun of(spec: AiDeckSpec): AiDeckSpecView = when (spec) {
@@ -118,8 +139,9 @@ data class AiDeckSpecView(
             is AiDeckSpec.Fixed -> AiDeckSpecView(
                 kind = "deck",
                 label = spec.label,
-                cardCount = spec.deckList.values.sum() + if (spec.commander != null) 1 else 0,
-                commander = spec.commander,
+                cardCount = spec.cardCount,
+                commander = spec.commanders.getOrNull(0),
+                secondCommander = spec.commanders.getOrNull(1),
             )
         }
     }

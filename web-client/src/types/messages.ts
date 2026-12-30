@@ -1990,6 +1990,8 @@ export interface LobbySettings {
    * an older server.
    */
   readonly playingForAnte?: boolean
+  /** The packs include Commander Masters: building from them, a commander of ≤1 colour has partner (CR 903.13f). */
+  readonly monoColoredPartners?: boolean
 }
 
 export type LobbyGameMode = 'TOURNAMENT' | 'FREE_FOR_ALL' | 'TWO_HEADED_GIANT' | 'TEAM_VS_TEAM'
@@ -3775,7 +3777,9 @@ export type AiDeckSpec =
       readonly deckList: Record<string, number>
       readonly label?: string
       readonly commander?: string | null
-      /** The printings picked for the deck and its commander, card name → printing. */
+      /** The other half of a partner pair (CR 702.124); kept out of `deckList` like `commander`. */
+      readonly secondCommander?: string | null
+      /** The printings picked for the deck and its commanders, card name → printing. */
       readonly printings?: Readonly<Record<string, PrintingRef>>
     })
 
@@ -3789,6 +3793,7 @@ export interface AiDeckSpecView {
   readonly label?: string | null
   readonly cardCount?: number
   readonly commander?: string | null
+  readonly secondCommander?: string | null
 }
 
 export interface SetQuickGameAiDeckMessage {

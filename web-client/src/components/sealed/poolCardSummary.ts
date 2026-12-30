@@ -127,13 +127,20 @@ export function poolCardToSummary(card: SealedCardInfo): CardSummary {
  * The commander-pairing view of a pool card (`commanderPairing.ts`'s helpers). Front face only:
  * whether a card can lead a deck, or is a Background / Time Lord Doctor partner, is read off the
  * face it sits in the command zone with — a back face's types don't count.
+ *
+ * [monoColoredPartners] is the server's word that these packs include Commander Masters boosters,
+ * where a commander of one or fewer colours has partner while you build (CR 903.13f).
  */
-export function poolCardCommanderView(card: SealedCardInfo): CommanderCard {
+export function poolCardCommanderView(card: SealedCardInfo, monoColoredPartners = false): CommanderCard {
   const front = parseTypeLine(card.typeLine)
+  const partnerAbilities = [
+    ...(card.partnerAbilities ?? []),
+    ...(monoColoredPartners && (card.colorIdentity ?? []).length <= 1 ? ['Partner'] : []),
+  ]
   return {
     ...front,
     ...(card.canBeCommander !== undefined ? { canBeCommander: card.canBeCommander } : {}),
     ...(card.commanderIdentityException ? { commanderIdentityException: card.commanderIdentityException } : {}),
-    ...(card.partnerAbilities ? { partnerAbilities: [...card.partnerAbilities] } : {}),
+    ...(partnerAbilities.length > 0 ? { partnerAbilities } : {}),
   }
 }

@@ -18225,7 +18225,8 @@ MacCready, Lamplight Mayor (granted).
   The rule lives in `CommanderEligibility.pairingError(first, second)` (null = legal pair), which the
   server's `DeckValidator` applies to `Deck.commander` + `Deck.secondCommander` (error code
   `INVALID_COMMANDER_PAIR`); `CommanderEligibility.identityOf(commanders)` is the pair's combined
-  identity (702.124c). In play the pair needs nothing new: each commander is its own
+  identity (702.124c). `partnerKinds`, `pairingError` and `canPair` take `monoColoredPartners` for a draft with
+  Commander Masters boosters, where a commander of one or fewer colors has partner (903.13f). In play the pair needs nothing new: each commander is its own
   `CommanderComponent` (own tax, own commander-damage tally, 702.124d) and `ManaColorSet.CommanderIdentity`
   already unions every registered commander.
 - **Companion** (`KeywordAbility.companion(condition: CompanionCondition)` →

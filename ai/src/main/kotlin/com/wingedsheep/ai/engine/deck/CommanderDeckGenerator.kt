@@ -30,10 +30,13 @@ import org.slf4j.LoggerFactory
  * - **CR 903.3 / 903.3a** — the commander is a legendary creature, Vehicle, or Spacecraft with power
  *   and toughness, or a card whose text says it can be one. Read through [CommanderEligibility], the
  *   same predicate the server validates against.
- * - **CR 903.5a / 903.12d** — the deck is exactly [DeckFormat]'s size *including* the commander, so
- *   the library is one short of it.
+ * - **CR 702.124** — a commander with a partner ability is given a partner the pool can pair it with
+ *   ([pickPartner]), and the two lead the deck together.
+ * - **CR 903.5a / 903.12d / 702.124b** — the deck is exactly [DeckFormat]'s size *including* its
+ *   commanders, so the library is one or two short of it.
  * - **CR 903.5b** — singleton: every non-basic name appears once.
- * - **CR 903.5c** — every card's colour identity fits inside the commander's.
+ * - **CR 903.5c** — every card's colour identity fits inside the commander's, or inside a pair's
+ *   combined one (CR 702.124c).
  * - **CR 903.5d** — a card with a basic land type is only legal if every colour it produces is in
  *   the commander's identity, so the manabase only ever uses the commander's own colours.
  *
@@ -49,7 +52,7 @@ import org.slf4j.LoggerFactory
  *
  * ## What it deliberately doesn't do
  *
- * - **Partners, Backgrounds, companions.** The deck model carries one commander; so does this.
+ * - **Companions.** A generated deck never reveals one.
  * - **Colourless commanders.** CR 903.5d bans the five basics from a colourless-identity deck, and
  *   Brawl's escape hatch (CR 903.12e, "any number of basics of one type") doesn't exist in
  *   Commander. Rather than build a five-basic deck the validator would reject, an Eldrazi is simply
@@ -119,11 +122,14 @@ class CommanderDeckGenerator(
      * @param deckSize total cards to build to, counting the commander.
      * @param allowDuplicates the lobby's own singleton toggle — true (its default) lets the deck play
      *        every copy the pool holds; false applies paper Commander's one-of rule to it.
+     * @param monoColoredPartners whether the pool was drafted from Commander Masters, where every
+     *        commander of one or fewer colours has partner (CR 903.13f).
      */
     fun generateFromPool(
         pool: List<CardDefinition>,
         deckSize: Int,
         allowDuplicates: Boolean = true,
+        monoColoredPartners: Boolean = false,
     ): GeneratedDeck? {
         val copies = pool.groupingBy { it.name }.eachCount()
         return build(
@@ -132,11 +138,13 @@ class CommanderDeckGenerator(
             deckSize = deckSize,
             copyLimit = if (allowDuplicates) ({ card -> copies[card.name] ?: 1 }) else ({ 1 }),
             label = "Commander limited",
+            monoColoredPartners = monoColoredPartners,
         )
     }
 
     /**
-     * Pick a commander, then fill a library inside its colour identity.
+     * Pick a commander — and its partner, when it can have one — then fill a library inside their
+     * colour identity.
      *
      * The library is built in the order a Commander player builds one: the role quotas first
      * ([RAMP_QUOTA] ramp — fixing ramp first for a three-plus-colour commander — then
@@ -147,7 +155,7 @@ class CommanderDeckGenerator(
      *
      * @param pool distinct candidate cards; already scoped to whatever legality the caller enforces.
      * @param basics basic-land printings whose art the manabase is pinned to.
-     * @param deckSize total cards including the commander.
+     * @param deckSize total cards including the commanders.
      * @param copyLimit how many copies of a card may be played — 1 for singleton, the pool count
      *        for limited.
      * @param commanderName build around this commander instead of drawing one; null draws.
@@ -159,6 +167,7 @@ class CommanderDeckGenerator(
         copyLimit: (CardDefinition) -> Int,
         label: String,
         commanderName: String? = null,
+        monoColoredPartners: Boolean = false,
     ): GeneratedDeck? {
         val commander = if (commanderName != null) {
             commanderCandidates(pool).firstOrNull { it.name == commanderName }
@@ -168,16 +177,19 @@ class CommanderDeckGenerator(
             logger.warn("No legal commander in a pool of {} cards ({})", pool.size, label)
             return null
         }
-        val identity = commander.colorIdentity
+        val partner = pickPartner(commander, pool, monoColoredPartners)
+        val commanders = listOfNotNull(commander, partner)
+        val commanderNames = commanders.mapTo(HashSet()) { it.name }
+        val identity = CommanderEligibility.identityOf(commanders)
 
         val inIdentity = pool.filter { card ->
-            card.name != commander.name && card.colorIdentity.all { it in identity }
+            card.name !in commanderNames && card.colorIdentity.all { it in identity }
         }
         val body = inIdentity.filterNot { it.isLand }
 
-        val librarySize = deckSize - 1
+        val librarySize = deckSize - commanders.size
         val scale = librarySize / SINGLETON_HUNDRED_LIBRARY.toDouble()
-        val synergy = CommanderSynergy(commander)
+        val synergy = CommandersSynergy(commanders.map(::CommanderSynergy))
         val weight = selectionWeight(synergy)
         val roles = HashMap<String, Set<DeckRole>>()
         fun rolesOf(card: CardDefinition) = roles.getOrPut(card.name) { CommanderDeckRoles.rolesOf(card) }
@@ -213,7 +225,7 @@ class CommanderDeckGenerator(
         // The theme gets slots of its own, not just better odds: in a whole-card-base pool the
         // commander's 250 Vampires are a twentieth of the cards in its colours, and a weight alone
         // left a Vampire commander with seven of them.
-        fill(quota.theme, body.filter { synergy.score(it) >= MIN_THEME_SCORE })
+        fill(quota.theme, body.filter(synergy::onTheme))
 
         val spells = pickSpells(body, librarySize - landCount, copyLimit, weight, chosen)
 
@@ -224,7 +236,7 @@ class CommanderDeckGenerator(
         // copy cap (CR 903.5b), so this always reaches the exact size the format demands — a deck
         // one card short is a deck the validator rejects and the seat can't play.
         val basicsNeeded = landSlots - nonbasics.size
-        val manabase = BasicLandSplit.split(spells + commander, identity, basicsNeeded, MIN_COLOUR_SHARE)
+        val manabase = BasicLandSplit.split(spells + commanders, identity, basicsNeeded, MIN_COLOUR_SHARE)
 
         val deckList = LinkedHashMap<String, Int>()
         for (card in spells + nonbasics) deckList.merge(card.name, 1, Int::plus)
@@ -235,7 +247,7 @@ class CommanderDeckGenerator(
         logger.info(
             "Built a {} deck for {} ({}): {} spells ({} ramp, {} interaction, {} draw), {} lands ({} non-basic)",
             label,
-            commander.name,
+            commanders.joinToString(" + ") { it.name },
             identity.joinToString("/") { it.name.first().toString() }.ifEmpty { "C" },
             spells.size,
             distinctSpells.count { DeckRole.RAMP in rolesOf(it) },
@@ -244,7 +256,24 @@ class CommanderDeckGenerator(
             landSlots,
             nonbasics.size,
         )
-        return GeneratedDeck(deckList = pinned, commander = commander.name)
+        return GeneratedDeck(deckList = pinned, commander = commander.name, secondCommander = partner?.name)
+    }
+
+    /**
+     * What both halves of a pair ask of the deck. A card that answers either is on theme, and one
+     * that answers both counts twice; a creature one of them shrinks is avoided whatever the other
+     * makes of it. With one commander this is that commander's own [CommanderSynergy].
+     */
+    private class CommandersSynergy(private val commanders: List<CommanderSynergy>) {
+        fun score(card: CardDefinition): Double {
+            val scores = commanders.map { it.score(card) }
+            return scores.min().takeIf { it < 0 } ?: scores.sum()
+        }
+
+        fun onTheme(card: CardDefinition): Boolean {
+            val scores = commanders.map { it.score(card) }
+            return scores.min() >= 0 && scores.max() >= MIN_THEME_SCORE
+        }
     }
 
     private data class Quotas(val ramp: Int, val removal: Int, val draw: Int, val theme: Int)
@@ -254,7 +283,7 @@ class CommanderDeckGenerator(
      * varies), multiplied up by how much it does what the commander asks. Memoized per build — the
      * same card is weighed once per quota it is a candidate for and again on the curve.
      */
-    private fun selectionWeight(synergy: CommanderSynergy): (CardDefinition) -> Double {
+    private fun selectionWeight(synergy: CommandersSynergy): (CardDefinition) -> Double {
         val cache = HashMap<String, Double>()
         return { card ->
             cache.getOrPut(card.name) {
@@ -336,6 +365,36 @@ class CommanderDeckGenerator(
             val rating = ConstructedRatings.rate(card)
             val shortfall = if (viable.isEmpty()) (supportOf(card).toDouble() / needed).coerceIn(0.01, 1.0).pow(SHORTFALL_SHARPNESS) else 1.0
             rating * (IDENTITY_WEIGHT[card.colorIdentity.size] ?: LAST_RESORT_IDENTITY_WEIGHT) * shortfall
+        }.firstOrNull()
+    }
+
+    /**
+     * A second commander for [commander] out of [pool], or null when nothing there can share command
+     * with it (CR 702.124) — which is every commander without a partner ability.
+     *
+     * A partner is a card that is always available and the colours it adds are more cards to choose
+     * from, so a commander that can have one takes it, drawn by rating, by how well it does what
+     * [commander] asks, and by how few colours the *pair* ends up with. The one pairing declined is
+     * the one that would take a deck past [MAX_PAIR_COLOURS] when the commander alone stays within
+     * it: a mostly-basic manabase casts neither half of a five-colour pair, and leading alone is
+     * legal for every card this is asked about.
+     */
+    private fun pickPartner(
+        commander: CardDefinition,
+        pool: List<CardDefinition>,
+        monoColoredPartners: Boolean,
+    ): CardDefinition? {
+        fun colours(partner: CardDefinition) = CommanderEligibility.identityOf(listOf(commander, partner)).size
+        val limit = maxOf(MAX_PAIR_COLOURS, commander.colorIdentity.size)
+        val candidates = pool.filter {
+            CommanderEligibility.canPair(commander, it, monoColoredPartners) && colours(it) <= limit
+        }
+        if (candidates.isEmpty()) return null
+        val synergy = CommanderSynergy(commander)
+        return candidates.weightedSample(1, random) { card ->
+            ConstructedRatings.rate(card) *
+                (IDENTITY_WEIGHT[colours(card)] ?: LAST_RESORT_IDENTITY_WEIGHT) *
+                (1 + synergy.score(card).coerceAtMost(MAX_SYNERGY))
         }.firstOrNull()
     }
 
@@ -480,6 +539,9 @@ class CommanderDeckGenerator(
     }
 
     private companion object {
+        /** Most colours a partner may take the deck to; see [pickPartner]. */
+        private const val MAX_PAIR_COLOURS = 3
+
         private val logger = LoggerFactory.getLogger(CommanderDeckGenerator::class.java)
 
         /**

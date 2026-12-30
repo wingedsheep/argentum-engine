@@ -166,6 +166,7 @@ function DeckBuilder({ state }: { state: DeckBuildingState }) {
   const isCommanderShape =
     lobbyState !== null && rulesFromLobbySettings(lobbyState.settings) === 'COMMANDER'
   const commanderMinDeckSize = lobbyState?.settings.deckSizeMin ?? 60
+  const monoColoredPartners = lobbyState?.settings.monoColoredPartners ?? false
   // AI assistance is host-gated in lobbies; practice mode (no lobby) always allows it. When off,
   // hide the controls AND any card score badges that were fetched before the host switched it off.
   const aiAssistEnabled = lobbyState ? lobbyState.settings.aiAssistEnabled : true
@@ -255,10 +256,10 @@ function DeckBuilder({ state }: { state: DeckBuildingState }) {
     const out = new Map<string, ReturnType<typeof poolCardCommanderView>>()
     if (!isCommanderShape) return out
     for (const card of state.cardPool) {
-      if (!out.has(card.name)) out.set(card.name, poolCardCommanderView(card))
+      if (!out.has(card.name)) out.set(card.name, poolCardCommanderView(card, monoColoredPartners))
     }
     return out
-  }, [state.cardPool, isCommanderShape])
+  }, [state.cardPool, isCommanderShape, monoColoredPartners])
 
   // Which deck rows offer an active crown: a card that can lead alone, a commander's own crown (to
   // unset it), or a Background beside a lone "Choose a Background" commander.
