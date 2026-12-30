@@ -34,6 +34,7 @@ import com.wingedsheep.sdk.scripting.effects.GrantReplacementEffectEffect
 import com.wingedsheep.sdk.scripting.effects.Gate
 import com.wingedsheep.sdk.scripting.effects.OpenLifeBidEffect
 import com.wingedsheep.sdk.scripting.effects.ChangeSpellTargetEffect
+import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.sdk.core.AbilityFlag
@@ -230,6 +231,7 @@ import com.wingedsheep.sdk.scripting.effects.MarkMustAttackEffect
 import com.wingedsheep.sdk.scripting.effects.MustAttackGroupEffect
 import com.wingedsheep.sdk.scripting.effects.MarkMustBlockEffect
 import com.wingedsheep.sdk.scripting.effects.ForceBlockEffect
+import com.wingedsheep.sdk.scripting.effects.ProvokeEffect
 import com.wingedsheep.sdk.scripting.effects.TransformEffect
 import com.wingedsheep.sdk.scripting.effects.TurnFaceDownEffect
 import com.wingedsheep.sdk.scripting.effects.ModalEffect
@@ -3615,6 +3617,13 @@ object TargetPolarityAnalyzer {
     }
 
     /**
+     * Whether [effect] leaves its permanent neither a creature nor its abilities. One that keeps its
+     * text (Captain Rex Nebula's Vehicles) or becomes another creature (Oko's Elk) is not shut off.
+     */
+    internal fun stripsToNoncreature(effect: BecomeArtifactEffect): Boolean =
+        effect.loseAllAbilities && effect.cardTypes?.let { CardType.CREATURE.name !in it } == true
+
+    /**
      * What [leaf] does to each object it names. Effects absent from this table name nothing, which
      * leaves their slot unattributed — and a slot with no attributed leaf is [TargetPolarity.UNKNOWN].
      */
@@ -3850,6 +3859,8 @@ object TargetPolarityAnalyzer {
             // (Impetuous Devils, Avalanche Tusker): the same forced block, pinned to the attacker
             // that names it — a blocker dragged off the rest of the defence or into a bad trade.
             is ForceBlockEffect -> leaf.target to TargetPolarity.HARMFUL
+            // Provoke is that forced block with an untap that only exists to make it possible.
+            is ProvokeEffect -> leaf.target to TargetPolarity.HARMFUL
             // "Transform target Werewolf you control" (Waxing Moon), "transform target Incubator
             // token you control" (Elvish Vatkeeper, Seedpod Caretaker): the cards that aim a
             // transform aim it at their controller's own double-faced permanent, whose other face
@@ -3860,6 +3871,10 @@ object TargetPolarityAnalyzer {
             // an Aura grants reads the same. A drawback-only creature gains from it, but that is a
             // board fact the cards that aim it (Lizard, Connors's Curse; Azure Beastbinder) don't rely on.
             is RemoveAllAbilitiesEffect -> leaf.target to TargetPolarity.HARMFUL
+            // "Becomes a Treasure artifact … and loses all other card types and abilities" (Kitesail
+            // Larcenist, Vraska, Betrayal's Sting): the creature is gone but for a mana rock.
+            is BecomeArtifactEffect ->
+                if (stripsToNoncreature(leaf)) leaf.target to TargetPolarity.HARMFUL else return emptyList()
             // "Turn target creature with a morph ability face down" (Backslide, Master of the Veil):
             // its holder is left a nameless 2/2 with no abilities until it pays the morph cost again —
             // the same strip as losing all abilities, aimed at an opponent's creature.

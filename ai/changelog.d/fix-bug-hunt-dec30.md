@@ -1,0 +1,1 @@
+- #5525 The AI aims provoke and "becomes a Treasure" effects (Kitesail Larcenist) at opposing creatures and knows what they are for.
