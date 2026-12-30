@@ -222,7 +222,7 @@ object Grammar {
      * printed line can denote, since "Enchanted creature gets +2/+2 and has flying." is two.
      */
     private val staticLine: Phrase<CardFragment> = phrase("{statics}", name = "a static ability line") {
-        slot("statics", Statics.line)
+        slot("statics", oneOf("static abilities", listOf(Statics.line, ConditionalStatics.line)))
         build { CardFragment.of(CardScript(staticAbilities = it.value("statics"))) }
         match { fragment ->
             val abilities = fragment.script.staticAbilities
