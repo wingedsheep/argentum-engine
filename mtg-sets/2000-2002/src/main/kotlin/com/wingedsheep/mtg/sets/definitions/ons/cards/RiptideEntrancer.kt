@@ -28,7 +28,7 @@ val RiptideEntrancer = card("Riptide Entrancer") {
 
     triggeredAbility {
         trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer)
-        val t = target(TargetFilter.CreatureOpponentControls)
+        val t = target(TargetFilter.Creature.controlledByTriggeringPlayer())
         effect = Effects.May(
             SacrificeSelfEffect then Effects.GainControl(t)
         )

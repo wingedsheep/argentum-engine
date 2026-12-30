@@ -3938,30 +3938,42 @@
                     "count": 3
                 },
                 {
-                    "type": "GatherCards",
-                    "source": {
-                        "type": "TopOfLibrary",
-                        "count": {
-                            "type": "Fixed",
-                            "amount": 1
-                        }
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayDecide",
+                        "prompt": "Reveal the top card of your library? If it's a creature card, draw a card."
                     },
-                    "storeAs": "gathered1",
-                    "revealed": true
-                },
-                {
-                    "type": "SelectFromCollection",
-                    "from": "gathered1",
-                    "selection": "SelectAll",
-                    "filter": "creature",
-                    "storeSelected": "selected2"
-                },
-                {
-                    "type": "MoveCollection",
-                    "from": "selected2",
-                    "destination": {
-                        "type": "ToZone",
-                        "zone": "Hand"
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "TopOfLibrary",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeAs": "gathered0"
+                            },
+                            {
+                                "type": "RevealCollection",
+                                "from": "gathered0"
+                            },
+                            {
+                                "type": "ConditionalOnCollection",
+                                "collection": "gathered0",
+                                "ifNotEmpty": {
+                                    "type": "DrawCards",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "filter": "creature"
+                            }
+                        ]
                     }
                 }
             ]
@@ -11571,7 +11583,7 @@
                     "tapped": true,
                     "attacking": true,
                     "artifactToken": true,
-                    "exileAtStep": "END_COMBAT"
+                    "sacrificeAtStep": "END_COMBAT"
                 }
             }
         ]
@@ -19526,7 +19538,7 @@
                     },
                     "target": {
                         "type": "PlayerRef",
-                        "player": "EachOpponent"
+                        "player": "DefendingPlayer"
                     }
                 }
             }

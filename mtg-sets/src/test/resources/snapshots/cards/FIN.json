@@ -12391,6 +12391,7 @@
                         "zone": "Hand"
                     }
                 },
+                "ChooseOpponentForSource",
                 {
                     "type": "SelectFromCollection",
                     "from": "remainder2",
@@ -12401,16 +12402,16 @@
                             "amount": 1
                         }
                     },
-                    "chooser": "Opponent",
-                    "storeSelected": "selected4",
-                    "storeRemainder": "remainder4",
+                    "chooser": "ChosenOpponent",
+                    "storeSelected": "selected5",
+                    "storeRemainder": "remainder5",
                     "prompt": "An opponent puts a card on the bottom of your library",
                     "showAllCards": true,
                     "alwaysPrompt": true
                 },
                 {
                     "type": "MoveCollection",
-                    "from": "selected4",
+                    "from": "selected5",
                     "destination": {
                         "type": "ToZone",
                         "zone": "Library",
@@ -12419,7 +12420,7 @@
                 },
                 {
                     "type": "SelectFromCollection",
-                    "from": "remainder4",
+                    "from": "remainder5",
                     "selection": {
                         "type": "ChooseExactly",
                         "count": {
@@ -12427,15 +12428,15 @@
                             "amount": 1
                         }
                     },
-                    "storeSelected": "selected6",
-                    "storeRemainder": "remainder6",
+                    "storeSelected": "selected7",
+                    "storeRemainder": "remainder7",
                     "prompt": "Put a card into your hand",
                     "showAllCards": true,
                     "alwaysPrompt": true
                 },
                 {
                     "type": "MoveCollection",
-                    "from": "selected6",
+                    "from": "selected7",
                     "destination": {
                         "type": "ToZone",
                         "zone": "Hand"
@@ -12443,7 +12444,7 @@
                 },
                 {
                     "type": "SelectFromCollection",
-                    "from": "remainder6",
+                    "from": "remainder7",
                     "selection": {
                         "type": "ChooseExactly",
                         "count": {
@@ -12451,16 +12452,16 @@
                             "amount": 1
                         }
                     },
-                    "chooser": "Opponent",
-                    "storeSelected": "selected8",
-                    "storeRemainder": "remainder8",
+                    "chooser": "ChosenOpponent",
+                    "storeSelected": "selected9",
+                    "storeRemainder": "remainder9",
                     "prompt": "An opponent puts a card on the bottom of your library",
                     "showAllCards": true,
                     "alwaysPrompt": true
                 },
                 {
                     "type": "MoveCollection",
-                    "from": "selected8",
+                    "from": "selected9",
                     "destination": {
                         "type": "ToZone",
                         "zone": "Library",
@@ -12469,7 +12470,7 @@
                 },
                 {
                     "type": "MoveCollection",
-                    "from": "remainder8",
+                    "from": "remainder9",
                     "destination": {
                         "type": "ToZone",
                         "zone": "Hand"
@@ -13268,31 +13269,40 @@
                     "type": "Composite",
                     "effects": [
                         {
-                            "type": "TapUntap",
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t0"
-                            }
-                        },
-                        {
-                            "type": "AddDynamicCounters",
-                            "counterType": "STUN",
-                            "amount": {
-                                "type": "AggregateBattlefield",
-                                "player": "You",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsLand",
-                                        {
-                                            "type": "Not",
-                                            "predicate": "IsBasicLand"
+                            "type": "ForEach",
+                            "space": "IterationSpace.Targets",
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "TapUntap",
+                                        "target": {
+                                            "type": "ContextTarget",
+                                            "index": 0
                                         }
-                                    ]
-                                }
-                            },
-                            "target": {
-                                "type": "BoundVariable",
-                                "name": "t0"
+                                    },
+                                    {
+                                        "type": "AddDynamicCounters",
+                                        "counterType": "STUN",
+                                        "amount": {
+                                            "type": "AggregateBattlefield",
+                                            "player": "You",
+                                            "filter": {
+                                                "cardPredicates": [
+                                                    "IsLand",
+                                                    {
+                                                        "type": "Not",
+                                                        "predicate": "IsBasicLand"
+                                                    }
+                                                ]
+                                            }
+                                        },
+                                        "target": {
+                                            "type": "ContextTarget",
+                                            "index": 0
+                                        }
+                                    }
+                                ]
                             }
                         },
                         {
@@ -13315,11 +13325,12 @@
                 },
                 "targetRequirement": {
                     "type": "TargetObject",
-                    "optional": true,
                     "filter": {
                         "baseFilter": "nonland permanent ctrl:opponent"
                     },
-                    "id": "t0"
+                    "id": "t0",
+                    "ownerDistribution": "UP_TO_ONE",
+                    "distributeByController": true
                 }
             }
         ]

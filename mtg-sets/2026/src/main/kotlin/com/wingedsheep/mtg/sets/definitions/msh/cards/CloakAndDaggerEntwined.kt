@@ -24,26 +24,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * Modeling notes:
  *  - **Two targets, one exile.** `target opponent` is target 0 (it names the player whose hand is
  *    revealed and exiled from); `up to one target creature they control` is target 1, an optional
- *    [TargetCreature] over `CreatureOpponentControls`. Only one of the two things is ever exiled.
- *
- *    The *filter* on that second slot is the **two-player rendering** this repo already uses for
- *    relational target slots — the approximation Demonic Junker, Kitesail Larcenist and Unstable
- *    Glyphbridge document. (The target *label* keeps the printed "they control": the divergence is
- *    in which creatures are legal, not in what the prompt should say.) `ControllerPredicate`
- *    already has the faithful predicate, `ControlledByTargetPlayer`, and `TargetValidator` already
- *    resolves it against sibling choices — it pulls the chosen player out of `allTargets` and
- *    checks the creature against them. What's missing is the *enumeration* half: `TargetFinder`'s
- *    `findLegalTargets`/`findObjectTargets` take one `TargetRequirement` with no view of the other
- *    requirements' choices, so `PredicateEvaluator` sees `context.targetPlayerId == null` and
- *    resolves the predicate to `false` for every candidate — an empty legal-target list, i.e. a
- *    creature slot that could never be picked at all. So the gap is narrow and concrete: thread the
- *    already-chosen targets into `findLegalTargets` the way `TargetValidator` already does.
- *
- *    With one opponent the two readings coincide exactly. In a **multiplayer pod** this slot is
- *    laxer than the printed text (any opponent's creature, not only the chosen opponent's) — and
- *    that is not hypothetical: `backlog/multiplayer.md` is an active Free-for-All plan (CR 806) and
- *    the AI harness already runs three-seat games, so this card is on the list of things a
- *    multiplayer pass has to revisit.
+ *    creature the chosen opponent controls. Only one of the two things is ever exiled.
  *  - **The either/or is an [Effects.ChooseAction]**, wrapped in [Effects.May] for the "You may".
  *    The two branches exile from different zones, which is the whole point of this card:
  *      * the hand branch picks a nonland card from the hand (Brain Maggot's pipeline, without its
@@ -87,9 +68,7 @@ val CloakAndDaggerEntwined = card("Cloak and Dagger, Entwined") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val opponent = target(Targets.Opponent)
-        // Printed wording. The *filter* is the two-player approximation (see the KDoc); the
-        // label is what the targeting prompt shows, so it stays faithful to the card.
-        val creature = target(TargetFilter.CreatureOpponentControls, optional = true)
+        val creature = target(TargetFilter.Creature.targetPlayerControls(opponent), optional = true)
         effect = Effects.RevealHand(opponent) then
             Effects.May(
                 Effects.ChooseAction(

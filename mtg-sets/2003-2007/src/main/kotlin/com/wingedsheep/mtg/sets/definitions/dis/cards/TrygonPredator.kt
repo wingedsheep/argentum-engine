@@ -18,12 +18,7 @@ import com.wingedsheep.sdk.scripting.events.Recipient
  * Whenever this creature deals combat damage to a player, you may destroy target artifact or
  * enchantment that player controls.
  *
- * The trigger is SELF-bound. On this engine's singular combat-damage path the damaged player is
- * carried as the *triggering entity*, not the triggering player, so `Player.TriggeringPlayer`
- * can't scope the target filter here (it stays null). We therefore scope to artifacts/enchantments
- * an opponent controls — identical to the damaged player in a two-player game, and matching the
- * established precedent for this exact card shape (Dawning Purist). "You may" is the [Effects.May]
- * wrapper; if the opponent controls no artifact or enchantment the ability never goes on the
+ * If the damaged player controls no artifact or enchantment, the ability never goes on the
  * stack (CR 603.3d).
  */
 val TrygonPredator = card("Trygon Predator") {
@@ -40,7 +35,7 @@ val TrygonPredator = card("Trygon Predator") {
 
     triggeredAbility {
         trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer)
-        val t = target(TargetFilter.ArtifactOrEnchantment.opponentControls())
+        val t = target(TargetFilter.ArtifactOrEnchantment.controlledByTriggeringPlayer())
         effect = Effects.May(Effects.Destroy(t))
     }
 

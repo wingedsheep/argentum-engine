@@ -1665,29 +1665,24 @@
                             "type": "AggregateBattlefield",
                             "player": "You",
                             "filter": "artifact"
-                        }
+                        },
+                        "isSurveil": true
                     },
-                    "storeAs": "gathered0"
+                    "storeAs": "surveiled"
                 },
                 {
                     "type": "SelectFromCollection",
-                    "from": "gathered0",
-                    "selection": {
-                        "type": "ChooseUpTo",
-                        "count": {
-                            "type": "AggregateBattlefield",
-                            "player": "You",
-                            "filter": "artifact"
-                        }
-                    },
-                    "storeSelected": "selected1",
-                    "storeRemainder": "remainder1",
+                    "from": "surveiled",
+                    "selection": "ChooseAnyNumber",
+                    "storeSelected": "toGraveyard",
+                    "storeRemainder": "toTop",
+                    "prompt": "Surveil: choose cards to put into your graveyard",
                     "selectedLabel": "Put in graveyard",
                     "remainderLabel": "Put on top"
                 },
                 {
                     "type": "MoveCollection",
-                    "from": "selected1",
+                    "from": "toGraveyard",
                     "destination": {
                         "type": "ToZone",
                         "zone": "Graveyard"
@@ -1695,13 +1690,33 @@
                 },
                 {
                     "type": "MoveCollection",
-                    "from": "remainder1",
+                    "from": "toTop",
                     "destination": {
                         "type": "ToZone",
                         "zone": "Library",
                         "placement": "Top"
                     },
                     "order": "ControllerChooses"
+                },
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "AggregateBattlefield",
+                                "player": "You",
+                                "filter": "artifact"
+                            },
+                            "operator": "GT",
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 0
+                            }
+                        }
+                    },
+                    "then": "EmitSurveiledEvent"
                 },
                 {
                     "type": "DrawCards",
@@ -1750,7 +1765,18 @@
                 "targetRequirement": {
                     "type": "TargetObject",
                     "filter": {
-                        "baseFilter": "creature own:opponent",
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsCreature"
+                            ],
+                            "controllerPredicate": {
+                                "type": "OwnedByReferencedPlayer",
+                                "target": {
+                                    "type": "PlayerRef",
+                                    "player": "DefendingPlayer"
+                                }
+                            }
+                        },
                         "zone": "Graveyard"
                     },
                     "id": "t0"

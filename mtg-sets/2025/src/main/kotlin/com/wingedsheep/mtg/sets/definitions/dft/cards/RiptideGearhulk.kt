@@ -6,6 +6,8 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.targets.OwnerDistribution
 
 /**
  * Riptide Gearhulk — Aetherdrift #219
@@ -21,10 +23,9 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * library, which the move already does, so a permanent an opponent stole still lands in its owner's
  * deck. A library with fewer than two cards under the top simply takes it as deep as it goes.
  *
- * "For each opponent, … up to one target … that player controls" follows the corpus convention for
- * this wording (Blatant Thievery, Omega, Heartless Evolution): one *optional* target — exactly right
- * in 1v1, and the shape the multiplayer per-opponent targeting work generalizes. `optional = true`
- * carries the "up to one", so declining is legal and the trigger still resolves.
+ * "For each opponent, … up to one target … that player controls" is one target declaration
+ * distributed over the opponents by projected controller ([OwnerDistribution.UP_TO_ONE] with
+ * `distributeByController`, Grasp of Fate's shape), so no opponent yields two and zero targets is legal.
  */
 val RiptideGearhulk = card("Riptide Gearhulk") {
     manaCost = "{1}{W}{W}{U}{U}"
@@ -43,8 +44,12 @@ val RiptideGearhulk = card("Riptide Gearhulk") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        val victim = target(TargetFilter.NonlandPermanentOpponentControls, optional = true)
-        effect = Effects.PutIntoLibraryNthFromTop(victim, positionFromTop = 2)
+        targets(
+            TargetFilter.NonlandPermanentOpponentControls,
+            ownerDistribution = OwnerDistribution.UP_TO_ONE,
+            distributeByController = true,
+        )
+        effect = Effects.ForEachTarget(Effects.PutIntoLibraryNthFromTop(EffectTarget.ContextTarget(0), positionFromTop = 2))
         description = "When this creature enters, for each opponent, put up to one target nonland " +
             "permanent that player controls into its owner's library third from the top."
     }

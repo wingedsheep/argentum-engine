@@ -30,7 +30,7 @@ val SidarJabari = card("Sidar Jabari") {
     keywords(Keyword.FLANKING)
     triggeredAbility {
         trigger = Triggers.self.attacks()
-        val t = target(TargetFilter.Creature)
+        val t = target(TargetFilter.Creature.defendingPlayerControls())
         effect = Effects.Tap(t)
     }
     metadata {

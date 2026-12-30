@@ -31,11 +31,6 @@ import com.wingedsheep.sdk.scripting.events.Recipient
  * to the battlefield with `controllerOverride = Controller` (under your control) and
  * `ZonePlacement.TappedAndAttacking` (tapped and attacking the defending player) — the same
  * tapped-and-attacking placement Raph & Mikey and the Sneak pipeline use.
- *
- * Scoping caveat: the engine has no "owned by the triggering player" target predicate, so
- * "that player's graveyard" is expressed as `ownedByOpponent()`. In the engine's two-player
- * games the damaged player IS the lone opponent, so this is exact; only in hypothetical
- * multiplayer could it let you reach a different opponent's graveyard.
  */
 val SharkShredderKillerClone = card("Shark Shredder, Killer Clone") {
     manaCost = "{2}{B}{B}"
@@ -52,7 +47,7 @@ val SharkShredderKillerClone = card("Shark Shredder, Killer Clone") {
     triggeredAbility {
         trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer)
         val creatureCard = target(
-            TargetFilter(GameObjectFilter.Creature.ownedByOpponent(), zone = Zone.GRAVEYARD),
+            TargetFilter(GameObjectFilter.Creature.ownedByTriggeringPlayer(), zone = Zone.GRAVEYARD),
             optional = true,
         )
         effect = Effects.Move(

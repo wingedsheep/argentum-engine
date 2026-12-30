@@ -1737,10 +1737,14 @@
     "oracleText": "For each opponent, gain control of target permanent that player controls.",
     "script": {
         "spellEffect": {
-            "type": "GainControl",
-            "target": {
-                "type": "BoundVariable",
-                "name": "t0"
+            "type": "ForEach",
+            "space": "IterationSpace.Targets",
+            "body": {
+                "type": "GainControl",
+                "target": {
+                    "type": "ContextTarget",
+                    "index": 0
+                }
             }
         },
         "targetRequirements": [
@@ -1749,7 +1753,9 @@
                 "filter": {
                     "baseFilter": "permanent ctrl:opponent"
                 },
-                "id": "t0"
+                "id": "t0",
+                "ownerDistribution": "EXACTLY_ONE",
+                "distributeByController": true
             }
         ]
     },
@@ -3109,7 +3115,7 @@
                 "targetRequirement": {
                     "type": "TargetObject",
                     "filter": {
-                        "baseFilter": "creature ctrl:opponent"
+                        "baseFilter": "creature ctrl:triggering-player"
                     },
                     "id": "t1"
                 }
@@ -12332,7 +12338,7 @@
                 "targetRequirement": {
                     "type": "TargetObject",
                     "filter": {
-                        "baseFilter": "creature ctrl:opponent"
+                        "baseFilter": "creature ctrl:triggering-player"
                     },
                     "id": "t0"
                 }
@@ -13937,7 +13943,7 @@
                 "targetRequirement": {
                     "type": "TargetObject",
                     "filter": {
-                        "baseFilter": "creature ctrl:opponent"
+                        "baseFilter": "creature ctrl:triggering-player"
                     },
                     "id": "t0"
                 }
@@ -14389,7 +14395,7 @@
                 "targetRequirement": {
                     "type": "TargetObject",
                     "filter": {
-                        "baseFilter": "creature ctrl:opponent"
+                        "baseFilter": "creature ctrl:triggering-player"
                     },
                     "id": "t0"
                 }
@@ -14550,7 +14556,7 @@
     "name": "Soulless One",
     "manaCost": "{3}{B}",
     "typeLine": "Creature — Zombie Avatar",
-    "oracleText": "Trample\nSoulless One's power and toughness are each equal to the number of Zombies on the battlefield plus the number of Zombie cards in all graveyards.",
+    "oracleText": "Soulless One's power and toughness are each equal to the number of Zombies on the battlefield plus the number of Zombie cards in all graveyards.",
     "creatureStats": {
         "power": {
             "type": "Dynamic",

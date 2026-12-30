@@ -24,9 +24,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  *
  * Implementation:
  * - The combat-damage trigger (binding SELF, `Recipient.AnyPlayer`) puts the ability on
- *   the stack, choosing a target nonland permanent card in an opponent's graveyard. Tinybones can
- *   only deal combat damage to an opponent, so "that player" is the (sole) opponent whose graveyard
- *   is scanned — modelled as a graveyard [TargetFilter] scoped to `ownedByOpponent()`.
+ *   the stack, choosing a target nonland permanent card in the damaged player's graveyard.
  * - On resolution the body gathers the chosen target ([CardSource.ChosenTargets]) and grants a
  *   may-play-from-graveyard permission with `withAnyManaType = true`. The permission *is* the
  *   "you may cast" optionality (the player chooses whether to cast it), and `withAnyManaType`
@@ -52,7 +50,7 @@ val TinybonesThePickpocket = card("Tinybones, the Pickpocket") {
 
     triggeredAbility {
         trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer)
-        target(TargetFilter(GameObjectFilter.NonlandPermanent.ownedByOpponent(), zone = Zone.GRAVEYARD))
+        target(TargetFilter(GameObjectFilter.NonlandPermanent.ownedByTriggeringPlayer(), zone = Zone.GRAVEYARD))
         effect = Effects.Pipeline {
             val stolenCard = gather(CardSource.ChosenTargets)
             run(Effects.GrantMayPlayFromExile(

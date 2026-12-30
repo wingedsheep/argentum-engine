@@ -27,10 +27,10 @@ val Brontotherium = card("Brontotherium") {
     keywords(Keyword.TRAMPLE, Keyword.PROVOKE)
 
     triggeredAbility {
-        val creatureOpponentControls = target(TargetFilter.CreatureOpponentControls)
+        val defendersCreature = target(TargetFilter.Creature.defendingPlayerControls())
         trigger = Triggers.self.attacks()
         optional = true
-        effect = Effects.Provoke(creatureOpponentControls)
+        effect = Effects.Provoke(defendersCreature)
     }
 
     metadata {

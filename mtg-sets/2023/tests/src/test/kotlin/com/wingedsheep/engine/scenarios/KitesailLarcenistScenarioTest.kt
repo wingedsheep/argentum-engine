@@ -25,8 +25,7 @@ import io.kotest.matchers.shouldBe
  *   permanents become Treasure artifacts with "{T}, Sacrifice this artifact: Add one mana of any
  *   color" and lose all other abilities.
  *
- * Exercises the two-player rendering of "for each player, choose up to one ... target" (two
- * optional target slots — one you control, one an opponent controls), the source-keyed
+ * Exercises "for each player, choose up to one ... target", the source-keyed
  * [com.wingedsheep.sdk.scripting.Duration.WhileSourceOnBattlefield] transform via a floating
  * [com.wingedsheep.sdk.scripting.effects.BecomeArtifactEffect], and the revert when Kitesail
  * leaves the battlefield.
@@ -62,12 +61,11 @@ class KitesailLarcenistScenarioTest : FunSpec({
 
         driver.castKitesail(you)
 
-        // "for each player, choose up to one ... target": slot 0 = a permanent you control,
-        // slot 1 = a permanent an opponent controls.
+        // "for each player, choose up to one ... target": one requirement over all players.
         (driver.pendingDecision is ChooseTargetsDecision) shouldBe true
         driver.submitMultiTargetSelection(
             you,
-            mapOf(0 to listOf(myCourser), 1 to listOf(theirCourser))
+            mapOf(0 to listOf(myCourser, theirCourser))
         )
         driver.bothPass()
 
@@ -101,7 +99,7 @@ class KitesailLarcenistScenarioTest : FunSpec({
         driver.castKitesail(you)
         driver.submitMultiTargetSelection(
             you,
-            mapOf(0 to listOf(myCourser), 1 to listOf(theirCourser))
+            mapOf(0 to listOf(myCourser, theirCourser))
         )
         driver.bothPass()
         projector.project(driver.state).hasSubtype(myCourser, "Treasure") shouldBe true
@@ -133,7 +131,7 @@ class KitesailLarcenistScenarioTest : FunSpec({
         driver.castKitesail(you)
         driver.submitMultiTargetSelection(
             you,
-            mapOf(0 to listOf(myCourser), 1 to listOf(theirCourser))
+            mapOf(0 to listOf(myCourser, theirCourser))
         )
         driver.bothPass()
         driver.state.grantedActivatedAbilities.map { it.entityId }
@@ -174,7 +172,7 @@ class KitesailLarcenistScenarioTest : FunSpec({
         driver.castKitesail(you)
         driver.submitMultiTargetSelection(
             you,
-            mapOf(0 to listOf(myCourser), 1 to listOf(theirCourser))
+            mapOf(0 to listOf(myCourser, theirCourser))
         )
 
         // Kill Kitesail with its ETB trigger still on the stack — the other half of CR 611.2b:

@@ -4,10 +4,14 @@
 
 package com.wingedsheep.mtg.sets.definitions.dft.cards
 
+import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.plus
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.dsl.Targets
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.references.Player
 
 
 /**
@@ -23,7 +27,10 @@ val RoadRage = card("Road Rage") {
     oracleText = "Road Rage deals X damage to target creature or planeswalker, where X is 2 plus the number of Mounts and Vehicles you control."
     spell {
         val t = target(Targets.CreatureOrPlaneswalker)
-        effect = Effects.DealDamage(2, t)
+        val mountsAndVehicles = DynamicAmounts.battlefield(
+            Player.You, GameObjectFilter.Permanent.withAnySubtype("Mount", "Vehicle")
+        ).count()
+        effect = Effects.DealDamage(mountsAndVehicles + 2, t)
     }
     metadata {
         rarity = Rarity.UNCOMMON

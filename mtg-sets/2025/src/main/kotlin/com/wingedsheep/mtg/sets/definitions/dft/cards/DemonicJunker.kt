@@ -14,6 +14,7 @@ import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.MoveType
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.targets.OwnerDistribution
 
 /**
  * Demonic Junker — Aetherdrift #83
@@ -27,24 +28,21 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *
  * Modeling notes:
  *
- *  - **"For each player, destroy up to one target creature that player controls"** — a *targeted*
- *    per-player fan-out, rendered as one optional target slot per player, the same two-slot
- *    approximation Kitesail Larcenist and Unstable Glyphbridge document for two-player games:
- *    `yours` (up to one creature you control) and `theirs` (up to one creature an opponent
- *    controls). A creature has exactly one controller, so the two control-scoped filters can never
- *    overlap and the same creature can't fill both slots. Both are `optional = true` — "up to one"
- *    means the controller may pick none for a player.
+ *  - **"For each player, destroy up to one target creature that player controls"** — one target
+ *    declaration distributed over the players by projected controller
+ *    ([OwnerDistribution.UP_TO_ONE] with `distributeByController`), so no player yields two and
+ *    zero targets is legal.
  *
- *  - **One simultaneous destruction, not two.** Both slots are gathered together and destroyed in a
+ *  - **One simultaneous destruction.** All targets are gathered together and destroyed in a
  *    single [MoveType.Destroy] move, so the creatures die at the same time (CR 701.7b) and any
- *    "whenever another creature dies" trigger sees one batch rather than two sequential deaths.
+ *    "whenever another creature dies" trigger sees one batch rather than sequential deaths.
  *
  *  - **"If a creature you controlled was destroyed this way"** — *destroyed*, not merely targeted.
  *    An indestructible or regenerated creature, or one that left the battlefield in response, is
  *    not destroyed, so it must not pay off. The pipeline partitions the chosen targets into yours /
  *    theirs *before* the move (a permanent's `ControllerComponent` is stripped on the way to the
  *    graveyard), destroys the union with `moveTracked` to record which ones actually died, then
- *    subtracts the opponent's half — what remains are the creatures *you* controlled that were
+ *    subtracts the other players' creatures — what remains are the creatures *you* controlled that were
  *    genuinely destroyed. Non-empty ⇒ the two counters go on.
  *
  *  - **The counters land on the Vehicle itself** ([EffectTarget.Self]) and only if it's still on
@@ -71,9 +69,11 @@ val DemonicJunker = card("Demonic Junker") {
         trigger = Triggers.self.enters()
 
         // "for each player, destroy up to one target creature that player controls"
-        // (two-player rendering: one optional slot per player — see KDoc).
-        target(TargetFilter.Creature.youControl(), optional = true)
-        target(TargetFilter.Creature.opponentControls(), optional = true)
+        targets(
+            TargetFilter.Creature,
+            ownerDistribution = OwnerDistribution.UP_TO_ONE,
+            distributeByController = true,
+        )
 
         effect = Effects.Pipeline(
             descriptionOverride = "For each player, destroy up to one target creature that player " +
@@ -89,7 +89,7 @@ val DemonicJunker = card("Demonic Junker") {
                 CardDestination.ToZone(Zone.GRAVEYARD),
                 moveType = MoveType.Destroy
             )
-            // Everything actually destroyed, minus the opponent's half ⇒ the creatures you
+            // Everything actually destroyed, minus the other players' creatures ⇒ the creatures you
             // controlled that were destroyed this way.
             val destroyedYours = exclude(destroyed, split.rest)
             ifNotEmpty(destroyedYours) {

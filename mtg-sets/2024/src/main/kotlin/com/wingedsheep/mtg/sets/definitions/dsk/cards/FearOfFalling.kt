@@ -18,9 +18,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * Whenever this creature attacks, target creature defending player controls gets -2/-0 and
  * loses flying until your next turn.
  *
- * "Defending player controls" is modeled as `Targets.CreatureOpponentControls` — the same
- * convention attack-trigger cards use for the defending player in the engine's 1v1 combat
- * (cf. Swooping Talon's Provoke). The -2/-0 and flying loss share the `UntilYourNextTurn`
+ * The -2/-0 and flying loss share the `UntilYourNextTurn`
  * duration, composed as two floating effects on the chosen creature.
  */
 val FearOfFalling = card("Fear of Falling") {
@@ -36,7 +34,7 @@ val FearOfFalling = card("Fear of Falling") {
 
     triggeredAbility {
         trigger = Triggers.self.attacks()
-        val targeted = target(TargetFilter.CreatureOpponentControls)
+        val targeted = target(TargetFilter.Creature.defendingPlayerControls())
         effect = Effects.ModifyStats(-2, 0, targeted, Duration.UntilYourNextTurn) then
             Effects.RemoveKeyword(Keyword.FLYING, targeted, Duration.UntilYourNextTurn)
     }

@@ -10,6 +10,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
+import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 
@@ -26,7 +27,10 @@ val SlashTheRanks = card("Slash the Ranks") {
     oracleText = "Destroy all creatures and planeswalkers except for commanders."
     spell {
         effect = Effects.ForEachInGroup(
-            GroupFilter(GameObjectFilter.Creature),
+            GroupFilter(
+                GameObjectFilter.CreatureOrPlaneswalker
+                    .withStatePredicate(StatePredicate.Not(StatePredicate.IsCommander))
+            ),
             Effects.Move(EffectTarget.IterationEntity, Zone.GRAVEYARD, byDestruction = true),
             noRegenerate = false
         )

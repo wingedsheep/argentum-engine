@@ -29,10 +29,10 @@ val DeftbladeElite = card("Deftblade Elite") {
     keywords(Keyword.PROVOKE)
 
     triggeredAbility {
-        val creatureOpponentControls = target(TargetFilter.CreatureOpponentControls)
+        val defendersCreature = target(TargetFilter.Creature.defendingPlayerControls())
         trigger = Triggers.self.attacks()
         optional = true
-        effect = Effects.Provoke(creatureOpponentControls)
+        effect = Effects.Provoke(defendersCreature)
     }
 
     activatedAbility {

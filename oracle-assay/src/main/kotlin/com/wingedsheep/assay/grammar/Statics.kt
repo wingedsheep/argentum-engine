@@ -53,6 +53,7 @@ import com.wingedsheep.sdk.scripting.conditions.EntityMatches
 import com.wingedsheep.sdk.scripting.conditions.Exists
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
+import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
@@ -1098,6 +1099,13 @@ object Statics {
     private fun multiplierOf(amount: DynamicAmount, count: DynamicAmount.AggregateBattlefield): Int? =
         Amounts.multiplierOf(amount, count)
 
+    /** "you control more creatures than [player]". */
+    private fun moreCreaturesThan(player: Player) = SdkConditions.CompareAmounts(
+        DynamicAmount.AggregateBattlefield(Player.You, GameObjectFilter.Creature),
+        ComparisonOperator.GT,
+        DynamicAmount.AggregateBattlefield(player, GameObjectFilter.Creature),
+    )
+
     val all: List<Phrase<StaticAbility>> = listOf(
         attachedPump,
         attachedKeyword,
@@ -1112,20 +1120,14 @@ object Statics {
         // "Untap all permanents you control during each other player's untap step." — Seedborn Muse.
         // Its default (each other player's) form is one fixed value, so the rule is a constant.
         constant<StaticAbility>("untap all permanents you control during each other player's untap step.", UntapDuringOtherUntapSteps()),
-        // Goblin Goon's two lines. `Conditions.ControlMoreCreatures` compares your creature count
-        // against your opponents' and says nothing about combat, so the printed noun — "defending
-        // player" on the attack half, "attacking player" on the block half — is a fact about *which
-        // sentence* the condition is in rather than about the condition. Registering it in
-        // [Conditions] would give one value two printed forms and leave the printer to choose;
-        // spelling it into each sentence keeps one form per model, and is the same argument
-        // [Filters] makes about "enchanted creature" versus "equipped creature".
+        // Goblin Goon's two lines: each names the other side of its own declaration.
         constant<StaticAbility>(
             "${Normalizer.SELF} can't attack unless you control more creatures than defending player.",
-            CantAttackUnless(SdkConditions.ControlMoreCreatures),
+            CantAttackUnless(moreCreaturesThan(Player.DefendingPlayer)),
         ),
         constant<StaticAbility>(
             "${Normalizer.SELF} can't block unless you control more creatures than attacking player.",
-            CantBlockUnless(SdkConditions.ControlMoreCreatures),
+            CantBlockUnless(moreCreaturesThan(Player.ControllerOfIterationEntity)),
         ),
         cantAttackUnlessLandType,
         damageByToughness(qualified = false),

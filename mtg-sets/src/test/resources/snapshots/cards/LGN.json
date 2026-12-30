@@ -618,7 +618,12 @@
                 "targetRequirement": {
                     "type": "TargetObject",
                     "filter": {
-                        "baseFilter": "creature ctrl:opponent"
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsCreature"
+                            ],
+                            "controllerPredicate": "ControlledByDefendingPlayer"
+                        }
                     },
                     "id": "t0"
                 }
@@ -1343,7 +1348,12 @@
                 "targetRequirement": {
                     "type": "TargetObject",
                     "filter": {
-                        "baseFilter": "creature ctrl:opponent"
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsCreature"
+                            ],
+                            "controllerPredicate": "ControlledByDefendingPlayer"
+                        }
                     },
                     "id": "t0"
                 }
@@ -1979,7 +1989,12 @@
                 "targetRequirement": {
                     "type": "TargetObject",
                     "filter": {
-                        "baseFilter": "creature ctrl:opponent"
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsCreature"
+                            ],
+                            "controllerPredicate": "ControlledByDefendingPlayer"
+                        }
                     },
                     "id": "t0"
                 }
@@ -2619,7 +2634,12 @@
                 "targetRequirement": {
                     "type": "TargetObject",
                     "filter": {
-                        "baseFilter": "creature ctrl:opponent"
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsCreature"
+                            ],
+                            "controllerPredicate": "ControlledByDefendingPlayer"
+                        }
                     },
                     "id": "t0"
                 }
@@ -3460,7 +3480,7 @@
                     "operator": "GT",
                     "right": {
                         "type": "AggregateBattlefield",
-                        "player": "EachOpponent",
+                        "player": "DefendingPlayer",
                         "filter": "creature"
                     }
                 }
@@ -3477,7 +3497,7 @@
                     "operator": "GT",
                     "right": {
                         "type": "AggregateBattlefield",
-                        "player": "EachOpponent",
+                        "player": "ControllerOfIterationEntity",
                         "filter": "creature"
                     }
                 }
@@ -3528,7 +3548,12 @@
                 "targetRequirement": {
                     "type": "TargetObject",
                     "filter": {
-                        "baseFilter": "creature ctrl:opponent"
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsCreature"
+                            ],
+                            "controllerPredicate": "ControlledByDefendingPlayer"
+                        }
                     },
                     "id": "t0"
                 }
@@ -3931,7 +3956,12 @@
                     "targetRequirement": {
                         "type": "TargetObject",
                         "filter": {
-                            "baseFilter": "creature ctrl:opponent"
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "controllerPredicate": "ControlledByDefendingPlayer"
+                            }
                         },
                         "id": "t0"
                     }
@@ -4367,7 +4397,12 @@
                 "targetRequirement": {
                     "type": "TargetObject",
                     "filter": {
-                        "baseFilter": "creature ctrl:opponent"
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsCreature"
+                            ],
+                            "controllerPredicate": "ControlledByDefendingPlayer"
+                        }
                     },
                     "id": "t0"
                 }
@@ -4537,7 +4572,12 @@
                 "targetRequirement": {
                     "type": "TargetObject",
                     "filter": {
-                        "baseFilter": "creature ctrl:opponent"
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsCreature"
+                            ],
+                            "controllerPredicate": "ControlledByDefendingPlayer"
+                        }
                     },
                     "id": "t0"
                 }
@@ -5776,7 +5816,7 @@
                 "targetRequirement": {
                     "type": "TargetObject",
                     "filter": {
-                        "baseFilter": "creature own:opponent",
+                        "baseFilter": "creature own:triggering-player",
                         "zone": "Graveyard"
                     },
                     "id": "t0"
@@ -6708,7 +6748,12 @@
                 "targetRequirement": {
                     "type": "TargetObject",
                     "filter": {
-                        "baseFilter": "creature ctrl:opponent"
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsCreature"
+                            ],
+                            "controllerPredicate": "ControlledByDefendingPlayer"
+                        }
                     },
                     "id": "t0"
                 }

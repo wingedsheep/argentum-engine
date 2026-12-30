@@ -21,9 +21,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *
  * Gap 36 (least-power filter): adds `StatePredicate.HasLeastPower` (mirror of the existing
  * `HasGreatestPower`) + `GameObjectFilter.Creature.hasLeastPower()`. The edict reuses
- * `Effects.Sacrifice(filter, 1, defendingPlayer)`. Per the engine's attack-trigger convention
- * (Agate Blade Assassin), "defending player" is modeled as `Player.EachOpponent` (the defending
- * player in a two-player game; no targeting, matching the oracle's non-"target" wording).
+ * `Effects.Sacrifice(filter, 1, defendingPlayer)`, with no targeting: the oracle has no "target".
  */
 val WitchKingBringerOfRuin = card("Witch-king, Bringer of Ruin") {
     manaCost = "{4}{B}{B}"
@@ -42,7 +40,7 @@ val WitchKingBringerOfRuin = card("Witch-king, Bringer of Ruin") {
         effect = Effects.Sacrifice(
             GameObjectFilter.Creature.hasLeastPower(),
             1,
-            EffectTarget.PlayerRef(Player.EachOpponent)
+            EffectTarget.PlayerRef(Player.DefendingPlayer)
         )
     }
 

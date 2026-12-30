@@ -31,7 +31,7 @@ val ScionOfDarkness = card("Scion of Darkness") {
 
     triggeredAbility {
         trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer)
-        val t = target(TargetFilter.CreatureInGraveyard.ownedByOpponent())
+        val t = target(TargetFilter.CreatureInGraveyard.ownedByTriggeringPlayer())
         effect = Effects.May(Effects.PutOntoBattlefieldUnderYourControl(t))
     }
 

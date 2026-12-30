@@ -5,20 +5,31 @@ import type { CardSummary } from '../cardFilter'
 
 export type SortMode = 'name' | 'cmc' | 'color' | 'rarity'
 
+const collator = new Intl.Collator()
+const startsWithLetter = /^\p{L}/u
+
+/**
+ * Alphabetical, with the names that open on a blank, a quote or a digit ("_____ Goblin", "+2 Mace")
+ * after Z: plain string order puts them first, and they'd be the first page of every unfiltered list.
+ */
+export function compareNames(a: string, b: string): number {
+  return Number(startsWithLetter.test(b)) - Number(startsWithLetter.test(a)) || collator.compare(a, b)
+}
+
 export function sortCards(cards: CardSummary[], mode: SortMode): CardSummary[] {
   const arr = [...cards]
   switch (mode) {
     case 'name':
-      arr.sort((a, b) => a.name.localeCompare(b.name))
+      arr.sort((a, b) => compareNames(a.name, b.name))
       break
     case 'cmc':
-      arr.sort((a, b) => a.cmc - b.cmc || a.name.localeCompare(b.name))
+      arr.sort((a, b) => a.cmc - b.cmc || compareNames(a.name, b.name))
       break
     case 'color':
-      arr.sort((a, b) => colorBucket(a) - colorBucket(b) || a.name.localeCompare(b.name))
+      arr.sort((a, b) => colorBucket(a) - colorBucket(b) || compareNames(a.name, b.name))
       break
     case 'rarity':
-      arr.sort((a, b) => rarityRank(a.rarity) - rarityRank(b.rarity) || a.name.localeCompare(b.name))
+      arr.sort((a, b) => rarityRank(a.rarity) - rarityRank(b.rarity) || compareNames(a.name, b.name))
       break
   }
   return arr

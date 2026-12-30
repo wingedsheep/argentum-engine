@@ -30,9 +30,7 @@ import com.wingedsheep.sdk.scripting.targets.TargetObject
  *   controls."
  *   If Clever Distraction would be put into a graveyard from anywhere, exile it instead.
  *
- * Implementation: "defending player controls" is modelled as `Targets.CreatureOpponentControls`,
- * the convention every attack-trigger card here uses for the defending player (Spring Splasher,
- * Thunder Lasso, Web-Shooters). The back face prints the front face's ability in quotation marks,
+ * Implementation: the back face prints the front face's ability in quotation marks,
  * so it is a [GrantTriggeredAbility] rebuilding that same ability — the granted ability carries its
  * own `targetRequirement`, and `Effects.Tap` reads it back as `ContextTarget(0)`. It keeps
  * `Triggers.self.attacks()`' SELF binding: "this creature" inside the quotes is whatever creature has the
@@ -52,7 +50,7 @@ private val DistractingGeistFront = card("Distracting Geist") {
 
     triggeredAbility {
         trigger = Triggers.self.attacks()
-        val tapped = target(TargetFilter.CreatureOpponentControls)
+        val tapped = target(TargetFilter.Creature.defendingPlayerControls())
         effect = Effects.Tap(tapped)
     }
 
@@ -90,8 +88,8 @@ private val CleverDistraction = card("Clever Distraction") {
         ability = GrantTriggeredAbility(
             ability = grantedTriggeredAbility {
                 trigger = Triggers.self.attacks()
-                val creatureOpponentControls = target(TargetFilter.CreatureOpponentControls)
-                effect = Effects.Tap(creatureOpponentControls)
+                val defendersCreature = target(TargetFilter.Creature.defendingPlayerControls())
+                effect = Effects.Tap(defendersCreature)
             }
         )
     }

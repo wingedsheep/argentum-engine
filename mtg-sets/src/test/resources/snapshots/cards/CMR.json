@@ -14269,7 +14269,23 @@
             "space": {
                 "type": "IterationSpace.Group",
                 "filter": {
-                    "baseFilter": "creature"
+                    "baseFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "Or",
+                                "predicates": [
+                                    "IsCreature",
+                                    "IsPlaneswalker"
+                                ]
+                            }
+                        ],
+                        "statePredicates": [
+                            {
+                                "type": "StateNot",
+                                "predicate": "IsCommander"
+                            }
+                        ]
+                    }
                 }
             },
             "body": {

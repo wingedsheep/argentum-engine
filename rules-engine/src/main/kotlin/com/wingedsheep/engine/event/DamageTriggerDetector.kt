@@ -466,8 +466,11 @@ class DamageTriggerDetector(
      * (damageType / recipient / sourceFilter / requireExcess) are evaluated per damage event via
      * the canonical [TriggerMatcher.matchesDealsDamageTrigger]; one matching event suffices.
      *
-     * `triggeringEntityId` is the first matching recipient — batch triggers don't dispatch per
-     * recipient, so cards needing per-recipient context use the singular (non-batch) trigger.
+     * "… deal damage to **a player**" ([Recipient.AnyPlayer]) names one player, so each player damaged
+     * is a trigger event of its own: Heroes connecting with two players trigger The Thing, Ben Grimm
+     * twice. "… to your opponents" ([Recipient.Opponent], Malcolm, Keen-Eyed Navigator) stays one.
+     *
+     * `triggeringEntityId` is the first matching recipient of the batch.
      */
     fun detectDamageObserverBatchTriggers(
         state: GameState,
@@ -486,7 +489,11 @@ class DamageTriggerDetector(
                 val matching = damageEvents.filter { event ->
                     observes(ability, event, entry.entityId) && matcher.matchesDealsDamageTrigger(trigger, event, state, entry.controllerId, entry.entityId)
                 }
-                val batches = if (trigger.perSource) matching.groupBy { it.sourceId }.values else listOf(matching)
+                val batches = when {
+                    trigger.perSource -> matching.groupBy { it.sourceId }.values
+                    trigger.recipient == Recipient.AnyPlayer -> matching.groupBy { it.targetId }.values
+                    else -> listOf(matching)
+                }
                 for (batch in batches) {
                     val firstMatching = batch.firstOrNull() ?: continue
                     val players = batch.filter { it.targetIsPlayer }.map { it.targetId }.distinct()

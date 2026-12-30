@@ -16,8 +16,6 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * Equip {1}
  *
  * Note: The damage source is the Equipment itself, not the equipped creature.
- * "Defending player controls" is equivalent to "opponent controls" in the
- * context of a triggered ability during your attack.
  */
 val HeartPiercerBow = card("Heart-Piercer Bow") {
     manaCost = "{2}"
@@ -27,7 +25,7 @@ val HeartPiercerBow = card("Heart-Piercer Bow") {
 
     triggeredAbility {
         trigger = Triggers.attached.attacks()
-        val creature = target(TargetFilter.CreatureOpponentControls)
+        val creature = target(TargetFilter.Creature.defendingPlayerControls())
         effect = Effects.DealDamage(
             amount = 1,
             target = creature,

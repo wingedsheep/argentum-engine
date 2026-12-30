@@ -25,7 +25,7 @@ val SpringSplasher = card("Spring Splasher") {
 
     triggeredAbility {
         trigger = Triggers.self.attacks()
-        val creature = target(TargetFilter.CreatureOpponentControls)
+        val creature = target(TargetFilter.Creature.defendingPlayerControls())
         effect = Effects.ModifyStats(-3, 0, creature)
     }
 

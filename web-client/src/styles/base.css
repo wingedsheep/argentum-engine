@@ -30,6 +30,11 @@ optgroup {
   letter-spacing: inherit;
 }
 
+/* A placeholder wider than its field ends in "…" rather than mid-letter. */
+input:placeholder-shown {
+  text-overflow: ellipsis;
+}
+
 code,
 kbd,
 samp,

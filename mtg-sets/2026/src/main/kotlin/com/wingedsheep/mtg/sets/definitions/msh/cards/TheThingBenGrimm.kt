@@ -29,22 +29,14 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *   means any permanent with that creature type, and a noncreature Hero permanent (an animated-off
  *   Vehicle, a Hero enchantment) can still deal noncombat damage.
  * - `batch = true` gives the printed "one or more … deal damage" wording (CR 603.2c): three Heroes
- *   connecting in the same combat damage step is one trigger, not three.
+ *   connecting with one player in the same combat damage step is one trigger, not three; two players
+ *   damaged at once are two triggers.
  * - `DamageType.Any` (the default) is deliberate. The printed text is not combat-restricted, so a
  *   Hero pinging a player with an activated ability triggers it too; the combat-only
  *   `OneOrMoreDealCombatDamageToPlayerEvent` sugar would silently drop that half of the card.
  * - The auto-generated trigger text for a `dealsDamage` pattern is written from the recipient's
  *   side ("whenever … is dealt damage"), which reads backwards here, so the ability carries an
  *   explicit [description].
- *
- * Known semantic edge — `DamageTriggerDetector.detectDamageObserverBatchTriggers` fires a batch
- * observer at most **once per event batch**, not once per distinct trigger event. Several Heroes
- * damaging *one* player simultaneously therefore fires once (correct), but Heroes damaging *two
- * different* players simultaneously — e.g. two attackers assigned to two opponents in a multiplayer
- * game, or a Hero with an "each opponent" damage ability — also fires only once, where CR 603.2c
- * wants one trigger per damaged player. Closing that needs a per-recipient batch grouping in the
- * detector, which is an `add-feature` change rather than a card change; in the two-player games the
- * engine is exercised with, the two readings coincide.
  */
 val TheThingBenGrimm = card("The Thing, Ben Grimm") {
     manaCost = "{5}{G}"
