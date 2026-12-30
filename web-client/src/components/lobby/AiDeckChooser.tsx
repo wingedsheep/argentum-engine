@@ -207,7 +207,7 @@ export function AiDeckChooser({
             <span className={styles.aiDeckSectionTitle}>The AI opponent’s deck</span>
             <span className={styles.aiDeckSectionHint}>
               {isCommanderShape
-                ? 'One commander or two partners — both start in the AI’s command zone.'
+                ? 'One commander, or two partners that start together in the AI’s command zone.'
                 : 'Checked against the lobby format when you pick it.'}
             </span>
           </div>
