@@ -22,6 +22,7 @@ import com.wingedsheep.ai.engine.knowledge.TargetPolarityAnalyzer
 import com.wingedsheep.ai.engine.rollout.FastDecisionResponder
 import com.wingedsheep.engine.core.CastWhileSearchingContinuation
 import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.mechanics.combat.CombatDefenders
 import com.wingedsheep.engine.mechanics.cost.isFreeManaPayment
 import com.wingedsheep.engine.handlers.effects.composite.asConditional
 import com.wingedsheep.engine.mechanics.layers.ActiveFloatingEffect
@@ -34,6 +35,7 @@ import com.wingedsheep.engine.handlers.effects.stack.ContestedRetargetLogic
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
+import com.wingedsheep.engine.state.components.combat.AttackingComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.LifeTotalComponent
 import com.wingedsheep.engine.state.ZoneKey
@@ -1483,6 +1485,7 @@ class DecisionResponder(
     ): DecisionResponse {
         val yesResult = simulator.simulateDecision(state, YesNoResponse(decision.id, true))
         val noResult = simulator.simulateDecision(state, YesNoResponse(decision.id, false))
+        if (onlyYesIsLethal(yesResult, noResult, playerId)) return YesNoResponse(decision.id, true)
         val yesScore = evaluateChoice(state, yesResult, playerId)
         val noScore = evaluateChoice(state, noResult, playerId)
         if (holdUnusablePumps && yesScore >= noScore && payoffIsUnspendable(state, yesResult, noResult, yesScore, noScore, playerId)) {
@@ -1503,6 +1506,48 @@ class DecisionResponder(
             return YesNoResponse(decision.id, true)
         }
         return YesNoResponse(decision.id, yesScore >= noScore)
+    }
+
+    /**
+     * Whether yes makes the attack already declared kill a defending side that survives it on no —
+     * "whenever this creature attacks, you may … discard a card. If you do, this creature gets +2/+0"
+     * (Contract Hero). The simulation stops before blocks are declared, so neither branch has dealt its
+     * combat damage, and the leaf's own lethal bonus adds up all our power without letting a blocker
+     * stop any attacker. At 9 life behind one 1/2 it read 12 power as lethal already and kept the card,
+     * where the best block held 12 to 8 and 14 to 9 (2026-12-30 AI-vs-AI logs, game 2 turn 11). Once
+     * blocks are in, the simulation carries on through the damage and the leaf sees it.
+     */
+    private fun onlyYesIsLethal(yesResult: SimulationResult, noResult: SimulationResult, playerId: EntityId): Boolean {
+        if (yesResult !is SimulationResult.Terminal || noResult !is SimulationResult.Terminal) return false
+        val killed = sidesKilledByDeclaredAttack(yesResult.state, playerId)
+        return killed.isNotEmpty() && !sidesKilledByDeclaredAttack(noResult.state, playerId).containsAll(killed)
+    }
+
+    /**
+     * The defending sides the attackers declared by [playerId]'s side kill through the best blocks
+     * their untapped creatures can make. Empty outside the declare attackers step. A side is one
+     * player, or the whole team where a team shares its turn, blocks and life.
+     */
+    private fun sidesKilledByDeclaredAttack(state: GameState, playerId: EntityId): Set<List<EntityId>> {
+        if (state.gameOver || state.step != Step.DECLARE_ATTACKERS || !CombatDefenders.isAttackingPlayer(state, playerId)) {
+            return emptySet()
+        }
+        val projected = state.projectedState
+        return state.getBattlefield()
+            .mapNotNull { id -> state.getEntity(id)?.get<AttackingComponent>()?.let { id to it.defenderId } }
+            .filter { (id, defender) ->
+                // Neither kind of attacker takes life: infect deals its damage to a player as poison counters.
+                defender in state.turnOrder && !projected.hasKeyword(id, Keyword.INFECT) &&
+                    !projected.hasKeyword(id, AbilityFlag.ASSIGNS_NO_COMBAT_DAMAGE)
+            }
+            .groupBy({ (_, defender) -> state.sharedTurnTeam(defender) }, { (id, _) -> id })
+            .filter { (side, attackers) ->
+                val blockers = side.flatMap { CombatMath.getOpponentUntappedCreatures(state, projected, it) }
+                val life = LifeDifferential.expendableLife(state, side.first())
+                CombatMath.isLethalAttack(state, projected, attackers, blockers, life, simulator.cardRegistry) ||
+                    side.any { CombatMath.commanderDamageLethal(state, projected, attackers, it, blockers) }
+            }
+            .keys
     }
 
     /**

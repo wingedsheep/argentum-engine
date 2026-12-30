@@ -1,0 +1,1 @@
+- #5520 The AI now pays for an optional attack-trigger pump ("discard a card: +2/+0") when it is what makes the declared attack lethal through the best blocks.
