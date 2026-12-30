@@ -1748,11 +1748,11 @@ class LobbyHandler(
                 .onFailure { logger.error("Could not generate a deck for AI seat ${aiPlayerId.value}", it) }
                 .getOrNull() ?: return
 
-            val commander = generated.commander?.takeIf { lobby.usesCommanderRules }
+            val commanders = if (lobby.usesCommanderRules) generated.commanders else emptyList()
             // Under Commander rules a deck with no commander can't be seated at all, so leave the seat
             // un-submitted rather than submit one: the lobby's own start gate then blocks on "not every
             // seat has a deck", which is a state the host can fix by picking a deck for the AI.
-            if (lobby.usesCommanderRules && commander == null) {
+            if (lobby.usesCommanderRules && commanders.isEmpty()) {
                 logger.warn(
                     "No commander for AI seat {} in lobby {}; leaving the seat without a deck",
                     aiPlayerId.value,
@@ -1760,12 +1760,16 @@ class LobbyHandler(
                 )
                 return
             }
-            // Submitted in wire form — commander counted in, as `LobbyPlayerState.commander` documents
+            // Submitted in wire form — commanders counted in, as `LobbyPlayerState.commander` documents
             // and as the match handlers' strip-at-start expects.
-            val submitted = if (commander != null) generated.submissionList else generated.deckList
+            // Without Commander rules a host-picked deck's commanders are ordinary cards of it.
+            val submitted = if (commanders.isNotEmpty()) generated.submissionList
+                else DeckRequestConverter.mergeCommanders(generated.deckList, generated.commanders)
             val printings = (playerState.aiDeckSpec as? AiDeckSpec.Fixed)?.printings.orEmpty()
             val result = lobby.submitDeck(
-                aiPlayerId, submitted, commander = commander, sideboard = generated.sideboard, printings = printings,
+                aiPlayerId, submitted,
+                commander = commanders.getOrNull(0), secondCommander = commanders.getOrNull(1),
+                sideboard = generated.sideboard, printings = printings,
                 supplementary = (playerState.aiDeckSpec as? AiDeckSpec.Fixed)?.supplementary ?: SupplementaryDecks(),
             )
             when (result) {
@@ -1775,7 +1779,7 @@ class LobbyHandler(
                         playerState.identity.playerName,
                         lobby.deckFormat?.displayName ?: "sealed",
                         generated.totalCards,
-                        commander?.let { ", led by $it" } ?: "",
+                        if (commanders.isEmpty()) "" else ", led by ${commanders.joinToString(" and ")}",
                         lobby.lobbyId,
                     )
                     return
@@ -1836,7 +1840,8 @@ class LobbyHandler(
                     )
                     val submitted = built.submissionList
                     val result = lobby.submitDeck(
-                        playerId, submitted, commander = built.commander,
+                        playerId, submitted,
+                        commander = built.commander, secondCommander = built.secondCommander,
                         draftSelections = DraftSelections.forBot(playerState.cardPool, submitted),
                     )
                     when (result) {
@@ -1845,7 +1850,7 @@ class LobbyHandler(
                                 "AI {} auto-submitted a {}-card deck{}",
                                 playerState.identity.playerName,
                                 submitted.values.sum(),
-                                built.commander?.let { " led by $it" } ?: "",
+                                if (built.commanders.isEmpty()) "" else " led by ${built.commanders.joinToString(" and ")}",
                             )
                         }
                         is TournamentLobby.DeckSubmissionResult.Error -> {
@@ -1986,7 +1991,11 @@ class LobbyHandler(
         skipLlm: Boolean,
     ): com.wingedsheep.ai.engine.deck.GeneratedDeck {
         if (lobby.usesCommanderRules) {
-            val built = runCatching { commanderDeckGenerator.generateFromPool(pool, lobby.deckSizeMin, lobby.allowDuplicates) }
+            val built = runCatching {
+                commanderDeckGenerator.generateFromPool(
+                    pool, lobby.deckSizeMin, lobby.allowDuplicates, lobby.monoColoredPartners,
+                )
+            }
                 .onFailure { logger.error("Commander deck build from pool failed in lobby ${lobby.lobbyId}", it) }
                 .getOrNull()
             if (built != null) return built
@@ -2912,7 +2921,7 @@ class LobbyHandler(
         playerSession: PlayerSession,
         identity: PlayerIdentity,
         lobbyId: String,
-        deckList: Map<String, Int>,
+        submittedList: Map<String, Int>,
         commander: String? = null,
         cardEntries: List<com.wingedsheep.gameserver.protocol.DeckEntryDTO>? = null,
         commanderPrinting: com.wingedsheep.sdk.model.PrintingRef? = null,
@@ -2939,9 +2948,13 @@ class LobbyHandler(
 
         // A commander is meaningful exactly when the lobby runs Commander rules — one question, one
         // field, whether the cards came from a brought deck, a sealed pool or any draft shape.
-        // Outside those, drop a stale commander so a saved deck doesn't leak its commander into a
-        // Standard game.
+        // Outside those there is no command zone, so a brought deck's commanders are ordinary cards
+        // of it: the client sends them beside the list, and they go back in.
         val commanderShape = lobby.usesCommanderRules
+        val deckList = if (commanderShape || lobby.format != TournamentFormat.PREMADE_DECKS) submittedList
+            else DeckRequestConverter.mergeCommanders(
+                submittedList, listOfNotNull(commander, secondCommander).filter { it.isNotBlank() },
+            )
         val effectiveCommander = if (commanderShape) commander?.takeIf { it.isNotBlank() } else null
         val effectiveCommanderPrinting = if (commanderShape) commanderPrinting else null
         // The other half of a partner pair (CR 702.124) rides along only beside a first commander.
@@ -2972,6 +2985,7 @@ class LobbyHandler(
                 pool = pool,
                 minDeckSize = minDeckSize,
                 allowDuplicates = lobby.allowDuplicates,
+                monoColoredPartners = lobby.monoColoredPartners,
             )
             if (!validation.valid) {
                 val msg = validation.errors.firstOrNull()?.message ?: "Invalid deck"
@@ -2993,7 +3007,9 @@ class LobbyHandler(
                     deckList, effectiveCommander, effectiveSecondCommander,
                     sideboard = sideboard, companion = effectiveCompanion,
                 )
-                deckValidator.validate(deck, lobby.deckFormat, playingForAnte = lobby.playingForAnte)
+                deckValidator.validate(
+                    deck, lobby.deckFormat, playingForAnte = lobby.playingForAnte, commanderRules = true,
+                )
             } else if (effectiveCompanion != null || sideboard.isNotEmpty()) {
                 // The structured path is the one that reads a companion and its sideboard (the
                 // sideboard is checked for ante cards, CR 407.3).

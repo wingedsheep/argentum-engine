@@ -49,21 +49,6 @@ export function initialAiSource(aiDeck: AiDeckSpecView | null | undefined): AiDe
   return (aiDeck?.kind as AiDeckSource | undefined) ?? 'auto'
 }
 
-/** The roster-row summary: what this seat is bringing, short enough to sit beside a name. */
-export function aiDeckSummary(aiDeck: AiDeckSpecView | null | undefined): string {
-  if (!aiDeck) return 'Auto'
-  switch (aiDeck.kind) {
-    case 'sets':
-      return aiDeck.setCodes?.length ? aiDeck.setCodes.join(', ') : 'Auto'
-    case 'deck':
-      return aiDeck.cardCount
-        ? `${aiDeck.label ?? 'Chosen deck'} (${aiDeck.cardCount})`
-        : (aiDeck.label ?? 'Chosen deck')
-    default:
-      return 'Auto'
-  }
-}
-
 export interface AiDeckChooserProps {
   /** The server's summary of the current choice; re-hydrates the controls after a reconnect. */
   aiDeck: AiDeckSpecView | null
@@ -134,7 +119,7 @@ export function AiDeckChooser({
       deckList: Record<string, number>,
       commander?: string | null,
       _sideboard?: Record<string, number>,
-      _secondCommander?: string | null,
+      secondCommander?: string | null,
       _companion?: string | null,
       _deckFormat?: string | null,
       printings: Readonly<Record<string, PrintingRef>> = {},
@@ -145,7 +130,7 @@ export function AiDeckChooser({
       // The server refuses a Commander deck that names no commander, and the picker is already
       // asking for one: hold the list until it's answered rather than earn an error on every paste.
       if (isCommanderShape && !commander) return
-      const key = `${Object.entries(deckList).sort().map(([n, c]) => `${n}:${c}`).join('|')}|${commander ?? ''}|${serializePrintings(printings)}|${JSON.stringify(supplements)}`
+      const key = `${Object.entries(deckList).sort().map(([n, c]) => `${n}:${c}`).join('|')}|${commander ?? ''}|${secondCommander ?? ''}|${serializePrintings(printings)}|${JSON.stringify(supplements)}`
       if (key === lastDeckKeyRef.current) return
       lastDeckKeyRef.current = key
       onSpecChange({
@@ -153,6 +138,7 @@ export function AiDeckChooser({
         deckList,
         label: 'Chosen deck',
         commander: commander ?? null,
+        secondCommander: secondCommander ?? null,
         printings,
         ...supplements,
       } satisfies AiDeckSpec)
@@ -180,7 +166,7 @@ export function AiDeckChooser({
           {source === 'auto' && (
             <div className={styles.variantCaption}>
               {isCommanderShape
-                ? `The server picks the AI a commander and builds it a ${commanderSize}-card singleton deck in that commander's colours.`
+                ? `The server picks the AI a commander — or a pair of partners — and builds it a ${commanderSize}-card singleton deck in their colours.`
                 : format
                   ? `The server builds the AI a ${constructedSize}-card ${formatLabel}-legal deck.`
                   : 'The server opens eight boosters from your set and auto-builds the AI a 40-card deck.'}

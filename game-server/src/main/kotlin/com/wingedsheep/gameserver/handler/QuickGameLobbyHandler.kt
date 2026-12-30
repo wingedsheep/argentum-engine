@@ -252,9 +252,22 @@ class QuickGameLobbyHandler(
                     if (player.isAi) continue
                     val deck = player.deckList ?: continue
                     if (deck.isEmpty()) continue // Random pool — format restriction doesn't apply.
-                    val result = deckValidator.validate(
-                        deck, message.format, playingForAnte = current.playingForAnte, supplementary = player.supplementary,
-                    )
+                    val commanders = listOfNotNull(player.commander, player.secondCommander)
+                    val result = if (current.usesCommanderRules && commanders.isNotEmpty()) {
+                        deckValidator.validate(
+                            DeckRequestConverter.toCommanderDeck(deck, commanders[0], commanders.getOrNull(1)).copy(
+                                attractions = player.supplementary.attractions,
+                                stickerSheets = player.supplementary.stickerSheets,
+                            ),
+                            message.format,
+                            playingForAnte = current.playingForAnte,
+                        )
+                    } else {
+                        deckValidator.validate(
+                            DeckRequestConverter.mergeCommanders(deck, commanders), message.format,
+                            playingForAnte = current.playingForAnte, supplementary = player.supplementary,
+                        )
+                    }
                     if (!result.valid) player.ready = false
                 }
                 // Same rule for the AI's hand-picked deck, except the AI has no ready flag to
@@ -861,7 +874,7 @@ class QuickGameLobbyHandler(
             // generated paths pick their own, so only a Fixed spec can be missing one.
             val aiDeck = current.aiDeckSpec
             if (message.ready && current.vsAi && current.usesCommanderRules &&
-                aiDeck is AiDeckSpec.Fixed && aiDeck.commander.isNullOrBlank()
+                aiDeck is AiDeckSpec.Fixed && aiDeck.commanders.isEmpty()
             ) {
                 sender.sendError(
                     session,
@@ -992,8 +1005,10 @@ class QuickGameLobbyHandler(
                     gameProperties.easterEggs.enabled,
                 ),
                 // A submitted deck names its own commander on the lobby seat; a generated one names
-                // it on the resolved deck. Either way the seat needs exactly one.
+                // it on the resolved deck. The pair travels together (CR 702.124): a second
+                // commander from one source never joins a first from the other.
                 commander = lobbyPlayer.commander ?: resolved.commander,
+                secondCommander = if (lobbyPlayer.commander != null) lobbyPlayer.secondCommander else resolved.secondCommander,
             )
         }
         val aiDeck = when {
@@ -1034,7 +1049,7 @@ class QuickGameLobbyHandler(
         }
 
         for (lobbyPlayer in humanPlayers) {
-            val deckList = humanDecks.getValue(lobbyPlayer.playerId).deckList
+            val humanDeck = humanDecks.getValue(lobbyPlayer.playerId)
             val playerSession = sessionRegistry
                 .getAllIdentities()
                 .firstOrNull { it.playerId == lobbyPlayer.playerId }
@@ -1048,21 +1063,16 @@ class QuickGameLobbyHandler(
                 lobbyRepository.remove(lobby.lobbyId)
                 return false
             }
-            // Pass the commander only under Commander rules; clear it otherwise so a stale
-            // commander on a saved deck doesn't accidentally route into a Standard game. Strip
-            // one copy of the commander out of the wire deck list so the engine sees `cards`
-            // (= library) excluding the commander, matching `Deck.cards` convention.
-            val commander = humanDecks.getValue(lobbyPlayer.playerId).commander
-                ?.takeIf { lobby.usesCommanderRules }
-            // A partner pair (CR 702.124) only ever comes from a submitted deck, never a generated one.
-            val commanders = listOfNotNull(
-                commander,
-                lobbyPlayer.secondCommander?.takeIf { commander != null && commander == lobbyPlayer.commander },
-            )
+            // Pass the commanders only under Commander rules, and strip one copy of each out of the
+            // wire deck list so the engine sees `cards` (= library) excluding them, matching the
+            // `Deck.cards` convention. Any other game has no command zone: a saved deck's commanders
+            // are shuffled in with the rest of it.
+            val commanders = if (lobby.usesCommanderRules) humanDeck.commanders else emptyList()
             // Momir Basic ignores any submitted deck: every seat plays the same fixed 60 basics.
             val engineDeckList = when {
                 lobby.momirBasic -> MomirBasicSetup.fixedBasicDeck
-                else -> DeckRequestConverter.stripCommanders(deckList, commanders)
+                lobby.usesCommanderRules -> DeckRequestConverter.stripCommanders(humanDeck.deckList, commanders)
+                else -> DeckRequestConverter.mergeCommanders(humanDeck.deckList, humanDeck.commanders)
             }
             // The seat's cards outside the game: its submitted sideboard, the rest of a random
             // sealed pool, a random constructed deck's wishboard, or Momir's shared wishboard.
@@ -1073,7 +1083,7 @@ class QuickGameLobbyHandler(
                 DeckPrintings.apply(engineDeckList, printings),
                 commanderCardNames = commanders,
                 commanderPrintings = printings,
-                sideboard = DeckPrintings.apply(humanDecks.getValue(lobbyPlayer.playerId).sideboard, printings),
+                sideboard = DeckPrintings.apply(humanDeck.sideboard, printings),
                 // A companion comes only with a submitted deck — and Momir Basic plays a fixed one.
                 companion = if (lobby.momirBasic) null else lobbyPlayer.companion?.takeIf { lobbyPlayer.deckList?.isNotEmpty() == true },
                 supplementary = if (lobby.momirBasic) SupplementaryDecks() else lobbyPlayer.supplementary,
@@ -1100,11 +1110,11 @@ class QuickGameLobbyHandler(
                 onMulliganKeep = { id -> gamePlayHandler.handleAiMulliganKeep(gameSession, id) },
                 onMulliganTake = { id -> gamePlayHandler.handleAiMulliganTake(gameSession, id) },
                 onBottomCards = { id, cardIds -> gamePlayHandler.handleAiBottomCards(gameSession, id, cardIds) },
-                deckOverride = aiDeck.deckList,
+                deckOverride = if (lobby.usesCommanderRules) aiDeck.deckList
+                    else DeckRequestConverter.mergeCommanders(aiDeck.deckList, aiDeck.commanders),
                 sideboard = aiDeck.sideboard,
-                // Cleared outside Commander rules so a commander on a host-picked deck can't route
-                // into a Standard game.
-                commanderCardName = aiDeck.commander?.takeIf { lobby.usesCommanderRules },
+                // Outside Commander rules a host-picked deck's commanders are in its library instead.
+                commanderCardNames = if (lobby.usesCommanderRules) aiDeck.commanders else emptyList(),
                 printings = (lobby.aiDeckSpec as? AiDeckSpec.Fixed)?.printings?.takeIf { !lobby.momirBasic }.orEmpty(),
                 supplementary = (lobby.aiDeckSpec as? AiDeckSpec.Fixed)?.supplementary
                     ?.takeIf { !lobby.momirBasic } ?: SupplementaryDecks(),
@@ -1226,7 +1236,11 @@ class QuickGameLobbyHandler(
     }
 
     private fun QuickGameLobbyPlayer.toView(lobby: QuickGameLobby, seatIndex: Int): ServerMessage.QuickGameLobbyPlayerView {
-        val total = deckList?.values?.sum() ?: 0
+        // The client submits a commander deck's library, so count its commanders back in: the row
+        // says 100 for a deck the player knows as 100 cards, with one commander or two.
+        val total = deckList?.let { list ->
+            list.values.sum() + listOfNotNull(commander, secondCommander).count { it !in list }
+        } ?: 0
         // Momir Basic has no deckbuilding: every seat plays the fixed 60 basics, so it always counts
         // as "deck selected" and shows a fixed label rather than the deck-picker states.
         val label = when {
@@ -1258,7 +1272,7 @@ class QuickGameLobbyHandler(
         is AiDeckSpec.Auto -> autoAiDeckLabel(lobby)
         is AiDeckSpec.Sets ->
             if (spec.setCodes.isEmpty()) autoAiDeckLabel(lobby) else "Built from ${spec.setCodes.joinToString(", ")}"
-        is AiDeckSpec.Fixed -> "${spec.label} (${spec.deckList.values.sum() + if (spec.commander != null) 1 else 0})"
+        is AiDeckSpec.Fixed -> "${spec.label} (${spec.cardCount})"
     }
 
     /**

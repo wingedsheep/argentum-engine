@@ -358,15 +358,18 @@ class AiGameManager(
          * Null = the existing behaviour (generate a random sealed deck for [setCode]).
          */
         deckOverride: Map<String, Int>? = null,
-        /** Commander to place in the command zone when [deckOverride] is a commander deck. */
-        commanderCardName: String? = null,
+        /**
+         * The commander to place in the command zone when [deckOverride] is a commander deck, or both
+         * halves of a partner pair (CR 702.124b).
+         */
+        commanderCardNames: List<String> = emptyList(),
         /**
          * The AI's cards outside the game (CR 400.11a) to go with [deckOverride] — a generated
          * deck's leftover pool or wishboard, Momir's shared wishboard. Ignored without an override:
          * a deck generated here brings the rest of its own sealed pool.
          */
         sideboard: Map<String, Int> = emptyMap(),
-        /** The printings the host picked for the AI's deck and commander, card name → printing. */
+        /** The printings the host picked for the AI's deck and commanders, card name → printing. */
         printings: Map<String, com.wingedsheep.sdk.model.PrintingRef> = emptyMap(),
         supplementary: SupplementaryDecks = SupplementaryDecks(),
     ): PlayerSession {
@@ -398,7 +401,7 @@ class AiGameManager(
         gameSession.addPlayer(
             playerSession,
             com.wingedsheep.gameserver.deck.DeckPrintings.apply(aiDeck, printings),
-            commanderCardNames = listOfNotNull(commanderCardName),
+            commanderCardNames = commanderCardNames,
             sideboard = generated.sideboard,
             commanderPrintings = printings,
             supplementary = supplementary,

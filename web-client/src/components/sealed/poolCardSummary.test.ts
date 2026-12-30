@@ -136,6 +136,14 @@ describe('pool search', () => {
 })
 
 describe('poolCardCommanderView', () => {
+  it('gives commanders of one or fewer colours partner in a Commander Masters lobby only (CR 903.13f)', () => {
+    const mono = card({ name: 'Elf', typeLine: 'Legendary Creature — Elf', colorIdentity: ['G'] })
+    const gold = card({ name: 'Elf', typeLine: 'Legendary Creature — Elf', colorIdentity: ['G', 'U'] })
+    expect(poolCardCommanderView(mono).partnerAbilities).toBeUndefined()
+    expect(poolCardCommanderView(mono, true).partnerAbilities).toEqual(['Partner'])
+    expect(poolCardCommanderView(gold, true).partnerAbilities).toBeUndefined()
+  })
+
   it('reads the front face only and carries the server commander flags', () => {
     const view = poolCardCommanderView(card({
       name: 'Raised by Giants',

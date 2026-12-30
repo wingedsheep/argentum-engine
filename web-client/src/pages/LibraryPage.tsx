@@ -33,7 +33,7 @@ import type { CardSummary } from '@/components/deckbuilder/cardFilter'
 import { PageShell, pageStyles as p } from '@/components/ui/PageShell'
 import { ManaSymbol } from '@/components/ui/ManaSymbols'
 import { cubeCardCount } from '@/store/cubeLibrary'
-import { mergeCommanderIntoCards } from '@/store/deckLibrary'
+import { commandersOf, mergeCommanderIntoCards } from '@/store/deckLibrary'
 import { type UnifiedCube, cubeToShared, useUnifiedCubes } from '@/store/useUnifiedCubes'
 import { type UnifiedDeck, useUnifiedDecks } from '@/store/useUnifiedDecks'
 import { useSaveDeck } from '@/store/useSaveDeck'
@@ -698,7 +698,7 @@ function DeckShelf({
   const legalityInput = useMemo(() => {
     const out: LegalityDecks = {}
     for (const deck of library.decks) {
-      out[deck.id] = { cards: mergeCommanderIntoCards(deck.cards, deck.commander ?? null), ...supplementaryDecks(deck) }
+      out[deck.id] = { cards: mergeCommanderIntoCards(deck.cards, ...commandersOf(deck)), ...supplementaryDecks(deck) }
     }
     return out
   }, [library.decks])

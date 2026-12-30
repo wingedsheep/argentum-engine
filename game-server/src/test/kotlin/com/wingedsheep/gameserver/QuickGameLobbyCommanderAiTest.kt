@@ -7,6 +7,7 @@ import com.wingedsheep.gameserver.protocol.ServerMessage
 import com.wingedsheep.sdk.core.DeckFormat
 import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.ints.shouldBeInRange
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.time.Duration.Companion.seconds
@@ -233,10 +234,57 @@ class QuickGameLobbyCommanderAiTest : GameServerTestBase() {
                             it.zoneId.zoneType == com.wingedsheep.sdk.core.Zone.COMMAND
                     }
                     commandZone.shouldNotBeNull()
-                    commandZone.size shouldBe 1
+                    // The generated seat may be led by a partner pair (CR 702.124).
+                    commandZone.size shouldBeInRange 1..2
                 }
             }
             client.allErrors() shouldBe emptyList()
+        }
+
+        test("an AI seat plays a partner pair, with both commanders in its command zone (CR 702.124b)") {
+            val client = createClient()
+            client.connectAs("Partner Host")
+            val pair = AiDeckSpec.Fixed(
+                deckList = mapOf("Plains" to 98),
+                commander = "Ishai, Ojutai Dragonspeaker",
+                secondCommander = "Ravos, Soultender",
+            )
+            client.send(ClientMessage.CreateQuickGameLobby(vsAi = true, format = DeckFormat.COMMANDER))
+            eventually(5.seconds) {
+                client.messages.any { it is ServerMessage.QuickGameLobbyState } shouldBe true
+            }
+
+            // Ishai has partner, Zetalpa doesn't.
+            client.send(ClientMessage.SetQuickGameAiDeck(pair.copy(secondCommander = "Zetalpa, Primal Dawn")))
+            eventually(5.seconds) { client.allErrors() shouldHaveSize 1 }
+
+            client.send(ClientMessage.SetQuickGameAiDeck(pair))
+            eventually(5.seconds) {
+                val aiDeck = client.messages.filterIsInstance<ServerMessage.QuickGameLobbyState>().last().aiDeck
+                aiDeck?.commander shouldBe pair.commander
+                aiDeck?.secondCommander shouldBe pair.secondCommander
+                aiDeck?.cardCount shouldBe 100
+            }
+            client.send(
+                ClientMessage.SubmitQuickGameLobbyDeck(mapOf("Plains" to 99), commander = "Zetalpa, Primal Dawn"),
+            )
+            client.send(ClientMessage.SetQuickGameLobbyReady(true))
+            eventually(20.seconds) {
+                client.messages.any { it is ServerMessage.MulliganDecision } shouldBe true
+            }
+            client.send(ClientMessage.KeepHand())
+            eventually(20.seconds) {
+                client.messages.any { it is ServerMessage.StateUpdate } shouldBe true
+            }
+            client.send(ClientMessage.RequestResync)
+            eventually(10.seconds) {
+                val table = client.latestState().shouldNotBeNull()
+                table.cards.values.filter { it.isCommander }.map { it.name }.toSet() shouldBe
+                    setOf("Ishai, Ojutai Dragonspeaker", "Ravos, Soultender", "Zetalpa, Primal Dawn")
+                table.zones.filter { it.zoneId.zoneType == com.wingedsheep.sdk.core.Zone.COMMAND }
+                    .map { it.size }.sorted() shouldBe listOf(1, 2)
+            }
+            client.allErrors() shouldHaveSize 1
         }
 
         test("a Random-pool human seat gets a commander too under Commander rules") {

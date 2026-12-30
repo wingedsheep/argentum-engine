@@ -57,11 +57,12 @@ class GeneratedCommanderDeckLegalityTest(
                 val deck = Deck(
                     cards = generated!!.deckList.flatMap { (name, count) -> List(count) { name } },
                     commander = generated.commander,
+                    secondCommander = generated.secondCommander,
                 )
 
                 val result = deckValidator.validate(deck, format)
 
-                withClue("${generated.commander}: ${result.errors.joinToString { it.message }}") {
+                withClue("${generated.commanders}: ${result.errors.joinToString { it.message }}") {
                     result.valid shouldBe true
                 }
             }

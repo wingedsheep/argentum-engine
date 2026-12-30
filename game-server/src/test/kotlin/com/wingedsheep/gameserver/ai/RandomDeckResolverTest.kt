@@ -184,6 +184,17 @@ class RandomDeckResolverTest : FunSpec({
         resolver().resolve(spec, DeckFormat.COMMANDER, "AAA", commanderRules = true).commander shouldBe "AAA Legend 1"
     }
 
+    test("Fixed carries a partner pair through, and a second commander only beside a first") {
+        fun commanders(first: String?, second: String?) = resolver().resolve(
+            AiDeckSpec.Fixed(mapOf("Anything" to 98), commander = first, secondCommander = second),
+            DeckFormat.COMMANDER, "AAA", commanderRules = true,
+        ).commanders
+
+        commanders("AAA Legend 1", "AAA Legend 2") shouldBe listOf("AAA Legend 1", "AAA Legend 2")
+        commanders("AAA Legend 1", "") shouldBe listOf("AAA Legend 1")
+        commanders(null, "AAA Legend 2") shouldBe emptyList()
+    }
+
     test("Auto under Commander builds a 100-card singleton deck led by a legal commander") {
         val deck = resolver().resolve(AiDeckSpec.Auto, format = DeckFormat.COMMANDER, fallbackSetCode = "AAA", commanderRules = true)
 

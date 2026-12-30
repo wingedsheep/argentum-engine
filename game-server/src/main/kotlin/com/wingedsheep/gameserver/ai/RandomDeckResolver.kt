@@ -22,7 +22,7 @@ import org.springframework.stereotype.Component
  * |----------------|-----------------------------|--------------------|------------------------|
  * | AI [AiDeckSpec.Auto]  | sealed pool, human's set | 60-card legal deck, whole card base | singleton deck + commander, whole card base |
  * | AI [AiDeckSpec.Sets]  | sealed pool, chosen sets | 60-card legal deck, chosen sets | singleton deck + commander, chosen sets |
- * | AI [AiDeckSpec.Fixed] | the submitted list       | the submitted list (validated on submit) | the submitted list and its commander |
+ * | AI [AiDeckSpec.Fixed] | the submitted list       | the submitted list (validated on submit) | the submitted list and its commander(s) |
  * | human "Random", no sets | sealed pool, rolled set | 60-card legal deck, whole card base | singleton deck + commander, whole card base |
  * | human "Random", sets    | sealed pool, chosen sets | 60-card legal deck, chosen sets | singleton deck + commander, chosen sets |
  *
@@ -88,10 +88,14 @@ class RandomDeckResolver(
         commanderRules: Boolean,
     ): GeneratedDeck {
         // A fixed list is the host's explicit answer and was validated against the format when it
-        // was submitted; nothing left to decide. Its commander rides along — under a non-commander
-        // format the caller drops it, exactly as it does for a human's saved deck.
+        // was submitted; nothing left to decide. Its commander — or partner pair — rides along; without
+        // Commander rules the caller plays it as an ordinary card, exactly as for a human's saved deck.
         if (spec is AiDeckSpec.Fixed) {
-            return GeneratedDeck(spec.deckList, spec.commander?.takeIf { it.isNotBlank() })
+            return GeneratedDeck(
+                spec.deckList,
+                commander = spec.commanders.getOrNull(0),
+                secondCommander = spec.commanders.getOrNull(1),
+            )
         }
 
         // An empty set selection means the host cleared the picker rather than that they want an

@@ -9,7 +9,7 @@ package com.wingedsheep.ai.engine.deck
  * commander deck had nowhere to put the commander it picked and commander-shaped formats had to be
  * refused. Anything that can answer "what does this seat play" answers both halves here.
  *
- * [deckList] **excludes** the commander, matching
+ * [deckList] **excludes** the commander — both of them for a partner pair (CR 702.124b) — matching
  * [com.wingedsheep.sdk.model.Deck.cards] and `GameSession.addPlayer` — the commander starts in the
  * command zone, not the library (CR 903.6). Note the *wire* convention is the opposite: a submitted
  * deck list counts the commander, and the handlers strip it before game init.
@@ -19,6 +19,8 @@ data class GeneratedDeck(
     val deckList: Map<String, Int>,
     /** The designated commander, or null for an ordinary deck. */
     val commander: String? = null,
+    /** The other half of a partner pair (CR 702.124), or null. Only meaningful beside [commander]. */
+    val secondCommander: String? = null,
     /**
      * The cards this seat owns *outside the game* (CR 400.11a), name → count — what Learn and the
      * wishes fetch from. A generated sealed deck carries the rest of its pool (CR 100.4b); a
@@ -26,11 +28,15 @@ data class GeneratedDeck(
      */
     val sideboard: Map<String, Int> = emptyMap(),
 ) {
-    /** Total cards including the commander — the number Commander's exact-size rule counts. */
-    val totalCards: Int get() = deckList.values.sum() + if (commander != null) 1 else 0
+    /** The designated commanders, in designation order: none, [commander] alone, or the pair. */
+    val commanders: List<String>
+        get() = if (commander == null) emptyList() else listOfNotNull(commander, secondCommander)
+
+    /** Total cards including the commanders — the number Commander's exact-size rule counts. */
+    val totalCards: Int get() = deckList.values.sum() + commanders.size
 
     /**
-     * The deck list in *submission* form: the commander counted in with the rest.
+     * The deck list in *submission* form: the commanders counted in with the rest.
      *
      * That is the convention every deck-submission path uses — a lobby seat's `submittedDeck` is
      * expected to contain its commander, and the match handlers strip one copy back out at game
@@ -40,5 +46,5 @@ data class GeneratedDeck(
      * zone.
      */
     val submissionList: Map<String, Int>
-        get() = commander?.let { deckList + (it to (deckList[it] ?: 0) + 1) } ?: deckList
+        get() = commanders.fold(deckList) { list, name -> list + (name to (list[name] ?: 0) + 1) }
 }

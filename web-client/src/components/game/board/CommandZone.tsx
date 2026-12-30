@@ -23,7 +23,8 @@ import { DungeonPanel } from '../dungeon/DungeonPanel'
  * server offers that as a `PutCompanionIntoHand` legal action, which a click on the card takes.
  * It shows in every format, not just Commander. When a commander is there too, the two sit side by
  * side as one pair — stacking them doubled the zone's height, which clipped the commander off the
- * top of your own row and the companion's label off the bottom of an opponent's cell.
+ * top of your own row and the companion's label off the bottom of an opponent's cell. The two
+ * commanders of a partner pair (CR 702.124) sit side by side too.
  *
  * Renders nothing when the command zone is empty and there is no companion waiting.
  */
@@ -202,16 +203,21 @@ export function CommandZone({
       )}
       {(others.length > 0 || hasDungeon) && (
         <div style={columnStyle}>
-          {others.map((card) => (
-            <GameCard
-              key={card.id}
-              card={card}
-              interactive={!isOpponent}
-              overrideWidth={cardWidth}
-              isOpponentCard={isOpponent}
-              enableDragToCast={!isOpponent}
-            />
-          ))}
+          {/* Partners sit side by side, for the reason a companion does (see above). */}
+          {others.length > 0 && (
+            <div style={{ display: 'flex', gap: compact ? 4 : 8 }}>
+              {others.map((card) => (
+                <GameCard
+                  key={card.id}
+                  card={card}
+                  interactive={!isOpponent}
+                  overrideWidth={cardWidth}
+                  isOpponentCard={isOpponent}
+                  enableDragToCast={!isOpponent}
+                />
+              ))}
+            </div>
+          )}
           <DungeonPanel player={player} compact={compact || responsive.isMobile} />
           <span style={labelStyle}>Command</span>
         </div>

@@ -52,6 +52,15 @@ class DeckBuildingTest : RulesTest({
             val pair = listOf("{R}", "{U}").map { creature(2, 2, cost = it, type = "Legendary Creature — Hero") { keywordAbility(KeywordAbility.partner()) } }
             CommanderEligibility.identityOf(pair) shouldBe setOf(Color.RED, Color.BLUE)
         }
+        rule("903.13f", "a Commander Masters draft gives commanders of one or fewer colors partner") {
+            fun commander(cost: String, type: String = "Legendary Creature — Hero") = creature(2, 2, cost = cost, type = type)
+            val (red, blue) = commander("{R}") to commander("{U}")
+            CommanderEligibility.canPair(red, blue) shouldBe false
+            CommanderEligibility.canPair(red, blue, monoColoredPartners = true) shouldBe true
+            CommanderEligibility.canPair(red, commander("{0}"), monoColoredPartners = true) shouldBe true
+            CommanderEligibility.canPair(red, commander("{W}{U}"), monoColoredPartners = true) shouldBe false
+            CommanderEligibility.canPair(red, commander("{U}", "Creature — Hero"), monoColoredPartners = true) shouldBe false
+        }
     }
 
     section("Who can be a commander") {

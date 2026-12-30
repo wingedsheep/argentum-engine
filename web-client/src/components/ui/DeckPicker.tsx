@@ -169,6 +169,8 @@ interface ExampleDeck {
   commanderPrinting?: PrintingRef | null
   /** The second commander of a partner pair, when the example has one. */
   secondCommander?: string | null
+  /** Preferred printing for the second commander. */
+  secondCommanderPrinting?: PrintingRef | null
 }
 
 type ValidationResult = DeckValidationResult
@@ -540,6 +542,9 @@ export function DeckPicker({
       return {
         ...ex.printings,
         ...(ex.commander && ex.commanderPrinting ? { [ex.commander]: ex.commanderPrinting } : {}),
+        ...(ex.secondCommander && ex.secondCommanderPrinting
+          ? { [ex.secondCommander]: ex.secondCommanderPrinting }
+          : {}),
       }
     }
     return {}
@@ -587,6 +592,7 @@ export function DeckPicker({
       body: JSON.stringify({
         deckList: deckListForServer,
         ...(format ? { format } : {}),
+        ...(needsCommander ? { commanderRules: true } : {}),
         ...(currentCommander ? { commander: currentCommander } : {}),
         ...(currentCommander && currentSecondCommander ? { secondCommander: currentSecondCommander } : {}),
         // A companion is checked against the deck on the same pass (CR 702.139).
@@ -613,7 +619,7 @@ export function DeckPicker({
     }
   }, [
     currentDeck, deckListForServer, currentCommander, currentSecondCommander, currentCompanion, currentSideboard, supplements,
-    onValidityChange, format,
+    onValidityChange, format, needsCommander,
   ])
 
   const stats = useMemo(() => computeDeckStats(currentDeck, cards), [currentDeck, cards])

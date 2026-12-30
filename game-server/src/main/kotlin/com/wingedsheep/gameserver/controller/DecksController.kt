@@ -1,5 +1,6 @@
 package com.wingedsheep.gameserver.controller
 
+import com.fasterxml.jackson.annotation.JsonIgnore
 import com.wingedsheep.gameserver.deck.SupplementaryDecks
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.registry.PrintingRegistry
@@ -78,12 +79,23 @@ class DecksController(
          */
         val commanderPrinting: PrintingRef? = null,
         /**
+         * The other half of a partner pair (CR 702.124), when the example has one. Included in
+         * [cards] like [commander], and only meaningful beside it.
+         */
+        val secondCommander: String? = null,
+        val secondCommanderPrinting: PrintingRef? = null,
+        /**
          * What the deck *is*, at a glance — colours, cover art, curve, key cards — for surfaces
          * that offer a starter deck without the whole card catalog loaded (the landing page's
          * launch panel). Computed once from the registry; null only before enrichment.
          */
         val summary: DeckSummaryDTO? = null,
-    )
+    ) {
+        /** The designated commanders, in designation order. Not part of the payload. */
+        @get:JsonIgnore
+        val commanders: List<String>
+            get() = if (commander == null) emptyList() else listOfNotNull(commander, secondCommander)
+    }
 
     data class DeckSummaryDTO(
         /** WUBRG letters, most-represented first, counted over non-land cards. */
@@ -107,15 +119,15 @@ class DecksController(
     }
 
     private fun summarize(deck: ExampleDeckDTO): DeckSummaryDTO =
-        summarize(deck.cards, deck.commander, deck.printings, coverCard = null)
+        summarize(deck.cards, deck.commanders, deck.printings, coverCard = null)
 
     /**
-     * [cards] includes the commander. A [coverCard] the deck doesn't contain (or that isn't a
+     * [cards] includes the [commanders]. A [coverCard] the deck doesn't contain (or that isn't a
      * known card) is ignored, so a stale choice falls back to the automatic cover.
      */
     private fun summarize(
         cards: Map<String, Int>,
-        commander: String?,
+        commanders: List<String>,
         printings: Map<String, PrintingRef>?,
         coverCard: String?,
     ): DeckSummaryDTO {
@@ -126,7 +138,8 @@ class DecksController(
         val curve = MutableList(8) { 0 }
         for ((card, n) in nonLand) curve[card.cmc.coerceIn(0, 7)] += n
         val byStandout = nonLand.map { it.first }.distinctBy { it.name }.sortedWith(
-            compareByDescending<CardDefinition> { it.name == commander }
+            // The commanders lead, in the order they were designated.
+            compareBy<CardDefinition> { card -> commanders.indexOf(card.name).takeIf { it >= 0 } ?: commanders.size }
                 .thenByDescending { RARITY_RANK[it.metadata.rarity] ?: 0 }
                 .thenByDescending { it.cmc }
                 .thenBy { it.name },
@@ -156,6 +169,8 @@ class DecksController(
     data class ValidateRequest(
         val deckList: Map<String, Int>,
         val format: DeckFormat? = null,
+        /** The game runs Commander rules, even when [format] restricts nothing: two commanders have to be a legal pair. */
+        val commanderRules: Boolean? = null,
         /**
          * Optional designated commander for Commander/Brawl/Standard Brawl decks. When present
          * (and the format is commander-shaped) the validator runs the full commander rule set:
@@ -202,6 +217,7 @@ class DecksController(
     data class SummaryDeck(
         val cards: Map<String, Int> = emptyMap(),
         val commander: String? = null,
+        val secondCommander: String? = null,
         val printings: Map<String, PrintingRef>? = null,
         val coverCard: String? = null,
     )
@@ -217,7 +233,12 @@ class DecksController(
     @PostMapping("/summaries")
     fun summaries(@RequestBody request: SummariesRequest): Map<String, DeckSummaryDTO> =
         request.decks.entries.take(MAX_SUMMARIES).associate { (id, deck) ->
-            id to summarize(deck.cards.filterValues { it in 1..MAX_COPIES }, deck.commander, deck.printings, deck.coverCard)
+            id to summarize(
+                deck.cards.filterValues { it in 1..MAX_COPIES },
+                listOfNotNull(deck.commander, deck.secondCommander),
+                deck.printings,
+                deck.coverCard,
+            )
         }
 
     @PostMapping("/validate")
@@ -240,7 +261,11 @@ class DecksController(
                 attractions = request.attractions.orEmpty(),
                 stickerSheets = request.stickerSheets.orEmpty(),
             )
-            return deckValidator.validate(deck, request.format, playingForAnte = request.playingForAnte == true)
+            return deckValidator.validate(
+                deck, request.format,
+                playingForAnte = request.playingForAnte == true,
+                commanderRules = request.commanderRules == true || request.format?.isCommanderShape == true,
+            )
         }
         return deckValidator.validate(
             deckList = request.deckList,

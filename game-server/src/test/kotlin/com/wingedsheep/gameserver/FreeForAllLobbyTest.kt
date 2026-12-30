@@ -462,6 +462,23 @@ class FreeForAllLobbyTest : FunSpec() {
                 seat?.deckSubmitted shouldBe true
                 seat?.aiDeck?.commander shouldBe "Zetalpa, Primal Dawn"
             }
+
+            // Two partners lead a deck together (CR 702.124); a legend without partner can't join one,
+            // which this lobby has to say even though no deck format restricts it.
+            val pair = com.wingedsheep.gameserver.lobby.AiDeckSpec.Fixed(
+                deckList = mapOf("Plains" to 98),
+                commander = "Ishai, Ojutai Dragonspeaker",
+                secondCommander = "Ravos, Soultender",
+            )
+            host.send(ClientMessage.SetLobbyAiDeck(ai.playerId, pair.copy(secondCommander = "Zetalpa, Primal Dawn")))
+            eventually(10.seconds) { host.messages.any { it is ServerMessage.Error } shouldBe true }
+            host.send(ClientMessage.SetLobbyAiDeck(ai.playerId, pair))
+            eventually(10.seconds) {
+                val seat = host.latestLobbyUpdate()?.players?.first { it.isAi }
+                seat?.deckSubmitted shouldBe true
+                seat?.aiDeck?.secondCommander shouldBe "Ravos, Soultender"
+                seat?.aiDeck?.cardCount shouldBe 100
+            }
         }
 
         test("a premade lobby holding an AI re-rolls its deck when the host switches to Commander") {

@@ -578,4 +578,23 @@ class DeckValidatorTest : FunSpec({
         validator.validateCommanderLimited(illegal, pool + registry.getCard("Test Red Partner")!!)
             .errors.map { it.code } shouldContain "INVALID_COMMANDER_PAIR"
     }
+
+    test("a Commander Masters draft lets two mono-coloured commanders pair (CR 903.13f)") {
+        val pool = listOf("Test Mono-Green Commander", "Test Red Partner").map { registry.getCard(it)!! }
+        val deck = Deck(
+            cards = List(58) { "Forest" },
+            commander = "Test Mono-Green Commander",
+            secondCommander = "Test Red Partner",
+        )
+        validator.validateCommanderLimited(deck, pool).errors.map { it.code } shouldContain "INVALID_COMMANDER_PAIR"
+        validator.validateCommanderLimited(deck, pool, monoColoredPartners = true).valid shouldBe true
+    }
+
+    test("Commander rules without a deck format still refuse an illegal pair") {
+        val illegal = pairDeckOf("Test Green Partner", "Test Red Friend")
+        validator.validate(illegal, commanderRules = true).errors.map { it.code } shouldContain "INVALID_COMMANDER_PAIR"
+        validator.validate(illegal).errors.map { it.code }.none { it == "INVALID_COMMANDER_PAIR" } shouldBe true
+        validator.validate(pairDeckOf("Test Green Partner", "Test Red Partner"), commanderRules = true)
+            .errors.map { it.code }.none { it == "INVALID_COMMANDER_PAIR" } shouldBe true
+    }
 })

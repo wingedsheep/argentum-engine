@@ -12,6 +12,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { CardsAxis } from './axes'
+import { aiDeckSummary } from './aiDeckLabel'
 import { rulesChoices } from './axisChoices'
 import { fromQuickGameLobby, fromTournamentLobby, type UnifiedLobbyView } from './lobbyViewModel'
 import { shapeChoices } from './modeMatrix'
@@ -165,5 +166,22 @@ describe('an AI seat in a Commander lobby', () => {
     const action = fromQuickGameLobby(led, { deckValid: true, deckTab: undefined, aiEnabled: true }).primaryAction
 
     expect(action?.disabled).toBe(false)
+  })
+})
+
+describe('naming the AI’s Commander deck on the roster', () => {
+  const pair = {
+    kind: 'deck', label: 'Chosen deck', cardCount: 100,
+    commander: 'Ishai, Ojutai Dragonspeaker', secondCommander: 'Ravos, Soultender',
+  } as const
+
+  it('names both commanders of a partner pair, or the only one', () => {
+    expect(aiDeckSummary(pair, true)).toBe('♛ Ishai + Ravos (100)')
+    expect(aiDeckSummary({ ...pair, secondCommander: null }, true)).toBe('♛ Ishai (100)')
+  })
+
+  it('keeps the plain label where nobody leads the deck', () => {
+    expect(aiDeckSummary(pair, false)).toBe('Chosen deck (100)')
+    expect(aiDeckSummary({ ...pair, commander: null, secondCommander: null }, true)).toBe('Chosen deck (100)')
   })
 })
