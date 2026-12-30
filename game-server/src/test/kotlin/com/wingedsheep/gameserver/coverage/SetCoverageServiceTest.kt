@@ -36,6 +36,19 @@ class SetCoverageServiceTest : FunSpec({
         service.limitedCardNames("FRA").shouldNotBeNull() shouldContain "Cast Away Doubt"
     }
 
+    test("Secret Lair counts legal exclusives and keeps ordinary reprints outside both totals") {
+        val row = coverage.single { it.code == "SLD" }
+        row.total shouldBe 38
+        row.implemented shouldBe row.total
+        row.extraTotal shouldBe 0
+        val cards = service.detail("SLD").shouldNotBeNull().draft.map { it.name }
+        cards shouldContain "Deadpool, Trading Card"
+        cards shouldContain "Stardew Valley"
+        cards shouldNotContain "Sol Ring"
+        cards shouldNotContain "Applejack"
+        cards shouldNotContain "Rick, Steadfast Leader"
+    }
+
     test("Unfinity counts format-legal cards with digitally representable effects") {
         val row = coverage.single { it.code == "UNF" }
         row.total shouldBe 130
@@ -274,13 +287,14 @@ class SetCoverageServiceTest : FunSpec({
             .toSet()
         // Splinter is also a sorcery in Urza’s Destiny and Betrayers of Kamigawa. Its card
         // definition is still missing, but the Alliances token must not hide those two printings.
+        // Likewise Illusion is half of the unimplemented split card Illusion // Reality in Apocalypse.
         val tokensOnly = tokenNames - realCardNames
 
         val offenders = coverage.flatMap { row ->
             val detail = service.detail(row.code) ?: return@flatMap emptyList<String>()
             val names = detail.draft.map { it.name } + detail.extraGroups.flatMap { g -> g.cards.map { it.name } }
             names.filter { it in tokensOnly }.map { "${row.code}/$it" }
-                .filterNot { it == "BOK/Splinter" || it == "UDS/Splinter" }
+                .filterNot { it == "BOK/Splinter" || it == "UDS/Splinter" || it == "APC/Illusion" }
         }
         withClue("token rows in the canonical totals — re-run `scripts/gen-set-totals`: $offenders") {
             offenders shouldBe emptyList()

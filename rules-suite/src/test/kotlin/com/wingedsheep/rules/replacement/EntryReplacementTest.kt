@@ -139,6 +139,82 @@ class EntryReplacementTest : RulesTest({
             returned(pay = true).onBattlefield shouldBe true
             returned(pay = false).inGraveyard shouldBe true
         }
+        rule("608.3e", "an entry copy of a kindred instant cannot enter, but a creature can") {
+            val spell = you.hasInGraveyard(instant(type = "Kindred Instant — Shapeshifter",
+                text = { keywords(Keyword.CHANGELING) }) { effect = gainLife() })
+            val creatureCard = you.hasInGraveyard(creature(2, 2, Keyword.CHANGELING))
+            val mimic = creature(3, 4) {
+                replacementEffect(EntersAsCopy(copyFromZone = Zone.GRAVEYARD, copyFilter = Filter.Any.withSubtype("Doctor")))
+            }
+            val first = you.casts(mimic)
+            resolveTop()
+            choose(spell)
+            resolve()
+            first.inGraveyard shouldBe true
+            val exiled = you.hasInExile(mimic)
+            you.does(exiled) { Effects.Pipeline {
+                move(gather(CardSource.ChosenTargets), CardDestination.ToZone(Zone.BATTLEFIELD))
+            } }
+            choose(spell)
+            resolve()
+            exiled.zone shouldBe Zone.EXILE
+            val second = you.casts(mimic)
+            resolveTop()
+            choose(creatureCard)
+            resolve()
+            second.stats shouldBe (2 to 2)
+        }
+        fact("a keyword granted on copying expires and is not copied again") {
+            val bear = you.controls(creature(2, 2))
+            val mimic = you.casts(creature(0, 1) {
+                replacementEffect(EntersAsCopy(grantedUntilEndOfTurn = listOf(Keyword.HASTE)))
+            })
+            resolveTop()
+            choose(bear)
+            resolve()
+            (mimic has Keyword.HASTE) shouldBe true
+            val second = you.casts(creature(0, 1) { replacementEffect(EntersAsCopy()) })
+            resolveTop()
+            choose(mimic)
+            resolve()
+            second.stats shouldBe (2 to 2)
+            (second has Keyword.HASTE) shouldBe false
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            (mimic has Keyword.HASTE) shouldBe false
+            mimic.stats shouldBe (2 to 2)
+        }
+        fact("a keyword granted on copying also reaches a copy put onto the battlefield") {
+            val bear = you.controls(creature(2, 2))
+            val mimic = you.hasInExile(creature(0, 1) {
+                replacementEffect(EntersAsCopy(grantedUntilEndOfTurn = listOf(Keyword.HASTE)))
+            })
+            you.does(mimic) { Effects.Pipeline {
+                move(gather(CardSource.ChosenTargets), CardDestination.ToZone(Zone.BATTLEFIELD))
+            } }
+            choose(bear)
+            resolve()
+            mimic.stats shouldBe (2 to 2)
+            (mimic has Keyword.HASTE) shouldBe true
+        }
+        fact("a copy that could not enter keeps no granted keyword for a later entry") {
+            val spell = you.hasInGraveyard(instant(type = "Kindred Instant — Shapeshifter",
+                text = { keywords(Keyword.CHANGELING) }) { effect = gainLife() })
+            val mimic = you.casts(creature(3, 4) {
+                replacementEffect(EntersAsCopy(copyFromZone = Zone.GRAVEYARD, copyFilter = Filter.Any.withSubtype("Doctor"),
+                    grantedUntilEndOfTurn = listOf(Keyword.HASTE)))
+            })
+            resolveTop()
+            choose(spell)
+            resolve()
+            mimic.inGraveyard shouldBe true
+            you.does(mimic) { Effects.Pipeline {
+                move(gather(CardSource.ChosenTargets), CardDestination.ToZone(Zone.BATTLEFIELD))
+            } }
+            choose()
+            resolve()
+            mimic.stats shouldBe (3 to 4)
+            (mimic has Keyword.HASTE) shouldBe false
+        }
         rule("707.5", "it may be a copy") {
             val giant = opponent.controls(creature(6, 6, Keyword.FLYING))
             val clone = you.casts(creature(0, 1) { replacementEffect(EntersAsCopy(additionalKeywords = listOf(Keyword.HASTE))) })

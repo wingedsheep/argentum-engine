@@ -939,6 +939,60 @@ class CastingPermissionStaticsTest : RulesTest({
             resolve()
             you.hand.size shouldBe 2
         }
+        rule("611.2c", "a paid exile grant reaches newly marked cards of either owner and shares its play across lands and spells") {
+            val permission = Effects.GrantMayPlayFromExile(
+                includeMatchingExiledCards = Filter.Any.withCounter(CounterType.DISCOVERY), maxPlays = 1,
+            )
+            val old = you.hasInExile(bear).withCounters(CounterType.DISCOVERY, 1)
+            val unmarked = you.hasInExile(bear)
+            you.does(permission)
+            illegal { you.casts(unmarked) }
+            val soil = opponent.hasInGraveyard(land())
+            you.does(soil) { Effects.Exile(it, fromZone = Zone.GRAVEYARD, addCounterType = CounterType.DISCOVERY) }
+            soil.counters(CounterType.DISCOVERY) shouldBe 1
+            you.plays(soil)
+            soil.controller shouldBe you
+            illegal { you.casts(old) }
+
+            you.does(permission)
+            val spell = opponent.hasInExile(creature(2, 2, cost = "{1}")).withCounters(CounterType.DISCOVERY, 1)
+            illegal { you.casts(spell, paying = "") }
+            you.resolves(spell, paying = "{1}").controller shouldBe you
+            illegal { you.casts(old) }
+        }
+        fact("an unlimited creature grant cannot preserve a limited play used for an artifact") {
+            val marked = Filter.Any.withCounter(CounterType.DISCOVERY)
+            val first = you.hasInExile(artifact("{0}")).withCounters(CounterType.DISCOVERY, 1)
+            val second = you.hasInExile(artifact("{0}")).withCounters(CounterType.DISCOVERY, 1)
+            you.does(Effects.GrantMayPlayFromExile(includeMatchingExiledCards = marked, maxPlays = 1))
+            you.does(Effects.GrantMayPlayFromExile(includeMatchingExiledCards = marked,
+                nonLandOnly = true, castSpellTypes = setOf(CardType.CREATURE)))
+            you.resolves(first)
+            illegal { you.casts(second) }
+        }
+        fact("a limited grant over one card is spent before the live pool that also covers it") {
+            val (first, second) = List(2) { you.hasInExile(artifact("{0}")).withCounters(CounterType.DISCOVERY, 1) }
+            you.does(Effects.GrantMayPlayFromExile(
+                includeMatchingExiledCards = Filter.Any.withCounter(CounterType.DISCOVERY), maxPlays = 1,
+            ))
+            you.does(first) {
+                Effects.Pipeline { run(Effects.GrantMayPlayFromExile(gather(CardSource.ChosenTargets), maxPlays = 1)) }
+            }
+            you.resolves(first)
+            you.resolves(second).onBattlefield shouldBe true
+        }
+        rule("611.2c", "the exile permission rechecks counters and expires at cleanup") {
+            val marked = you.hasInExile(bear).withCounters(CounterType.DISCOVERY, 1)
+            val other = you.hasInExile(bear).withCounters(CounterType.DISCOVERY, 1)
+            you.does(Effects.GrantMayPlayFromExile(
+                includeMatchingExiledCards = Filter.Any.withCounter(CounterType.DISCOVERY), maxPlays = 1,
+            ))
+            you.does(marked) { Effects.RemoveCounters(CounterType.DISCOVERY, 1, it) }
+            illegal { you.casts(marked) }
+            advanceToNextTurn()
+            advanceToNextTurn()
+            illegal { you.casts(other) }
+        }
         rule("611.2c", "a live exile permission includes later foretells and shares one cast across the whole pool") {
             you.controls(static(GrantForetellToCardsInHand(creatures, costReduction = 2)))
             you.does(Effects.Pipeline {

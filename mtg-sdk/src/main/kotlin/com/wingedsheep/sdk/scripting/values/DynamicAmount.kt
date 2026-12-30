@@ -706,6 +706,7 @@ enum class ContextPropertyKey(val description: String) {
      * Kellan, the Kid — "a permanent spell with equal or lesser mana value."
      */
     TRIGGERING_SPELL_MANA_VALUE("the mana value of that spell"),
+    GUESSES_OR_PILES_THIS_TURN("the number of spells and abilities that caused guesses or piles this turn"),
     /**
      * The value chosen for `{X}` on the spell that fired this trigger (CR 601.2b). Distinct from
      * [MANA_SPENT_ON_TRIGGERING_SPELL] (total mana paid) and [TRIGGERING_SPELL_MANA_VALUE] (printed
@@ -751,6 +752,7 @@ enum class ContextPropertyKey(val description: String) {
      */
     DIED_BATCH_TOTAL_POWER("the total power of those creatures"),
     TRIGGERING_ATTACKERS_TOTAL_POWER("the total power of those attackers"),
+    TRIGGERING_ATTACKERS_GREATEST_POWER("the greatest power among those attackers"),
     /** Last-known power of the largest permanent actually sacrificed during this resolution. */
     GREATEST_POWER_SACRIFICED_THIS_WAY("the greatest power among permanents sacrificed this way"),
     /**

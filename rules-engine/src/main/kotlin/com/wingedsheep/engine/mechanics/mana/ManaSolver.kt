@@ -937,7 +937,9 @@ class ManaSolver private constructor(
             return spendBonusMana(color)
         }
 
-        val spendingColors = ManaSpendingRules.colors(state, playerId).withSubstitute(spellContext?.substituteColor)
+        val spendingColors = ManaSpendingRules.colors(
+            ManaSpendingRules.grants(state, playerId), includeUnowned = spellContext?.isUnownedPayment == true
+        ).withSubstitute(spellContext?.substituteColor)
         // "Spend colorless mana / mana from snow sources as though it were mana of any color" for
         // this spell (CR 609.4b): every colored pip may fall back to a colorless (or any snow)
         // source once its own colors run out.

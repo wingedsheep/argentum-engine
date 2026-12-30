@@ -55,6 +55,15 @@ class AiReadingServiceTest : FunSpec({
         spell.findings.single { it.check == "polarity" }.reason shouldContain "harmful"
     }
 
+    test("Secret Lair AI coverage excludes ordinary reprints from the score and the detail") {
+        val service = AiReadingService(registryOf("Deadpool, Trading Card", "Sol Ring"))
+        eventually(30.seconds) { service.corpusReady() shouldBe true }
+        service.setSummary().sets.getValue("SLD").total shouldBe 1
+        val detail = service.setDetail("SLD").shouldNotBeNull()
+        detail.score.shouldNotBeNull().total shouldBe 1
+        detail.draft.shouldNotBeNull().nonland shouldBe 1
+    }
+
     test("the corpus index answers per card and per set once built, and nothing before") {
         val service = AiReadingService(registryOf("Lightning Bolt", "Demonic Hordes"))
         eventually(30.seconds) {

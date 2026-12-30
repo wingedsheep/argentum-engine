@@ -229,6 +229,7 @@ value class CounterType(val name: String) {
         val LUCK = CounterType("LUCK")
         val CHORUS = CounterType("CHORUS")
         val DREAM = CounterType("DREAM")
+        val DISCOVERY = CounterType("DISCOVERY")
         val TAKEOVER = CounterType("TAKEOVER")
         val DUTY = CounterType("DUTY")
         val QUEST = CounterType("QUEST")
@@ -1258,6 +1259,7 @@ value class CounterType(val name: String) {
             LUCK,
             CHORUS,
             DREAM,
+            DISCOVERY,
             DUTY,
             TAKEOVER,
             QUEST,

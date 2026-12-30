@@ -1290,6 +1290,7 @@ function SetDetailOverlay({
               <span className={styles.codeBadge}>{code}</span>
               {detail && <span>{year(detail.releaseDate)}</span>}
               <KindBadge setType={setType} />
+              {code === 'SLD' && <span className={styles.block}>Playable exclusives only</span>}
               {detail?.block && <span className={styles.block}>{detail.block}</span>}
             </span>
           </div>

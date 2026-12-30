@@ -4030,7 +4030,8 @@
                         "type": "ToZone",
                         "zone": "Exile"
                     },
-                    "faceDown": "HIDDEN"
+                    "faceDown": "HIDDEN",
+                    "asPile": true
                 },
                 {
                     "type": "ShufflePile",
@@ -4924,7 +4925,8 @@
                                 "type": "ToZone",
                                 "zone": "Exile"
                             },
-                            "faceDown": "HIDDEN"
+                            "faceDown": "HIDDEN",
+                            "asPile": true
                         },
                         {
                             "type": "MoveCollection",
@@ -4933,7 +4935,8 @@
                                 "type": "ToZone",
                                 "zone": "Exile"
                             },
-                            "faceDown": "HIDDEN"
+                            "faceDown": "HIDDEN",
+                            "asPile": true
                         },
                         {
                             "type": "ShufflePile",

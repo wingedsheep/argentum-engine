@@ -28,6 +28,7 @@ val RagingRiver = card("Raging River") {
                 ))
                 val piles = chooseAnyNumberSplit(
                     defenders,
+                    asPile = true,
                     prompt = "Select creatures for the left pile; the rest form the right pile",
                     selectedLabel = "left",
                     remainderLabel = "right",

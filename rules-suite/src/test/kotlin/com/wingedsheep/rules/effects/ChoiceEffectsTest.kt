@@ -212,6 +212,8 @@ class ChoiceEffectsTest : RulesTest({
             decision!!.playerId shouldBe opponent.id
             chooseOption("Nonland")
             you.life shouldBe 21
+            you.does(Effects.GainLife(DynamicAmounts.guessesOrPilesThisTurn()))
+            you.life shouldBe 22
         }
         for (bid in listOf(0, 4)) fact("the opening bidder chooses $bid and wins when nobody raises") {
             you.does(Effects.OpenLifeBid(
@@ -470,6 +472,8 @@ class ChoiceEffectsTest : RulesTest({
             chooseOption("1")
             chooseNumber(1)
             (trap.onBattlefield to opponent.life) shouldBe (false to 17)
+            you.does(Effects.GainLife(DynamicAmounts.guessesOrPilesThisTurn()))
+            you.life shouldBe 22 // each activation caused a guess
         }
         fact("nothing once every number was used") {
             val trap = you.controls(enchantment {
@@ -495,6 +499,25 @@ class ChoiceEffectsTest : RulesTest({
                 EffectChoice("Lose 5 life", Effects.LoseLife(5, EffectTarget.PlayerRef(Player.EachOpponent)))),
             player = EffectTarget.PlayerRef(Player.AnOpponent),
         )
+        rule("701.55a", "each opponent completes their villainous choice, even when the controller makes a nested selection", players = 3) {
+            val card = you.holds(creature(1, 1))
+            val theirs = opponent.holds(creature(1, 1))
+            you.does(Effects.ForEachPlayer(Player.EachOpponent, Effects.VillainousChoice(listOf(
+                EffectChoice("Discard", Effects.Discard()),
+                EffectChoice("Let the caster deploy", Effects.ForEachPlayer(
+                    Player.ControllerOfSource, Patterns.Hand.putFromHand(Filter.Creature)
+                )),
+            ))))
+            decision!!.playerId shouldBe opponent.id
+            chooseOption("deploy")
+            decision!!.playerId shouldBe you.id
+            choose(card)
+            card.controller shouldBe you
+            theirs.zone shouldBe Zone.HAND
+            decision!!.playerId shouldBe thirdPlayer.id
+            chooseOption("Discard")
+            decision shouldBe null
+        }
         rule("701.55a", "the player facing a villainous choice makes it") {
             you.does(villainy)
             decision!!.playerId shouldBe opponent.id

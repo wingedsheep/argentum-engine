@@ -37,8 +37,8 @@ val TriumphOfSaintKatherine = card("Triumph of Saint Katherine") {
             val cards = gather(CardSource.TopOfLibrary(6))
             ifNotEmpty(creature) {
                 ifNotEmpty(cards, minSize = 6) {
-                    exile(creature, faceDown = FaceDownMode.HIDDEN)
-                    exile(cards, faceDown = FaceDownMode.HIDDEN)
+                    exile(creature, faceDown = FaceDownMode.HIDDEN, asPile = true)
+                    exile(cards, faceDown = FaceDownMode.HIDDEN, asPile = true)
                     val pile = shufflePile(listOf(creature, cards))
                     toLibraryTop(pile, order = CardOrder.Preserve)
                 }

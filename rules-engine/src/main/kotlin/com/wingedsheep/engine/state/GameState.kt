@@ -270,6 +270,9 @@ data class GameState(
     /** The Attractions each player has visited: one visited twice in a turn is still one Attraction. */
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val attractionsVisitedThisTurn: Map<EntityId, Set<ObjectRef>> = emptyMap(),
+    /** Resolution keys, not source ids. The same source can resolve more than once. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val guessesOrPilesThisTurn: Set<String> = emptySet(),
 
     /** Each source and target is a battlefield object. Neither history follows a blink. */
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)

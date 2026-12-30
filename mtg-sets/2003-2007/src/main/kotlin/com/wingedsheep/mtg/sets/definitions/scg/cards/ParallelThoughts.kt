@@ -40,7 +40,7 @@ val ParallelThoughts = card("Parallel Thoughts") {
                 CardDestination.ToZone(Zone.EXILE),
                 order = CardOrder.Random,
                 linkToSource = true,
-                faceDown = FaceDownMode.HIDDEN
+                faceDown = FaceDownMode.HIDDEN, asPile = true
             )
             run(Effects.ShuffleLibrary())
             run(EmitLibrarySearchedEventEffect)

@@ -14,11 +14,8 @@ import com.wingedsheep.sdk.model.EntityId
  * subtypes and card types that source had — so payoffs can later ask "which kind of source produced the mana spent
  * to cast this?".
  *
- * The [ManaPoolComponent.manaBySubtype] / [ManaPoolComponent.manaBySource] counters record, per
- * subtype and per producing source, how many mana units in the pool came from there. When mana is
- * spent for a spell, [com.wingedsheep.engine.handlers.actions.spell.CastPaymentProcessor] consumes
- * from those counters proportional to the unrestricted mana taken from the pool and records what was
- * consumed on the spell (`SpentManaProvenance`).
+ * [ManaPoolComponent.manaUnits] keeps the source snapshot with each unit's actual color. Spell
+ * payments record the tags of consumed units and retain the others for subsequent payments.
  *
  * Generalizes the old Treasure-only counter (Treasure is now just `manaBySubtype[Subtype.TREASURE]`)
  * and powers Alchemist's Talent level 3 ("if mana from a Treasure was spent"), Bat Colony ("a Bat

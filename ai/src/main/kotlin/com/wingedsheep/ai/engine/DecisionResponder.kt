@@ -60,6 +60,8 @@ import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.costs.PayCost
 import com.wingedsheep.sdk.scripting.effects.BecomeBlockingEffect
 import com.wingedsheep.sdk.scripting.effects.CardDestination
+import com.wingedsheep.sdk.scripting.effects.CastFromCollectionWithoutPayingCostEffect
+import com.wingedsheep.sdk.scripting.effects.Chooser
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
 import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
@@ -841,6 +843,15 @@ class DecisionResponder(
             ?.answer as? ContestedRetargetContinuation)?.let { return respondOptionalRetarget(state, decision, playerId, it) }
 
         val sourceChoice = (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }?.answer
+        if (min == 0 && max == 1 && isImmediateCastOrCopy(state, sourceChoice, options)) {
+            // A spell must be payable now, and a copy can be worse than entering unchanged.
+            // Decline wins ties, including a cast that failed and left its card in exile.
+            val candidates = if (options.size <= PICK_SIMULATION_CAP) options else
+                rankCardsContextual(state, options, playerId, wantToKeep = true).take(PICK_SIMULATION_CAP)
+            val picks = listOf(emptyList<EntityId>()) + candidates.map { listOf(it) }
+            return picks.map { CardsSelectedResponse(decision.id, it) }
+                .maxBy { evaluateChoice(state, simulator.simulateDecision(state, it), playerId) }
+        }
         if (min == max && sourceChoice is SelectFromCollectionContinuation && sourceChoice.restrictions.isEmpty()) {
             val program = state.continuationStack.lastOrNull { it is EffectProgram } as? EffectProgram
             val leaves = program?.let { EffectWalker.leaves(it.root) }.orEmpty()
@@ -901,7 +912,7 @@ class DecisionResponder(
         if (max == 1 && choosesAttackerToBlock(state, decision)) {
             val none = if (min == 0) listOf(emptyList<EntityId>()) else emptyList()
             // The biggest attackers are the fights worth looking at when there are too many to simulate.
-            val biggest = options.sortedByDescending { state.projectedState.getPower(it) ?: 0 }.take(OPPONENT_PICK_SIMULATION_CAP)
+            val biggest = options.sortedByDescending { state.projectedState.getPower(it) ?: 0 }.take(PICK_SIMULATION_CAP)
             return (none + biggest.map { listOf(it) })
                 .map { CardsSelectedResponse(decision.id, it) }
                 .maxBy { evaluateChoice(state, simulator.simulateDecision(state, it), playerId) }
@@ -1098,6 +1109,21 @@ class DecisionResponder(
                 CardsSelectedResponse(decision.id, ranked.take(min.coerceAtLeast(0)))
             }
         }
+    }
+
+    private fun isImmediateCastOrCopy(
+        state: GameState, choice: AnswerContinuation?, options: List<EntityId>,
+    ): Boolean = when (choice) {
+        is CloneEntersContinuation, is CloneEntersOnBattlefieldContinuation ->
+            options.all { state.logicalZone(it)?.zoneType == Zone.GRAVEYARD }
+        is SelectFromCollectionContinuation -> choice.spellFaces != null &&
+            (state.continuationStack.lastOrNull { it is EffectProgram } as? EffectProgram)?.let { program ->
+                EffectWalker.leaves(program.root).any {
+                    it is CastFromCollectionWithoutPayingCostEffect && it.from == choice.storeSelected &&
+                        it.payManaCost && it.caster == Chooser.Controller
+                }
+            } == true
+        else -> false
     }
 
     /**
@@ -1319,13 +1345,13 @@ class DecisionResponder(
      * board wins, so an exile takes the biggest threat and a pick that would help the opponent is
      * left alone.
      *
-     * Only single picks among at most [OPPONENT_PICK_SIMULATION_CAP] permanents, every one controlled
+     * Only single picks among at most [PICK_SIMULATION_CAP] permanents, every one controlled
      * by an opponent; anything else stays with the routing below.
      */
     private fun opponentPermanentPick(state: GameState, decision: SelectCardsDecision, playerId: EntityId): CardsSelectedResponse? {
         val options = decision.options
         if (decision.maxSelections != 1 || decision.minSelections > 1 || options.isEmpty() ||
-            options.size > OPPONENT_PICK_SIMULATION_CAP
+            options.size > PICK_SIMULATION_CAP
         ) return null
         val projected = state.projectedState
         val battlefield = state.getBattlefield().toSet()
@@ -2953,8 +2979,8 @@ class DecisionResponder(
         /** Puts a card with a graveyard ability ahead of any other when one is to be exiled. */
         const val WORKS_FROM_GRAVEYARD = 100.0
 
-        /** The most opponent permanents [opponentPermanentPick] simulates one pick each for. */
-        const val OPPONENT_PICK_SIMULATION_CAP = 8
+        /** The most individual card choices to simulate, in addition to declining. */
+        const val PICK_SIMULATION_CAP = 8
 
         /** How a script names "the mana value of the chosen card" (see [usesOfPickLater]). */
         const val STORED_MANA_VALUE = "StoredCardManaValue"

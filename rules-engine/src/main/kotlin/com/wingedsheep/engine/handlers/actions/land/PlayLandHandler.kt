@@ -26,6 +26,7 @@ import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.permissions.activeMayPlayFor
+import com.wingedsheep.engine.state.permissions.matchingExileGrantsFor
 import com.wingedsheep.engine.state.permissions.spendCappedMayPlayFor
 import com.wingedsheep.engine.state.permissions.oncePerTurnGranterToSpend
 import com.wingedsheep.engine.state.permissions.hasMayPlayFor
@@ -365,7 +366,10 @@ class PlayLandHandler(
         // a graveyard alike — before the land enters the battlefield, which makes it a new object
         // and drops it from every grant (CR 400.7), so the group could no longer be found.
         if (fromZone == Zone.EXILE || fromZone == Zone.GRAVEYARD || fromZone == Zone.SIDEBOARD) {
-            newState = newState.spendCappedMayPlayFor(action.cardId, action.playerId)
+            val exileGrants = if (fromZone == Zone.EXILE) {
+                state.matchingExileGrantsFor(action.cardId, action.playerId, predicateEvaluator) { !it.nonLandOnly }
+            } else null
+            newState = newState.spendCappedMayPlayFor(action.cardId, action.playerId, matchedExileGrants = exileGrants)
         }
         // A replacement that sends the entering land elsewhere instead — Containment Priest's "if a
         // nontoken creature would enter and it wasn't cast, exile it instead" catches a played land

@@ -1,6 +1,13 @@
 package com.wingedsheep.engine.mechanics.mana
 
 import com.wingedsheep.engine.support.ScenarioTestBase
+import com.wingedsheep.engine.core.CastSpell
+import com.wingedsheep.engine.core.DecisionContext
+import com.wingedsheep.engine.core.DecisionPhase
+import com.wingedsheep.engine.core.ManaActionPaymentContinuation
+import com.wingedsheep.engine.core.suspendForDecision
+import com.wingedsheep.engine.legalactions.LegalAction
+import com.wingedsheep.engine.view.LegalActionEnricher
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.event.GrantedStaticAbility
 import com.wingedsheep.engine.state.components.player.RestrictedManaEntry
@@ -193,6 +200,45 @@ class ManaSpendingRulesTest : ScenarioTestBase() {
             val solution = services.manaSolver.solve(game.state, game.player1Id, cost("{R}{C}{C}"))!!
             solution.sources.size shouldBe 2
             services.manaSolver.canPay(game.state, game.player1Id, cost("{R}{C}{C}")) shouldBe true
+        }
+        test("automatic and manual payments distinguish borrowed and owned spells") {
+            cardRegistry.register(card("Borrowed Spending") {
+                manaCost = "{1}"
+                typeLine = "Artifact"
+                staticAbility { ability = SpendManaAsColor(null, null, unownedOnly = true) }
+            })
+            val game = scenario().withPlayers().withCardOnBattlefield(1, "Borrowed Spending")
+                .withLandsOnBattlefield(1, "Plains", 1)
+                .withCardInHand(1, "Borrowed Spending").withCardInHand(2, "Borrowed Spending").build()
+            val player = game.player1Id
+            val spell = SpellPaymentContext(cardTypes = setOf(com.wingedsheep.sdk.core.CardType.ARTIFACT))
+            val solver = services.manaSolver
+            solver.canPay(game.state, player, cost("{R}"), spellContext = spell) shouldBe false
+            solver.canPay(game.state, player, cost("{R}"), spellContext = spell.copy(notOwnedByCaster = true)) shouldBe true
+            val actions = listOf(1, 2).map { owner ->
+                val id = game.findCardsInHand(owner, "Borrowed Spending").single()
+                LegalAction(CastSpell(player, id), "CastSpell", "Cast", autoTapPreview = emptyList())
+            }
+            val (mine, theirs) = LegalActionEnricher(solver, cardRegistry).enrich(actions, game.state, player)
+            mine.manaPaymentColors shouldBe null
+            theirs.manaPaymentColors?.get("R")?.toSet() shouldBe setOf("W", "U", "B", "R", "G", "C")
+
+            // A cast may also suspend for explicit mana abilities. Only the open window
+            // for the borrowed spell gets the extra colors, never the whole player.
+            val state = game.state
+            val payment = cost("{R}")
+            val id = game.findCardsInHand(2, "Borrowed Spending").single()
+            val context = spell.copy(notOwnedByCaster = true)
+            val waiting = state.suspendForDecision(
+                question = { decision ->
+                    ManaPaymentWindow.buildDecision(state, player, payment, decision, "Pay for spell",
+                        DecisionContext(sourceId = id, phase = DecisionPhase.CASTING), false, solver, spellContext = context)
+                },
+                answer = ManaActionPaymentContinuation(CastSpell(player, id), payment, paymentContext = context),
+            ).state
+            ManaPaymentWindow.paymentColors(waiting, player)[Color.RED]?.contains(Color.WHITE) shouldBe true
+            ManaPaymentWindow.paymentColors(state, player) shouldBe emptyMap()
+            ManaPaymentWindow.paymentColors(waiting, game.player2Id) shouldBe emptyMap()
         }
         test("permission follows projected controller") {
             val game = board()

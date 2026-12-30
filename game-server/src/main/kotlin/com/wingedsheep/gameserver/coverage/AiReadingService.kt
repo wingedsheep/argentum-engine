@@ -46,7 +46,10 @@ import java.util.concurrent.atomic.AtomicBoolean
  * re-bless, while the whole corpus takes about a second to read.
  */
 @Service
-class AiReadingService(private val registry: CardRegistry) : AiReadingProvider {
+class AiReadingService(
+    private val registry: CardRegistry,
+    private val coverage: SetCoverageService = SetCoverageService(),
+) : AiReadingProvider {
 
     /** Token definitions (Role tokens) for the polarity reader, as the AI looks them up in play. */
     private val lookup: CardLookup = { name -> registry.getCard(name) }
@@ -166,9 +169,15 @@ class AiReadingService(private val registry: CardRegistry) : AiReadingProvider {
         )
     }
 
+    // Secret Lair's completion list deliberately omits reprints and non-playable cards.
+    // Use the same names for the score, the gaps tab and the draft rating breakdown.
+    private fun readingNames(set: MtgSet): Collection<String> =
+        if (set.code == "SLD") coverage.limitedCardNames(set.code).orEmpty()
+        else (set.cards.map { it.name } + set.printings.map { it.name }).distinct()
+
     private fun draftRatings(set: MtgSet): DraftRatings {
         val tables = DraftsimData.tablesFor(listOf(set.code))
-        val nonland = (set.cards.map { it.name } + set.printings.map { it.name }).distinct()
+        val nonland = readingNames(set)
             .mapNotNull { registry.getCard(it) ?: registry.getCard(frontFace(it)) }
             .distinctBy { it.name }
             .filterNot { it.typeLine.isLand }
@@ -187,7 +196,7 @@ class AiReadingService(private val registry: CardRegistry) : AiReadingProvider {
      * Basic lands are left out: they have nothing to read, and would only inflate the score.
      */
     private fun entries(set: MtgSet, current: Map<String, Entry>): List<Entry> =
-        (set.cards.map { it.name } + set.printings.map { it.name }).distinct()
+        readingNames(set)
             .mapNotNull { current.lookup(it) }
             .distinctBy { it.name }
 

@@ -248,6 +248,11 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         val requireEmergeSacrifice: Boolean = false,
         /** Require destruction by a resolving spell or ability controlled by an opponent. */
         val destroyedByOpponent: Boolean = false,
+        /**
+         * Require either a sacrifice (cost or effect) or destruction by a spell or ability, even if the
+         * destination changes. State-based destruction (lethal damage) isn't seen, so don't use this for creatures.
+         */
+        val sacrificedOrDestroyed: Boolean = false,
         /** A resolving opposing spell or ability directly caused this departure, including a forced sacrifice. */
         val movedByOpponentEffect: Boolean = false,
         /** Require the departing battlefield object to match a record on this source. */

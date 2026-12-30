@@ -47,6 +47,12 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
     var boosterGenerator = seededGenerator()
     beforeTest { boosterGenerator = seededGenerator() }
 
+    test("Secret Lair keeps constructed cards and printing choices without offering boosters") {
+        boosterSets.keys shouldNotContain "SLD"
+        cardRegistry.getCard("Stardew Valley").shouldNotBeNull()
+        config.printingRegistry(cardRegistry).printingsOf("Sol Ring").map { it.setCode } shouldContain "SLD"
+    }
+
     test("The Brothers' War draft pack is 10 commons, 3 uncommons and one rare or mythic from its booster pool") {
         val bro = boosterGenerator.availableSets["BRO"].shouldNotBeNull()
         bro.fullyImplemented shouldBe true

@@ -16,6 +16,7 @@ import com.wingedsheep.engine.core.OptionChosenResponse
 import com.wingedsheep.engine.core.YesNoResponse
 import com.wingedsheep.engine.handlers.effects.library.LibraryRevealUtils
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.handlers.recordGuessOrPile
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.Zone
@@ -79,7 +80,7 @@ class GuessContinuationResumer(
         val guessedRight = response.choice == truth
 
         val published = exposeCollectionsToNextFrame(
-            state,
+            state.recordGuessOrPile(continuation.effectContext),
             collections = emptyMap(),
             numbers = mapOf(continuation.storeGuessedRightAs to if (guessedRight) 1 else 0)
         )
@@ -151,7 +152,7 @@ class GuessContinuationResumer(
         val topCardId = state.getZone(ZoneKey(libraryOwnerId, Zone.LIBRARY)).firstOrNull()
 
         val events = mutableListOf<GameEvent>()
-        var newState = state
+        var newState = state.recordGuessOrPile(continuation.effectContext)
 
         // Reveal the top card to everyone (if any). Empty library => no card revealed.
         val actualKind: CardKind? = if (topCardId != null) {

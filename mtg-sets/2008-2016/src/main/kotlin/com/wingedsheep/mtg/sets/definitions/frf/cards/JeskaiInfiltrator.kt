@@ -56,8 +56,8 @@ val JeskaiInfiltrator = card("Jeskai Infiltrator") {
         effect = Effects.Pipeline {
             val self = gather(CardSource.Entity(EffectTarget.Self))
             val top = gather(CardSource.TopOfLibrary(DynamicAmounts.fixed(1)), lookAudience = LookAudience.None)
-            exile(self, faceDown = FaceDownMode.HIDDEN)
-            exile(top, faceDown = FaceDownMode.HIDDEN)
+            exile(self, faceDown = FaceDownMode.HIDDEN, asPile = true)
+            exile(top, faceDown = FaceDownMode.HIDDEN, asPile = true)
             val pile = shufflePile(listOf(self, top))
             move(pile, CardDestination.ToZone(Zone.BATTLEFIELD), faceDown = FaceDownMode.MANIFEST)
         }

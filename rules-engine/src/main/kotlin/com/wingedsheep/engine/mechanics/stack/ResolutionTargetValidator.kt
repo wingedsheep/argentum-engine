@@ -332,8 +332,7 @@ internal class ResolutionTargetValidator(
         val requirement = getRequirementForTargetIndex(index, targetRequirements)
         // A trigger's restriction may read Player.TriggeringPlayer ("another target player", The Lord of Pain).
         return PlayerTargetRestriction.admits(state, requirement, target.playerId, controllerId, sourceId,
-            predicateContext.triggeringEntityId, predicateContext.triggeringPlayerId, alreadyChosen = true,
-            predicateEvaluator = predicateEvaluator)
+            predicateContext = predicateContext, alreadyChosen = true, predicateEvaluator = predicateEvaluator)
     }
 
     private fun isPermanentTargetLegal(

@@ -827,6 +827,64 @@ class CollectionTest : RulesTest({
     }
 
     section("Sorting into piles") {
+        fact("count spells and abilities causing guesses or piles once per resolution, across players, until cleanup") {
+            val count = Effects.GainLife(DynamicAmounts.guessesOrPilesThisTurn())
+            val guess = Effects.PlayerGuessesCondition(Conditions.YouAttackedThisTurn, "Did I attack?")
+            you.does(guess then guess)
+            yes()
+            no()
+            you.does(count)
+            you.life shouldBe 21
+
+            val cards = List(3) { opponent.hasOnTopOfLibrary(land()) }
+            opponent.does(Effects.Pipeline {
+                val (hidden, open) = chooseAnyNumberSplit(gather(CardSource.TopOfLibrary(3)), alwaysPrompt = true)
+                exile(hidden, faceDown = FaceDownMode.HIDDEN)
+                exile(open)
+                val (taken, _) = choosePile(open, hidden, chooser = Chooser.Opponent)
+                toHand(taken)
+            })
+            choose(cards.first())
+            decision!!.playerId shouldBe you.id
+            chooseOption(1)
+            cards.first().zone shouldBe Zone.HAND
+            cards.last().zone shouldBe Zone.EXILE
+            you.does(count)
+            you.life shouldBe 23
+
+            you.hasOnTopOfLibrary(land())
+            you.does(Effects.Pipeline { exile(gather(CardSource.TopOfLibrary(1)), asPile = true) })
+            you.does(count)
+            you.life shouldBe 26
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            you.does(count)
+            you.life shouldBe 26
+        }
+        fact("defenders still form piles if the last attacker leaves before it would choose one") {
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.you.attacks()
+                    effect = Effects.Pipeline {
+                        val (left, right) = forEachPlayerCollecting(Player.EachDefendingPlayer) {
+                            val defenders = gather(CardSource.BattlefieldMatching(Filter.Creature.youControl()))
+                            val piles = chooseAnyNumberSplit(defenders, asPile = true)
+                            listOf(piles.selected, piles.remainder)
+                        }
+                        run(Effects.ForEachInGroup(Group(Filter.Creature.youControl().attacking()),
+                            Effects.Pipeline { choosePile(left, right) }))
+                    }
+                }
+            })
+            val attacker = you.controls(creature(1, 1))
+            val defender = opponent.controls(creature(2, 2))
+            attack(attacker)
+            opponent.does(attacker) { Effects.Destroy(it) }
+            pending<SelectCardsDecision>().options shouldBe listOf(defender.id)
+            choose()
+            decision shouldBe null
+            you.does(Effects.GainLife(DynamicAmounts.guessesOrPilesThisTurn()))
+            you.life shouldBe 21
+        }
         fact("one player splits, another picks a pile") {
             val cards = List(3) { you.hasOnTopOfLibrary(land()) }
             you.does(Effects.Pipeline {

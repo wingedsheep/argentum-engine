@@ -152,7 +152,8 @@ internal enum class AmountSign {
          * key that could be negative has to say so here.
          */
         private fun contextSign(key: ContextPropertyKey): AmountSign = when (key) {
-            ContextPropertyKey.TRIGGERING_ATTACKERS_TOTAL_POWER -> UNKNOWN
+            ContextPropertyKey.TRIGGERING_ATTACKERS_TOTAL_POWER,
+            ContextPropertyKey.TRIGGERING_ATTACKERS_GREATEST_POWER -> UNKNOWN
             ContextPropertyKey.MOST_MATCHING_STORED_DICE,
             ContextPropertyKey.MAX_NOTED_EXILE_MANA_VALUE,
             ContextPropertyKey.TRIGGER_DIE_RESULT, ContextPropertyKey.TRIGGER_HIGHEST_DIE_RESULT,
@@ -170,6 +171,7 @@ internal enum class AmountSign {
             ContextPropertyKey.LINKED_EXILE_DISTINCT_CARD_TYPE_COUNT, ContextPropertyKey.MODES_CHOSEN_ON_TRIGGERING_SPELL,
             ContextPropertyKey.MANA_SPENT_ON_TRIGGERING_SPELL, ContextPropertyKey.COLORS_SPENT_ON_TRIGGERING_SPELL,
             ContextPropertyKey.TRIGGERING_SPELL_MANA_VALUE, ContextPropertyKey.X_VALUE_OF_TRIGGERING_SPELL,
+            ContextPropertyKey.GUESSES_OR_PILES_THIS_TURN,
             ContextPropertyKey.TIMES_TRIGGERING_SPELL_WAS_KICKED,
             ContextPropertyKey.TRIGGER_SCRY_COUNT, ContextPropertyKey.TRIGGER_SCRY_BOTTOM_COUNT,
             ContextPropertyKey.TRIGGER_EXCESS_DAMAGE_AMOUNT, ContextPropertyKey.TRIGGER_DISCOVER_VALUE,

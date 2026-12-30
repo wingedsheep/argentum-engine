@@ -1,6 +1,9 @@
 """Shared card eligibility and Kotlin name scanning for coverage and backlog generation."""
 
+from __future__ import annotations
+
 import re
+from urllib.parse import quote
 
 # Scryfall layouts that are not cards. Most sets file their tokens under a separate `t<code>` set,
 # but a few number them inside the main set — duel decks (DDQ #77–80) and Global Series (GS1's
@@ -24,10 +27,29 @@ def unescape_kotlin(literal: str) -> str:
     """Turn the body of a Kotlin string literal back into the value it denotes."""
     return re.sub(r'\\(.)', r'\1', literal)
 
-def eligible_for_coverage(code: str, card: dict) -> bool:
+
+def exclusive_oracle_ids(code: str, base: str, get) -> set[str] | None:
+    """Scryfall counts sets across printings of an Oracle identity, including aliases.
+    A debut printing (-is:reprint) on its own doesn't establish continued exclusivity.
+    """
+    if code.upper() != "SLD":
+        return None
+    url = f"{base}/cards/search?q={quote('set:sld sets=1')}&unique=cards"
+    ids = set()
+    while url:
+        page = get(url)
+        ids.update(card["oracle_id"] for card in page["data"] if card.get("oracle_id"))
+        url = page["next_page"] if page.get("has_more") else None
+    return ids
+
+
+def eligible_for_coverage(code: str, card: dict, exclusive_ids: set[str] | None = None) -> bool:
     if card.get("layout") in NON_CARD_LAYOUTS:
         return False
-    if code.upper() != "UNF":
+    if code.upper() == "SLD":
+        if not exclusive_ids or card.get("oracle_id") not in exclusive_ids:
+            return False
+    elif code.upper() != "UNF":
         return True
     # Unfinity's real-world tasks (e.g. Dart Throw) are acorn cards. The other
     # mechanics, including sticker sheets and Attraction decks, can be modeled

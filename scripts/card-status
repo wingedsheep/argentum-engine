@@ -50,7 +50,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
 
-from card_coverage import CARD_DSL_RE, PRINTING_NAME_RE, eligible_for_coverage, unescape_kotlin
+from card_coverage import CARD_DSL_RE, PRINTING_NAME_RE, eligible_for_coverage, exclusive_oracle_ids, unescape_kotlin
 from card_exclusions import load_exclusions
 from set_dirs import iter_set_dirs
 from scryfall_cache import cache_schema_version, read_coverage_cache, set_cache_path
@@ -185,6 +185,8 @@ def cache_path(code: str) -> Path:
 def is_cache_fresh(code: str, payload: dict) -> bool:
     if payload.get("_v") != cache_schema_version(code):
         return False  # schema mismatch — refetch to repopulate added fields
+    if code.upper() == "SLD":  # New drops and reprints keep changing this pool.
+        return payload.get("checked_at") == date.today().isoformat()
     released = payload.get("released_at")
     if not released:
         return False
@@ -261,6 +263,7 @@ def fetch_from_scryfall(code: str) -> dict:
     set_meta = scryfall_get(f"{SCRYFALL_BASE}/sets/{code.lower()}")
     released_at = set_meta.get("released_at")
     set_type = set_meta.get("set_type")
+    exclusive_ids = exclusive_oracle_ids(code, SCRYFALL_BASE, scryfall_get)
     printings: dict[str, list[dict]] = {}  # card name -> every printing of it in this set
     url = (
         f"{SCRYFALL_BASE}/cards/search"
@@ -270,7 +273,7 @@ def fetch_from_scryfall(code: str) -> dict:
     while url:
         data = scryfall_get(url)
         for card in data.get("data", []):
-            if not eligible_for_coverage(code, card):
+            if exclusive_ids is None and not eligible_for_coverage(code, card):
                 continue
             printings.setdefault(card["name"], []).append(card)
         url = data.get("next_page") if data.get("has_more") else None
@@ -281,18 +284,25 @@ def fetch_from_scryfall(code: str) -> dict:
     standard_legal_count = 0
     cards: dict[str, dict] = {}  # front-face name -> per-card Scryfall metadata (for codegen)
     for name, group in printings.items():
-        if any(p.get("booster", False) for p in group):
+        representative = min(group, key=printing_rank)
+        # Reprint generators still need metadata for the full print run.
+        cards.setdefault(front_face(name), card_metadata(representative))
+        if exclusive_ids is not None:
+            if not eligible_for_coverage(code, representative, exclusive_ids):
+                continue
+            # The main pool for a drop has no booster distinction.
+            draft_names.append(name)
+        elif any(p.get("booster", False) for p in group):
             draft_names.append(name)
         else:
             extra_names.append(name)
             tags = sorted({tag for p in group for tag in p.get("promo_types", [])})
             extra_products[name] = tags or ["other"]
-        representative = min(group, key=printing_rank)
         # Format legality is a property of the card, not the printing — read it off the one.
         if representative.get("legalities", {}).get("standard") == "legal":
             standard_legal_count += 1
-        cards.setdefault(front_face(name), card_metadata(representative))
     return {
+        "checked_at": date.today().isoformat(),
         "_v": cache_schema_version(code),
         "released_at": released_at,
         "set_type": set_type,

@@ -701,6 +701,9 @@ function titleCaseCounterName(raw: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
+/** Counters that only mark a card in exile for some effect, badged in the exile browser. */
+export const EXILE_MARKER_COUNTERS = [CounterType.BRAIN, CounterType.HATCHING, CounterType.STUDY, CounterType.HIT, CounterType.REFINE, CounterType.VOYAGE, CounterType.DISCOVERY] as const
+
 /**
  * Passive storage counters (hope/verse/influence/burden/loot) — pure marker counters whose only
  * UI is a colored badge with a count. They have no inherent rule and never co-occur on
@@ -923,6 +926,7 @@ export const PASSIVE_COUNTER_TYPES: readonly CounterType[] = [
   CounterType.RALLY,
   CounterType.STORY,
   CounterType.COMPONENT,
+  CounterType.DISCOVERY,
   CounterType.DUTY,
   CounterType.TAKEOVER,
   CounterType.DESCENT,

@@ -35,7 +35,7 @@ val GhastlyConscription = card("Ghastly Conscription") {
         target(Targets.Player)
         effect = Effects.Pipeline {
             val creatures = gather(CardSource.FromZone(Zone.GRAVEYARD, Player.TargetPlayer, GameObjectFilter.Creature))
-            exile(creatures, faceDown = FaceDownMode.HIDDEN)
+            exile(creatures, faceDown = FaceDownMode.HIDDEN, asPile = true)
             val pile = shufflePile(listOf(creatures))
             move(pile, CardDestination.ToZone(Zone.BATTLEFIELD), faceDown = FaceDownMode.MANIFEST)
         }
