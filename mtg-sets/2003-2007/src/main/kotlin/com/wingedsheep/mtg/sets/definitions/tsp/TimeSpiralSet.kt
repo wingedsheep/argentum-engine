@@ -111,7 +111,7 @@ object TimeSpiralSet : MtgSet {
             name = "Citizen",
             imageUri = "https://cards.scryfall.io/normal/front/1/6/165164e7-5693-4d65-b789-8ed8a222365b.jpg?1783933883",
         ),
-        TokenPrinting("Camarid", "/images/tokens/art_crop/fem-camarid.svg"),
+        TokenPrinting("Camarid", "/images/tokens/art_crop/fem-camarid.jpeg"),
     )
 
     private const val CARDS_PACKAGE = "com.wingedsheep.mtg.sets.definitions.tsp.cards"

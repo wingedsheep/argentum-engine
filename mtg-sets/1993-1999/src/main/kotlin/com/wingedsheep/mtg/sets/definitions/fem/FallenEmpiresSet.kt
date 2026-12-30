@@ -76,7 +76,7 @@ object FallenEmpiresSet : MtgSet {
             toughness = 1,
             colors = setOf(Color.RED),
         ),
-        TokenPrinting("Camarid", "/images/tokens/art_crop/fem-camarid.svg"),
+        TokenPrinting("Camarid", "/images/tokens/art_crop/fem-camarid.jpeg"),
     )
 
     /**

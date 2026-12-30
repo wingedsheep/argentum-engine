@@ -52,7 +52,7 @@ object Jumpstart2022Set : MtgSet {
             name = "Zeppelin",
             imageUri = "https://cards.scryfall.io/art_crop/front/d/6/d672110d-b7c4-4233-9c46-73323be7204d.jpg",
         ),
-        TokenPrinting("Banana", "/images/tokens/art_crop/j22-banana.svg"),
+        TokenPrinting("Banana", "/images/tokens/art_crop/j22-banana.jpeg"),
     )
 
     private const val CARDS_PACKAGE = "com.wingedsheep.mtg.sets.definitions.j22.cards"

@@ -23,7 +23,7 @@ object SaviorsOfKamigawaSet : MtgSet {
     override val sealedSupported = false
 
     override val tokenArt: List<TokenPrinting> = listOf(
-        TokenPrinting("Urami", "/images/tokens/art_crop/sok-urami.svg"),
+        TokenPrinting("Urami", "/images/tokens/art_crop/sok-urami.jpeg"),
     )
 
     override val cards: List<CardDefinition> by lazy {
