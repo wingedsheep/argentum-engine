@@ -228,6 +228,7 @@ export function AiDeckChooser({
             availableSets={availableSets}
             disabled={disabled}
             format={format}
+            commanderRules={isCommanderShape}
             tabs={['saved', 'examples', 'paste']}
           />
         </div>
@@ -316,12 +317,14 @@ export function LobbyAiDeckModal({
   playerName,
   aiDeck,
   format,
+  commanderRules,
   onClose,
 }: {
   playerId: string
   playerName: string
   aiDeck: AiDeckSpecView | null
   format: string | null
+  commanderRules: boolean
   onClose: () => void
 }) {
   const setLobbyAiDeck = useGameStore((s) => s.setLobbyAiDeck)
@@ -338,6 +341,7 @@ export function LobbyAiDeckModal({
       <AiDeckChooser
         aiDeck={aiDeck}
         format={format}
+        commanderRules={commanderRules}
         onSpecChange={onSpecChange}
       />
     </DeckPickerModal>

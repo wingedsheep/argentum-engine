@@ -1046,6 +1046,17 @@
   color: #e8c27a;
 }
 
+/* Submit Deck, with what is stopping it beside it. */
+.submitDeckRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  width: 100%;
+}
+
+.submitDeckRow > button { flex: 0 0 auto; }
+
 /* The lobby's own gold, so the dialog's commit reads as the same action as the bar's Ready button. */
 .deckPickerModalPrimary {
   min-height: 44px;

@@ -99,6 +99,7 @@ export function LobbyScreen() {
   // Deck-picker state the Cards axis needs to read: its validity gates the ready button, and its
   // tab *is* the Cards value on a quick lobby (Random pool is the Random tab).
   const [deckValid, setDeckValid] = useState(true)
+  const [deckNeedsCommander, setDeckNeedsCommander] = useState(false)
   // Whatever created this lobby had things to say about it that no message could carry — which tab
   // the deck picker opens on, which saved deck to preselect, whether to start straight away, and
   // anything a setup couldn't restore. Read once, on mount. See `pendingLobbyIntent.ts`.
@@ -151,7 +152,7 @@ export function LobbyScreen() {
   const [notes, setNotes] = useState<readonly string[]>(intent?.notes ?? [])
 
   const view: UnifiedLobbyView | null = quickLobby
-    ? fromQuickGameLobby(quickLobby, { deckValid, deckTab, aiEnabled })
+    ? fromQuickGameLobby(quickLobby, { deckValid, deckNeedsCommander, deckTab, aiEnabled })
     : lobbyState
       ? fromTournamentLobby(lobbyState, { aiEnabled, playerId })
       : null
@@ -609,6 +610,8 @@ export function LobbyScreen() {
             tab={deckTab}
             onTabChange={setDeckTab}
             onValidityChange={setDeckValid}
+            commanderRules={view.axes.rules === 'COMMANDER'}
+            onCommanderMissingChange={setDeckNeedsCommander}
             initialSavedDeckName={intent?.deckName}
             onSavedDeckNameChange={setSavedDeckName}
             initialExampleName={intent?.exampleName}
@@ -665,6 +668,7 @@ export function LobbyScreen() {
             playerName={seat.name}
             aiDeck={seat.aiDeck ?? null}
             format={lobbyState?.settings.deckFormat ?? null}
+            commanderRules={view.axes.rules === 'COMMANDER'}
             onClose={() => setAiDeckSeat(null)}
           />
         )
@@ -963,6 +967,8 @@ function QuickGameDeckPicker({
   tab,
   onTabChange,
   onValidityChange,
+  commanderRules,
+  onCommanderMissingChange,
   initialSavedDeckName,
   onSavedDeckNameChange,
   initialExampleName,
@@ -976,6 +982,9 @@ function QuickGameDeckPicker({
   tab: DeckPickerTab | undefined
   onTabChange: (tab: DeckPickerTab) => void
   onValidityChange: (valid: boolean) => void
+  commanderRules: boolean
+  /** Whether the chosen deck lacks the commander these rules need. */
+  onCommanderMissingChange: (missing: boolean) => void
   /** A saved setup's deck, preselected once the library hydrates. */
   initialSavedDeckName: string | undefined
   onSavedDeckNameChange: (name: string | null) => void
@@ -1075,6 +1084,8 @@ function QuickGameDeckPicker({
     <DeckPicker
       onDeckChange={handleDeckChange}
       onValidityChange={onValidityChange}
+      commanderRules={commanderRules}
+      onCommanderMissingChange={onCommanderMissingChange}
       onSetCodesChange={setSetCode}
       initialSetCode={youSetCode}
       {...(youSetCodes ? { initialSetCodes: youSetCodes } : {})}
@@ -1180,6 +1191,7 @@ function PremadeDeckPickerPanel({
   const [pendingCompanion, setPendingCompanion] = useState<string | null>(null)
   const [pendingPrintings, setPendingPrintings] = useState<Readonly<Record<string, PrintingRef>>>({})
   const [isValid, setIsValid] = useState(false)
+  const [commanderMissing, setCommanderMissing] = useState(false)
   const autoSubmitted = useRef(false)
 
   const handleDeckChange = useCallback(
@@ -1213,6 +1225,13 @@ function PremadeDeckPickerPanel({
   const totalCards = Object.values(pendingDeck).reduce((a, b) => a + b, 0)
   const needsCommander = isCommanderShape && !pendingCommander
   const canSubmit = isValid && totalCards >= 40 && !needsCommander
+  // Said on the page, not in a tooltip: the summary can read "Legal ✓" over a disabled button.
+  const blockedReason = canSubmit ? null
+    : totalCards === 0 ? 'Pick a deck to submit.'
+      : totalCards < 40 ? 'A deck needs at least 40 cards.'
+        : !isValid ? 'This deck isn’t legal in this lobby.'
+          : commanderMissing ? 'Choose this deck’s commander to submit it.'
+            : 'Pick a deck to submit.'
 
   useEffect(() => {
     if (!autoSubmit || autoSubmitted.current || hasSubmitted || !canSubmit) return
@@ -1257,32 +1276,34 @@ function PremadeDeckPickerPanel({
           tabs={['saved', 'examples', 'paste']}
           onDeckChange={handleDeckChange}
           onValidityChange={setIsValid}
+          commanderRules={isCommanderShape}
+          onCommanderMissingChange={setCommanderMissing}
           format={deckFormat ?? null}
           initialSavedDeckName={initialSavedDeckName}
           onSavedDeckNameChange={onSavedDeckNameChange}
           initialExampleName={initialExampleName}
           onExampleNameChange={onExampleNameChange}
         />
-        <button
-          onClick={() => submitLobbyDeck(
-            pendingDeck,
-            isCommanderShape ? pendingCommander : null,
-            pendingSideboard,
-            isCommanderShape ? pendingSecondCommander : null,
-            pendingCompanion,
-            pendingPrintings, pendingSupplements,
+        <div className={styles.submitDeckRow}>
+          <button
+            onClick={() => submitLobbyDeck(
+              pendingDeck,
+              isCommanderShape ? pendingCommander : null,
+              pendingSideboard,
+              isCommanderShape ? pendingSecondCommander : null,
+              pendingCompanion,
+              pendingPrintings, pendingSupplements,
+            )}
+            disabled={!canSubmit}
+            aria-describedby={blockedReason ? 'submit-deck-blocked' : undefined}
+            className={styles.startButton}
+          >
+            Submit Deck
+          </button>
+          {blockedReason && (
+            <span id="submit-deck-blocked" className={styles.deckPickerModalReason}>{blockedReason}</span>
           )}
-          disabled={!canSubmit}
-          title={
-            canSubmit ? undefined
-              : needsCommander
-                ? 'Pick a deck with a designated commander to play this format'
-                : 'Pick a valid deck of at least 40 cards'
-          }
-          className={styles.startButton}
-        >
-          Submit Deck
-        </button>
+        </div>
       </div>
     </div>
   )
