@@ -9,6 +9,7 @@ import com.wingedsheep.engine.mechanics.mana.ManaSolver
 import com.wingedsheep.ai.engine.castingCost
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.ai.engine.CombatMath
 import com.wingedsheep.engine.state.components.identity.RoomComponent
 import com.wingedsheep.engine.state.components.identity.roomDoors
 import com.wingedsheep.sdk.model.EntityId
@@ -430,6 +431,30 @@ class IntentCatalog private constructor(private val registry: CardRegistry?) {
     /** [spellTakenSlots] for [effect] over [requirements] — a triggered ability being put on the stack. */
     fun effectTakenSlots(effect: Effect, requirements: List<TargetRequirement>): Set<Int> =
         if (!isEnabled) emptySet() else TargetPolarityAnalyzer.takenSlots(effect, requirements)
+
+    /**
+     * The target slots of the card called [cardName] cast as a spell that matter only for a creature
+     * able to block — see [TargetPolarityAnalyzer.blockerSlots]. Empty for a card with faces.
+     */
+    fun spellBlockerSlots(cardName: String): Set<Int> =
+        registry?.getCard(cardName)?.takeIf { it.cardFaces.isEmpty() }
+            ?.let { TargetPolarityAnalyzer.blockerSlots(it.script.spellEffect, it.script.targetRequirements) }.orEmpty()
+
+    /** [spellBlockerSlots] for the printed activated ability [abilityId] on the card called [cardName]. */
+    fun abilityBlockerSlots(cardName: String, abilityId: AbilityId): Set<Int> =
+        activatedAbility(cardName, abilityId)
+            ?.let { TargetPolarityAnalyzer.blockerSlots(it.effect, it.targetRequirements) }.orEmpty()
+
+    /** [spellBlockerSlots] for [effect] over [requirements] — a triggered ability being put on the stack. */
+    fun effectBlockerSlots(effect: Effect, requirements: List<TargetRequirement>): Set<Int> =
+        if (!isEnabled) emptySet() else TargetPolarityAnalyzer.blockerSlots(effect, requirements)
+
+    /**
+     * Whether one of [attackers] could be blocked by [blocker], as far as evasion, protection and
+     * block restrictions go.
+     */
+    fun canBlockAny(state: GameState, blocker: EntityId, attackers: List<EntityId>): Boolean =
+        attackers.any { CombatMath.canBeBlockedBy(state, state.projectedState, it, blocker, registry) }
 
     /**
      * The per-candidate side of the Aura called [cardName] when what it does turns on the

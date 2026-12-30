@@ -2703,9 +2703,10 @@ class Strategist(
         fun rankSlot(index: Int) =
             TargetSelection.slotRanker(state, playerId, intents, rankTarget, slotPolarities, index)
         val taken = if (targetPolarityFromEffect) TargetSelection.takenSlots(state, action, intents) else emptySet()
+        val blockers = if (targetPolarityFromEffect) TargetSelection.blockerSlots(state, action, intents) else emptySet()
         fun worth(index: Int, candidates: List<EntityId>) = TargetSelection.worthTargeting(
             state, targetInfos[index], candidates, playerId, slotPolarities.getOrNull(index), index in taken,
-        )
+        ).let { if (index in blockers) TargetSelection.withoutNonBlockers(state, it, targetInfos[index].minTargets, playerId, intents) else it }
         // Heuristic baseline for every requirement, then refine each one by simulation.
         val chosenTargets = mutableListOf<com.wingedsheep.engine.state.components.stack.ChosenTarget>()
         val chosenIds = mutableSetOf<EntityId>()

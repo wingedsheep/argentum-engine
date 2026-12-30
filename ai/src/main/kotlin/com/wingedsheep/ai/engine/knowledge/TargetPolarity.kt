@@ -575,6 +575,27 @@ object TargetPolarityAnalyzer {
         }
     }
 
+    /**
+     * The slots of [requirements] whose creature [effect] only makes block ("blocks this turn if able",
+     * Feral Contest) or only taps (Haazda Snare Squad). On our own attack such a slot does nothing to a
+     * creature that could not have blocked it, however good that creature is.
+     *
+     * A slot something else also happens to is left out: that part works on any creature. A tap counts
+     * only when it is all the effect does, because what follows one ("it doesn't untap during its
+     * controller's next untap step", a stun counter) usually outlasts the combat.
+     */
+    fun blockerSlots(effect: Effect?, requirements: List<TargetRequirement>): Set<Int> {
+        if (effect == null || requirements.isEmpty()) return emptySet()
+        val leaves = EffectWalker.payoffLeaves(effect)
+        if (leaves.all { it is TapUntapEffect && it.tap }) {
+            return leaves.mapNotNullTo(HashSet()) { slotOf((it as TapUntapEffect).target, requirements) }
+        }
+        val (forced, rest) = leaves.partition { it is ForceBlockEffect || it is MarkMustBlockEffect }
+        if (forced.isEmpty()) return emptySet()
+        val touched = rest.flatMap { classify(it) }.mapNotNullTo(HashSet()) { (target, _) -> slotOf(target, requirements) }
+        return forced.flatMap { classify(it) }.mapNotNullTo(HashSet()) { (target, _) -> slotOf(target, requirements) } - touched
+    }
+
     /** [takenSlots] of [card] cast as a spell; empty for a card with faces, as [forSpell] is. */
     fun takenSlotsForSpell(card: CardDefinition): Set<Int> =
         if (card.cardFaces.isNotEmpty()) emptySet()

@@ -373,6 +373,10 @@ class DecisionResponder(
             emptyMap()
         }
         val taken = if (targetPolarityFromEffect) TargetSelection.decisionTakenSlots(state, decision, intents) else emptySet()
+        val blockers = if (targetPolarityFromEffect) TargetSelection.decisionBlockerSlots(state, decision, intents) else emptySet()
+        fun poolFor(req: TargetRequirementInfo, legal: List<EntityId>): List<EntityId> =
+            polarityPool(state, legal, playerId, polarities[req.index], optional = req.minTargets == 0, taken = req.index in taken)
+                .let { if (req.index in blockers) TargetSelection.withoutNonBlockers(state, it, req.minTargets, playerId, intents) else it }
         fun heuristicFor(req: TargetRequirementInfo): (EntityId) -> Double =
             when (polarities[req.index]) {
                 TargetPolarity.BENEFICIAL -> { id -> beneficialTargetHeuristic(state, id, playerId, req.index in taken) }
@@ -417,7 +421,7 @@ class DecisionResponder(
                 ?.let { all -> req.totalCap?.let { cap -> all.filter { (req.targetValues?.get(it) ?: 0) <= cap } } ?: all }
                 ?: return cancelOrFirst(decision)
             if (legal.isEmpty()) return cancelOrFirst(decision)
-            val targets = polarityPool(state, legal, playerId, polarities[req.index], optional = req.minTargets == 0, taken = req.index in taken)
+            val targets = poolFor(req, legal)
             // An optional slot whose every legal target is on the wrong side stays empty.
             if (targets.isEmpty()) return TargetsResponse(decision.id, mapOf(req.index to emptyList()))
             // While a trigger is still going on the stack, simulation can tie all its targets.
@@ -503,10 +507,7 @@ class DecisionResponder(
         fun probe(index: Int, picks: List<EntityId>) =
             TargetsResponse(decision.id, decision.repairSlotsAfter(index, selected + (index to picks)))
         for (req in decision.targetRequirements) {
-            val targets = polarityPool(
-                state, decision.legalTargetsFor(req.index, selected), playerId, polarities[req.index],
-                optional = req.minTargets == 0, taken = req.index in taken,
-            )
+            val targets = poolFor(req, decision.legalTargetsFor(req.index, selected))
             val heuristic = heuristicFor(req)
             val groups = req.selectionGroups
             val answer = if (req.exclusiveGroups != null || req.distinctCategories != null) {
