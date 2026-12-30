@@ -1,9 +1,11 @@
 package com.wingedsheep.mtg.sets.definitions.gnt
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.mtg.sets.tokens.TokenArtData
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
+import com.wingedsheep.sdk.model.TokenPrinting
 
 object GameNightSet : MtgSet {
 
@@ -11,6 +13,9 @@ object GameNightSet : MtgSet {
     override val displayName = "Game Night"
     override val releaseDate = "2018-11-16"
     override val sealedSupported = false
+
+    override val tokenArt: List<TokenPrinting> =
+        TokenArtData.borrowedFrom("M19", code, "Knight")
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

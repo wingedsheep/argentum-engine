@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="640" height="640">
+  <title>Camarid — hatchling of the tidal shelf</title>
+  <defs>
+    <radialGradient id="sea" cx=".32" cy="0" r=".94">
+      <stop stop-color="#cefff0"/><stop offset=".28" stop-color="#17b8b5"/>
+      <stop offset=".7" stop-color="#095278"/><stop offset="1" stop-color="#10182e"/>
+    </radialGradient>
+    <linearGradient id="shell" x2=".35" y2="1">
+      <stop stop-color="#fff5b7"/><stop offset=".16" stop-color="#ffb15e"/>
+      <stop offset=".53" stop-color="#eb5136"/><stop offset=".74" stop-color="#b42e45"/>
+      <stop offset="1" stop-color="#491e49"/>
+    </linearGradient>
+    <linearGradient id="chin" x2="0" y2="1">
+      <stop stop-color="#602041"/><stop offset="1" stop-color="#431d3d"/>
+    </linearGradient>
+    <g id="side" stroke="#351b3e" stroke-width="5" stroke-linejoin="round">
+      <path fill="url(#shell)" d="M279 394L201 429L142 549L213 467L296 435M247 358L137 399L95 515L161 427L260 401M233 334L119 347L52 439L141 384L255 368"/>
+      <path fill="#863044" d="M217 374L149 350L94 266L139 244L226 311Z"/>
+      <path fill="url(#shell)" d="M117 319Q27 314 42 187L17 176L55 170Q54 119 121 78Q77 166 133 184L157 100Q228 249 117 319Z"/>
+      <path fill="#ffce7c" stroke="none" d="M65 257Q38 176 99 111Q61 196 93 236Z"/>
+      <path fill="#8e223c" stroke="none" d="M168 165Q178 254 109 290Q157 246 168 165"/>
+      <path fill="#fff0af" stroke="none" d="M70 184L64 194L75 209L85 193ZM89 263L107 228L115 246L101 264Z"/>
+      <path d="M299 280Q259 113 151 56M294 287Q264 119 223 81" fill="none" stroke="#ffc787" stroke-width="4"/>
+    </g>
+    <g id="eye">
+      <path fill="#351b3e" d="M226 292L293 341L287 366L241 343Z"/>
+      <path fill="#fff190" d="M240 313L282 341L256 335Z"/>
+      <circle cx="262" cy="330" r="6" fill="#fff"/>
+    </g>
+    <g id="weed" fill="#08192f">
+      <path d="M0 640V320Q102 442 43 506Q66 491 137 404Q115 524 64 542Q157 547 216 492Q213 582 119 609L276 640Z"/>
+      <path fill="#147d85" opacity=".6" d="M0 381L32 510Q34 418 0 381M42 569Q87 488 115 456Q103 531 42 569"/>
+    </g>
+    <circle id="air" r="10" fill="none" stroke="#9bffef" stroke-width="2"/>
+  </defs>
+  <path fill="url(#sea)" d="M0 0H640V640H0Z"/>
+  <path fill="#cffff1" opacity=".2" d="M110 0L81 464L208 0M270 0L332 548L350 0M366 0L566 470L433 0M527 0L640 254V199Z"/>
+  <path fill="none" stroke="#d4fff0" stroke-width="7" opacity=".4" d="M7 65Q100 15 161 42T345 32T555 23M41 4Q152 66 237 12M503 74Q552 32 659 60"/>
+  <g transform="rotate(12 320 320) translate(0 20)">
+    <path fill="url(#chin)" stroke="#2a1939" stroke-width="6" d="M202 314Q200 443 322 517Q440 450 442 315Z"/>
+    <use href="#side"/><use href="#side" transform="translate(640 0) scale(-1 1)"/>
+    <g fill="url(#shell)" stroke="#401a3b" stroke-width="6">
+      <path d="M255 434Q320 478 385 434Q356 524 320 529Q276 502 255 434Z"/>
+      <path d="M218 371Q320 418 422 371Q387 461 320 468Q242 444 218 371Z"/>
+      <path d="M211 279L181 243L234 246Q262 209 289 209L320 144L351 209Q405 228 406 246L459 243L429 279Q492 363 391 393L320 423L249 393Q148 363 211 279Z"/>
+    </g>
+    <path fill="#fecc83" d="M320 182L310 286L243 242L301 250ZM325 273L384 239L352 272L322 291Z"/>
+    <path fill="#802342" d="M320 313L333 362L368 348L320 401L272 348L307 362Z"/>
+    <use href="#eye"/><use href="#eye" transform="translate(640 0) scale(-1 1)"/>
+    <path fill="#fff3bf" d="M320 246L336 284L320 301L304 284Z"/>
+  </g>
+  <use href="#weed"/><use href="#weed" transform="translate(640 0) scale(-1 1)"/>
+  <g opacity=".7">
+    <use href="#air" x="214" y="160"/><use href="#air" x="438" y="134"/><use href="#air" x="556" y="440"/>
+    <use href="#air" x="74" y="351"/><use href="#air" x="171" y="542"/>
+    <path stroke="#abfff0" stroke-width="7" stroke-linecap="round" d="M202 130h1M238 122h1M421 161h1M515 496h1M121 386h1M164 563h1M334 574h1M548 408h1"/>
+  </g>
+</svg>

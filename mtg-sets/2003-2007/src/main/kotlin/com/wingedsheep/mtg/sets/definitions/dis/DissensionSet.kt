@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.dis
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.mtg.sets.tokens.TokenArtData
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.limited.BoosterStrategy
 import com.wingedsheep.sdk.limited.StandardBooster
@@ -52,7 +53,15 @@ object DissensionSet : MtgSet {
             toughness = 1,
             colors = setOf(Color.GREEN),
         ),
-    )
+        // TRVR #9
+        TokenPrinting(
+            name = "Goblin",
+            imageUri = "https://cards.scryfall.io/normal/front/7/9/79707ef3-9ac8-4774-b34b-f227546ff4bd.jpg?1783913156",
+        ),
+    ) +
+        TokenArtData.borrowedFrom("CMA", code, "Drake") +
+        TokenArtData.borrowedFrom("C15", code, "Snake")
+            .filter { it.colors == setOf(Color.BLUE, Color.GREEN) }
 
     private const val CARDS_PACKAGE = "com.wingedsheep.mtg.sets.definitions.dis.cards"
 }

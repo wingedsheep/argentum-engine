@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.tmp
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.mtg.sets.tokens.TokenArtData
 import com.wingedsheep.sdk.limited.BoosterStrategy
 import com.wingedsheep.sdk.limited.StandardBooster
 import com.wingedsheep.sdk.model.CardDefinition
@@ -42,8 +43,21 @@ object TempestSet : MtgSet {
     }
 
     override val tokenArt = listOf(
-        TokenPrinting("Reflection", "/images/tokens/inv-reflection.jpeg", power = 2, toughness = 2)
-    )
+        TokenPrinting("Reflection", "/images/tokens/inv-reflection.jpeg", power = 2, toughness = 2),
+        // TEMA #7
+        TokenPrinting(
+            name = "Carnivore",
+            imageUri = "https://cards.scryfall.io/normal/front/8/4/8437b125-6057-4d17-9f2c-28ea56553f84.jpg?1783937530",
+        ),
+        // Mongrel Pack
+        TokenPrinting(
+            name = "Dog",
+            imageUri = "https://cards.scryfall.io/art_crop/front/5/6/56b84315-5287-4401-a4c8-34c192423270.jpg?1783946616",
+        ),
+    ) +
+        TokenArtData.borrowedFrom("C14", code, "Pegasus") +
+        TokenArtData.borrowedFrom("ISD", code, "Spirit") +
+        TokenArtData.borrowedFrom("10E", code, "Zombie")
 
     private const val CARDS_PACKAGE = "com.wingedsheep.mtg.sets.definitions.tmp.cards"
 }

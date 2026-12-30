@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.m3c
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.mtg.sets.tokens.TokenArtData
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
@@ -36,7 +37,8 @@ object ModernHorizons3CommanderSet : MtgSet {
     override val tokenArt: List<TokenPrinting> = listOf(
         TokenPrinting(name = "Aetherborn", imageUri = "https://cards.scryfall.io/normal/front/f/1/f1101ead-ac4c-4975-afd1-e0f6f956251d.jpg?1783911126"),
         TokenPrinting(name = "Servo", imageUri = "https://cards.scryfall.io/normal/front/2/3/23165814-3eb8-4d94-b9c8-ecc798afe7a0.jpg?1783911109"),
-    )
+    ) +
+        TokenArtData.borrowedFrom("MH3", code, "Eldrazi Spawn")
 
     private const val CARDS_PACKAGE = "com.wingedsheep.mtg.sets.definitions.m3c.cards"
 }

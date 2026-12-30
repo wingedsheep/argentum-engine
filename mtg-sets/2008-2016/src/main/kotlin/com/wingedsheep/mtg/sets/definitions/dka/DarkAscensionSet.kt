@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.dka
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.mtg.sets.tokens.TokenArtData
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.limited.BoosterStrategy
 import com.wingedsheep.sdk.limited.DedicatedSlot
@@ -74,7 +75,9 @@ object DarkAscensionSet : MtgSet {
             toughness = 1,
             colors = setOf(Color.WHITE),
         ),
-    )
+    ) +
+        TokenArtData.borrowedFrom("ISD", code, "Wolf", "Zombie")
+            .filter { it.colors == setOf(Color.GREEN) || it.name == "Zombie" }
 
     private const val CARDS_PACKAGE = "com.wingedsheep.mtg.sets.definitions.dka.cards"
 }

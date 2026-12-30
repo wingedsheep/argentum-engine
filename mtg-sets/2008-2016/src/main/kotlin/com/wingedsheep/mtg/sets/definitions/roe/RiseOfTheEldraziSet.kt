@@ -1,11 +1,13 @@
 package com.wingedsheep.mtg.sets.definitions.roe
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.mtg.sets.tokens.TokenArtData
 import com.wingedsheep.sdk.limited.BoosterStrategy
 import com.wingedsheep.sdk.limited.StandardBooster
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
+import com.wingedsheep.sdk.model.TokenPrinting
 
 /**
  * Rise of the Eldrazi Set (2010)
@@ -35,6 +37,10 @@ object RiseOfTheEldraziSet : MtgSet {
      * (taw/magic-search-engine) and Scryfall.
      */
     override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 10, mythicChance = 15.0 / 121)
+
+    override val tokenArt: List<TokenPrinting> =
+        TokenArtData.borrowedFrom("C14", code, "Elephant") +
+        TokenArtData.borrowedFrom("ZEN", code, "Kor Soldier")
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

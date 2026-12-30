@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.chk
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.mtg.sets.tokens.TokenArtData
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
@@ -45,7 +46,16 @@ object ChampionsOfKamigawaSet : MtgSet {
             toughness = 1,
             colors = setOf(Color.BLACK),
         ),
-    )
+        // Keiga, the Tide Star
+        TokenPrinting(
+            name = "Dragon Spirit",
+            imageUri = "https://cards.scryfall.io/art_crop/front/e/a/ea83eaeb-cf82-406b-977f-2bac41925739.jpg?1783944325",
+        ),
+    ) +
+        TokenArtData.borrowedFrom("CMR", code, "Illusion") +
+        TokenArtData.borrowedFrom("KTK", code, "Snake") +
+        TokenArtData.borrowedFrom("NEO", code, "Spirit")
+            .filter { it.colors == emptySet<Color>() && it.power == 1 }
 
     private const val CARDS_PACKAGE = "com.wingedsheep.mtg.sets.definitions.chk.cards"
 }

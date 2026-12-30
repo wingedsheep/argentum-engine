@@ -4,6 +4,7 @@ import com.wingedsheep.mtg.sets.discovery.CardDiscovery
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
+import com.wingedsheep.sdk.model.TokenPrinting
 
 /**
  * Saviors of Kamigawa (2005)
@@ -20,6 +21,10 @@ object SaviorsOfKamigawaSet : MtgSet {
     override val releaseDate = "2005-06-03"
     override val block = "Kamigawa"
     override val sealedSupported = false
+
+    override val tokenArt: List<TokenPrinting> = listOf(
+        TokenPrinting("Urami", "/images/tokens/art_crop/sok-urami.svg"),
+    )
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

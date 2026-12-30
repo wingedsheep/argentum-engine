@@ -1,9 +1,11 @@
 package com.wingedsheep.mtg.sets.definitions.eoc
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.mtg.sets.tokens.TokenArtData
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
+import com.wingedsheep.sdk.model.TokenPrinting
 
 /**
  * Edge of Eternities Commander (2025)
@@ -19,6 +21,9 @@ object EdgeOfEternitiesCommanderSet : MtgSet {
     override val displayName = "Edge of Eternities Commander"
     override val releaseDate = "2025-08-01"
     override val sealedSupported = false
+
+    override val tokenArt: List<TokenPrinting> =
+        TokenArtData.borrowedFrom("EOE", code, "Lander")
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

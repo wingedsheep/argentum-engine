@@ -44,12 +44,8 @@ object FallenEmpiresSet : MtgSet {
     }
 
     /**
-     * Fallen Empires predates token *cards* — there is no `tfem` set on Scryfall to sync from — so
-     * the four tokens the set mints borrow the closest matching art from sets that did print one.
-     *
-     * The fifth, the 1/1 blue Camarid from Homarid Spawning Bed, has never been printed as a token
-     * card at all and has no art anywhere on Scryfall, so it has no row here: it resolves through
-     * the engine-wide `TokenArt` table instead, which points it at this set's own Homarid.
+     * Fallen Empires predates printed token sheets. The Camarid illustration also covers the
+     * Fallen Empires callback on Time Spiral's Sarpadian Empires, Vol. VII.
      */
     override val tokenArt: List<TokenPrinting> = listOf(
         TokenPrinting(
@@ -80,6 +76,7 @@ object FallenEmpiresSet : MtgSet {
             toughness = 1,
             colors = setOf(Color.RED),
         ),
+        TokenPrinting("Camarid", "/images/tokens/art_crop/fem-camarid.svg"),
     )
 
     /**

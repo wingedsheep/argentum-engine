@@ -1,11 +1,13 @@
 package com.wingedsheep.mtg.sets.definitions.ogw
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.mtg.sets.tokens.TokenArtData
 import com.wingedsheep.sdk.limited.BoosterStrategy
 import com.wingedsheep.sdk.limited.StandardBooster
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
+import com.wingedsheep.sdk.model.TokenPrinting
 
 /**
  * Oath of the Gatewatch (2016)
@@ -40,6 +42,9 @@ object OathOfTheGatewatchSet : MtgSet {
      * and MTGGoldfish's OGW Limited expected numbers.
      */
     override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 10)
+
+    override val tokenArt: List<TokenPrinting> =
+        TokenArtData.borrowedFrom("BFZ", code, "Knight Ally", "Octopus")
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)
