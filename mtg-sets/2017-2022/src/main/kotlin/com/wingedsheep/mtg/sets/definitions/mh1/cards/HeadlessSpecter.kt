@@ -23,7 +23,7 @@ val HeadlessSpecter = card("Headless Specter") {
 
     triggeredAbility {
         trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer)
-        interveningIf = Conditions.CardsInHandAtMost(0)
+        interveningIf = Conditions.EmptyHand
         effect = Patterns.Hand.discardRandom(1, EffectTarget.PlayerRef(Player.TriggeringPlayer))
     }
 

@@ -26,7 +26,7 @@ val Scuttletide = card("Scuttletide") {
     }
 
     staticAbility {
-        ability = ModifyStats(1, 1, GroupFilter(GameObjectFilter.Creature.youControl().withSubtype("Crab")))
+        ability = ModifyStats(1, 1, GroupFilter(GameObjectFilter.Permanent.withSubtype("Crab").youControl()))
         condition = Conditions.Delirium()
     }
 

@@ -17,7 +17,7 @@ val FledglingOsprey = card("Fledgling Osprey") {
     oracleText = "This creature has flying as long as it's enchanted."
 
     staticAbility {
-        condition = Conditions.SourceMatches(GameObjectFilter.Creature.enchanted())
+        condition = Conditions.SourceMatches(GameObjectFilter.Any.enchanted())
         ability = GrantKeyword(Keyword.FLYING, GroupFilter.source())
     }
 

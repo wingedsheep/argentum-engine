@@ -24,7 +24,7 @@ val DrillSkimmer = card("Drill-Skimmer") {
     staticAbility {
         ability = ConditionalStaticAbility(
             ability = GrantKeyword(Keyword.SHROUD, GroupFilter.source()),
-            condition = Conditions.YouControlOtherAtLeast(1, GameObjectFilter.ArtifactCreature)
+            condition = Conditions.YouControl(GameObjectFilter.ArtifactCreature, excludeSelf = true)
         )
     }
 

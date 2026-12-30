@@ -21,7 +21,7 @@ val BladebackSliver = card("Bladeback Sliver") {
     oracleText = "Hellbent — As long as you have no cards in hand, Sliver creatures you control have \"{T}: This creature deals 1 damage to target player or planeswalker.\""
 
     staticAbility {
-        condition = Conditions.CardsInHandAtMost(0)
+        condition = Conditions.EmptyHand
         ability = GrantActivatedAbility(
             ability = grantedActivatedAbility {
                 cost = Costs.Tap

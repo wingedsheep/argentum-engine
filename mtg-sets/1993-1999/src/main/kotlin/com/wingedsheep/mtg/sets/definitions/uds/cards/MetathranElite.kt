@@ -15,7 +15,7 @@ val MetathranElite = card("Metathran Elite") {
     oracleText = "This creature can't be blocked as long as it's enchanted."
 
     staticAbility {
-        condition = Conditions.SourceMatches(GameObjectFilter.Creature.enchanted())
+        condition = Conditions.SourceMatches(GameObjectFilter.Any.enchanted())
         ability = CantBeBlocked()
     }
 

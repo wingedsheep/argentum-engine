@@ -43,7 +43,7 @@ val BolgsCompany = card("Bolg's Company") {
         ability = ConditionalStaticAbility(
             ability = GrantKeyword(Keyword.HASTE, GroupFilter.source()),
             condition = Conditions.YouControl(
-                GameObjectFilter.Creature.withSubtype(Subtype.GOBLIN),
+                GameObjectFilter.Permanent.withSubtype(Subtype.GOBLIN),
                 excludeSelf = true
             )
         )
@@ -52,7 +52,7 @@ val BolgsCompany = card("Bolg's Company") {
     activatedAbility {
         cost = Costs.Composite(
             Costs.Tap,
-            Costs.SacrificeAnother(GameObjectFilter.Creature.withSubtype(Subtype.GOBLIN))
+            Costs.SacrificeAnother(GameObjectFilter.Permanent.withSubtype(Subtype.GOBLIN))
         )
         effect = Effects.AddMana(Color.BLACK) then Effects.AddMana(Color.RED)
         manaAbility = true

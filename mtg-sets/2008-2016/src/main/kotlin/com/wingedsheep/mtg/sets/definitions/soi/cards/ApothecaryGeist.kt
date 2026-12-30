@@ -32,7 +32,7 @@ val ApothecaryGeist = card("Apothecary Geist") {
     keywords(Keyword.FLYING)
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.YouControl(GameObjectFilter.Creature.withSubtype(Subtype.SPIRIT))
+        interveningIf = Conditions.YouControl(GameObjectFilter.Permanent.withSubtype(Subtype.SPIRIT), excludeSelf = true)
         effect = Effects.GainLife(3)
     }
     metadata {

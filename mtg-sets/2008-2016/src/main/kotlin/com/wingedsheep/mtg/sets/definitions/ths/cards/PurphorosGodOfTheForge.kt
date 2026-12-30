@@ -55,8 +55,7 @@ val PurphorosGodOfTheForge = card("Purphoros, God of the Forge") {
         trigger = Triggers.another(GameObjectFilter.Creature.youControl()).enters()
         effect = Effects.DealDamage(
             2,
-            EffectTarget.PlayerRef(Player.EachOpponent),
-            damageSource = EffectTarget.Self
+            EffectTarget.PlayerRef(Player.EachOpponent)
         )
         description = "Whenever another creature you control enters, Purphoros deals 2 damage to each opponent."
     }
