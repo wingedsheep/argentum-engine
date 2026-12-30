@@ -1198,10 +1198,11 @@ class ConditionEvaluator(
                             snapshot.objectRef == it.effectContext.objectReferences.triggering
                     }
                 }
+                // Where the card is now is not one of those characteristics: "if it's in the graveyard" and
+                // "if it's on the battlefield" stay unknown here and fall through to the live reads below.
                 val frozenMatch = departed?.let { snapshot ->
                     predicates.matchesSnapshotOrNull(
-                        state, snapshot, condition.filter, PredicateContext.fromEffectContext(it.effectContext),
-                        zone = Zone.BATTLEFIELD
+                        state, snapshot, condition.filter, PredicateContext.fromEffectContext(it.effectContext)
                     )
                 }
                 if (frozenMatch != null) {

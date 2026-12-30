@@ -1969,7 +1969,8 @@ supplementary sources, and `state.getBattlefield()` for permanents.
   chooses the target. `Conditions.candidateIsOpponentOf(Player.ActivePlayer)` checks their opponent relation
   while the source controller still determines targeting permissions (Oath of Druids).
 - `Triggers.a(filter).leaves(sacrificedOrDestroyed = true)` accepts sacrifices as costs or effects and
-  destruction by any player. It checks the departure's cause independently of its destination (Jaws).
+  destruction by any player's spell or ability. It checks the departure's cause independently of its
+  destination (Jaws). Lethal damage does not qualify, so it doesn't fit a filter that admits creatures.
 - `Triggers.a(filter).leaves(destroyedByOpponent = true)` binds the triggering player to the controller of the
   spell or ability that destroyed the permanent. A sacrifice or lethal damage does not qualify.
 - `Triggers.a(filter).dies(movedByOpponentEffect = true)`: "whenever a spell or ability an opponent controls

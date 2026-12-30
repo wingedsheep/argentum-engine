@@ -26,7 +26,7 @@ val AmyRose = card("Amy Rose") {
         val equipment = target(TargetFilter(GameObjectFilter.Artifact.withSubtype("Equipment")), optional = true)
         val attacker = target(TargetFilter.OtherCreature.attacking(), optional = true)
         effect = Effects.AttachTargetEquipmentToCreature(equipment, EffectTarget.Self) then
-            Effects.ModifyStats(DynamicAmounts.sourcePower(), DynamicAmounts.fixed(0), attacker)
+            Effects.ModifyStats(DynamicAmounts.nonNegative(DynamicAmounts.sourcePower()), DynamicAmounts.fixed(0), attacker)
         description = "Whenever Amy Rose attacks, attach up to one target Equipment to her. Then up to one other target attacking creature gets +X/+0 until end of turn, where X is Amy Rose's power."
     }
 

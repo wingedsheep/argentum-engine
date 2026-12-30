@@ -146,9 +146,16 @@
                         {
                             "type": "ModifyStats",
                             "powerModifier": {
-                                "type": "EntityProperty",
-                                "entity": "Self",
-                                "numericProperty": "Power"
+                                "type": "Max",
+                                "left": {
+                                    "type": "Fixed",
+                                    "amount": 0
+                                },
+                                "right": {
+                                    "type": "EntityProperty",
+                                    "entity": "Self",
+                                    "numericProperty": "Power"
+                                }
                             },
                             "toughnessModifier": {
                                 "type": "Fixed",

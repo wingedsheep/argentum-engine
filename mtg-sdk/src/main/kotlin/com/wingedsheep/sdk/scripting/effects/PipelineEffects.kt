@@ -2280,8 +2280,9 @@ data class GrantMayPlayFromExileEffect(
         require(from != null || includeMatchingExiledCards != null) { "Name a collection or a live exile filter" }
         require(includeMatchingExiledCards == null || (!ownerControls && !onePerCardType &&
             onPlayRider == null && insteadOfGraveyard == null && foretellCostReduction == null &&
-            fixedAlternativeManaCost == null && !fixedAlternativeCostIsManaValue)) {
-            "A live exile pool needs one recipient and no per-card riders or fixed alternative costs"
+            fixedAlternativeManaCost == null && !fixedAlternativeCostIsManaValue &&
+            affinityFor == null && genericCostReduction == 0 && !grantsUndaunted)) {
+            "A live exile pool needs one recipient and no per-card riders, discounts or fixed alternative costs"
         }
         require(!(withAnyManaColor && spendAsAnyColor != null)) {
             "withAnyManaColor already lets all mana stand in for a color; spendAsAnyColor narrows it — set one"

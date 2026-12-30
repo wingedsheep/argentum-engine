@@ -299,6 +299,8 @@ class CombatEffectsTest : RulesTest({
             answer(PilesSplitResponse(pending<SplitPilesDecision>().id, listOf(listOf(wall.id))))
             combatDamage()
             wall.damage shouldBe 2
+            you.does(Effects.GainLife(DynamicAmounts.guessesOrPilesThisTurn()))
+            you.life shouldBe 21 // the spell caused piles
         }
         rule("702.171b", "becoming saddled, and becoming crewed") {
             val mount = you.controls(creature(1, 1, type = "Creature — Mount"))

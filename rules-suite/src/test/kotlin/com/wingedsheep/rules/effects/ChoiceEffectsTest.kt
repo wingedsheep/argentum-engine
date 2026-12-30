@@ -212,6 +212,8 @@ class ChoiceEffectsTest : RulesTest({
             decision!!.playerId shouldBe opponent.id
             chooseOption("Nonland")
             you.life shouldBe 21
+            you.does(Effects.GainLife(DynamicAmounts.guessesOrPilesThisTurn()))
+            you.life shouldBe 22
         }
         for (bid in listOf(0, 4)) fact("the opening bidder chooses $bid and wins when nobody raises") {
             you.does(Effects.OpenLifeBid(
@@ -470,6 +472,8 @@ class ChoiceEffectsTest : RulesTest({
             chooseOption("1")
             chooseNumber(1)
             (trap.onBattlefield to opponent.life) shouldBe (false to 17)
+            you.does(Effects.GainLife(DynamicAmounts.guessesOrPilesThisTurn()))
+            you.life shouldBe 22 // each activation caused a guess
         }
         fact("nothing once every number was used") {
             val trap = you.controls(enchantment {

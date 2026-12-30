@@ -970,6 +970,17 @@ class CastingPermissionStaticsTest : RulesTest({
             you.resolves(first)
             illegal { you.casts(second) }
         }
+        fact("a limited grant over one card is spent before the live pool that also covers it") {
+            val (first, second) = List(2) { you.hasInExile(artifact("{0}")).withCounters(CounterType.DISCOVERY, 1) }
+            you.does(Effects.GrantMayPlayFromExile(
+                includeMatchingExiledCards = Filter.Any.withCounter(CounterType.DISCOVERY), maxPlays = 1,
+            ))
+            you.does(first) {
+                Effects.Pipeline { run(Effects.GrantMayPlayFromExile(gather(CardSource.ChosenTargets), maxPlays = 1)) }
+            }
+            you.resolves(first)
+            you.resolves(second).onBattlefield shouldBe true
+        }
         rule("611.2c", "the exile permission rechecks counters and expires at cleanup") {
             val marked = you.hasInExile(bear).withCounters(CounterType.DISCOVERY, 1)
             val other = you.hasInExile(bear).withCounters(CounterType.DISCOVERY, 1)

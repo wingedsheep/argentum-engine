@@ -289,6 +289,33 @@ class TriggeredAbilitiesTest : RulesTest({
         }
     }
 
+    section("Where the triggering permanent is now") {
+        fact("a card that died is found in the graveyard") {
+            you.controls(enchantment { triggeredAbility {
+                trigger = Triggers.a(creatures).dies()
+                effect = Effects.If(
+                    Conditions.EntityMatches(EffectTarget.TriggeringEntity, Filter.Any.currentlyIn(Zone.GRAVEYARD)),
+                    gainLife()
+                )
+            } })
+            you.does(you.controls(bear)) { Effects.Destroy(it) }
+            you.life shouldBe 21
+        }
+        fact("a permanent destroyed in response is no longer on the battlefield") {
+            wheneverAnArtifactEnters {
+                effect = Effects.If(
+                    Conditions.EntityMatches(EffectTarget.TriggeringEntity, Filter.Any.untapped().onBattlefield()),
+                    then = gainLife(), otherwise = gainLife(5)
+                )
+            }
+            val relic = you.casts(artifact())
+            resolveTop()
+            you.does(relic) { Effects.Destroy(it) }
+            relic.inGraveyard shouldBe true
+            you.life shouldBe 25
+        }
+    }
+
     section("Whose") {
         fact("the ability belongs to the controller of what set it off") {
             you.controls(enchantment {

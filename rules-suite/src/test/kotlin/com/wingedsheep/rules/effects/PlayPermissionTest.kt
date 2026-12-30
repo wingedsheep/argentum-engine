@@ -222,7 +222,7 @@ class PlayPermissionTest : RulesTest({
             resolve()
             bear.onBattlefield shouldBe true
         }
-        rule("702.170c", "a card plotted by an effect must wait until a later turn") {
+        rule("702.170d", "a card plotted by an effect must wait until a later turn") {
             val card = you.hasOnTopOfLibrary(artifact("{5}"))
             you.does(Effects.Pipeline {
                 val top = gather(CardSource.TopOfLibrary(1))

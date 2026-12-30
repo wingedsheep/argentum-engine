@@ -70,7 +70,8 @@ fun GameState.removeMayPlayPermissionsForCard(cardId: EntityId): GameState =
  * A play is made through **one** permission, so only one capped grant pays for it even when
  * several cover the card — two activations of Idol of Endurance's "you may cast a creature spell
  * from among cards exiled with this" are two casts, not one. The player would spend the grant
- * that costs them least: the one covering the fewest cards, then the oldest.
+ * that costs them least: the one covering the fewest cards, then the oldest. A live exile pool counts as the
+ * widest: it covers cards it doesn't list, including ones exiled later.
  *
  * When an ordinary, unconditional stored grant also covers the card, the play is attributed to
  * that one and the capped grant is left untouched. With live exile grants, [matchedExileGrants]
@@ -95,7 +96,9 @@ fun GameState.spendCappedMayPlayFor(
     if (mayPlayPermissions.any { !capped(it) && (matchedExileGrants != null || it.condition == null) && covers(it) }) return this
     val spent = mayPlayPermissions
         .filter { capped(it) && covers(it) && (it.castTypeHistory == null || castTypes.isNotEmpty()) }
-        .minWithOrNull(compareBy<MayPlayPermission>({ it.cardIds.size }, { it.timestamp })) ?: return this
+        .minWithOrNull(compareBy<MayPlayPermission>(
+            { it.includeMatchingExiledCards != null }, { it.cardIds.size }, { it.timestamp }
+        )) ?: return this
     val plays = spent.playsRemaining
     return copy(
         mayPlayPermissions = mayPlayPermissions.mapNotNull { permission ->

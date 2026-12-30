@@ -850,7 +850,9 @@ class ModalAndCloneContinuationResumer(
         // of those resumers completes entry — and emits the resolved event — if it pauses.
         var entry = services.stackResolver.resolvePermanentSpellAfterEntryCopy(newState, spellId)
         if (copyApplied && selectedCreatureId != null) {
-            if (continuation.grantedUntilEndOfTurn.isNotEmpty()) {
+            // A copy that couldn't enter (a kindred instant, CR 608.3e) gains nothing.
+            val entering = entry.outcome is Outcome.Paused || spellId in entry.state.getBattlefield()
+            if (entering && continuation.grantedUntilEndOfTurn.isNotEmpty()) {
                 entry = entry.copy(state = EffectCopyEntry.grantUntilEndOfTurn(
                     entry.state, spellId, controllerId, continuation.grantedUntilEndOfTurn
                 ))
