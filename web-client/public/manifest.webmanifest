@@ -1,0 +1,23 @@
+{
+  "id": "/",
+  "name": "Argentum Engine",
+  "short_name": "Argentum",
+  "description": "Play Magic online, build decks, draft sets and browse cards with Argentum.",
+  "lang": "en",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090a12",
+  "theme_color": "#090a12",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "/icons/argentum-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/argentum-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/argentum-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Decks & Cubes", "url": "/library" },
+    { "name": "Card browser", "url": "/cards" }
+  ]
+}

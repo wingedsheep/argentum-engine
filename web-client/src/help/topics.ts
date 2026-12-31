@@ -156,7 +156,22 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       ] },
       { kind: 'p', text: 'The footer links Discord, GitHub and “Help build it”, and — in development builds only — the Lab tools.' },
     ],
-    related: ['first-game', 'saved-setups', 'whats-new', 'spectating', 'invite-codes', 'lab-tools'],
+    related: ['first-game', 'install-app', 'saved-setups', 'whats-new', 'spectating', 'invite-codes', 'lab-tools'],
+  },
+  {
+    id: 'install-app',
+    section: 'getting-started',
+    title: 'Install Argentum on your phone',
+    summary: 'Open the gear on the home screen and look at the top of Preferences for installation options. The installed app opens in its own window and needs an internet connection to play.',
+    body: [
+      { kind: 'h', text: 'iPhone and iPad' },
+      { kind: 'p', text: 'In Safari, tap Share and choose Add to Home Screen. If you see Open as Web App, switch it on. Tap Add, then open Argentum from your home screen.' },
+      { kind: 'h', text: 'Android' },
+      { kind: 'p', text: 'In Preferences, tap Install Argentum and confirm. If the button is missing, open the Chrome menu, tap Add to Home screen and choose Install if offered.' },
+      { kind: 'h', text: 'If you lose your connection' },
+      { kind: 'p', text: 'An open game tries to reconnect. If you launch the app offline, it retries the same page when your connection returns. You can also tap Try again.' },
+    ],
+    related: ['home-screen', 'preferences', 'troubleshooting'],
   },
   {
     id: 'learn-to-play',
@@ -1333,7 +1348,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { kind: 'p', text: 'Signed in, Message alerts away from home decides whether new messages put an unread count on the chat button and show a preview while you’re in a game, a draft or on another page. The home screen always shows them.' },
       { kind: 'tip', text: 'Changes save as you make them. As a guest they live in this browser; signed in, they follow you to every device.' },
     ],
-    related: ['stops', 'priority-modes', 'own-stack-stops', 'auto-tap', 'trigger-order', 'forced-choices', 'card-preview', 'messages', 'guest-vs-account'],
+    related: ['install-app', 'stops', 'priority-modes', 'own-stack-stops', 'auto-tap', 'trigger-order', 'forced-choices', 'card-preview', 'messages', 'guest-vs-account'],
   },
   {
     id: 'phase-bar',

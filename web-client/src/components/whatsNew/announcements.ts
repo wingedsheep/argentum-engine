@@ -30,6 +30,13 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'mobile-install',
+    date: '2026-12-30',
+    kind: 'feature',
+    title: 'Add Argentum to your home screen',
+    body: 'Open Preferences on your phone for installation steps. Launch Argentum from its icon, with more room for the table and no browser toolbar. You still need a connection to play.',
+  },
+  {
     id: 'set-sld',
     date: '2026-12-29',
     kind: 'set',

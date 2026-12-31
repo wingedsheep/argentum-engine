@@ -6,6 +6,7 @@ import './styles/base.css'
 import './styles/responsive.css'
 import 'mana-font/css/mana.min.css'
 import 'keyrune/css/keyrune.min.css'
+import { initPwa } from './pwa/install'
 import { initAnalytics } from './utils/analytics'
 
 const App = lazy(() => import('./App'))
@@ -88,6 +89,7 @@ const ChatDock = lazy(() => import('./components/messages/ChatDock'))
 // Same reason: a server restart is explained on whatever screen the player is on.
 const ConnectionStatusLayer = lazy(() => import('./components/shared/ConnectionStatusLayer'))
 
+initPwa()
 initAnalytics()
 
 const rootElement = document.getElementById('root')

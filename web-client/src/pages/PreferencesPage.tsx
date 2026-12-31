@@ -3,6 +3,7 @@
  * their preferences live in this browser, and a signed-in account carries them across devices.
  */
 import { useEffect } from 'react'
+import { InstallApp } from '@/pwa/InstallApp'
 import { PreferencesPanel } from '@/components/preferences/PreferencesPanel'
 import { AccountPage } from '@/components/profile/accountUi'
 import { pageStyles as p } from '@/components/ui/PageShell'
@@ -35,6 +36,7 @@ export function PreferencesPage() {
                 : 'Saved in this browser.'}
         </p>
       </div>
+      <InstallApp />
       <PreferencesPanel />
     </AccountPage>
   )
