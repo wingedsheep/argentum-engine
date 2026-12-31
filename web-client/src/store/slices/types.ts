@@ -320,6 +320,8 @@ export interface SelectionTotalCap {
  * Error state for displaying errors to the user.
  */
 export interface ErrorState {
+  /** Only transport warnings can be dismissed by a successful reconnect. */
+  source?: 'websocket'
   code: ErrorCode
   message: string
   timestamp: number

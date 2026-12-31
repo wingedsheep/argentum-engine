@@ -11,6 +11,8 @@ export interface WebSocketConfig {
   onClose?: (code: number) => void
   /** Whether a tab return should ask the server for a state resync (i.e. a game is on screen). */
   shouldResyncOnVisible?: () => boolean
+  /** Whether a live table needs periodic checks while the tab is visible. */
+  shouldHeartbeat?: () => boolean
   reconnectDelay?: number
 }
 
@@ -19,6 +21,9 @@ const MAX_RECONNECT_DELAY_MS = 30_000
 
 /** WebSocket close code the server sends when it shuts down to restart (RFC 6455 "Service Restart"). */
 export const CLOSE_SERVICE_RESTART = 1012
+
+/** Normal game traffic keeps the socket fresh without extra pings. */
+const HEARTBEAT_IDLE_MS = 15_000
 
 /** How long after a ping probe before a silent server means the socket is half-open. */
 const LIVENESS_TIMEOUT_MS = 5_000
@@ -32,6 +37,7 @@ const LIVENESS_TIMEOUT_MS = 5_000
  *   interval while the server is restarting)
  * - Message serialization/deserialization
  * - Connection status tracking
+ * - Idle heartbeats during foreground play
  * - Tab visibility / network-online recovery: reconnects a dead socket immediately and
  *   probes an apparently-open one with a ping to detect half-open sockets after OS sleep
  * - State version gap detection
@@ -51,8 +57,7 @@ export class GameWebSocket {
   private visibilityHandler: (() => void) | null = null
   private onlineHandler: (() => void) | null = null
 
-  /** Timestamp of the last message received from the server (liveness signal). */
-  private lastMessageAt = 0
+  private heartbeatTimeout: ReturnType<typeof setTimeout> | null = null
   /** Pending liveness verdict after a ping probe. */
   private livenessTimeout: ReturnType<typeof setTimeout> | null = null
   /**
@@ -102,7 +107,6 @@ export class GameWebSocket {
   disconnect(): void {
     this.isIntentionallyClosed = true
     this.cancelReconnect()
-    this.cancelLivenessCheck()
     this.teardownRecoveryHandlers()
     // Detach handlers before closing: a message already queued on this socket must not
     // dispatch after we've decided the connection is over.
@@ -123,7 +127,6 @@ export class GameWebSocket {
     if (this.isIntentionallyClosed) return
     console.log(`[WebSocket] Forcing reconnect: ${reason}`)
     this.cancelReconnect()
-    this.cancelLivenessCheck()
     this.reconnectCount = 0
     this.discardSocket()
     this.connect()
@@ -210,8 +213,8 @@ export class GameWebSocket {
       this.reconnectCount = 0
       this.lastStateVersion = null
       this.resyncRequested = false
-      this.lastMessageAt = Date.now()
       this.config.onStatusChange('connected')
+      this.scheduleHeartbeat()
     }
 
     this.ws.onclose = (event) => {
@@ -232,18 +235,22 @@ export class GameWebSocket {
     }
 
     this.ws.onmessage = (event) => {
-      this.lastMessageAt = Date.now()
+      // Any incoming frame proves the path is alive, even if it arrives in the
+      // same millisecond as the probe. Handlers may start or end a game.
+      this.cancelLivenessCheck()
       try {
         const message = JSON.parse(event.data as string) as ServerMessage
         this.config.onMessage(message)
       } catch (error) {
         console.error('Failed to parse message:', error)
       }
+      this.scheduleHeartbeat()
     }
   }
 
   /** Detach handlers from the current socket and close it without status side effects. */
   private discardSocket(): void {
+    this.cancelLivenessCheck()
     const old = this.ws
     if (!old) return
     this.ws = null
@@ -270,7 +277,12 @@ export class GameWebSocket {
   private setupRecoveryHandlers(): void {
     this.teardownRecoveryHandlers()
     this.visibilityHandler = () => {
-      if (document.visibilityState !== 'visible' || this.isIntentionallyClosed) return
+      if (this.isIntentionallyClosed) return
+      if (document.visibilityState !== 'visible') {
+        // A suspended tab can wake with a stale probe deadline. Probe afresh on return.
+        this.cancelLivenessCheck()
+        return
+      }
       if (!this.isConnected()) {
         this.forceReconnect('tab became visible while disconnected')
         return
@@ -282,8 +294,13 @@ export class GameWebSocket {
       this.startLivenessCheck()
     }
     this.onlineHandler = () => {
-      if (this.isIntentionallyClosed || this.isConnected()) return
-      this.forceReconnect('network came back online')
+      if (this.isIntentionallyClosed) return
+      if (this.isConnected()) {
+        // A cellular handoff can leave an unusable socket reporting OPEN.
+        this.startLivenessCheck()
+      } else {
+        this.forceReconnect('network came back online')
+      }
     }
     document.addEventListener('visibilitychange', this.visibilityHandler)
     window.addEventListener('online', this.onlineHandler)
@@ -300,23 +317,30 @@ export class GameWebSocket {
     }
   }
 
-  /**
-   * Send a ping and reconnect if the server stays silent. Any inbound message counts
-   * as proof of life, not just the pong.
-   */
+  private scheduleHeartbeat(): void {
+    if (!this.isConnected() || document.visibilityState !== 'visible' || !this.config.shouldHeartbeat?.()) return
+    this.heartbeatTimeout = setTimeout(() => {
+      this.heartbeatTimeout = null
+      if (this.config.shouldHeartbeat?.()) this.startLivenessCheck()
+    }, HEARTBEAT_IDLE_MS)
+  }
+
+  /** A message cancels this deadline and schedules the next idle check. */
   private startLivenessCheck(): void {
-    if (this.livenessTimeout) return
-    const probeSentAt = Date.now()
+    if (this.livenessTimeout || !this.isConnected() || document.visibilityState !== 'visible') return
+    this.cancelLivenessCheck()
     this.send({ type: 'ping' })
     this.livenessTimeout = setTimeout(() => {
       this.livenessTimeout = null
-      if (this.lastMessageAt < probeSentAt) {
-        this.forceReconnect('no server response to liveness probe')
-      }
+      this.forceReconnect('no server response to liveness probe')
     }, LIVENESS_TIMEOUT_MS)
   }
 
   private cancelLivenessCheck(): void {
+    if (this.heartbeatTimeout) {
+      clearTimeout(this.heartbeatTimeout)
+      this.heartbeatTimeout = null
+    }
     if (this.livenessTimeout) {
       clearTimeout(this.livenessTimeout)
       this.livenessTimeout = null

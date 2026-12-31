@@ -4,6 +4,17 @@
 import { GameWebSocket } from '@/network/websocket.ts'
 import type { DraftSelections } from '@/types'
 import type { MessageHandlers } from '@/network/messageHandlers.ts'
+import type { GameStore } from './types'
+
+/** Screens that need a live socket for play, spectating or drafting. */
+export const hasLiveTable = (s: GameStore) =>
+  s.gameOverState == null && (
+    s.gameState != null ||
+    s.mulliganState != null ||
+    s.waitingForOpponentMulligan ||
+    s.spectatingState != null ||
+    s.lobbyState?.state === 'DRAFTING'
+  )
 
 // WebSocket singleton instance
 let wsInstance: GameWebSocket | null = null

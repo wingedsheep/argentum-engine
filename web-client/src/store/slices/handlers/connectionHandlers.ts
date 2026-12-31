@@ -26,10 +26,15 @@ type ConnectionHandlerKeys =
   | 'onServerRestarting'
 
 export function createConnectionHandlers(set: SetState, get: GetState): Pick<MessageHandlers, ConnectionHandlerKeys> {
+  function confirmConnection(token: string) {
+    localStorage.setItem('argentum-token', token)
+    endServerRestart(set, get)
+    if (get().lastError?.source === 'websocket') get().clearError()
+  }
+
   return {
     onConnected: (msg) => {
-      localStorage.setItem('argentum-token', msg.token)
-      endServerRestart(set, get)
+      confirmConnection(msg.token)
       // A plain Connected (not Reconnected) after an auto-reconnect means the server has
       // no memory of this identity (e.g. it restarted while the tab was backgrounded) —
       // any session state from before is stale. Drop it so the user lands in the lobby
@@ -72,8 +77,7 @@ export function createConnectionHandlers(set: SetState, get: GetState): Pick<Mes
     },
 
     onReconnected: (msg) => {
-      localStorage.setItem('argentum-token', msg.token)
-      endServerRestart(set, get)
+      confirmConnection(msg.token)
       const updates: Partial<import('../types').GameStore> = {
         connectionStatus: 'connected',
         // The server drops a disconnected player from matchmaking, so a search from before is gone.
@@ -129,8 +133,7 @@ export function createConnectionHandlers(set: SetState, get: GetState): Pick<Mes
       useTableTalkStore.getState().setPostGame(msg)
     },
 
-    // Liveness replies are consumed by GameWebSocket's last-message tracking; nothing
-    // store-side to update.
+    // GameWebSocket already counted this reply as proof of life.
     onPong: () => {},
 
     onSessionReplaced: () => {

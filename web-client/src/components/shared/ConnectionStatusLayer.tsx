@@ -15,6 +15,7 @@ import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router'
 import { isAppRoute } from '@/hooks/useHomeVisible'
 import { useGameStore } from '@/store/gameStore.ts'
+import { hasLiveTable } from '@/store/slices/shared'
 import styles from './ConnectionStatusLayer.module.css'
 
 /** A blip shorter than this (a socket swap, a tab waking up) doesn't deserve a takeover. */
@@ -31,16 +32,7 @@ export default function ConnectionStatusLayer() {
   const connectionLostAt = useGameStore((s) => s.connectionLostAt)
   const sessionReplaced = useGameStore((s) => s.sessionReplaced)
   const retryConnection = useGameStore((s) => s.retryConnection)
-  // Screens that are dead without the server: the table (or a draft) is frozen until it's back.
-  const liveTable = useGameStore((s) =>
-    s.gameOverState == null && (
-      s.gameState != null ||
-      s.mulliganState != null ||
-      s.waitingForOpponentMulligan ||
-      s.spectatingState != null ||
-      s.lobbyState?.state === 'DRAFTING'
-    ),
-  )
+  const liveTable = useGameStore(hasLiveTable)
   const blocking = liveTable && isAppRoute(pathname)
 
   const ticking = serverRestart != null || connectionLostAt != null ||
