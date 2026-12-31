@@ -112,8 +112,8 @@ class TriggerDetector(
     private val sourceTriggerDoublers = SourceTriggerDoublers(cardRegistry, predicateEvaluator, conditionEvaluator)
 
     /**
-     * File an ANY-bound [EventPattern.DealsDamageEvent] observer under the damage-observer index it
-     * belongs to. The generic [TriggerMatcher.matchesTrigger] returns `false` for every damage
+     * File an observer of others' damage ([EventPattern.DealsDamageEvent], alone or as an atom of a
+     * `Triggers.or`) under the damage-observer index it belongs to. The generic [TriggerMatcher.matchesTrigger] returns `false` for every damage
      * pattern, so an observer that isn't filed here never fires — which is why the non-battlefield
      * pass files graveyard- and command-zone observers here too (Bloodfeather Phoenix: "whenever an
      * instant or sorcery spell you control deals damage to an opponent or battle, … return this card
@@ -126,20 +126,21 @@ class TriggerDetector(
         subtypeDmg: MutableList<TriggerIndex.IndexedEntity>,
         damageObs: MutableList<TriggerIndex.IndexedEntity>,
     ) {
-        val trigger = ability.trigger
-        if (trigger !is EventPattern.DealsDamageEvent || ability.binding != TriggerBinding.ANY && ability.binding != TriggerBinding.OTHER) return
-        // Every "… deals damage to you" observer goes to the damage-to-you index,
-        // with or without a sourceFilter, and only there: that path binds the
-        // damage *source* as the triggering entity ("…exile it", Farsight Mask), and
-        // routing it to the general observers as well would fire it twice.
-        val list = when (damageObserverBucket(trigger)) {
-            DamageObserverBucket.ToYou -> damageToYou
-            DamageObserverBucket.SubtypeToPlayer -> subtypeDmg
-            DamageObserverBucket.General -> damageObs
+        for (atom in dealsDamageAtoms(ability)) {
+            if (atom.binding != TriggerBinding.ANY && atom.binding != TriggerBinding.OTHER) continue
+            // Every "… deals damage to you" observer goes to the damage-to-you index,
+            // with or without a sourceFilter, and only there: that path binds the
+            // damage *source* as the triggering entity ("…exile it", Farsight Mask), and
+            // routing it to the general observers as well would fire it twice.
+            val list = when (damageObserverBucket(atom.pattern)) {
+                DamageObserverBucket.ToYou -> damageToYou
+                DamageObserverBucket.SubtypeToPlayer -> subtypeDmg
+                DamageObserverBucket.General -> damageObs
+            }
+            // An entity is filed once per bucket; each consumer walks every ability on the entry but
+            // only acts on the atoms [damageObserverBucket] assigns to its own bucket.
+            if (list.none { it === entry }) list.add(entry)
         }
-        // An entity is filed once per bucket; each consumer walks every ability on the entry but
-        // only acts on the abilities [damageObserverBucket] assigns to its own bucket.
-        if (list.none { it === entry }) list.add(entry)
     }
 
     /** The trigger index of [state], for a caller that detects several kinds of trigger in it. */
@@ -1674,6 +1675,7 @@ class TriggerDetector(
                     objectReferences = referencesFor(watchedTriggering ?: eventContext.triggeringEntityId),
                     sourceName = delayed.sourceName,
                     controllerId = delayed.controllerId,
+                    dealsDamageAtom = (specEvent as? EventPattern.DealsDamageEvent)?.let { DealsDamageAtom(it, spec.binding) },
                     triggerContext = eventContext.copy(
                         triggeringEntityId = watchedTriggering ?: eventContext.triggeringEntityId,
                         capturedEntitySnapshots = delayed.capturedEntitySnapshots.ifEmpty { eventContext.capturedEntitySnapshots }
@@ -4640,7 +4642,8 @@ class TriggerDetector(
     private fun simultaneousFoldKey(
         state: GameState, pending: PendingTrigger, event: EngineGameEvent, damageInstruction: Int
     ): List<Any?>? {
-        val trigger = pending.ability.trigger
+        val trigger = pending.dealsDamageAtom?.pattern ?: pending.ability.trigger
+        val binding = pending.dealsDamageAtom?.binding ?: pending.ability.binding
         return when {
             event is ZoneChangeEvent && trigger is EventPattern.ZoneChangeEvent && trigger.batch ->
                 listOf(pending.sourceId, pending.ability.id, pending.granterId, event.toZone, event.ownerId)
@@ -4672,7 +4675,7 @@ class TriggerDetector(
                     listOf(pending.sourceId, pending.ability.id, pending.granterId, "batch-dealt-by", event.sourceId)
                 // "Whenever you're dealt damage" counts the player once per simultaneous
                 // instruction (CR 603.2c). Wording naming a source still fires per source.
-                pending.ability.binding == TriggerBinding.ANY && trigger.recipient == Recipient.You &&
+                binding == TriggerBinding.ANY && trigger.recipient == Recipient.You &&
                     trigger.sourceFilter == null && trigger.requires.isEmpty() && !trigger.requireExcess && trigger.exactAmount == null ->
                     listOf(pending.sourceId, pending.ability.id, pending.granterId, damageInstruction, "received", event.targetId)
                 // Only the unrestricted spelling folds across recipients; "a permanent or player"
@@ -5964,7 +5967,8 @@ class TriggerDetector(
     private fun raisedByDamage(state: GameState, trigger: PendingTrigger, hit: DamageDealtEvent): Boolean {
         val context = trigger.triggerContext
         val sources = context.capturedEntityIds.orEmpty().ifEmpty { listOfNotNull(context.triggeringEntityId) }
-        return when (val event = trigger.ability.trigger) {
+        val binding = trigger.dealsDamageAtom?.binding ?: trigger.ability.binding
+        return when (val event = trigger.dealsDamageAtom?.pattern ?: trigger.ability.trigger) {
             is EventPattern.OneOrMoreDealCombatDamageToPlayerEvent -> hit.isCombatDamage && hit.sourceId in sources &&
                 if (event.toOneOrMorePlayers) hit.targetId in context.damagedPlayerIds.orEmpty()
                 // The "or battle" firing names no player.
@@ -5975,7 +5979,7 @@ class TriggerDetector(
                 hit.isCombatDamage && state.isOpponentOf(hit.targetId, trigger.controllerId)
             is EventPattern.DealsDamageEvent -> when {
                 event.batch -> matcher.matchesDealsDamageTrigger(event, hit, state, trigger.controllerId, trigger.sourceId) &&
-                    (trigger.ability.binding != TriggerBinding.SELF || hit.sourceId == trigger.sourceId)
+                    (binding != TriggerBinding.SELF || hit.sourceId == trigger.sourceId)
                 context.damageSourceId != hit.sourceId -> false
                 else -> event.recipient == Recipient.Any || hit.targetId == context.damageRecipientId
             }

@@ -10420,7 +10420,9 @@ A verb whose event has no room for the subject's filter (`crews`, …) rejects a
 filtered subject rather than dropping the filter; SELF-only verbs (`isCast`, `becomesPlotted`, …)
 reject other subjects. `Triggers.or(a, b, …)` still joins same-binding triggers; each event fires it
 through the atom it matched, so an ANY-bound `Triggers.a(f).attacks()` inside the disjunction still fires
-once per attacker with that attacker as the triggering entity. The catalog below
+once per attacker with that attacker as the triggering entity. Damage atoms work the same way
+("enters or deals combat damage to a player", Aerial Extortionist), each with its own binding, and
+damage that matches several atoms fires the ability once. The catalog below
 keeps the engine notes for each shape, written in these spellings.
 
 **`interveningIf` vs `triggerRestriction` — a trigger's condition, and which of the two checks it

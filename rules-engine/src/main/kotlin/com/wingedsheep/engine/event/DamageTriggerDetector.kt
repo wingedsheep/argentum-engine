@@ -21,6 +21,7 @@ import com.wingedsheep.sdk.scripting.TriggerBinding
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.events.DamageType
 import com.wingedsheep.sdk.scripting.events.Recipient
+import kotlinx.serialization.Serializable
 
 /**
  * Handles all damage-related triggers.
@@ -126,31 +127,50 @@ class DamageTriggerDetector(
         triggers: MutableList<PendingTrigger>,
     ) {
         for (ability in abilities) {
-            val trigger = ability.trigger
-            if (trigger is EventPattern.DealsDamageEvent && ability.binding == TriggerBinding.SELF) {
-                // Pass the ability's controller and source so the recipient's relative readings
-                // ("a creature an opponent controls", "enchanted player") resolve against them.
-                if (matcher.matchesDealsDamageTrigger(trigger, event, state, controllerId, sourceId)) {
-                    triggers.add(
-                        PendingTrigger(
-                            ability = ability,
-                            sourceId = sourceId,
-                            sourceName = sourceName,
-                            sourceBattlefieldTimestamp = departed?.battlefieldEntryTimestamp,
-                            lastKnownSourceSnapshot = departed,
-                            controllerId = controllerId,
-                            // fromEvent already sets triggeringEntityId = event.targetId (the damaged
-                            // player for a deals-damage-to-a-player trigger), and both
-                            // Player.TriggeringPlayer and ControllerPredicate.ControlledByTriggeringPlayer
-                            // resolve as `triggeringPlayerId ?: triggeringEntityId`, so "…to a player,
-                            // destroy target artifact that player controls" (Dreadmaw's Ire) resolves to
-                            // the damaged player without any extra triggeringPlayerId copy here.
-                            triggerContext = TriggerContext.fromEvent(event)
-                        )
-                    )
-                }
-            }
+            // Pass the ability's controller and source so the recipient's relative readings
+            // ("a creature an opponent controls", "enchanted player") resolve against them.
+            val atom = matchedAtom(ability, event, state, controllerId, sourceId) ?: continue
+            if (atom.binding != TriggerBinding.SELF) continue
+            triggers.add(
+                PendingTrigger(
+                    ability = ability,
+                    dealsDamageAtom = atom,
+                    sourceId = sourceId,
+                    sourceName = sourceName,
+                    sourceBattlefieldTimestamp = departed?.battlefieldEntryTimestamp,
+                    lastKnownSourceSnapshot = departed,
+                    controllerId = controllerId,
+                    // fromEvent already sets triggeringEntityId = event.targetId (the damaged
+                    // player for a deals-damage-to-a-player trigger), and both
+                    // Player.TriggeringPlayer and ControllerPredicate.ControlledByTriggeringPlayer
+                    // resolve as `triggeringPlayerId ?: triggeringEntityId`, so "…to a player,
+                    // destroy target artifact that player controls" (Dreadmaw's Ire) resolves to
+                    // the damaged player without any extra triggeringPlayerId copy here.
+                    triggerContext = TriggerContext.fromEvent(event)
+                )
+            )
         }
+    }
+
+    /**
+     * The "deals damage" atom of [ability] that [event] fires: the ability's own pattern, or the
+     * first matching one of a `Triggers.or(...)`, so that one damage event fires a disjunction once
+     * however many of its atoms it matches. Each detector acts only on the atoms it owns (its
+     * binding and [damageObserverBucket]). Null when nothing matches.
+     *
+     * Observer batches ("one or more creatures deal damage") are left out: they count whole event
+     * batches and belong to [detectDamageObserverBatchTriggers].
+     */
+    private fun matchedAtom(
+        ability: TriggeredAbility,
+        event: DamageDealtEvent,
+        state: GameState,
+        controllerId: EntityId,
+        sourceId: EntityId,
+    ): DealsDamageAtom? = dealsDamageAtoms(ability).firstOrNull { atom ->
+        val bound = if (atom.binding == TriggerBinding.SELF) event.sourceId == sourceId
+            else !atom.pattern.batch && observes(atom.binding, event, sourceId)
+        bound && matcher.matchesDealsDamageTrigger(atom.pattern, event, state, controllerId, sourceId)
     }
 
     /** A damaged permanent as its own damage triggers see it; [departed] is set once it has left. */
@@ -285,17 +305,12 @@ class DamageTriggerDetector(
             if (entry.controllerId != damagedPlayerId) continue
 
             for (ability in entry.abilities) {
-                val trigger = ability.trigger
-                if (trigger is EventPattern.DealsDamageEvent &&
-                    trigger.recipient == Recipient.You && !trigger.batch &&
-                    observes(ability, event, entry.entityId) &&
-                    matcher.matchesDamageType(trigger.damageType, event) &&
-                    matcher.matchesDamageSourceFilter(
-                        trigger.sourceFilter, event, state, entry.controllerId, entry.entityId
-                    )) {
+                val atom = matchedAtom(ability, event, state, entry.controllerId, entry.entityId) ?: continue
+                if (atom.isObserverIn(DamageObserverBucket.ToYou)) {
                     triggers.add(
                         PendingTrigger(
                             ability = ability,
+                            dealsDamageAtom = atom,
                             sourceId = entry.entityId,
                             sourceName = entry.cardComponent.name,
                             controllerId = entry.controllerId,
@@ -328,7 +343,6 @@ class DamageTriggerDetector(
     ) {
         for (entry in index.damageObservers) {
             for (ability in entry.abilities) {
-                if (!isGeneralDamageObserver(ability)) continue
                 matchDamageObserver(
                     state = state,
                     event = event,
@@ -336,7 +350,10 @@ class DamageTriggerDetector(
                     ability = ability,
                     sourceId = entry.entityId,
                     sourceName = entry.cardComponent.name,
-                    controllerId = entry.controllerId
+                    controllerId = entry.controllerId,
+                    // The entity's other damage triggers belong to the to-you / subtype paths, which
+                    // would otherwise fire them a second time.
+                    bucket = DamageObserverBucket.General
                 )
             }
         }
@@ -386,9 +403,10 @@ class DamageTriggerDetector(
     }
 
     /**
-     * Match one ANY-bound [EventPattern.DealsDamageEvent] observer against [event] and queue it.
+     * Match one observer's [EventPattern.DealsDamageEvent] atoms against [event] and queue it.
      * Shared by the indexed battlefield observers and the global granted abilities, which differ
-     * only in where their identity comes from.
+     * only in where their identity comes from. [bucket] limits it to the atoms of that index; null
+     * for an observer that is in no index.
      */
     private fun matchDamageObserver(
         state: GameState,
@@ -397,14 +415,12 @@ class DamageTriggerDetector(
         ability: com.wingedsheep.sdk.scripting.TriggeredAbility,
         sourceId: EntityId,
         sourceName: String,
-        controllerId: EntityId
+        controllerId: EntityId,
+        bucket: DamageObserverBucket? = null
     ) {
-        val trigger = ability.trigger
-        if (trigger !is EventPattern.DealsDamageEvent || !observes(ability, event, sourceId)) return
-        // Batch ("one or more") observers fire once per event batch, not once per
-        // damage event — handled by detectDamageObserverBatchTriggers.
-        if (trigger.batch) return
-        if (!matcher.matchesDealsDamageTrigger(trigger, event, state, controllerId, sourceId)) return
+        val atom = matchedAtom(ability, event, state, controllerId, sourceId) ?: return
+        if (atom.binding == TriggerBinding.SELF || bucket != null && !atom.isObserverIn(bucket)) return
+        val trigger = atom.pattern
         // When the trigger has a sourceFilter (e.g., "creature you control deals
         // combat damage"), the triggering entity is the damage SOURCE (the creature),
         // not the damage recipient. This allows effects like "exile it" to reference
@@ -412,6 +428,7 @@ class DamageTriggerDetector(
         triggers.add(
             PendingTrigger(
                 ability = ability,
+                dealsDamageAtom = atom,
                 sourceId = sourceId,
                 sourceName = sourceName,
                 controllerId = controllerId,
@@ -482,12 +499,13 @@ class DamageTriggerDetector(
         if (damageEvents.isEmpty()) return
         for (entry in index.damageObservers) {
             for (ability in entry.abilities) {
-                val trigger = ability.trigger
-                if (trigger !is EventPattern.DealsDamageEvent || !trigger.batch) continue
-                if (!isGeneralDamageObserver(ability)) continue
+                // One batch atom per ability: no wording joins two "one or more … deal damage" events.
+                val atom = dealsDamageAtoms(ability)
+                    .firstOrNull { it.pattern.batch && it.isObserverIn(DamageObserverBucket.General) } ?: continue
+                val trigger = atom.pattern
 
                 val matching = damageEvents.filter { event ->
-                    observes(ability, event, entry.entityId) && matcher.matchesDealsDamageTrigger(trigger, event, state, entry.controllerId, entry.entityId)
+                    observes(atom.binding, event, entry.entityId) && matcher.matchesDealsDamageTrigger(trigger, event, state, entry.controllerId, entry.entityId)
                 }
                 val batches = when {
                     trigger.perSource -> matching.groupBy { it.sourceId }.values
@@ -503,6 +521,7 @@ class DamageTriggerDetector(
                     triggers.add(
                         PendingTrigger(
                             ability = ability,
+                            dealsDamageAtom = atom,
                             sourceId = entry.entityId,
                             sourceName = entry.cardComponent.name,
                             controllerId = entry.controllerId,
@@ -532,10 +551,6 @@ class DamageTriggerDetector(
         if (event.sourceId == null) return
         for (entry in index.subtypeDamageObservers) {
             for (ability in entry.abilities) {
-                // Only this bucket's own observers: the entity's other damage triggers belong to
-                // the general / to-you paths, which would otherwise fire them a second time.
-                val trigger = ability.trigger as? EventPattern.DealsDamageEvent ?: continue
-                if (damageObserverBucket(trigger) != DamageObserverBucket.SubtypeToPlayer) continue
                 // Matched like every other observer: the full source filter (subtype, "you
                 // control", last-known info for a source that died in the exchange), the damage
                 // source as the triggering entity — "put a +1/+1 counter on it" (Rakish Heir) —
@@ -547,16 +562,42 @@ class DamageTriggerDetector(
                     ability = ability,
                     sourceId = entry.entityId,
                     sourceName = entry.cardComponent.name,
-                    controllerId = entry.controllerId
+                    controllerId = entry.controllerId,
+                    // Only this bucket's own observers: the entity's other damage triggers belong to
+                    // the general / to-you paths, which would otherwise fire them a second time.
+                    bucket = DamageObserverBucket.SubtypeToPlayer
                 )
             }
         }
     }
 }
 
-/** Whether [ability] watches damage dealt by others: "a creature …", or "another creature …" when [event] isn't its own. */
-internal fun observes(ability: TriggeredAbility, event: DamageDealtEvent, sourceId: EntityId): Boolean =
-    ability.binding == TriggerBinding.ANY || ability.binding == TriggerBinding.OTHER && event.sourceId != sourceId
+/** One "deals damage" event of a triggered ability, with whose damage it watches. */
+@Serializable
+data class DealsDamageAtom(val pattern: EventPattern.DealsDamageEvent, val binding: TriggerBinding) {
+    /** Whether this watches damage dealt by others and is filed under [bucket]. */
+    internal fun isObserverIn(bucket: DamageObserverBucket): Boolean =
+        (binding == TriggerBinding.ANY || binding == TriggerBinding.OTHER) && damageObserverBucket(pattern) == bucket
+}
+
+/**
+ * The "deals damage" events of [ability]: its own pattern, or each such atom of a `Triggers.or(...)`
+ * ("whenever this enters or deals combat damage to a player"), with the binding that atom has.
+ */
+internal fun dealsDamageAtoms(ability: TriggeredAbility): List<DealsDamageAtom> =
+    dealsDamageAtoms(ability.trigger, ability.binding)
+
+private fun dealsDamageAtoms(trigger: EventPattern, binding: TriggerBinding): List<DealsDamageAtom> = when (trigger) {
+    is EventPattern.DealsDamageEvent -> listOf(DealsDamageAtom(trigger, binding))
+    is EventPattern.AnyOf -> trigger.events.flatMapIndexed { index, atom ->
+        dealsDamageAtoms(atom, trigger.bindingAt(index, binding))
+    }
+    else -> emptyList()
+}
+
+/** Whether [binding] watches damage dealt by others: "a creature …", or "another creature …" when [event] isn't its own. */
+private fun observes(binding: TriggerBinding, event: DamageDealtEvent, sourceId: EntityId): Boolean =
+    binding == TriggerBinding.ANY || binding == TriggerBinding.OTHER && event.sourceId != sourceId
 
 /** Which detector owns an ANY-bound [EventPattern.DealsDamageEvent] observer. */
 internal enum class DamageObserverBucket { ToYou, SubtypeToPlayer, General }
@@ -575,15 +616,6 @@ internal fun damageObserverBucket(trigger: EventPattern.DealsDamageEvent): Damag
         filter is GameObjectFilter &&
         filter.cardPredicates.any { it is com.wingedsheep.sdk.scripting.predicates.CardPredicate.HasSubtype }
     return if (subtypeCombatToPlayer) DamageObserverBucket.SubtypeToPlayer else DamageObserverBucket.General
-}
-
-/**
- * A permanent is filed under each bucket it has an observer for, so the general walk must skip the
- * abilities that belong to the You / subtype buckets or they would fire once per bucket.
- */
-private fun isGeneralDamageObserver(ability: TriggeredAbility): Boolean {
-    val trigger = ability.trigger
-    return trigger is EventPattern.DealsDamageEvent && damageObserverBucket(trigger) == DamageObserverBucket.General
 }
 
 /** Freeze the counterpart at damage time. The source and its choice can disappear before resolution. */
