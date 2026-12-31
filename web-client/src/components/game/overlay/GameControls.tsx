@@ -301,6 +301,8 @@ export function FullscreenButton() {
     return () => document.removeEventListener('fullscreenchange', handleFullscreenChange)
   }, [])
 
+  if (!document.fullscreenEnabled) return null
+
   const toggleFullscreen = async () => {
     try {
       if (!document.fullscreenElement) {

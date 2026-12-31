@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#090a12">
+    <title>Connection lost · Argentum</title>
+    <style>
+      :root { color-scheme: dark; font: 16px/1.5 system-ui, sans-serif; background: #090a12; color: #eef0f6; }
+      body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center;
+        background: radial-gradient(95% 70% at 50% 10%, #1a2030, transparent); }
+      main { text-align: center; max-width: 22rem; padding: 2rem 1.5rem; }
+      img { border-radius: 22%; box-shadow: 0 8px 30px #0005; }
+      h1 { font: 600 2rem/1.15 Georgia, serif; margin: 1.25rem 0 .75rem; }
+      p { margin: 0 0 1.5rem; color: #b7bfd1; text-wrap: balance; }
+      button { background: #f2b45c; color: #1d1405; font: inherit; font-weight: 600;
+        padding: .75rem 2rem; border: 0; border-radius: 12px; cursor: pointer; }
+    </style>
+    <script src="/offline.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <img src="/icons/argentum-192.png" alt="Argentum" width="76" height="76">
+      <h1>Can’t reach Argentum</h1>
+      <p>You need a connection to play. We’ll try again when you’re back online.</p>
+      <button type="button">Try again</button>
+    </main>
+  </body>
+</html>
