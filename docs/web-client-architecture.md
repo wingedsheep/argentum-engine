@@ -122,6 +122,19 @@ For responsiveness, we may later add:
 5. **Mulligan Phase** ↔ `mulliganDecision` / `keepHand` / `mulligan`
 6. **Game Loop** ← `stateUpdate` with state, events, legalActions
 
+### Connection recovery
+
+During a visible game, mulligan, draft or spectated game, `GameWebSocket` sends a `ping` after
+15 seconds without a server message. Any inbound message, including a `pong`, resets that timer.
+Five seconds of silence after a probe triggers a fresh connection and the usual session handshake.
+The client never replays player actions during recovery.
+
+Returning to the tab or coming back online probes an apparently open socket immediately while
+visible. Hidden tabs suspend probes until they become visible. A closed socket retries immediately
+on either recovery signal. On a live table the reconnect overlay covers sustained interruptions
+after a 2.5-second grace period. A successful `connected` or `reconnected` response clears any
+outstanding WebSocket warning and preserves unrelated game errors.
+
 ### Server Messages (ServerMessage)
 
 | Type | Description |

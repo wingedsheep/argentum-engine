@@ -9,6 +9,7 @@ import { handleServerMessage, createLoggingHandlers } from '@/network/messageHan
 import { createConnectMessage, ErrorCode } from '@/types'
 import {
   getWebSocket,
+  hasLiveTable,
   setWebSocket,
   setReauthHandler,
   clearLobbyId,
@@ -152,15 +153,19 @@ export const createConnectionSlice: SliceCreator<ConnectionSlice> = (set, get) =
         if (code === CLOSE_SERVICE_RESTART) beginServerRestart(set, get, DEFAULT_RESTART_SECONDS)
       },
       onError: () => {
-        // Each failed retry fires this. While a restart or a mid-game reconnect is being shown,
-        // a stack of "connection error" toasts only repeats what that notice already says.
-        if (get().serverRestart || get().connectionLostAt) return
-        get().setError({
+        // Browsers can fire error before close sets connectionLostAt. Let the existing
+        // reconnect notice cover the whole interruption, including its grace period.
+        const state = get()
+        if (state.serverRestart || state.connectionLostAt != null ||
+            (state.connectionStatus === 'connected' && hasLiveTable(state))) return
+        state.setError({
+          source: 'websocket',
           code: ErrorCode.INTERNAL_ERROR,
           message: 'WebSocket connection error',
           timestamp: Date.now(),
         })
       },
+      shouldHeartbeat: () => hasLiveTable(get()),
       shouldResyncOnVisible: () => get().gameState != null && get().gameOverState == null,
     })
 
