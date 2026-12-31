@@ -71,6 +71,9 @@ class AttachmentTriggerDetector(
                                 sourceId = entry.entityId,
                                 sourceName = entry.cardComponent.name,
                                 controllerId = entry.controllerId,
+                                dealsDamageAtom = if (event !is DamageDealtEvent) null else dealsDamageAtoms(ability).firstOrNull {
+                                    matchesAttachedTrigger(it.pattern, event, entityId, entry.controllerId, entry.entityId, state)
+                                },
                                 triggerContext = buildTriggerContext(state, event, entityId)
                             )
                         )

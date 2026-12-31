@@ -79,6 +79,13 @@ data class PendingTrigger(
      */
     val enteredViaAnyOfAtom: Boolean = false,
     /**
+     * The "deals damage" event this trigger fired through: the ability's own pattern, or the matching
+     * atom of a `Triggers.or(...)`. Set at detection, where the damage event is known, so folding
+     * simultaneous hits and doubling damage triggers treat a disjunction like the bare atom.
+     * Null on every trigger that dealing damage didn't cause.
+     */
+    val dealsDamageAtom: DealsDamageAtom? = null,
+    /**
      * The objects whose move into a graveyard caused this *batched* graveyard trigger ("one or more
      * creatures you control die", "one or more cards are put into your graveyard"), stamped at
      * detection. A batch trigger keeps no per-object triggering entity, so this is how a

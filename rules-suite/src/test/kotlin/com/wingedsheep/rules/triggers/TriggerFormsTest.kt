@@ -539,6 +539,73 @@ class TriggerFormsTest : RulesTest({
             you.does(one()) { Effects.Exile(it) }
             you.counters(CounterType.ENERGY) shouldBe 1
         }
+        fact("it enters or deals combat damage to a player, each of the two") {
+            val attacker = you.resolves(creature(2, 2, Keyword.HASTE) {
+                countsEach(Triggers.or(Triggers.self.enters(), Triggers.self.dealsCombatDamage(Recipient.AnyPlayer)))
+            })
+            you.counters(CounterType.ENERGY) shouldBe 1
+            attack(attacker)
+            combatDamage()
+            (opponent.life to you.counters(CounterType.ENERGY)) shouldBe (18 to 2)
+        }
+        fact("a creature you control dies or deals combat damage to a player, each of the two") {
+            val either = Triggers.a(mine)
+            you.controls(enchantment { countsEach(Triggers.or(either.dies(), either.dealsCombatDamage(Recipient.AnyPlayer))) })
+            val attacker = you.controls(bear)
+            attack(attacker)
+            combatDamage()
+            (opponent.life to you.counters(CounterType.ENERGY)) shouldBe (18 to 1)
+            you.does(attacker) { Effects.Destroy(it) }
+            you.counters(CounterType.ENERGY) shouldBe 2
+        }
+        fact("it or another of its kind deals combat damage to a player, once for each, not for others") {
+            val kin = mine.withSubtype("Tyranid")
+            val brood = you.controls(creature(2, 2, type = "Creature — Tyranid") {
+                countsEach(Triggers.or(Triggers.self.dealsCombatDamage(Recipient.AnyPlayer), Triggers.another(kin).dealsCombatDamage(Recipient.AnyPlayer)))
+            })
+            attack(brood, you.controls(creature(2, 2, type = "Creature — Tyranid")), you.controls(bear))
+            combatDamage()
+            (opponent.life to you.counters(CounterType.ENERGY)) shouldBe (14 to 2)
+        }
+        fact("it or any creature you control deals combat damage to a player, once though its damage is both") {
+            attack(you.controls(creature(2, 2) {
+                countsEach(Triggers.or(Triggers.self.dealsCombatDamage(Recipient.AnyPlayer), Triggers.a(mine).dealsCombatDamage(Recipient.AnyPlayer)))
+            }))
+            combatDamage()
+            you.counters(CounterType.ENERGY) shouldBe 1
+        }
+        fact("you gain life or are dealt damage by a source an opponent controls") {
+            you.controls(enchantment { countsEach(Triggers.or(Triggers.you.gainsLife(), Triggers.a(Filter.Any.opponentControls()).dealsDamage(Recipient.You))) })
+            opponent.resolves(damageSpell(1), you)
+            you.counters(CounterType.ENERGY) shouldBe 1
+            you.does(gainLife())
+            you.counters(CounterType.ENERGY) shouldBe 2
+        }
+        fact("one or more creatures you control deal combat damage to a player, or one dies: once for the combat damage") {
+            you.controls(enchantment {
+                countsEach(Triggers.or(Triggers.a(mine).dies(), Triggers.a(mine).dealsDamage(Recipient.AnyPlayer, DamageType.Combat, batch = true)))
+            })
+            attack(you.controls(bear), you.controls(bear))
+            combatDamage()
+            you.counters(CounterType.ENERGY) shouldBe 1
+        }
+        fact("it enters or deals damage, once for all the damage it deals at the same time, on itself or an Aura") {
+            val trampler = you.controls(creature(5, 5, Keyword.TRAMPLE) { countsEach(Triggers.or(Triggers.self.enters(), Triggers.self.dealsDamage())) })
+            you.resolves(aura { triggeredAbility { trigger = Triggers.or(Triggers.attached.dies(), Triggers.attached.dealsDamage()); effect = gainLife() } }, trampler)
+            val blocker = opponent.controls(bear)
+            attack(trampler)
+            block(blocker to trampler)
+            combatDamage()
+            Triple(opponent.life, you.counters(CounterType.ENERGY), you.life) shouldBe Triple(17, 1, 21)
+        }
+        rule("603.2d", "it enters or deals combat damage to a player, an additional time for the damage") {
+            you.controls(static(AdditionalDamageTriggers(mine, Recipient.AnyPlayer, DamageType.Combat)))
+            attack(you.controls(creature(2, 2) {
+                countsEach(Triggers.or(Triggers.self.enters(), Triggers.self.dealsCombatDamage(Recipient.AnyPlayer)))
+            }))
+            combatDamage()
+            you.counters(CounterType.ENERGY) shouldBe 2
+        }
         fact("your opponents' sources damage you, and their sources damage your permanents, each its own ability") {
             val theirs = Triggers.a(Filter.Any.opponentControls())
             you.controls(enchantment {
