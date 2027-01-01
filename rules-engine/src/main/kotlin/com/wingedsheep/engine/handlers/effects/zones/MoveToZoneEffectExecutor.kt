@@ -1,14 +1,7 @@
 package com.wingedsheep.engine.handlers.effects.zones
 
-import com.wingedsheep.engine.handlers.predicates.EnchantRestriction
-import com.wingedsheep.engine.core.suspendForDecision
 import com.wingedsheep.engine.core.CardsRevealedEvent
-import com.wingedsheep.engine.core.ChooseTargetsDecision
-import com.wingedsheep.engine.core.DecisionContext
-import com.wingedsheep.engine.core.DecisionPhase
 import com.wingedsheep.engine.core.EffectResult
-import com.wingedsheep.engine.core.PutOntoBattlefieldAttachedToChosenContinuation
-import com.wingedsheep.engine.core.TargetRequirementInfo
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.TargetFinder
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
@@ -30,7 +23,6 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.Madness
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.EnteringAttackDefender
-import com.wingedsheep.sdk.scripting.effects.FaceDownMode
 import com.wingedsheep.sdk.scripting.effects.MoveToZoneEffect
 import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import kotlin.reflect.KClass
@@ -230,6 +222,8 @@ class MoveToZoneEffectExecutor(
             )?.let { return it }
         }
 
+        // An Aura entering any way but by resolving as a spell has its controller choose what it
+        // enchants (CR 303.4f). With nothing to enchant it stays where it is (CR 303.4g).
         if (entersHere) {
             val prepared = com.wingedsheep.engine.handlers.effects.copy.CopyAuraEntry.prepare(
                 state, effect, context, mapOf(targetId to controllerId), cardRegistry, targetFinder, zones.predicateEvaluator)
@@ -238,17 +232,6 @@ class MoveToZoneEffectExecutor(
             if (targetId in context.entryAuraHosts && context.entryAuraHosts[targetId] == null) {
                 return EffectResult.success(state)
             }
-        }
-
-        // CR 303.4f — an Aura entering the battlefield by any means other than resolving as an
-        // Aura spell (here: reanimation / return from graveyard, exile, etc.) has its controller
-        // choose what it enchants as it enters. Without that choice the Aura would enter
-        // unattached and immediately die to a state-based action (CR 704.5m). Cast Auras attach
-        // during stack resolution and never reach this executor, and the explicit
-        // "attached to ..." effect has its own executor, so a generic move-to-battlefield of an
-        // Aura is always the choose-as-it-enters case.
-        if (entersHere && cardComponent.typeLine.isAura && targetId !in context.entryAuraHosts && context.entryCopies[targetId]?.copiedCard == null) {
-            return attachAuraOnEnter(state, targetId, cardComponent, controllerId, context)
         }
 
         // "As this enters, choose …" (CR 614.12a) — asked before the move, of the copied card when
@@ -369,63 +352,6 @@ class MoveToZoneEffectExecutor(
         )
 
         return EffectResult.success(resultState, transitionResult.events + extraEvents)
-    }
-
-    /**
-     * Handle an Aura that is being put onto the battlefield by something other than resolving as
-     * an Aura spell (CR 303.4g). The controller chooses what it enchants from among everything it
-     * can legally enchant (CR 303.4f — targeting restrictions like hexproof/shroud are ignored for
-     * this choice). The actual move-and-attach happens in
-     * [PutOntoBattlefieldAttachedToChosenContinuation], reused from the explicit "attached to"
-     * effect so both paths wire `AttachedToComponent`, the host's `AttachmentsComponent`, and the
-     * Aura's continuous/replacement effects identically.
-     */
-    private fun attachAuraOnEnter(
-        state: GameState,
-        cardId: EntityId,
-        cardComponent: CardComponent,
-        controllerId: EntityId,
-        context: EffectContext
-    ): EffectResult {
-        val auraTarget = EnchantRestriction.requirementOf(state, cardId, cardComponent, cardRegistry)
-        val legalHosts = if (auraTarget == null) emptyList() else targetFinder.findLegalTargets(
-            state = state,
-            requirement = auraTarget,
-            controllerId = controllerId,
-            sourceId = cardId,
-            ignoreTargetingRestrictions = true
-        )
-
-        // No legal host — the Aura can't enter and stays in its current zone (CR 303.4g).
-        if (legalHosts.isEmpty()) {
-            return EffectResult.success(state)
-        }
-
-        val cardName = cardComponent.name
-        val decision = { decisionId: String -> ChooseTargetsDecision(
-            id = decisionId,
-            playerId = controllerId,
-            prompt = "Choose what $cardName attaches to",
-            context = DecisionContext(
-                sourceId = context.sourceId,
-                sourceName = context.sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.name },
-                phase = DecisionPhase.RESOLUTION
-            ),
-            targetRequirements = listOf(
-                TargetRequirementInfo(
-                    index = 0,
-                    description = "what $cardName attaches to",
-                    minTargets = 1,
-                    maxTargets = 1
-                )
-            ),
-            legalTargets = mapOf(0 to legalHosts)
-        ) }
-        val continuation = PutOntoBattlefieldAttachedToChosenContinuation(
-            cardId = cardId,
-            controllerId = controllerId
-        )
-        return EffectResult.from(state.suspendForDecision(decision, continuation, emptyList()))
     }
 
     private fun autoRevealForReturn(
