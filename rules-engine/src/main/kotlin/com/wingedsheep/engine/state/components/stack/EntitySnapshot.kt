@@ -463,6 +463,8 @@ data class EntitySnapshot(
     val statusWords: Set<com.wingedsheep.sdk.scripting.predicates.StatePredicate>? = null,
 ) {
     val plusOnePlusOneCounters: Int get() = counters[CounterType.PLUS_ONE_PLUS_ONE] ?: 0
+    val minusOneMinusOneCounters: Int get() = counters[CounterType.MINUS_ONE_MINUS_ONE] ?: 0
+    val totalCounters: Int get() = counters.values.sum()
 
     /** It was face down with nothing but its own, hidden, text: it had no abilities of its own (CR 708.2a). */
     val hadHiddenText: Boolean get() = wasFaceDown && !hadExchangedText
