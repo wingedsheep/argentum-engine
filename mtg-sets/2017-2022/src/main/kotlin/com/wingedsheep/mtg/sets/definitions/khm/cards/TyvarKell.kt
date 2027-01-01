@@ -81,7 +81,8 @@ val TyvarKell = card("Tyvar Kell") {
                 ) then Effects.DrawCards(2)
                 description = EMBLEM_TEXT
             },
-            descriptionOverride = EMBLEM_TEXT
+            descriptionOverride = EMBLEM_TEXT,
+            emblem = true
         )
         description = "You get an emblem with \"$EMBLEM_TEXT\""
     }

@@ -54,7 +54,8 @@ import com.wingedsheep.sdk.scripting.text.applyTextReplacement
  *    creatures enter"). Doublers add up, they don't multiply: two make an ability trigger three times.
  *  - It must be the ability of a permanent its controller controls: one on the battlefield, or one that
  *    left it in this same batch (CR 603.10a). An emblem isn't a permanent (CR 114.5), nor is a card
- *    in a graveyard. Only The Masamune also names emblems.
+ *    in a graveyard, and a delayed triggered ability isn't one the permanent that made it has. Only The
+ *    Masamune also names emblems.
  */
 internal class CausedTriggerDoublers(
     private val cardRegistry: CardRegistry,
@@ -156,7 +157,11 @@ internal class CausedTriggerDoublers(
         val source = trigger.sourceId
         val onBattlefield = source in batch.battlefield
         val was = batch.lastKnown[source]
-        val ofPermanent = (onBattlefield || source in batch.lastKnown) && Zone.BATTLEFIELD in trigger.ability.activeZones
+        // A permanent's own "when this dies" is its ability wherever it says it triggers from, and a card
+        // in a graveyard that left the battlefield in this batch may have others that work only there.
+        val ofPermanent = (onBattlefield || source in batch.lastKnown) &&
+            (Zone.BATTLEFIELD in trigger.ability.activeZones || source in departureCauses(trigger)) &&
+            batch.state.globalGrantedTriggeredAbilities.none { it.sourceId == source && it.ability.id == trigger.ability.id }
         val ability = doubler.ability as? AdditionalDeathTriggers ?: return ofPermanent
         val controlled = ability.permanentsYouControl
         return ability.includeEmblems && isEmblemOwnedBy(batch.state, source, doubler.controllerId) ||
@@ -249,6 +254,8 @@ internal class CausedTriggerDoublers(
     /** The permanents whose entering made [trigger] trigger; none for a trigger on anything else. */
     private fun entryCauses(trigger: PendingTrigger): List<EntityId> = when {
         !trigger.isEntryCaused() -> emptyList()
+        // Creating tokens is an event of its own (CR 111.13), as it is for "whenever you create a token".
+        (trigger.firedPattern as? EventPattern.PermanentsEnteredEvent)?.createdOnly == true -> emptyList()
         trigger.firedPattern is EventPattern.PermanentsEnteredEvent -> trigger.triggerContext.capturedEntityIds.orEmpty()
         else -> listOfNotNull(trigger.triggerContext.triggeringEntityId)
     }

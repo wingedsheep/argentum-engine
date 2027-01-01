@@ -103,6 +103,7 @@ val JayaFieryNegotiator = card("Jaya, Fiery Negotiator") {
             },
             descriptionOverride = "Whenever you cast a red instant or sorcery spell, copy it twice. " +
                 "You may choose new targets for the copies.",
+            emblem = true
         )
         description = "You get an emblem with \"Whenever you cast a red instant or sorcery spell, " +
             "copy it twice. You may choose new targets for the copies.\""

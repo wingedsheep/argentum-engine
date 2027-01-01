@@ -52,7 +52,8 @@ val JaceUnravelerOfSecrets = card("Jace, Unraveler of Secrets") {
                 trigger = Triggers.anOpponent.castsNth(1),
                 effect = Effects.CounterTriggeringSpell()
             ),
-            descriptionOverride = "Whenever an opponent casts their first spell each turn, counter that spell."
+            descriptionOverride = "Whenever an opponent casts their first spell each turn, counter that spell.",
+            emblem = true
         )
     }
 

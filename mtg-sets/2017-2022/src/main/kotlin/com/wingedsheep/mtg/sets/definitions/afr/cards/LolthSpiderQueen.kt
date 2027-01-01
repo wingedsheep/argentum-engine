@@ -80,7 +80,8 @@ val LolthSpiderQueen = card("Lolth, Spider Queen") {
                 effect = Effects.LoseLife(8 - lifeLost, EffectTarget.PlayerRef(Player.TriggeringPlayer))
                 description = LOLTH_EMBLEM_TEXT
             },
-            descriptionOverride = LOLTH_EMBLEM_TEXT
+            descriptionOverride = LOLTH_EMBLEM_TEXT,
+            emblem = true
         )
         description = "You get an emblem with \"$LOLTH_EMBLEM_TEXT\""
     }

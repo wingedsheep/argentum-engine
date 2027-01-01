@@ -117,6 +117,34 @@ class TriggerStaticsTest : RulesTest({
             resolve()
             you.life shouldBe 23
         }
+        rule("603.10a", "for its own death, when its ability triggers from the graveyard") {
+            val it = you.controls(creature(1, 1) {
+                triggeredAbility { trigger = Triggers.self.dies(); triggerZone = Zone.GRAVEYARD; effect = gainLife() }
+            })
+            you.controls(static(dying))
+            you.does(it) { t -> Effects.Destroy(t) }
+            resolve()
+            you.life shouldBe 22
+        }
+        rule("603.2d", "but not for a delayed ability, though what made it is a permanent") {
+            you.resolves(creature(1, 1) {
+                triggeredAbility {
+                    trigger = Triggers.self.enters()
+                    effect = Effects.CreateGlobalTriggeredAbility(grantedTriggeredAbility { trigger = Triggers.a(creatures).enters(); effect = gainLife() }, Duration.EndOfTurn)
+                }
+            })
+            you.controls(static(entering))
+            you.resolves(creature(1, 1))
+            resolve()
+            you.life shouldBe 21
+        }
+        rule("111.13", "but not for creating tokens, which is not their entering") {
+            you.controls(whenever(Triggers.you.createOneOrMoreTokens()))
+            you.controls(static(entering))
+            you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Elf")))
+            resolve()
+            you.life shouldBe 21
+        }
         rule("114.5", "but not for an emblem, which is no permanent") {
             you.resolves(instant { effect = Effects.CreateGlobalTriggeredAbility(grantedTriggeredAbility { trigger = Triggers.a(creatures).enters(); effect = gainLife() }, emblem = true) })
             you.controls(static(entering))

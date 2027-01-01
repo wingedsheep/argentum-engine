@@ -9127,7 +9127,8 @@
                             "targetSource": "CounterTargetSource.TriggeringEntity"
                         }
                     },
-                    "descriptionOverride": "Whenever an opponent casts their first spell each turn, counter that spell."
+                    "descriptionOverride": "Whenever an opponent casts their first spell each turn, counter that spell.",
+                    "emblem": true
                 },
                 "timing": "SorcerySpeed",
                 "isPlaneswalkerAbility": true

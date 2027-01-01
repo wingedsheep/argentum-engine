@@ -59,14 +59,16 @@ val SarkhanTheDragonspeaker = card("Sarkhan, the Dragonspeaker") {
                 trigger = Triggers.you.beginningOf(Step.DRAW),
                 effect = Effects.DrawCards(2)
             ),
-            descriptionOverride = "At the beginning of your draw step, draw two additional cards."
+            descriptionOverride = "At the beginning of your draw step, draw two additional cards.",
+            emblem = true
         ) then
             Effects.CreateGlobalTriggeredAbility(
                 ability = TriggeredAbility.create(
                     trigger = Triggers.you.beginningOf(Step.END),
                     effect = Patterns.Hand.discardHand()
                 ),
-                descriptionOverride = "At the beginning of your end step, discard your hand."
+                descriptionOverride = "At the beginning of your end step, discard your hand.",
+                emblem = true
             )
     }
 

@@ -68,7 +68,8 @@ val SorinSolemnVisitor = card("Sorin, Solemn Visitor") {
                     target = EffectTarget.PlayerRef(Player.TriggeringPlayer)
                 )
             ),
-            descriptionOverride = "At the beginning of each opponent's upkeep, that player sacrifices a creature."
+            descriptionOverride = "At the beginning of each opponent's upkeep, that player sacrifices a creature.",
+            emblem = true
         )
     }
 

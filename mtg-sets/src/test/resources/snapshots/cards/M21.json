@@ -5129,7 +5129,8 @@
                             }
                         }
                     },
-                    "descriptionOverride": "At the beginning of your end step, you may search your library for a creature card, put it onto the battlefield, then shuffle."
+                    "descriptionOverride": "At the beginning of your end step, you may search your library for a creature card, put it onto the battlefield, then shuffle.",
+                    "emblem": true
                 },
                 "timing": "SorcerySpeed",
                 "isPlaneswalkerAbility": true
@@ -7708,7 +7709,8 @@
                         },
                         "descriptionOverride": "At the beginning of combat on your turn, put target creature card from a graveyard onto the battlefield under your control. It gains haste."
                     },
-                    "descriptionOverride": "At the beginning of combat on your turn, put target creature card from a graveyard onto the battlefield under your control. It gains haste."
+                    "descriptionOverride": "At the beginning of combat on your turn, put target creature card from a graveyard onto the battlefield under your control. It gains haste.",
+                    "emblem": true
                 },
                 "timing": "SorcerySpeed",
                 "isPlaneswalkerAbility": true

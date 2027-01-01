@@ -507,7 +507,8 @@
                         },
                         "descriptionOverride": "Whenever you cast a creature or planeswalker spell, target opponent gets two poison counters."
                     },
-                    "descriptionOverride": "Whenever you cast a creature or planeswalker spell, target opponent gets two poison counters."
+                    "descriptionOverride": "Whenever you cast a creature or planeswalker spell, target opponent gets two poison counters.",
+                    "emblem": true
                 },
                 "timing": "SorcerySpeed",
                 "isPlaneswalkerAbility": true
@@ -7009,7 +7010,8 @@
                         },
                         "descriptionOverride": "Whenever you cast a red instant or sorcery spell, copy it twice. You may choose new targets for the copies."
                     },
-                    "descriptionOverride": "Whenever you cast a red instant or sorcery spell, copy it twice. You may choose new targets for the copies."
+                    "descriptionOverride": "Whenever you cast a red instant or sorcery spell, copy it twice. You may choose new targets for the copies.",
+                    "emblem": true
                 },
                 "timing": "SorcerySpeed",
                 "isPlaneswalkerAbility": true,

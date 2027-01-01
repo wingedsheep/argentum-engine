@@ -12256,7 +12256,8 @@
                                     }
                                 }
                             },
-                            "descriptionOverride": "Whenever a card is put into your graveyard from anywhere, you may return it to your hand."
+                            "descriptionOverride": "Whenever a card is put into your graveyard from anywhere, you may return it to your hand.",
+                            "emblem": true
                         }
                     ]
                 },

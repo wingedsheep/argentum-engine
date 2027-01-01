@@ -123,6 +123,7 @@ val KayaTheInexorable = card("Kaya the Inexorable") {
                 descriptionOverride = emblemText,
             ),
             descriptionOverride = emblemText,
+            emblem = true
         )
     }
 
