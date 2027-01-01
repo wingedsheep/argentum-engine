@@ -332,6 +332,17 @@ internal class CastCostTotaller(
         castingFromCommandZone: Boolean,
         calc: CostCalculator,
     ): ManaCost? {
+        // CR 708.4: priced as the 2/2 creature spell it is, whatever the card would cost. Only an effect
+        // that has it cast face down can waive the {3}; any other free cast is a different alternative cost.
+        if (action.castFaceDown) return calc.calculateFaceDownCost(
+            state, action.playerId, action.cardId,
+            fromZone = if (castingFromCommandZone) Zone.COMMAND else castSourceZone(state, action.cardId),
+            card = cardDef,
+            free = zoneResolver.toldToCastFaceDown(state, action) &&
+                zoneResolver.hasPlayWithoutPayingCost(state, action.playerId, action.cardId),
+            zonePermissionModification = if (castingFromCommandZone) null else
+                zoneResolver.findMayCastSelfFromZoneAbility(state, action.playerId, action.cardId, action)?.costModification,
+        )
         // A face cast — split half, Adventure, Omen, modal spell back, prepare-spell copy. Only the
         // chosen face is evaluated (CR 709.3a / 715.3a / 712.11c / 722.3c), so it is priced as a
         // normal cast of that face: its own mana cost, with every modifier judged against it.
@@ -408,8 +419,6 @@ internal class CastCostTotaller(
                 alternativeBases.firstNotNullOfOrNull { (type, base) ->
                     if (action.altAllows(type)) base(AlternativeBaseQuery(state, action, cardDef, type, calc)) else null
                 }
-            // CR 708.4 — a face-down spell costs {3} (morph / disguise), before modifiers.
-            action.castFaceDown -> calc.calculateFaceDownCost(state, action.playerId)
             cardDef != null -> {
                 // CR 202.1b/118.6: a card printed with genuinely no mana cost (Ancestral Vision)
                 // represents an unpayable cost and can't be cast this way — the bases above already

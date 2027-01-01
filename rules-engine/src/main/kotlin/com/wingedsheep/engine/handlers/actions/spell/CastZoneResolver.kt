@@ -15,6 +15,7 @@ import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.mechanics.BeamMeUp
 import com.wingedsheep.engine.mechanics.BestowCasts
 import com.wingedsheep.engine.mechanics.DisturbCasts
+import com.wingedsheep.engine.mechanics.FaceDownSpell
 import com.wingedsheep.engine.mechanics.FlashTypeGrants
 import com.wingedsheep.engine.mechanics.FlashbackGrants
 import com.wingedsheep.engine.mechanics.EscapeCasts
@@ -36,6 +37,7 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.CommanderComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
+import com.wingedsheep.engine.state.components.identity.PlayWithFixedAlternativeManaCostComponent
 import com.wingedsheep.engine.state.components.identity.PlayWithoutPayingCostComponent
 import com.wingedsheep.engine.state.permissions.activeMayPlayFor
 import com.wingedsheep.engine.state.permissions.hasMayPlayFor
@@ -98,6 +100,57 @@ class CastZoneResolver(
         }
         if (hasPlayFromTopOfLibrary(state, playerId)) return true
         return hasCastFromTopOfLibraryPermission(state, playerId, cardId)
+    }
+
+    /**
+     * The route [action] casts its card by from outside the caster's hand (CR 601.2a), or null when
+     * nothing lets it. The routes are tried in a fixed order, so a card two of them could authorize is
+     * attributed to the first. A permission has to cover the spell that is cast, which face down is
+     * a 2/2 creature whatever the card is (CR 708.4).
+     */
+    internal fun routeOutsideHand(announced: GameState, action: CastSpell): CastSourceRoute? {
+        val state = FaceDownSpell.asCast(announced, action)
+        val playerId = action.playerId
+        val cardId = action.cardId
+        val card = state.getEntity(cardId)?.get<CardComponent>() ?: return null
+        return when {
+            isOnTopOfLibraryWithPermission(state, playerId, cardId) -> CastSourceRoute.TOP_OF_LIBRARY
+            state.turnOrder.any { cardId in state.getGraveyard(it) } -> graveyardCastRoute(state, action, card)
+            isInExileWithPlayPermission(state, playerId, cardId) -> CastSourceRoute.EXILE_PERMISSION
+            hasMayCastSelfFromZonePermission(state, playerId, cardId, action) -> CastSourceRoute.SELF_ZONE_PERMISSION
+            hasCommanderCastPermission(state, playerId, cardId) -> CastSourceRoute.COMMANDER
+            else -> null
+        }
+    }
+
+    /**
+     * Whether the effect letting [playerId] cast [cardId] says what is paid for it: nothing, or a
+     * fixed cost. Morph and disguise are alternative costs too, and a spell takes only one
+     * (CR 118.9a), so such a card can't be cast face down for {3}.
+     */
+    internal fun castOnlyForAnotherCost(state: GameState, playerId: EntityId, cardId: EntityId): Boolean {
+        if (topOfLibraryAlternativeGrant(state, playerId, cardId)?.withoutPayingManaCost == true) return true
+        if (findLinkedExileGranter(state, playerId, cardId)?.withoutPayingManaCost == true) return true
+        return hasOwnFreeCastPermission(state, playerId, cardId) ||
+            state.getEntity(cardId)?.get<PlayWithFixedAlternativeManaCostComponent>()?.appliesTo(state, playerId) == true &&
+            state.hasMayPlayFor(cardId, playerId, conditionEvaluator, cardRegistry)
+    }
+
+    /** Whether [action] goes through an effect that has the card cast face down (Illusionary Mask). */
+    internal fun toldToCastFaceDown(state: GameState, action: CastSpell): Boolean = state.mayPlayPermissions.any {
+        it.castFaceDown && it.controllerId == action.playerId && action.cardId in it.cardIds
+    }
+
+    /**
+     * Whether the may-play permissions on the card, if it has any, cover casting it face down: a
+     * colorless creature spell, not the card's other face, and not only for free.
+     */
+    internal fun mayPlayCoversFaceDown(state: GameState, action: CastSpell, cardDef: CardDefinition): Boolean {
+        val permissions = state.activeMayPlayFor(action.cardId, action.playerId, conditionEvaluator, cardRegistry)
+        if (permissions.isEmpty()) return true
+        val colors = state.projectedState.spellColors(action.playerId, emptySet(), action.cardId)
+        return permissions.any { !it.withoutPayingManaCost } && permissions.any { it.authorizesFace(null, cardDef) } &&
+            permissions.any { it.authorizesSpell(colors, setOf(CardType.CREATURE)) }
     }
 
     /**

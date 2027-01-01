@@ -50,6 +50,7 @@ import com.wingedsheep.engine.handlers.effects.life.LifePaymentService
 import com.wingedsheep.engine.mechanics.DisturbCasts
 import com.wingedsheep.engine.mechanics.EmergeCasts
 import com.wingedsheep.engine.mechanics.EscalateCosts
+import com.wingedsheep.engine.mechanics.FaceDownSpell
 import com.wingedsheep.engine.mechanics.FlashbackGrants
 import com.wingedsheep.engine.mechanics.HarmonizeGrants
 import com.wingedsheep.engine.mechanics.MayhemGrants
@@ -304,7 +305,7 @@ internal class CastValidator(
                 !action.castFaceDown && !castTypeLine(action, cardComponent, cardDef, source).isCreature
             ) return "Sticker kicker is not available for this spell"
         }
-        if (action.castFaceDown) return validateFaceDownCast(state, action, cardDef, duringResolution)
+        if (action.castFaceDown) return validateFaceDownCast(state, action, cardComponent, cardDef, duringResolution)
         // A land is played, never cast (CR 305.1 / 305.9). Judged on the face being cast, so the spell side of
         // a land card (an Adventure, a modal double-faced card) still is castable.
         if (castTypeLine(action, cardComponent, cardDef, source).isLand) return "A land can't be cast"
@@ -355,8 +356,7 @@ internal class CastValidator(
 
     /**
      * The route this card is being cast by (CR 601.2a), or null when none applies. A card outside
-     * the caster's hand needs a permission, and the routes are tried in a fixed order so a card two
-     * of them could authorize is attributed to the first.
+     * the caster's hand needs a permission ([CastZoneResolver.routeOutsideHand]).
      */
     private fun castSource(
         state: GameState, action: CastSpell, cardComponent: CardComponent, duringResolution: Boolean
@@ -373,13 +373,7 @@ internal class CastValidator(
                 state.turnOrder.any { cardId in state.getHand(it) } &&
                 state.activeMayPlayFor(cardId, playerId, conditionEvaluator, cardRegistry).isNotEmpty() ->
                 CastSourceRoute.HAND
-            zoneResolver.isOnTopOfLibraryWithPermission(state, playerId, cardId) -> CastSourceRoute.TOP_OF_LIBRARY
-            state.turnOrder.any { cardId in state.getGraveyard(it) } ->
-                zoneResolver.graveyardCastRoute(state, action, cardComponent) ?: return null
-            zoneResolver.isInExileWithPlayPermission(state, playerId, cardId) -> CastSourceRoute.EXILE_PERMISSION
-            zoneResolver.hasMayCastSelfFromZonePermission(state, playerId, cardId, action) -> CastSourceRoute.SELF_ZONE_PERMISSION
-            zoneResolver.hasCommanderCastPermission(state, playerId, cardId) -> CastSourceRoute.COMMANDER
-            else -> return null
+            else -> zoneResolver.routeOutsideHand(state, action) ?: return null
         }
         if (action.graveyardLifeCost != 0 && route != CastSourceRoute.GRAVEYARD_PERMISSION) return null
         val disturbFace = if (route == CastSourceRoute.DISTURB) {
@@ -504,7 +498,7 @@ internal class CastValidator(
         // client-supplied.
         val castColors = state.projectedState.spellColors(
             action.playerId,
-            (if (modalBack) cardDef?.backFace?.colors else null)
+            (if (action.castFaceDown) emptySet() else if (modalBack) cardDef?.backFace?.colors else null)
                 ?: action.faceIndex?.let { cardDef?.cardFaces?.getOrNull(it)?.manaCost?.colors }
                 ?: cardDef?.colors
                 ?: cardComponent.manaCost.colors,
@@ -512,7 +506,7 @@ internal class CastValidator(
         )
         // "Cast it if it's a creature spell" (Vivien, Champion of the Wilds): the card types of the
         // face being cast, by the same rule.
-        val castTypes = ((if (modalBack) cardDef?.backFace?.typeLine else null)
+        val castTypes = ((if (action.castFaceDown) FaceDownSpell.definition.typeLine else if (modalBack) cardDef?.backFace?.typeLine else null)
             ?: action.faceIndex?.let { cardDef?.cardFaces?.getOrNull(it)?.typeLine }
             ?: cardDef?.typeLine
             ?: cardComponent.typeLine).cardTypes
@@ -536,7 +530,9 @@ internal class CastValidator(
      * Warning); the mode only decides what the resulting permanent looks like and costs to turn up.
      * Nothing printed on the card applies, so this is the whole check.
      */
-    private fun validateFaceDownCast(state: GameState, action: CastSpell, cardDef: CardDefinition?, duringResolution: Boolean): String? {
+    private fun validateFaceDownCast(
+        state: GameState, action: CastSpell, cardComponent: CardComponent, cardDef: CardDefinition?, duringResolution: Boolean,
+    ): String? {
         // It has no characteristics but being a 2/2 creature (CR 708.2), so nothing printed on the card is there to choose.
         val plain = action.copy(
             targets = emptyList(), xValue = null, damageDistribution = null, faceIndex = null, castFused = false, castPrototyped = false,
@@ -547,14 +543,10 @@ internal class CastValidator(
         if (plain != action.copy(xValue = null) || (action.xValue ?: 0) != 0) return "A face-down spell has none of its card's choices"
         // A graveyard card that lost its abilities (Yixlid Jailer) has no morph to cast it with.
         val castableFaceDown = !state.projectedState.hasLostAbilitiesInGraveyard(action.cardId) &&
-            cardDef?.keywordAbilities?.any {
-                it is KeywordAbility.Morph || it is KeywordAbility.Disguise
-            } == true
+            cardDef != null && FaceDownSpell.hasFaceDownCast(cardDef)
         // An effect may allow casting any card face down (Illusionary Mask), through a permission
         // naming the card; without one, only morph and disguise do (CR 702.37d / 702.168a).
-        val permittedFaceDown = state.mayPlayPermissions.any {
-            it.castFaceDown && it.controllerId == action.playerId && action.cardId in it.cardIds
-        }
+        val permittedFaceDown = zoneResolver.toldToCastFaceDown(state, action)
         if (!castableFaceDown && !permittedFaceDown) {
             return "This card cannot be cast face down (no morph or disguise ability)"
         }
@@ -563,11 +555,19 @@ internal class CastValidator(
         ) {
             return "You can only cast face-down creatures at sorcery speed"
         }
-        // "Cast it face down without paying its mana cost": the face-down {3} is waived too — but
-        // only under that permission; morph's {3} is itself an alternative cost (CR 118.9a).
-        if (permittedFaceDown && zoneResolver.hasPlayWithoutPayingCost(state, action.playerId, action.cardId)) return null
+        // "Cast it face down without paying its mana cost" waives the face-down {3} too, but only
+        // that permission does; morph's {3} is itself an alternative cost (CR 118.9a).
         if (action.useWithoutPayingManaCost) return "A face-down spell can't be cast without paying its mana cost"
-        return castCostPayer.validateManaPayment(state, action, costCalculator.withStickerKicks(action.stickerKicks).calculateFaceDownCost(state, action.playerId))
+        if (!permittedFaceDown && zoneResolver.castOnlyForAnotherCost(state, action.playerId, action.cardId)) {
+            return "This card can only be cast for the cost the effect names"
+        }
+        validateOwedCosts(state, action, cardDef)?.let { return it }
+        validateGraveyardLifeCost(state, action)?.let { return it }
+        val price = castCostTotaller.totalCost(
+            state, action, cardDef, cardComponent, playForFree = false,
+            castingFromCommandZone = zoneResolver.hasCommanderCastPermission(state, action.playerId, action.cardId),
+        ) ?: return "No casting cost available"
+        return castCostPayer.validateManaPayment(state, action, price)
     }
 
     /** The type line of the face this action casts: the chosen face, a transformed cast's back, or the card's own. */

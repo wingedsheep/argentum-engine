@@ -72,6 +72,7 @@ import com.wingedsheep.engine.state.components.stack.EntitySnapshot
 import com.wingedsheep.engine.state.components.stack.EntryControllerComponent
 import com.wingedsheep.engine.state.components.stack.captureLastKnown
 import com.wingedsheep.engine.state.components.stack.chosenSubtype
+import com.wingedsheep.engine.state.components.stack.isFaceDownObject
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent
 import com.wingedsheep.sdk.core.Keyword
@@ -2745,8 +2746,8 @@ class PredicateEvaluator(
             is StatePredicate.BlockPairedWithEntity -> matchesBlockPairedWithEntity(state, container, predicate, context, projected)
 
             // Face-down state
-            StatePredicate.IsFaceDown -> container.has<FaceDownComponent>()
-            StatePredicate.IsFaceUp -> !container.has<FaceDownComponent>()
+            StatePredicate.IsFaceDown -> container.isFaceDownObject
+            StatePredicate.IsFaceUp -> !container.isFaceDownObject
 
             // Commander designation (CR 903.3) — an attribute of the card, carried on the entity
             // across zones. Tokens and copies never carry it.

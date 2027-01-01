@@ -68,8 +68,12 @@ import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.MayCastFromGraveyard
 import com.wingedsheep.engine.state.components.identity.emblemStaticAbilitiesOf
 import com.wingedsheep.sdk.scripting.MayCastSelfFromZones
+import com.wingedsheep.engine.handlers.actions.spell.CastAdditionalCosts
+import com.wingedsheep.engine.handlers.actions.spell.CastCostTotaller
 import com.wingedsheep.engine.handlers.actions.spell.CastSourceRoute
 import com.wingedsheep.engine.handlers.actions.spell.CastZoneResolver
+import com.wingedsheep.engine.mechanics.FaceDownSpell
+import com.wingedsheep.engine.mechanics.mana.AlternativePaymentHandler
 import com.wingedsheep.engine.mechanics.DisturbCasts
 import com.wingedsheep.engine.mechanics.FlashTypeGrants
 import com.wingedsheep.engine.mechanics.FlashbackGrants
@@ -251,7 +255,7 @@ class CastFromZoneEnumerator(
                 minX = minX,
                 autoTapPreview = restrictedPreview,
             )
-        }
+        } + enumerateFaceDown(context, zones)
     }
 
     /** The creatures and graveyard cards that can help pay for a spell (CR 702.51a, 702.66a); null without the keyword. */
@@ -857,38 +861,99 @@ class CastFromZoneEnumerator(
                     }
                 }
             }
+        }
+    }
 
-            // Check for a face-down cast on top of library (only for PlayFromTopOfLibrary) —
-            // morph (CR 702.37a) and disguise (CR 702.168a) both allow it.
-            if (canPlayAllFromTop && topCardDef != null && !context.cantCastSpells) {
-                val castableFaceDown = topCardDef.keywordAbilities.any {
-                    it is KeywordAbility.Morph || it is KeywordAbility.Disguise
-                }
-                if (castableFaceDown && (context.canPlaySorcerySpeed ||
-                        context.castPermissionUtils.hasGrantedFlash(state, topCardId, playerId, castFaceDown = true))
-                ) {
-                    val morphCost = context.costCalculator.calculateFaceDownCost(state, playerId)
-                    val canAffordMorph = context.manaSolver.canPay(
-                        state, playerId, morphCost,
-                        // CR 708.2 — nameless 2/2 creature spell, so "spend this mana only to cast
-                        // face-down spells" (Tin Street Gossip) counts here.
-                        spellContext = SpellPaymentContext.faceDownCast(isFromHand = false),
-                        precomputedSources = context.availableManaSources
-                    )
-                    result.add(
-                        LegalAction(
-                            actionType = "CastFaceDown",
-                            description = "Cast ${topCardComponent.name} face-down",
-                            action = CastSpell(playerId, topCardId, castFaceDown = true),
-                            affordable = canAffordMorph,
-                            manaCostString = morphCost.toString(),
-                            sourceZone = "LIBRARY"
-                        )
-                    )
-                }
+    // =========================================================================
+    // Face down
+    // =========================================================================
+
+    /**
+     * Morph (CR 702.37c) and disguise (CR 702.168b) cast a card face down from any zone it could be
+     * cast from. What the permission has to cover is the face-down spell, a 2/2 creature (CR 708.4):
+     * "creature spells from the top of your library" does whatever the card is, and a permission for
+     * instants never does. Casts from hand are [MorphCastEnumerator]'s.
+     */
+    private fun enumerateFaceDown(context: EnumerationContext, zones: CastZoneResolver): List<LegalAction> {
+        if (context.cantCastSpells) return emptyList()
+        val state = context.state
+        val playerId = context.playerId
+        val reachable = buildList<Pair<EntityId, Zone>> {
+            for (owner in state.turnOrder) {
+                state.getLibrary(owner).firstOrNull()?.let { add(it to Zone.LIBRARY) }
+                state.getGraveyard(owner).mapTo(this) { it to Zone.GRAVEYARD }
+                state.getExile(owner).mapTo(this) { it to Zone.EXILE }
+            }
+            state.getZone(ZoneKey(playerId, Zone.COMMAND)).mapTo(this) { it to Zone.COMMAND }
+            if (state.mayPlayPermissions.any { it.controllerId == playerId } ||
+                StaticMayPlayGrants.coversZone(state, playerId, Zone.SIDEBOARD, context.cardRegistry, context.conditionEvaluator)
+            ) state.getZone(ZoneKey(playerId, Zone.SIDEBOARD)).mapTo(this) { it to Zone.SIDEBOARD }
+        }
+        val payment = SpellPaymentContext.faceDownCast(isFromHand = false)
+        val totals by lazy {
+            CastCostTotaller(
+                context.cardRegistry, context.costCalculator, AlternativePaymentHandler(context.grantedKeywordResolver),
+                zones, context.predicateEvaluator,
+            )
+        }
+        val owedCosts by lazy { CastAdditionalCosts(context.cardRegistry, context.costCalculator, zones, context.predicateEvaluator) }
+        return reachable.flatMap { (cardId, zone) ->
+            val card = state.getEntity(cardId)?.get<CardComponent>() ?: return@flatMap emptyList()
+            val cardDef = context.cardRegistry.getCard(card.cardDefinitionId) ?: return@flatMap emptyList()
+            if (!FaceDownSpell.hasFaceDownCast(cardDef) || state.projectedState.hasLostAbilitiesInGraveyard(cardId)) return@flatMap emptyList()
+            if (!context.canPlaySorcerySpeed &&
+                !context.castPermissionUtils.hasGrantedFlash(state, cardId, playerId, castFaceDown = true)
+            ) return@flatMap emptyList()
+            if (zones.castOnlyForAnotherCost(state, playerId, cardId)) return@flatMap emptyList()
+            faceDownCasts(state, zones, CastSpell(playerId, cardId, castFaceDown = true), cardDef, zone).mapNotNull { cast ->
+                if (context.castPermissionUtils.reasonCannotCast(state, playerId, cardId, cast) != null) return@mapNotNull null
+                val cost = totals.totalCost(
+                    state, cast.copy(stickerKicks = context.costCalculator.stickerKicks), cardDef, card, playForFree = false,
+                    castingFromCommandZone = zone == Zone.COMMAND,
+                ) ?: return@mapNotNull null
+                val env = SpellCostEnumeration(context, cardId)
+                val owed = SpellCosts.flattenComposites(owedCosts.owedAdditionalCosts(state, cast, cardDef))
+                    .map { it to SpellCosts.candidates(env, it) }
+                val payable = context.canPayLife(cast.graveyardLifeCost) && SpellCosts.enumerateAll(env, owed.map { it.first }, SpellCostOffer()) &&
+                    owed.all { (term, choices) -> SpellCosts.canPayFrom(env, term, choices) }
+                LegalAction(
+                    actionType = "CastFaceDown",
+                    description = "Cast ${card.name} face-down",
+                    action = cast,
+                    affordable = payable && context.manaSolver.canPay(
+                        state, playerId, cost, spellContext = payment, precomputedSources = context.availableManaSources,
+                    ),
+                    manaCostString = cost.toString(),
+                    autoTapPreview = if (context.skipAutoTapPreview) null else context.manaSolver.solve(
+                        state, playerId, cost, spellContext = payment, precomputedSources = context.availableManaSources,
+                    )?.sources?.map { it.entityId },
+                    sourceZone = zone.name,
+                    additionalLifeCost = cast.graveyardLifeCost,
+                    additionalCostInfo = owed.firstNotNullOfOrNull { (term, choices) -> SpellCosts.present(env, term, choices)?.second },
+                )
             }
         }
     }
+
+    /** [cast] by each permission that covers it: a graveyard grant is chosen with the cast (CR 601.2b), the others aren't. */
+    private fun faceDownCasts(
+        state: GameState, zones: CastZoneResolver, cast: CastSpell, cardDef: CardDefinition, zone: Zone,
+    ): List<CastSpell> {
+        val route = zones.routeOutsideHand(state, cast)
+        val spell = FaceDownSpell.proposed(state, cast.cardId)
+        val grants = if (zone != Zone.GRAVEYARD) emptyList() else zones.applicableMayCastFromGraveyardGrants(
+            spell, cast.playerId, cast.cardId, spell.getEntity(cast.cardId)?.get<CardComponent>() ?: return emptyList(),
+        ).map { cast.copy(graveyardLifeCost = it.lifeCost, graveyardCastRider = riderOf(it)) }.distinct()
+        val ungranted = route != null && route != CastSourceRoute.GRAVEYARD_PERMISSION &&
+            (route != CastSourceRoute.EXILE_PERMISSION || zones.mayPlayCoversFaceDown(state, cast, cardDef))
+        return if (ungranted) listOf(cast) + grants else grants
+    }
+
+    /** Which graveyard permission a cast goes through, by what it does to the spell. */
+    private fun riderOf(permission: MayCastFromGraveyard) = GraveyardCastRiderSelection(
+        permission.entersWithCounter, permission.addedSubtypeOnEntry, permission.exileCastThisWay,
+        permission.additionalCost, permission.grantedAbilityOnEntry, permission.withAnyManaColor, permission.exileOnLeave, permission.entersTapped
+    )
 
     // =========================================================================
     // Cards from exile (MayPlayPermission)
@@ -3453,10 +3518,7 @@ class CastFromZoneEnumerator(
             // The permission's cast-this-way entry rider, recorded on the action so the handler
             // applies exactly the permission the player chose, and surfaced in the action text so the
             // options read differently when riders differ.
-            val riderSelection = GraveyardCastRiderSelection(
-                permission.entersWithCounter, permission.addedSubtypeOnEntry, permission.exileCastThisWay,
-                permission.additionalCost, permission.grantedAbilityOnEntry, permission.withAnyManaColor, permission.exileOnLeave, permission.entersTapped
-            )
+            val riderSelection = riderOf(permission)
 
             val graveyardCards = if (permission.fromAnyGraveyard || permission.topOnly) {
                 GraveyardPlay.cards(state, playerId, permission.fromAnyGraveyard, permission.topOnly)

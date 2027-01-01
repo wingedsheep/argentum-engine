@@ -1,12 +1,15 @@
 package com.wingedsheep.engine.mechanics
 
+import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.state.CastSpellRecord
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.TypeLine
+import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.CreatureStats
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.KeywordAbility
 
 /**
  * A card cast face down, as the rules see it. CR 708.4: effects and prohibitions that would apply to
@@ -20,9 +23,18 @@ import com.wingedsheep.sdk.model.EntityId
 internal object FaceDownSpell {
 
     private val TYPE_LINE = TypeLine.parse("Creature")
-    val definition = com.wingedsheep.sdk.model.CardDefinition(
+
+    /** What morph and disguise charge for the cast, before anything changes it. */
+    val COST = ManaCost.parse("{3}")
+
+    /** The spell itself. Compared by identity to tell a face-down cast from a face-up one. */
+    val definition = CardDefinition(
         name = "", manaCost = ManaCost.ZERO, typeLine = TYPE_LINE, creatureStats = CreatureStats(2, 2),
     )
+
+    /** Whether [card] may be cast face down on its own account: by morph (CR 702.37c) or disguise (CR 702.168b). */
+    fun hasFaceDownCast(card: CardDefinition): Boolean =
+        card.keywordAbilities.any { it is KeywordAbility.Morph || it is KeywordAbility.Disguise }
 
     fun characteristics(card: CardComponent): CardComponent = card.copy(
         name = "", manaCost = ManaCost.ZERO, typeLine = TYPE_LINE, oracleText = "",
@@ -40,4 +52,8 @@ internal object FaceDownSpell {
         val card = state.getEntity(cardId)?.get<CardComponent>() ?: return state
         return state.updateEntity(cardId) { it.with(characteristics(card)) }
     }
+
+    /** [state] as a permission to make [cast] judges it: [proposed] for a face-down cast, unchanged otherwise. */
+    fun asCast(state: GameState, cast: CastSpell): GameState =
+        if (cast.castFaceDown) proposed(state, cast.cardId) else state
 }

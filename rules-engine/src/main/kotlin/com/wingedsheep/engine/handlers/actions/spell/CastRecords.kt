@@ -3,6 +3,7 @@ package com.wingedsheep.engine.handlers.actions.spell
 import com.wingedsheep.engine.core.AlternativeCostType
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.mechanics.FaceDownSpell
 import com.wingedsheep.engine.mechanics.MayhemGrants
 import com.wingedsheep.engine.mechanics.WarpGrants
 import com.wingedsheep.engine.mechanics.mana.CostCalculator
@@ -93,7 +94,9 @@ internal class CastRecords(
     private val predicateEvaluator: PredicateEvaluator,
 ) {
 
-    fun captureAuthorization(state: GameState, action: CastSpell, cardComponent: CardComponent): CastAuthorization {
+    fun captureAuthorization(announced: GameState, action: CastSpell, printed: CardComponent): CastAuthorization {
+        val state = FaceDownSpell.asCast(announced, action)
+        val cardComponent = if (action.castFaceDown) FaceDownSpell.characteristics(printed) else printed
         val route = zoneResolver.graveyardCastRoute(state, action, cardComponent)
         return CastAuthorization(
             linkedExileGranter = zoneResolver.findLinkedExileGranterEntry(state, action.playerId, action.cardId),

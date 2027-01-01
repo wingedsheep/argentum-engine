@@ -12,6 +12,7 @@ import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.mechanics.EscalateCosts
 import com.wingedsheep.engine.mechanics.WarpGrants
 import com.wingedsheep.engine.mechanics.EscapeCasts
+import com.wingedsheep.engine.mechanics.FaceDownSpell
 import com.wingedsheep.engine.mechanics.FlashbackGrants
 import com.wingedsheep.engine.mechanics.MadnessGrants
 import com.wingedsheep.engine.mechanics.mana.CostCalculator
@@ -79,7 +80,8 @@ class CastAdditionalCosts(
         }
     }
 
-    private fun collectOwedCosts(state: GameState, action: CastSpell, cardDef: CardDefinition?): List<AdditionalCost> = buildList {
+    private fun collectOwedCosts(announced: GameState, action: CastSpell, cardDef: CardDefinition?): List<AdditionalCost> = buildList {
+        val state = FaceDownSpell.asCast(announced, action)
         for (payment in action.optionalCostPayments) {
             costCalculator.optionalModifier(state, payment)?.optionalLifePayment?.let {
                 add(com.wingedsheep.sdk.dsl.Costs.additional.PayLife(it))
@@ -90,7 +92,8 @@ class CastAdditionalCosts(
         val faceDefinition = action.faceIndex?.let { cardDef?.cardFaces?.getOrNull(it) }
             ?.let { face -> cardDef?.let { costCalculator.faceCharacteristics(it, face) } }
         val costDefinition = faceDefinition ?: cardDef
-        if (costDefinition != null) {
+        // Cast face down it has no text, so nothing printed on the card is owed (CR 708.2a).
+        if (costDefinition != null && !action.castFaceDown) {
             // A madness cast uses the fixed exile permission. Charge its life component with
             // the other casting costs, only while that particular permission is being used.
             val madnessLife = state.getEntity(action.cardId)?.get<MadnessComponent>()?.payLife ?: 0
@@ -101,7 +104,7 @@ class CastAdditionalCosts(
             for (id in action.splicedCardIds) {
                 SpliceCasts.spliceOf(state, id, cardRegistry)?.additionalCost?.let { add(it) }
             }
-            if (!action.castFaceDown) addAll(ManaSymbolCosts.spell(state, costDefinition.manaCost))
+            addAll(ManaSymbolCosts.spell(state, costDefinition.manaCost))
         }
         val slotDefinition = if (action.alternativeCostType == AlternativeCostType.ESCAPE) costDefinition else cardDef
         declaredSlotCost(state, action, slotDefinition)?.let { add(it) }

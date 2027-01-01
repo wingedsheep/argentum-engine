@@ -257,6 +257,56 @@ class CastFromAnywhereTest : RulesTest({
         for ((place, put) in zonePermissions) castFrom(place, put = put)
     }
 
+    section("Face down, from any zone the 2/2 could be cast from") {
+        val creatures = Filter.Creature
+        val faceDown: CastSpell.() -> CastSpell = { copy(castFaceDown = true) }
+        val hidden = creature(5, 5, cost = "{6}{R}", type = "Creature — Bear") { morph = "{1}" }
+        fun Game.castHidden(card: Obj, paying: String = "{3}") {
+            you.resolves(card, paying = paying, with = faceDown)
+            card.stats shouldBe (2 to 2)
+        }
+        rule("702.37c", "the top of your library") {
+            you.controls(static(CastSpellTypesFromTopOfLibrary(creatures)))
+            castHidden(you.hasOnTopOfLibrary(hidden))
+        }
+        rule("702.168b", "the top of your library, with disguise") {
+            you.controls(static(CastSpellTypesFromTopOfLibrary(creatures)))
+            castHidden(you.hasOnTopOfLibrary(creature(5, 5, cost = "{6}") { keywordAbility(KeywordAbility.disguise("{1}")) }))
+        }
+        rule("702.37c", "the graveyard") {
+            you.controls(static(MayCastFromGraveyard(creatures, lifeCost = 1)))
+            val card = you.hasInGraveyard(hidden)
+            you.resolves(card, paying = "{3}") { copy(castFaceDown = true, graveyardLifeCost = 1) }
+            (card.stats to you.life) shouldBe ((2 to 2) to 19)
+        }
+        rule("702.37c", "exile") {
+            val card = you.hasInExile(hidden)
+            you.does(card) { Effects.Pipeline { run(Effects.GrantMayPlayFromExile(gather(CardSource.ChosenTargets))) } }
+            castHidden(card)
+        }
+        rule("708.4", "not by a permission for the card's color or type") {
+            you.controls(static(CastSpellTypesFromTopOfLibrary(creatures.withColor(Color.RED))))
+            you.controls(static(CastSpellTypesFromTopOfLibrary(creatures.withSubtype(Subtype.BEAR))))
+            val card = you.hasOnTopOfLibrary(hidden)
+            illegal { you.casts(card, paying = "{3}", with = faceDown) }
+            you.resolves(card, paying = "{6}{R}")
+        }
+        rule("118.9a", "not by a permission to cast it for free, which is another alternative cost") {
+            you.controls(static(PlayFromTopWithAlternativeCost(withoutPayingManaCost = true)))
+            val card = you.hasOnTopOfLibrary(hidden)
+            illegal { you.casts(card, paying = "{3}", with = faceDown) }
+            illegal { you.casts(card, paying = "", with = faceDown) }
+        }
+        rule("903.8", "the command zone, with the commander tax", format = Format.Commander(),
+            commander = hidden.copy(typeLine = TypeLine.parse("Legendary Creature — Bear"))) {
+            val card = obj(state.getZone(you.id, Zone.COMMAND).single())
+            castHidden(card)
+            opponent.resolves(destroySpell, card)
+            yes()
+            castHidden(card, "{5}")
+        }
+    }
+
     section("By a permission for the card") {
         for ((place, put) in cardPermissions) castFrom(place, put = put)
         rule("716.3", "for its Adventure alone, when that is all it says") {

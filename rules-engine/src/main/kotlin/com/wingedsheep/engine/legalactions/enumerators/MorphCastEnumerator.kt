@@ -4,10 +4,11 @@ import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.legalactions.ActionEnumerator
 import com.wingedsheep.engine.legalactions.EnumerationContext
 import com.wingedsheep.engine.legalactions.LegalAction
+import com.wingedsheep.engine.mechanics.FaceDownSpell
 import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.scripting.KeywordAbility
+import com.wingedsheep.sdk.core.Zone
 
 /**
  * Enumerates face-down casting options from hand — morph (CR 702.37a) and disguise (CR 702.168a).
@@ -21,10 +22,7 @@ import com.wingedsheep.sdk.scripting.KeywordAbility
  * When a face-down cast is affordable but the normal cast isn't, this also adds an unaffordable
  * normal CastSpell entry so the player sees both options.
  *
- * **Known limitation:** hand only. CR 702.37c and 702.168b both allow a face-down cast from any
- * zone the card could normally be cast from (e.g. a morph card with flashback, or one playable
- * from exile), which this enumerator does not offer. That gap predates disguise and is unchanged
- * by it.
+ * Face-down casts from other zones (CR 702.37c, 702.168b) are [CastFromZoneEnumerator]'s.
  */
 class MorphCastEnumerator : ActionEnumerator {
 
@@ -47,10 +45,7 @@ class MorphCastEnumerator : ActionEnumerator {
             // "… can't play it" covers casting it face down too.
             if (com.wingedsheep.engine.mechanics.HandObjectRestrictions.isCantBePlayed(state, cardId)) return@mapNotNull null
             val cardDef = context.cardRegistry.getCard(cardComponent.name) ?: return@mapNotNull null
-            val castableFaceDown = cardDef.keywordAbilities.any {
-                it is KeywordAbility.Morph || it is KeywordAbility.Disguise
-            }
-            if (!castableFaceDown) return@mapNotNull null
+            if (!FaceDownSpell.hasFaceDownCast(cardDef)) return@mapNotNull null
             // Sorcery speed, or a flash grant that covers a face-down creature spell (CR 708.4).
             if (!context.canPlaySorcerySpeed &&
                 !context.castPermissionUtils.hasGrantedFlash(state, cardId, playerId, castFaceDown = true)
@@ -59,7 +54,8 @@ class MorphCastEnumerator : ActionEnumerator {
         }
         if (candidates.isEmpty()) return emptyList()
 
-        val faceDownCost = context.costCalculator.calculateFaceDownCost(state, playerId)
+        // Face down, one card of this hand is like any other, so the first one's price is every one's.
+        val faceDownCost = context.costCalculator.calculateFaceDownCost(state, playerId, candidates.first().first, Zone.HAND)
         // CR 708.2 — the spell on the stack is a nameless 2/2 creature, whatever card it came
         // from, so every card in hand shares one payment context. That context is what makes
         // "spend this mana only to cast face-down spells" mana (Tin Street Gossip) count toward
