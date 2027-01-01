@@ -777,7 +777,6 @@ data class CreateTokenCopyOfTargetEffect(
 
     override val description: String = buildString {
         val copied = when (target) {
-            EffectTarget.Self -> "this permanent"
             is EffectTarget.ContextTarget, is EffectTarget.BoundVariable -> "target permanent"
             else -> target.description
         }

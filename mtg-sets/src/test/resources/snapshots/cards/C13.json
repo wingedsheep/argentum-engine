@@ -4270,7 +4270,7 @@
                         "type": "Gated",
                         "gate": {
                             "type": "Gate.MayDecide",
-                            "prompt": "Accept the tempting offer? (Create 1 token copies of target permanent)"
+                            "prompt": "Accept the tempting offer? (Create a token that's a copy of target permanent)"
                         },
                         "then": {
                             "type": "StorePlayer",

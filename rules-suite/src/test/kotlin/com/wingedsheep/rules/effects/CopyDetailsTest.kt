@@ -196,7 +196,8 @@ class CopyDetailsTest : RulesTest({
             you.does(chooser) { Effects.CreateTokenCopyOfTarget(it, count = 2) then thoseGainHaste }
             repeat(2) { chooseColor(Color.RED) }
             you.tokens.map { it has Keyword.HASTE } shouldBe listOf(true, true)
-            you.does(you.controls(bear)) { Effects.CreateTokenCopyOfChosenPermanent(Filter.Creature.nontoken()) then thoseGainHaste }
+            you.controls(bear)
+            you.does(Effects.CreateTokenCopyOfChosenPermanent(Filter.Creature.nontoken()) then thoseGainHaste)
             you.tokens.map { it has Keyword.HASTE } shouldBe listOf(true, true, true)
         }
         rule("303.4f", "of an Aura by the Aura itself go on what you choose") {
