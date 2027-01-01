@@ -33,13 +33,13 @@ val Helvault = card("Helvault") {
     activatedAbility {
         cost = Costs.Composite(Costs.Mana("{1}"), Costs.Tap)
         val t = target(TargetFilter.CreatureYouControl)
-        effect = Effects.ExileUntilLeaves(t)
+        effect = Effects.ExileLinkedToSource(t)
     }
 
     activatedAbility {
         cost = Costs.Composite(Costs.Mana("{7}"), Costs.Tap)
         val t = target(TargetFilter.Creature.youDontControl())
-        effect = Effects.ExileUntilLeaves(t)
+        effect = Effects.ExileLinkedToSource(t)
     }
 
     triggeredAbility {

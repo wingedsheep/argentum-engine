@@ -622,7 +622,7 @@ class StateFilterTest : RulesTest({
                 triggeredAbility {
                     trigger = Triggers.self.enters()
                     val victim = target(TargetFilter.Creature)
-                    effect = Effects.ExileUntilLeaves(victim)
+                    effect = Effects.ExileLinkedToSource(victim)
                 }
             })
             // nothing to target yet, so the trigger was removed

@@ -491,7 +491,7 @@ class ObjectEffectsTest : RulesTest({
                 triggeredAbility {
                     trigger = Triggers.self.enters()
                     val t = target(TargetFilter.CreatureOpponentControls)
-                    effect = Effects.ExileUntilLeaves(t)
+                    effect = Effects.ExileLinkedToSource(t)
                 }
                 triggeredAbility {
                     trigger = Triggers.self.leaves()
@@ -502,6 +502,25 @@ class ObjectEffectsTest : RulesTest({
             resolve()
             bear.zone shouldBe Zone.EXILE
             you.takes { Concede(it) }
+            resolve()
+            bear.zone shouldBe Zone.EXILE
+        }
+        rule("607.2a", "exiled for a trigger to return, for good when that trigger has already come and gone") {
+            val bear = opponent.controls(creature(2, 2))
+            val hunter = you.casts(creature(1, 3) {
+                triggeredAbility {
+                    trigger = Triggers.self.enters()
+                    val t = target(TargetFilter.CreatureOpponentControls)
+                    effect = Effects.ExileLinkedToSource(t)
+                }
+                triggeredAbility {
+                    trigger = Triggers.self.leaves()
+                    effect = Effects.ReturnLinkedExileUnderOwnersControl()
+                }
+            })
+            resolveTop()
+            chooseTargets(bear)
+            opponent.does(hunter) { Effects.Destroy(it) }
             resolve()
             bear.zone shouldBe Zone.EXILE
         }
@@ -680,7 +699,7 @@ class ObjectEffectsTest : RulesTest({
         }
         rule("610.3b", "exiled until something leaves, which has already left: not at all") {
             val bear = opponent.controls(creature(2, 2))
-            val jailer = you.casts(creature(1, 1) { triggeredAbility { trigger = Triggers.self.enters(); val it = target(TargetFilter.CreatureOpponentControls); effect = Effects.ExileUntilLeaves(it) } })
+            val jailer = you.casts(creature(1, 1) { triggeredAbility { trigger = Triggers.self.enters(); val it = target(TargetFilter.CreatureOpponentControls); effect = Effects.MoveUntilSourceLeaves(it, Zone.EXILE) } })
             resolveTop()
             chooseTargets(bear)
             opponent.does(jailer) { Effects.Destroy(it) }

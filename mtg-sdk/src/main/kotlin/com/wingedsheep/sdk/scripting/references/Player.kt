@@ -526,7 +526,7 @@ sealed interface Player {
     /**
      * The distinct owners of the cards currently in the effect source's *linked-exile pile*
      * (the source's [com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent],
-     * populated by [com.wingedsheep.sdk.dsl.Effects.ExileUntilLeaves]). Resolves to one entry
+     * populated by [com.wingedsheep.sdk.dsl.Effects.ExileLinkedToSource]). Resolves to one entry
      * per distinct owner of a still-exiled linked card — never falling back to "all players" —
      * and to nothing when the pile is empty.
      *

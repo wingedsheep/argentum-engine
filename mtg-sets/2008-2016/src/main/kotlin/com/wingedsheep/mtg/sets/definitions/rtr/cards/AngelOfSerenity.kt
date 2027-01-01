@@ -20,8 +20,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  *
  * [com.wingedsheep.mtg.sets.definitions.mkm.cards.AureliasVindicator]'s shape with a fixed
  * count of three: one cross-zone target requirement (`OtherCreature` or `CreatureInGraveyard`),
- * `optional` for "up to", and a gather-and-exile pipeline linked to the source rather than
- * [Effects.ExileUntilLeaves] — per the ruling, if the Angel has already left when the ETB
+ * `optional` for "up to", and a gather-and-exile pipeline linked to the source — per the ruling, if the Angel has already left when the ETB
  * resolves, the targets are still exiled, indefinitely. The "you may" is chosen on resolution
  * ([Effects.May]); the targets are chosen when the trigger goes on the stack.
  */

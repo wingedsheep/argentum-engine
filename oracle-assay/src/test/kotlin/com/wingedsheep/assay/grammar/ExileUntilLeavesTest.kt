@@ -66,7 +66,7 @@ class ExileUntilLeavesTest : StringSpec({
         val twoAbilities = parsed.copy(
             script = CardScript(
                 triggeredAbilities = listOf(
-                    enters.copy(effect = Effects.ExileUntilLeaves(exile.target)),
+                    enters.copy(effect = Effects.ExileLinkedToSource(exile.target)),
                     TriggeredAbility(
                         id = AbilityId("return"),
                         trigger = leaves.event,

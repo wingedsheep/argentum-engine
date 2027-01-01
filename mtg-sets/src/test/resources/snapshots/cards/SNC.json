@@ -9364,10 +9364,24 @@
                             }
                         },
                         "then": {
-                            "type": "ExileUntilLeaves",
-                            "target": {
-                                "type": "ContextTarget",
-                                "index": 0
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "SourceInZone",
+                                    "zones": [
+                                        "Battlefield"
+                                    ]
+                                }
+                            },
+                            "then": {
+                                "type": "MoveToZone",
+                                "target": {
+                                    "type": "ContextTarget",
+                                    "index": 0
+                                },
+                                "destination": "Exile",
+                                "linkToSource": true
                             }
                         },
                         "otherwise": {

@@ -650,7 +650,6 @@ ExileOpponentsGraveyardsEffect — Effect
 ExileSpellsOnStackEffect — Effect
 ExileTargetSpellEffect — Effect
 ExileTopCardContestEffect — Effect
-ExileUntilLeavesEffect — Effect
 ExileWithAurasNotingCountersEffect — Effect
 ExploreEffect — Effect
 FightEffect — Effect

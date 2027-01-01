@@ -636,7 +636,7 @@ triggered ability running `Effects.MoveUntilSourceLeaves(target, Zone.EXILE)`, w
 the effect rather than a trigger (CR 610.3). It is one more row family beside "exile
 {q}target {filter}" — singular quantifiers only, because the effect takes one target.
 
-The band first read it as two abilities, an `Effects.ExileUntilLeaves` plus a leaves trigger, which is
+The band first read it as two abilities, an `Effects.ExileLinkedToSource` plus a leaves trigger, which is
 how 42 of 46 goldens spelled it. The differential named Memory Trap and Ossification as divergent from
 that majority, and they were the ones that were right: a leaves trigger is lost when its controller
 leaves the game, so the exiled card never came back. The corpus and the grammar have since converged on

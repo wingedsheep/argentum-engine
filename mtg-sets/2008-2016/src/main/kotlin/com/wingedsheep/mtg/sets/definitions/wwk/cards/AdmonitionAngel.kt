@@ -20,8 +20,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * their owners' control.
  *
  * [Effects.ExileLinkedToSource] exiles unconditionally and appends the card to the Angel's
- * linked-exile pile; the separate leaves trigger returns the whole pile. Not
- * [Effects.ExileUntilLeaves], which does nothing once its source is gone: per the 2010-03-01
+ * linked-exile pile; the separate leaves trigger returns the whole pile. Per the 2010-03-01
  * ruling, if the Angel leaves before a landfall trigger resolves, the return resolves first (with
  * nothing to return) and the landfall exile is then permanent.
  */

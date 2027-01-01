@@ -60,10 +60,11 @@ class CardLintTest : FunSpec({
     // lost with the trigger when the card's controller leaves the game (CR 800.4d).
     test("\"until this leaves the battlefield\" is a duration, not a linked exile with a return trigger") {
         val until = Regex("""until [^.]*leaves? the battlefield""", RegexOption.IGNORE_CASE)
+        val linkedExile = Regex(""""type":\s*"MoveToZone",\s*"target":\s*\{[^{}]*\},\s*"destination":\s*"Exile",[^{}]*"linkToSource":\s*true""")
         MtgSetCatalog.all.flatMap { it.cards }
             // Lagrella tracks which of your own cards return; those leave the game with you anyway.
             .filter { it.name != "Lagrella, the Magpie" && until.containsMatchIn(it.oracleText) }
-            .filter { "\"ExileUntilLeaves\"" in CardSerialization.json.encodeToString(CardScript.serializer(), it.script) }
+            .filter { linkedExile.containsMatchIn(CardSerialization.json.encodeToString(CardScript.serializer(), it.script)) }
             .map { it.name }
             .shouldBeEmpty()
     }

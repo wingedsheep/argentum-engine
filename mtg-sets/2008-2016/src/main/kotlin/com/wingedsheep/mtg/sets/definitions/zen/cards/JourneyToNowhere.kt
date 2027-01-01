@@ -28,7 +28,7 @@ val JourneyToNowhere = card("Journey to Nowhere") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val creature = target(TargetFilter.Creature)
-        effect = Effects.ExileUntilLeaves(creature)
+        effect = Effects.ExileLinkedToSource(creature)
     }
 
     triggeredAbility {

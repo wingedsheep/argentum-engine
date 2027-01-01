@@ -10,7 +10,7 @@ import com.wingedsheep.sdk.scripting.effects.PhaseOutUntilLeavesEffect
 import kotlin.reflect.KClass
 
 /**
- * Executor for [PhaseOutUntilLeavesEffect] — the phasing analogue of `ExileUntilLeavesEffect`
+ * Executor for [PhaseOutUntilLeavesEffect] — the phasing analogue of `MoveUntilSourceLeavesEffect`
  * (Oubliette). Phases the target permanent out (with indirect phasing of its attachments,
  * Rule 702.26g) and links each phased-out permanent to the effect's source via
  * [PhasedOutComponent.phaseInOnSourceLeaves], so the untap step leaves them out and the source's
