@@ -222,9 +222,8 @@ data class DamageDealtEvent(
     /**
      * The recipient permanent as it was at the instant the damage was dealt (CR 603.10). Lets
      * recipient-based damage triggers ("whenever a creature you control / an opponent controls is
-     * dealt damage") still match a recipient that left the battlefield to the same damage event —
-     * combat-damage state-based actions move the dead creature (and sweep a dead token out of
-     * existence) before trigger detection runs. `null` for players.
+     * dealt damage") still match a recipient that has left the battlefield by the time triggers are
+     * detected, because the instruction that dealt the damage then moved it. `null` for players.
      */
     val targetLastKnown: com.wingedsheep.engine.state.components.stack.EntitySnapshot? = null,
     /**
@@ -239,8 +238,7 @@ data class DamageDealtEvent(
     val excessAmount: Int = 0,
     /**
      * The recipient creature's toughness at the instant the damage was dealt (CR 603.10 last-known
-     * information), captured before state-based actions can move a lethally-damaged creature to the
-     * graveyard. Read by triggers keyed on "damage equal to that creature's toughness" (Taii Wakeen,
+     * information), whatever becomes of the creature after. Read by triggers keyed on "damage equal to that creature's toughness" (Taii Wakeen,
      * Perfect Shot) via `ContextPropertyKey.TRIGGER_RECIPIENT_TOUGHNESS`. `null` for players,
      * planeswalkers, and events emitted before this was captured.
      */
@@ -253,21 +251,19 @@ data class DamageDealtEvent(
     val sourceTargetIdsAtDamage: List<EntityId>? = null,
     /**
      * The Auras/Equipment attached to the damage source at the instant the damage was dealt
-     * (CR 603.2: an ability triggers when its event happens, not when it's detected). An equipped
-     * creature that dies to the same combat damage is unattached by state-based actions before
-     * trigger detection runs, so "whenever equipped creature deals damage" (Kusari-Gama, Armadillo
+     * (CR 603.2: an ability triggers when its event happens, not when it's detected). A creature that
+     * the same instruction then moves is unattached before trigger detection runs, so "whenever equipped creature deals damage" (Kusari-Gama, Armadillo
      * Cloak's Equipment kin) finds its Equipment through this snapshot rather than the live links.
      */
     val sourceAttachmentIds: List<EntityId> = emptyList(),
     /**
      * The damage source as it was at the instant the damage was dealt (CR 603.10) — set for every
-     * damage event whose source still existed then. Combat-damage state-based actions move a source that died in the
-     * same step — a trampler that traded with its blocker, a creature dealt damage by a
-     * first-striker's double-striking partner — before trigger detection runs, so the batched
+     * damage event whose source still existed then. The source may have left, or changed, before
+     * trigger detection runs, so the batched
      * "one or more creatures deal combat damage to you / to a player" triggers read its controller
      * and characteristics from here, and so does a damage trigger's "that creature's controller"
      * (`TriggerContext.damageSourceControllerId`), and a "source you control deals damage" observer
-     * reads a source gone from the battlefield (a token that traded in combat) from it.
+     * reads a source gone from the battlefield from it.
      */
     val sourceLastKnown: com.wingedsheep.engine.state.components.stack.EntitySnapshot? = null,
     /**

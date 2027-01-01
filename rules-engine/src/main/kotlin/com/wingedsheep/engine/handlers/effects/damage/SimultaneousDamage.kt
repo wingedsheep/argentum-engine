@@ -4,6 +4,7 @@ import com.wingedsheep.engine.core.CountersRemovedEvent
 import com.wingedsheep.engine.core.DamageDealtEvent
 import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.core.LifeChangedEvent
+import com.wingedsheep.engine.handlers.effects.DamageUtils
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.model.EntityId
@@ -23,8 +24,8 @@ internal object SimultaneousDamage {
      * When a life-reduction replacement ([com.wingedsheep.sdk.scripting.ReplaceLifeReductionToZero])
      * applied to a player during the event, the *whole* reduction was replaced — including the
      * non-lethal hits applied before the lethal one. Restore that player's life total to its value
-     * in [lifeBefore] and drop the event's life changes for them (from [fromIndex] on); the damage
-     * itself stays dealt. [ridersBefore] is how many replacement riders were pending before it.
+     * in [lifeBefore] and drop the event's life changes for them (from [fromIndex] on), which they
+     * then didn't lose this turn either; the damage itself stays dealt. [ridersBefore] is how many replacement riders were pending before it.
      */
     fun undoReplacedLifeReductions(
         state: GameState,
@@ -40,8 +41,13 @@ internal object SimultaneousDamage {
         for (owner in replaced) {
             lifeBefore[owner]?.let { newState = newState.withLifeTotal(owner, it) }
         }
-        events.subList(fromIndex, events.size)
-            .removeAll { it is LifeChangedEvent && newState.teamLifeOwnerOf(it.playerId) in replaced }
+        val changes = events.subList(fromIndex, events.size)
+        val undone = changes.filterIsInstance<LifeChangedEvent>().filter { newState.teamLifeOwnerOf(it.playerId) in replaced }
+        changes.removeAll(undone)
+        for ((playerId, losses) in undone.groupBy { it.playerId }) {
+            val lost = losses.sumOf { (it.oldLife - it.newLife).coerceAtLeast(0) }
+            if (lost > 0) newState = DamageUtils.forgetLifeLost(newState, playerId, lost)
+        }
         return newState
     }
 

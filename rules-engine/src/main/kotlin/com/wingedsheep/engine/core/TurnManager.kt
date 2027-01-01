@@ -1150,14 +1150,9 @@ class TurnManager(
                 if (damageResult.outcome !is Outcome.Done) return damageResult
                 newState = damageResult.newState
                 events.addAll(damageResult.events)
-                val sbaHelperResult = StepActionHelper.applySbasAndCheckGameOver(newState, activePlayer, sbaChecker, events)
-                if (sbaHelperResult.outcome !is Outcome.Done) return sbaHelperResult
-                newState = sbaHelperResult.newState
-                // events already updated by helper
-                if (!newState.gameOver) {
-                    newState = newState.withPriority(activePlayer)
-                }
-                return ExecutionResult.success(newState, sbaHelperResult.events)
+                // State-based actions wait for the Settler, which first detects what this damage
+                // triggered: a creature it kills was still there for it (CR 603.10).
+                return ExecutionResult.success(newState.withPriority(activePlayer), events)
             }
 
             Step.COMBAT_DAMAGE -> {
@@ -1172,13 +1167,7 @@ class TurnManager(
                 if (damageResult.outcome !is Outcome.Done) return damageResult
                 newState = damageResult.newState
                 events.addAll(damageResult.events)
-                val sbaHelperResult = StepActionHelper.applySbasAndCheckGameOver(newState, activePlayer, sbaChecker, events)
-                if (sbaHelperResult.outcome !is Outcome.Done) return sbaHelperResult
-                newState = sbaHelperResult.newState
-                if (!newState.gameOver) {
-                    newState = newState.withPriority(activePlayer)
-                }
-                return ExecutionResult.success(newState, sbaHelperResult.events)
+                return ExecutionResult.success(newState.withPriority(activePlayer), events)
             }
 
             Step.END_COMBAT -> {

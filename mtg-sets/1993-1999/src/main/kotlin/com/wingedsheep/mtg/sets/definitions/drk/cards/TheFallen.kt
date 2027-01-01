@@ -18,7 +18,7 @@ import com.wingedsheep.sdk.core.Step
  * A grudge with a memory. The card needs the engine to remember, per source, everything it has
  * ever damaged — not per turn, which is all the existing damage markers track — so this adds
  * `DealtDamageToThisGameComponent`, written at the two choke points every damage instance already
- * passes through (`DamageUtils.trackDamageReceivedByPlayer` for players, the loyalty-removal sites
+ * passes through (`DamageUtils.trackDamageReceivedByPlayer` for players, the loyalty removal
  * for planeswalkers) and never cleared at cleanup.
  *
  * It *is* stripped on a zone change with the rest of the damage memory, which is the printed

@@ -692,7 +692,6 @@ val engineSerializersModule = SerializersModule {
         subclass(com.wingedsheep.engine.state.components.identity.StickersComponent::class)
         subclass(com.wingedsheep.engine.state.components.identity.StickerSharingComponent::class)
         subclass(ProtectorComponent::class)
-        subclass(DefeatTriggerArmedComponent::class)
         subclass(com.wingedsheep.engine.state.components.battlefield.PendingTransformAttachComponent::class)
         subclass(com.wingedsheep.engine.state.components.battlefield.PendingTransformCopyComponent::class)
         subclass(DamageComponent::class)

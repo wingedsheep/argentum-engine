@@ -19,8 +19,7 @@ data class PendingTrigger(
      * The source as it last existed on the battlefield, when it left after this ability triggered
      * but before the ability is put on the stack (state-based actions run first, CR 704.3 / 603.3).
      * Set at detection by [DamageTriggerDetector] for a damage source or damaged permanent the same batch took off the
-     * battlefield — the combat damage step applies its state-based actions before triggers are
-     * detected, so a Permeating Mass dealt lethal damage in that combat is already gone — and by
+     * battlefield (an instruction that deals damage and then moves it), and by
      * [com.wingedsheep.engine.handlers.effects.ZoneTransitionService] when the visit named by
      * [sourceBattlefieldTimestamp] ends while this trigger waits in the queue. Carried onto
      * [com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent.lastKnownSourceSnapshot]
