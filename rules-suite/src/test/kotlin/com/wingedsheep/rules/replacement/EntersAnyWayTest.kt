@@ -103,6 +103,73 @@ class EntersAnyWayTest : RulesTest({
         }
     }
 
+    section("A token that isn't a copy") {
+        val spider = Effects.CreateToken(1, 1, creatureTypes = setOf("Spider"))
+        val made = mapOf(
+            "described by what creates it" to spider,
+            "a predefined one" to Effects.CreateEldraziSpawn(),
+        )
+        val riot = static(GrantKeyword(Keyword.RIOT, Group(Filter.Creature.youControl())))
+        val counters = replacing(EntersWithCounters(count = 1, otherOnly = true))
+        val squirrel = replacing(CreateAdditionalToken("Squirrel"))
+        val watcher = enchantment { triggeredAbility { trigger = Triggers.a(Filter.Creature.youControl()).enters(); effect = gainLife() } }
+
+        for ((kind, creates) in made) {
+            rule("614.1c", "$kind, enters with the counter others give it, and so does one created besides") {
+                you.controls(counters)
+                you.does(creates)
+                you.tokens.map { it.counters() } shouldBe listOf(1)
+                you.controls(squirrel)
+                you.does(creates)
+                you.tokens.map { it.counters() } shouldBe listOf(1, 1, 1)
+            }
+            rule("702.136a", "$kind, is asked about the riot it was given, and so is one created besides") {
+                you.controls(riot)
+                you.controls(squirrel)
+                you.controls(watcher)
+                you.does(creates)
+                you.tokens.size shouldBe 2
+                chooseOption(0)
+                chooseOption(1)
+                resolve()
+                you.tokens.map { it.counters() to (it has Keyword.HASTE) } shouldBe listOf(1 to false, 0 to true)
+                you.life shouldBe 22
+            }
+        }
+        rule("702.136b", "is asked about each riot") {
+            repeat(2) { you.controls(riot) }
+            you.does(spider)
+            chooseOption(0)
+            chooseOption(1)
+            decision shouldBe null
+            you.tokens.single().let { it.counters() to (it has Keyword.HASTE) } shouldBe (1 to true)
+        }
+        rule("608.2c", "is still the one the next instruction means") {
+            you.controls(riot)
+            you.does(spider then Effects.AddCountersToCollection(CREATED_TOKENS, CounterType.PLUS_ONE_PLUS_ONE, 2))
+            chooseOption(1)
+            you.tokens.single().counters() shouldBe 2
+        }
+        rule("603.6a", "sees the others enter once all have been asked") {
+            you.controls(riot)
+            val watching = Effects.CreateToken(1, 1, creatureTypes = setOf("Spider"), count = 2, triggeredAbilities = listOf(
+                TriggeredAbility.create(trigger = Triggers.a(Filter.Creature.youControl()).enters(), effect = gainLife())))
+            you.does(watching)
+            chooseOption(0)
+            you.life shouldBe 20
+            chooseOption(0)
+            resolve()
+            you.life shouldBe 24
+        }
+        fact("every player who gets one is asked") {
+            for (player in listOf(you, opponent)) player.controls(riot)
+            you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Spider"), controller = EffectTarget.PlayerRef(Player.Each)))
+            listOf(you, opponent).map { it.tokens.size } shouldBe listOf(1, 1)
+            repeat(2) { chooseOption(0) }
+            listOf(you, opponent).map { it.tokens.single().counters() } shouldBe listOf(1, 1)
+        }
+    }
+
     section("A token copy of a Clone") {
         fun Game.copiesAClone() {
             val model = you.hasInGraveyard(creature(0, 1) { replacementEffect(EntersAsCopy()) })

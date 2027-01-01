@@ -62,7 +62,7 @@ data class TokenSubstitutionChoiceContinuation(
 /**
  * Lies beneath a token-creation event while it is open, however many questions the creation of its
  * tokens asks: it keeps the board the event happens to, and once every token exists it adds the
- * additional ones ("those tokens plus an additional Map token") — see
+ * additional ones ("those tokens plus an additional Map token") and asks what they choose as they enter — see
  * [com.wingedsheep.engine.handlers.effects.token.TokenCreationEvent].
  *
  * @property group the event's entry group
@@ -72,6 +72,7 @@ data class TokenSubstitutionChoiceContinuation(
  * @property before the board as the event began; null in a game saved before it was kept
  * @property heldEntries the entries of tokens that already entered. The tokens enter at once and see
  *   each other enter (CR 603.6a), so abilities trigger on the first only when the last is there.
+ * @property choosing the tokens that entered and still have a choice to make as they do
  */
 @Serializable
 data class AdditionalTokensContinuation(
@@ -81,6 +82,7 @@ data class AdditionalTokensContinuation(
     val tapped: Boolean,
     val before: com.wingedsheep.engine.handlers.effects.token.BoardBeforeTokens? = null,
     val heldEntries: List<GameEvent> = emptyList(),
+    val choosing: List<EntityId> = emptyList(),
 ) : AutomaticContinuation
 
 /** A [CreateAdditionalToken] of [sourceId] in force as an event began, for tokens [creators] create. */

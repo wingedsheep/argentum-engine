@@ -254,7 +254,7 @@ object TokenCreationReplacementHelper {
      * [board] is the game before the creation event ([TokenEntryGroups.boardBefore]), which decides
      * how the additional tokens enter.
      *
-     * @return the updated state plus the created additional-token events (empty if none applied).
+     * @return the additional tokens as they entered the event [group] (no events if none applied).
      */
     fun applyAdditionalTokenReplacements(
         state: GameState,
@@ -266,25 +266,27 @@ object TokenCreationReplacementHelper {
         staticAbilityHandler: StaticAbilityHandler?,
         predicateEvaluator: PredicateEvaluator,
         board: GameState,
-    ): Pair<GameState, List<com.wingedsheep.engine.core.GameEvent>> {
+        group: String,
+    ): TokenEntryReplacements.Entered {
         val bySource = riders.filter { tokenControllerId in it.creators }.groupBy { it.sourceId }.values.sortedWith(
             compareBy(
-                { group -> group.perMatching() },
+                { entries -> entries.perMatching() },
                 // An unfiltered fixed-count rider always fires, so it goes first and can only enable
                 // filtered ones; an unfiltered "that many" rider counts everything, so it goes last.
-                { group -> group.unfiltered() == group.perMatching() }
+                { entries -> entries.unfiltered() == entries.perMatching() }
             )
         )
 
         var newState = state
         val events = mutableListOf<com.wingedsheep.engine.core.GameEvent>()
         val batch = createdTokenIds.toMutableList()
+        val added = mutableListOf<EntityId>()
 
-        for (group in bySource) {
+        for (riderGroup in bySource) {
             // The batch as this source sees it — its own additions don't feed its other entries.
             val judged = batch.toList()
             val judgedState = newState
-            for (rider in group) {
+            for (rider in riderGroup) {
                 val effect = rider.effect
                 // The tokens of the batch that match the event's token filter (e.g. "artifact
                 // tokens", "a Clue"). A null filter means "any token". Matched against the tokens
@@ -356,42 +358,23 @@ object TokenCreationReplacementHelper {
                     }
 
                     newState = newState.withEntity(tokenId, tokenContainer)
-                    newState = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.applyBeforeEntry(newState, tokenId, cardRegistry, predicateEvaluator, board)
-                    // A battlefield-entry replacement sends it elsewhere instead (Hallowed Moonlight).
-                    val diverted = TokenEntryRedirect.divert(newState, tokenId, board, predicateEvaluator, cardRegistry)
-                    if (diverted != null) {
-                        newState = diverted.state
-                        events.add(diverted.event)
-                        // Still part of the would-be creation the next rider judges (CR 701.7b).
-                        batch += tokenId
-                        return@repeat
-                    }
-                    newState = com.wingedsheep.engine.handlers.effects.BattlefieldEntry
-                        .place(newState, tokenControllerId, tokenId)
-                    // Honor global "[filter] enter tapped" replacements on the added token too.
-                    newState = com.wingedsheep.engine.handlers.effects.EnterTappedReplacements
-                        .applyCreatedTokenEntryTap(
-                            newState, tokenId, tokenControllerId, beforeEntry = board, definedTapped = tapped,
-                            predicateEvaluator = predicateEvaluator
-                        )
-
-                    events.add(
-                        ZoneChangeEvent(
-                            entityId = tokenId,
-                            entityName = effect.additionalTokenType,
-                            fromZone = null,
-                            toZone = Zone.BATTLEFIELD,
-                            ownerId = tokenControllerId,
-                            oldObject = null,
-                            newObject = newState.objectRef(tokenId)
-                        )
+                    val placement = TokenEntryReplacements.place(
+                        newState, tokenId, tokenControllerId, beforeEntry = board, tapped = tapped,
+                        cardRegistry = cardRegistry, predicateEvaluator = predicateEvaluator
                     )
+                    newState = placement.state
+                    placement.diverted?.let { events.add(it) } ?: added.add(tokenId)
+                    // One sent elsewhere is still part of the would-be creation the next rider judges (CR 701.7b).
                     batch += tokenId
                 }
             }
         }
 
-        return newState to events
+        val entered = TokenEntryReplacements.enter(
+            newState, added, tokenControllerId, group, beforeEntry = board,
+            cardRegistry = cardRegistry, predicateEvaluator = predicateEvaluator
+        )
+        return entered.copy(events = events + entered.events)
     }
 
     /**
