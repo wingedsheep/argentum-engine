@@ -98,10 +98,21 @@ describe('a game in the background', () => {
     expect(stored.get('argentum-token')).toBe('alice')
   })
 
-  it('makes way for a match that was found during it', () => {
+  it('makes way for a match that was found during it and opens in a lobby', () => {
     const socket = connect()
-    withGame()
+    withGame({ lobbyState: { lobbyId: 'L', state: 'DECK_BUILDING' } as never })
     socket.receive({ type: 'matchmakingStatus', searching: false, matched: true })
     expect(store.getState().sessionId).toBeNull()
+    expect(store.getState().lobbyState?.lobbyId).toBe('L')
+  })
+
+  it('stays when it is the match that was found', () => {
+    const socket = connect()
+    socket.receive({ type: 'gameCreated', sessionId: 'found' })
+    socket.receive({ type: 'gameStarted', players: [] })
+    socket.receive({ type: 'mulliganDecision', hand: [], mulliganCount: 0, cardsToPutOnBottom: 0, cards: {}, isOnThePlay: true })
+    socket.receive({ type: 'matchmakingStatus', searching: false, matched: true })
+    expect(store.getState().sessionId).toBe('found')
+    expect(store.getState().mulliganState).not.toBeNull()
   })
 })

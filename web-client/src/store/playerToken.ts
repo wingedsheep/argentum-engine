@@ -22,14 +22,18 @@ export const scenarioToken = (): string | null => sessionStorage.getItem(SCENARI
 /** The token of the player this tab is. */
 export const playerToken = (): string | null => scenarioToken() ?? localStorage.getItem(PLAYER_KEY)
 
-let adopted: string | null = null
+let visited: string | null = null
 
-/** Make this tab the player its scenario link names, if it has one. Once: Back to a finished one isn't a new visit. */
+/** The page was opened at this address. Only that follows a link: Back to a finished scenario's doesn't. */
+export function noteScenarioLink(): void {
+  visited = typeof window === 'undefined' || !window.location ? null : linkedScenarioToken()
+}
+noteScenarioLink()
+
+/** Make this tab the player named by the scenario link it was opened with, if any. */
 export function adoptScenarioLink(): void {
-  const token = linkedScenarioToken()
-  if (!token || token === adopted) return
-  adopted = token
-  sessionStorage.setItem(SCENARIO_KEY, token)
+  if (visited) sessionStorage.setItem(SCENARIO_KEY, visited)
+  visited = null
 }
 
 /** Whether the address bar holds the link of the scenario this tab is in. */
