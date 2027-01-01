@@ -64,6 +64,7 @@ class GrantEmbalmExecutor : EffectExecutor<GrantEmbalmEffect> {
             ability = embalmAbility(embalmCost),
             duration = effect.duration,
             sourceId = context.sourceId,
+            controllerId = context.effectControllerId ?: context.controllerId,
             timestamp = state.timestamp
         )
 

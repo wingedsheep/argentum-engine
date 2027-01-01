@@ -155,7 +155,7 @@ class MoveCollectionExecutor(
                 (effect.order == CardOrder.ControllerChooses || effect.order == CardOrder.OwnerChooses)
             ) {
                 val destPlayerId = resolvePlayer(destination.player, context, state)
-                    ?: return EffectResult.error(state, "Could not resolve destination player for MoveCollection")
+                    ?: return effect.nothingMoved(state)
                 val chooserId = if (effect.order == CardOrder.OwnerChooses) destPlayerId else context.controllerId
                 return pauseForOrderDecision(state, context, emptyList(), Zone.LIBRARY, destPlayerId, destination.placement, chooserId, effect.revealed, effect.storeMovedAs)
             }
@@ -176,6 +176,10 @@ class MoveCollectionExecutor(
             }
             return effect.nothingMoved(state)
         }
+        // Nobody is there to control what would enter: the target player became illegal (CR 608.2b).
+        if (destination is CardDestination.ToZone && destination.zone == Zone.BATTLEFIELD &&
+            !effect.underOwnersControl && resolvePlayer(destination.player, context, state) == null
+        ) return effect.nothingMoved(state)
 
         if (effect.moveType == MoveType.Discard && (!context.discardIsCost || context.discardCostCausedBy != null) &&
             destination is CardDestination.ToZone && destination.zone == Zone.GRAVEYARD) {
@@ -744,8 +748,8 @@ class MoveCollectionExecutor(
         entersWith: EntersWithCharacteristics? = null,
         tappedIf: com.wingedsheep.sdk.scripting.GameObjectFilter? = null
     ): EffectResult {
-        val destPlayerId = resolvePlayer(destination.player, context, state)
-            ?: return EffectResult.error(state, "Could not resolve destination player for MoveCollection")
+        // Off the battlefield every card goes to its owner's zone, whoever the destination names.
+        val destPlayerId = resolvePlayer(destination.player, context, state) ?: context.controllerId
 
         val destZone = destination.zone
 
@@ -1593,5 +1597,5 @@ class MoveCollectionExecutor(
     }
 
     private fun resolvePlayer(player: Player, context: EffectContext, state: GameState): EntityId? =
-        TargetResolutionUtils.resolvePlayerRef(player, context, state) ?: context.controllerId
+        TargetResolutionUtils.resolvePlayerRef(player, context, state)
 }

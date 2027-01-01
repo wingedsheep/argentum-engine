@@ -44,13 +44,9 @@ class GatherUntilMatchExecutor(
         context: EffectContext
     ): EffectResult {
         val playerIds = resolvePlayers(effect.player, context, state)
-        if (playerIds.isEmpty()) {
-            return EffectResult.error(state, "Could not resolve player for GatherUntilMatch")
-        }
-
         val targetCount = amountEvaluator.evaluate(state, effect.count, context)
         val limit = effect.maxCards?.let { amountEvaluator.evaluate(state, it, context) } ?: Int.MAX_VALUE
-        if (targetCount <= 0 || limit <= 0) {
+        if (playerIds.isEmpty() || targetCount <= 0 || limit <= 0) {
             return EffectResult.success(state).copy(
                 updatedCollections = mapOf(
                     effect.storeMatch to emptyList(),
@@ -97,6 +93,7 @@ class GatherUntilMatchExecutor(
             Player.EachOpponent -> state.getOpponents(context.controllerId)
             Player.EachOtherPlayer -> state.getOtherPlayers(context.controllerId)
             Player.EachTeammate -> state.getTeammates(context.controllerId)
-            else -> listOf(TargetResolutionUtils.resolvePlayerRef(player, context, state) ?: context.controllerId)
+            // A target nobody was chosen for, or that became illegal, names nobody (CR 608.2b).
+            else -> listOfNotNull(TargetResolutionUtils.resolvePlayerRef(player, context, state))
         }
 }

@@ -38,6 +38,8 @@ object ManaColorSetResolver {
      *   pass their `EffectContext`'s resolver; the default only knows `Self` (the source).
      * @param chosenColor The color chosen earlier in this resolution (`EffectContext.chosenColor`),
      *   which [ManaColorSet.ExceptChosenColor] removes. Null outside a resolution — nothing removed.
+     * @param visiting Lands already being asked what they could produce, which
+     *   [ManaColorSet.LandsCouldProduce] skips so two Reflecting Pools don't ask each other forever.
      */
     fun resolve(
         colorSet: ManaColorSet,
@@ -49,6 +51,7 @@ object ManaColorSetResolver {
         predicateEvaluator: PredicateEvaluator,
         resolveEntity: (EffectTarget) -> EntityId? = { if (it == EffectTarget.Self) sourceId else null },
         chosenColor: Color? = null,
+        visiting: Set<EntityId> = emptySet(),
     ): Set<Color> = when (colorSet) {
         is ManaColorSet.AnyColor -> Color.entries.toSet()
         is ManaColorSet.Specific -> colorSet.colors
@@ -58,7 +61,7 @@ object ManaColorSetResolver {
         is ManaColorSet.CommanderIdentity -> commanderIdentity(state, controllerId, cardRegistry)
         is ManaColorSet.AmongPermanents -> amongPermanents(colorSet, state, projected, controllerId, predicateEvaluator = predicateEvaluator)
         is ManaColorSet.AmongCardsInGraveyard -> amongCardsInGraveyard(colorSet, state, projected, controllerId, predicateEvaluator = predicateEvaluator)
-        is ManaColorSet.LandsCouldProduce -> landsCouldProduce(colorSet, state, projected, controllerId, cardRegistry, predicateEvaluator)
+        is ManaColorSet.LandsCouldProduce -> landsCouldProduce(colorSet, state, projected, controllerId, cardRegistry, predicateEvaluator, visiting)
         is ManaColorSet.Drafted -> state.getEntity(controllerId)
             ?.get<com.wingedsheep.engine.state.components.player.DraftNotesComponent>()
             ?.notes?.colors?.get(colorSet.ability).orEmpty()
@@ -66,10 +69,10 @@ object ManaColorSetResolver {
         is ManaColorSet.AmongLinkedExiledCards -> amongLinkedExiledCards(state, sourceId)
         is ManaColorSet.ColorsOf -> colorsOf(state, projected, resolveEntity(colorSet.entity))
         is ManaColorSet.Union -> colorSet.members.flatMapTo(mutableSetOf()) { member ->
-            resolve(member, state, projected, sourceId, controllerId, cardRegistry, predicateEvaluator, resolveEntity, chosenColor)
+            resolve(member, state, projected, sourceId, controllerId, cardRegistry, predicateEvaluator, resolveEntity, chosenColor, visiting)
         }
         is ManaColorSet.ExceptChosenColor ->
-            resolve(colorSet.base, state, projected, sourceId, controllerId, cardRegistry, predicateEvaluator, resolveEntity, chosenColor) -
+            resolve(colorSet.base, state, projected, sourceId, controllerId, cardRegistry, predicateEvaluator, resolveEntity, chosenColor, visiting) -
                 setOfNotNull(chosenColor)
     }
 
@@ -137,11 +140,12 @@ object ManaColorSetResolver {
         controllerId: EntityId,
         cardRegistry: CardRegistry,
         predicateEvaluator: PredicateEvaluator,
+        visiting: Set<EntityId>,
     ): Set<Color> {
         val landIds = LandManaColorInspector.landsInScopeOf(
             state, projected, controllerId, colorSet.scope, colorSet.landFilter, predicateEvaluator,
         )
-        return LandManaColorInspector.colorsLandsCouldProduce(state, projected, landIds, cardRegistry, predicateEvaluator)
+        return LandManaColorInspector.colorsLandsCouldProduce(state, projected, landIds, cardRegistry, predicateEvaluator, visiting)
     }
 
     private fun colorsOf(state: GameState, projected: ProjectedState, entityId: EntityId?): Set<Color> {

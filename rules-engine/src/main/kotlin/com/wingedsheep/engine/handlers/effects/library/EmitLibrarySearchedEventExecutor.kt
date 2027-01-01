@@ -37,6 +37,8 @@ class EmitLibrarySearchedEventExecutor : EffectExecutor<EmitLibrarySearchedEvent
         context: EffectContext
     ): EffectResult {
         val collections = context.pipeline.storedCollections
+        // The search named no player ("up to one target player" with none chosen): nobody searched.
+        if (collections[PipelineState.SEARCHER_KEY]?.isEmpty() == true) return EffectResult.success(state)
         val recordedSearcher = collections[PipelineState.SEARCHER_KEY]?.firstOrNull()
         val playerId = recordedSearcher ?: context.controllerId
         // A player forbidden to make this search (Shadow of Doubt, Ashiok, Dream Render) didn't

@@ -287,26 +287,11 @@ class ActivatedAbilityEnumerator(
                     context, container, projected, entityId, ability, effectiveCost, abilityContext,
                     granterId = granterByAbilityId[ability.id],
                 ) ?: continue
-                var sacrificeTargets = costSelection.sacrificeTargets
-                var sacrificeCost = costSelection.sacrificeCost
                 val tapTargets = costSelection.tapTargets
                 val tapCost = costSelection.tapCost
-                val bounceTargets = costSelection.bounceTargets
-                val bounceCost = costSelection.bounceCost
-                val hasForageCost = costSelection.hasForageCost
-                val forageGraveyardCards = costSelection.forageGraveyardCards
-                val forageFoodTargets = costSelection.forageFoodTargets
-                val blightCost = costSelection.blightCost
-                val blightCreatures = costSelection.blightCreatures
-                val discardCost = costSelection.discardCost
-                val discardTargets = costSelection.discardTargets
-                val craftCost = costSelection.craftCost
-                val craftMaterials = costSelection.craftMaterials
                 val exileCost = costSelection.exileCost
                 val exileTargets = costSelection.exileTargets
-                val prebuiltCostInfo = costSelection.prebuiltCostInfo
                 val costAffordable = costSelection.costAffordable
-                val jointSacrifice = costSelection.jointSacrifice
 
                 // Check activation restrictions
                 if (!context.legality.activationRestrictionsMet(state, playerId, entityId, ability)) continue
@@ -347,36 +332,7 @@ class ActivatedAbilityEnumerator(
                 // must agree or the client's X picker appears for one and not the other.
                 val hasNonManaXCost = context.costUtils.hasPlayerChosenNonManaX(effectiveCost)
 
-                val hasTapXPermanentsCost = when (ability.cost) {
-                    is AbilityCost.TapXPermanents -> true
-                    is AbilityCost.Composite -> (ability.cost as AbilityCost.Composite).costs
-                        .any { it is AbilityCost.TapXPermanents }
-                    else -> false
-                }
-
-                // Build counter removal info for the shared RemoveCounters atom.
-                val removeCountersAtom: CostAtom.RemoveCounters? = when (val cost = ability.cost) {
-                    is AbilityCost.Atom -> (cost.atom as? CostAtom.RemoveCounters)
-                    is AbilityCost.Composite -> cost.costs
-                        .firstNotNullOfOrNull { (it as? AbilityCost.Atom)?.atom as? CostAtom.RemoveCounters }
-                    else -> null
-                }
-                val counterRemovalCreatures = when {
-                    // From itself, there's something to choose only between several kinds.
-                    removeCountersAtom != null && (!removeCountersAtom.self || removeCountersAtom.counterType == null &&
-                        com.wingedsheep.engine.mechanics.cost.CounterRemovalPool.removable(state, entityId).size > 1) -> context.costUtils.buildRemoveCountersPermanents(
-                        state, playerId, removeCountersAtom, entityId
-                    )
-                    else -> emptyList()
-                }
-
-                // A joint sacrifice cost has no single picker the client could fill: the engine asks
-                // atom by atom when the bare action arrives (ActivationChoicePauses), so surface no
-                // sacrifice payload rather than the last atom's pool.
-                if (jointSacrifice) {
-                    sacrificeTargets = null
-                    sacrificeCost = null
-                }
+                val hasTapXPermanentsCost = ability.cost.tapsXPermanents()
 
                 // Station-style multi-select shortcut (CR 702.184a): a single-creature tap cost
                 // with no chosen targets and a per-activation effect that stacks can be queued
@@ -400,20 +356,7 @@ class ActivatedAbilityEnumerator(
                 }
 
                 // Build additional cost info for sacrifice, tap, bounce, or counter removal costs
-                val costInfo = buildAdditionalCostInfo(
-                    ability, tapTargets, tapCost, hasTapXPermanentsCost,
-                    sacrificeTargets, sacrificeCost, bounceTargets, bounceCost,
-                    counterRemovalCreatures,
-                    hasForageCost, forageGraveyardCards, forageFoodTargets,
-                    blightCost, blightCreatures,
-                    discardCost, discardTargets,
-                    craftCost, craftMaterials,
-                    exileCost, exileTargets,
-                    prebuiltCostInfo,
-                    tapBatchMaxActivations,
-                    removeCountersAtom
-                ).withCounterRemovalRules(removeCountersAtom)
-                    ?.let { SameNameDiscardCost.withNameGroups(state, it) }
+                val costInfo = additionalCostInfo(context, entityId, ability, costSelection, tapBatchMaxActivations)
 
                 // "Exile an instant or sorcery spell you control" (Nivmagus Elemental) is only
                 // payable while our own spell waits on the stack — exactly the window auto-pass
@@ -424,9 +367,11 @@ class ActivatedAbilityEnumerator(
                 // Forage offers a choice of sub-costs (exile three cards / sacrifice a Food).
                 // [costInfo] holds the primary mode; when both modes are available the emitted
                 // legal action(s) are duplicated below — one per mode — so the player picks which.
-                val forageModes = if (hasForageCost) {
+                val forageModes = if (costSelection.hasForageCost) {
                     com.wingedsheep.engine.handlers.costs.ForageCostResolver.costInfos(
-                        com.wingedsheep.engine.handlers.costs.ForageCostResolver.Candidates(forageGraveyardCards, forageFoodTargets)
+                        com.wingedsheep.engine.handlers.costs.ForageCostResolver.Candidates(
+                            costSelection.forageGraveyardCards, costSelection.forageFoodTargets
+                        )
                     )
                 } else emptyList()
                 val forageEmissionStart = result.size
@@ -1370,71 +1315,19 @@ class ActivatedAbilityEnumerator(
                 // also covers an "any player may activate" power-up on an opponent's permanent.
                 if (context.castPermissionUtils.isPowerUpActivationRestricted(state, ability)) continue
 
-                // A cost naming a mana cost (Merseine's "enchanted creature's mana cost", payable by
-                // the opponent whose creature is trapped) is priced before the shape check below,
-                // which only recognises plain atoms — as enumerateOwnPermanents does.
-                val effectiveCost = context.castPermissionUtils.lowerReferencedManaCost(state, entityId, ability.cost)
-
-                // Check cost payability (Free cost always passes)
-                val anyPlayerAbilityContext = com.wingedsheep.engine.mechanics.mana.buildAbilityPaymentContext(cardComponent, projected, entityId, ability, playerId)
-                var discardCost: CostAtom.Discard? = null
-                var discardTargets: List<EntityId>? = null
-                var sacrificeCost: CostAtom.Sacrifice? = null
-                var sacrificeTargets: List<EntityId>? = null
-                val anyPlayerManaCostString = when (effectiveCost) {
-                    is AbilityCost.Free -> null
-                    is AbilityCost.Atom -> {
-                        when (val atom = effectiveCost.atom) {
-                            is CostAtom.Discard -> {
-                                val targets = SameNameDiscardCost.eligible(
-                                    state, atom, context.costUtils.findDiscardTargets(state, playerId, atom.filter, entityId)
-                                )
-                                if (targets.size < atom.count) continue
-                                if (!atom.random) {
-                                    discardCost = atom
-                                    discardTargets = targets
-                                }
-                                null
-                            }
-                            is CostAtom.PayLife -> {
-                                val life = com.wingedsheep.engine.handlers.costs.CostAtomAmounts.life(
-                                    state, atom, playerId, context.predicateEvaluator, entityId
-                                )
-                                if (!com.wingedsheep.engine.handlers.costs.CostAtomAmounts.canPayLife(
-                                        state, playerId, life, LifePaymentPurpose.ACTIVATE_ABILITY
-                                    )
-                                ) continue
-                                null
-                            }
-                            else -> {
-                                val mana = com.wingedsheep.engine.mechanics.mana.LifePayableMana.apply(
-                                    state, context.cardRegistry, playerId, effectiveCost.manaCostOrNull ?: continue
-                                )
-                                if (!context.manaSolver.canPay(state, playerId, mana, precomputedSources = context.availableManaSources, spellContext = anyPlayerAbilityContext)) continue
-                                mana.toString()
-                            }
-                        }
-                    }
-                    is AbilityCost.Composite -> {
-                        // The activating player pays both parts from their own resources.
-                        if (effectiveCost.costs.size != 2) continue
-                        val mana = effectiveCost.costs.firstNotNullOfOrNull { it.manaCostOrNull } ?: continue
-                        val selection = selectCosts(
-                            context, container, projected, entityId, ability, effectiveCost,
-                            anyPlayerAbilityContext, granterId = null
-                        ) ?: continue
-                        if (!selection.costAffordable) continue
-                        sacrificeCost = selection.sacrificeCost ?: continue
-                        sacrificeTargets = selection.sacrificeTargets ?: continue
-                        mana.toString()
-                    }
-                    else -> continue // Other costs on opponent's permanents not yet supported
-                }
-
-                val costInfo = buildAdditionalCostInfo(
-                    ability, null, null, false, sacrificeTargets, sacrificeCost, null, null, emptyList(),
-                    discardCost = discardCost, discardTargets = discardTargets
-                )?.let { SameNameDiscardCost.withNameGroups(state, it) }
+                // Merseine's "enchanted creature's mana cost" is priced first, then the mana the
+                // activating player may pay with life. They pay every part from their own resources.
+                val effectiveCost = context.castPermissionUtils.relaxAbilityCostColorsIfAny(
+                    state, entityId, context.castPermissionUtils.lowerReferencedManaCost(state, entityId, ability.cost), playerId
+                )
+                val paymentContext = com.wingedsheep.engine.mechanics.mana.buildAbilityPaymentContext(cardComponent, projected, entityId, ability, playerId)
+                val selection = selectCosts(
+                    context, container, projected, entityId, ability, effectiveCost, paymentContext, granterId = null
+                )?.takeIf { it.costAffordable } ?: continue
+                val manaCostString = (effectiveCost.manaCostOrNull
+                    ?: (effectiveCost as? AbilityCost.Composite)?.costs?.firstNotNullOfOrNull { it.manaCostOrNull })
+                    ?.toString()
+                val costInfo = additionalCostInfo(context, entityId, ability, selection)
 
                 // Check activation restrictions
                 if (!context.legality.activationRestrictionsMet(state, playerId, entityId, ability)) continue
@@ -1459,7 +1352,7 @@ class ActivatedAbilityEnumerator(
                         minTargets = firstReqInfo.minTargets,
                         targetDescription = firstReq.description,
                         targetRequirements = targetReqInfos.surfacedRequirements(),
-                        manaCostString = anyPlayerManaCostString,
+                        manaCostString = manaCostString,
                         additionalCostInfo = costInfo,
                         onlyThisStep = onlyThisStep
                     ))
@@ -1468,7 +1361,7 @@ class ActivatedAbilityEnumerator(
                         actionType = "ActivateAbility",
                         description = ability.description,
                         action = ActivateAbility(playerId, entityId, ability.id),
-                        manaCostString = anyPlayerManaCostString,
+                        manaCostString = manaCostString,
                         additionalCostInfo = costInfo,
                         onlyThisStep = onlyThisStep
                     ))
@@ -1510,6 +1403,53 @@ class ActivatedAbilityEnumerator(
         val fixed = (atom.count as? DynamicAmount.Fixed)?.amount ?: 0
         if (fixed <= 0 && !atom.singleObject) return this
         return copy(distributedCounterRemovalTotal = fixed, counterRemovalSingleObject = atom.singleObject)
+    }
+
+    private fun AbilityCost.tapsXPermanents(): Boolean = when (this) {
+        is AbilityCost.TapXPermanents -> true
+        is AbilityCost.Composite -> costs.any { it is AbilityCost.TapXPermanents }
+        else -> false
+    }
+
+    /** What the client asks the player to pick for [ability]'s cost, out of what [selectCosts] found. */
+    private fun additionalCostInfo(
+        context: EnumerationContext,
+        entityId: EntityId,
+        ability: ActivatedAbility,
+        selection: CostSelection,
+        tapBatchMaxActivations: Int = 1,
+    ): AdditionalCostData? {
+        val state = context.state
+        val removeCountersAtom: CostAtom.RemoveCounters? = when (val cost = ability.cost) {
+            is AbilityCost.Atom -> (cost.atom as? CostAtom.RemoveCounters)
+            is AbilityCost.Composite -> cost.costs
+                .firstNotNullOfOrNull { (it as? AbilityCost.Atom)?.atom as? CostAtom.RemoveCounters }
+            else -> null
+        }
+        // From itself, there's something to choose only between several kinds.
+        val picksCounters = removeCountersAtom != null && (!removeCountersAtom.self || removeCountersAtom.counterType == null &&
+            com.wingedsheep.engine.mechanics.cost.CounterRemovalPool.removable(state, entityId).size > 1)
+        val counterRemovalCreatures = if (!picksCounters) emptyList()
+            else context.costUtils.buildRemoveCountersPermanents(state, context.playerId, removeCountersAtom, entityId)
+        return buildAdditionalCostInfo(
+            ability, selection.tapTargets, selection.tapCost, ability.cost.tapsXPermanents(),
+            // A joint sacrifice cost has no single picker the client could fill: the engine asks
+            // atom by atom when the bare action arrives (ActivationChoicePauses), so surface no
+            // sacrifice payload rather than the last atom's pool.
+            selection.sacrificeTargets.takeUnless { selection.jointSacrifice },
+            selection.sacrificeCost.takeUnless { selection.jointSacrifice },
+            selection.bounceTargets, selection.bounceCost,
+            counterRemovalCreatures,
+            selection.hasForageCost, selection.forageGraveyardCards, selection.forageFoodTargets,
+            selection.blightCost, selection.blightCreatures,
+            selection.discardCost, selection.discardTargets,
+            selection.craftCost, selection.craftMaterials,
+            selection.exileCost, selection.exileTargets,
+            selection.prebuiltCostInfo,
+            tapBatchMaxActivations,
+            removeCountersAtom
+        ).withCounterRemovalRules(removeCountersAtom)
+            ?.let { SameNameDiscardCost.withNameGroups(state, it) }
     }
 
     /**

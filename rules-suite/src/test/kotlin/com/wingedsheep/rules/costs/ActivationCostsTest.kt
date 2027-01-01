@@ -760,6 +760,28 @@ class ActivationCostsTest : RulesTest({
             theirs.inGraveyard shouldBe false
             you.life shouldBe 21
         }
+        fact("any player pays with their own cards or permanents, whatever the cost asks for") {
+            fun shared(vararg costs: com.wingedsheep.sdk.scripting.AbilityCost) = opponent.controls(artifact {
+                activatedAbility {
+                    cost = if (costs.size == 1) costs.single() else Costs.Composite(*costs)
+                    restrictions = listOf(ActivationRestriction.AnyPlayerMay)
+                    effect = gainLife()
+                }
+            })
+            fun offered(source: Obj) = you.legalActions.any { it is ActivateAbility && it.sourceId == source.id }
+            opponent.holds(land())
+            opponent.controls(creature(1, 1))
+            val (discard, tap) = shared(Costs.Mana("{1}"), Costs.Discard()) to shared(Costs.TapPermanents(1, Filter.Creature))
+            you.addMana("{1}")
+            listOf(discard, tap).map(::offered) shouldBe listOf(false, false)
+            val (card, creature) = you.holds(land()) to you.controls(creature(1, 1))
+            listOf(discard, tap).map(::offered) shouldBe listOf(true, true)
+            you.activates(discard) { copy(costPayment = costs(discarding = listOf(card))) }
+            you.activates(tap) { copy(costPayment = costs(tapping = listOf(creature))) }
+            resolve()
+            listOf(you.life, you.floatingMana) shouldBe listOf(22, 0)
+            (card.inGraveyard to creature.isTapped) shouldBe (true to true)
+        }
         fact("a shared mana ability spends the source's counters for the active player before their end step") {
             val source = opponent.controls(artifact {
                 activatedAbility {

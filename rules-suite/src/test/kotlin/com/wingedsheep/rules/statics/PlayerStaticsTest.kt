@@ -341,6 +341,23 @@ class PlayerStaticsTest : RulesTest({
             advanceTo(Step.UPKEEP, opponent)
             rock.isTapped shouldBe false
         }
+        rule("502.3", "untapping only those of some types, colors or subtypes then") {
+            val filters = listOf(
+                Filter.CreatureOrLand to listOf(true, true, true, false),
+                Filter.Creature.withAnyColor(Color.GREEN, Color.BLUE) to listOf(true, false, false, false),
+                Filter.Creature.withSubtype("Archer") to listOf(false, true, false, false),
+            )
+            val before = state
+            for ((filter, untaps) in filters) {
+                driver.replaceState(before)
+                you.controls(static(UntapFilteredDuringOtherUntapSteps(filter)))
+                val things = listOf(
+                    creature(1, 1, cost = "{G}"), creature(1, 1, cost = "{R}", type = "Creature — Elf Archer"), land(), artifact(),
+                ).map { you.controls(it, tapped = true) }
+                advanceTo(Step.UPKEEP, opponent)
+                things.map { !it.isTapped } shouldBe untaps
+            }
+        }
         rule("502.3", "untapping only itself then") {
             val (itself, other) = you.controls(static(UntapSelfDuringOtherUntapSteps), tapped = true) to you.controls(bear, tapped = true)
             advanceTo(Step.UPKEEP, opponent)

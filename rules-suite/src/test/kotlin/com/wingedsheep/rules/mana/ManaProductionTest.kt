@@ -158,6 +158,37 @@ class ManaProductionTest : RulesTest({
             fun affordable(card: Obj) = driver.legalActions(you.id).any { it.affordable && (it.action as? CastSpell)?.cardId == card.id }
             listOf(affordable(trick), affordable(elf)) shouldBe listOf(false, true)
         }
+        /** The colors an artifact of yours offers that makes a color one of your lands could produce. */
+        fun Game.reflected(): Set<Color> {
+            val before = state
+            you.activates(you.controls(artifact { activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddManaOfColorLandsCouldProduce(LandControllerScope.YOU) } }))
+            val offered = (decision as? ChooseColorDecision)?.availableColors ?: Color.entries.filter { you.pays(it.symbol.toString()) }.toSet()
+            driver.replaceState(before)
+            return offered
+        }
+        fun makes(colors: ManaColorSet) = land { activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddManaOfChoice(colors) } }
+        rule("106.7", "a land could produce only the colors in the commander's identity", format = Format.Commander(), commander = creature(2, 2, cost = "{B}", type = "Legendary Creature — Bear")) {
+            you.controls(makes(ManaColorSet.CommanderIdentity))
+            reflected() shouldBe setOf(Color.BLACK)
+        }
+        rule("106.7", "without a commander that land produces nothing, and one reading permanents only their colors") {
+            you.controls(makes(ManaColorSet.CommanderIdentity))
+            reflected() shouldBe emptySet()
+            you.controls(makes(ManaColorSet.AmongPermanents(creatures.youControl())))
+            you.controls(creature(1, 1, cost = "{G}"))
+            reflected() shouldBe setOf(Color.GREEN)
+        }
+        rule("106.7", "a land whose mana depends on a condition could produce what it would now") {
+            you.controls(land {
+                activatedAbility {
+                    cost = Costs.Tap; manaAbility = true
+                    effect = Effects.If(Conditions.YouPlayedLandThisTurn(), Effects.AddMana(Color.BLACK), Effects.AddMana(Color.BLUE))
+                }
+            })
+            reflected() shouldBe setOf(Color.BLUE)
+            you.plays(you.holds(land()))
+            reflected() shouldBe setOf(Color.BLACK)
+        }
         fact("none, from two lands that copy each other's colors") {
             val pools = List(2) { you.controls(land { activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddManaOfColorLandsCouldProduce(LandControllerScope.YOU) } }) }
             you.activates(pools[0])

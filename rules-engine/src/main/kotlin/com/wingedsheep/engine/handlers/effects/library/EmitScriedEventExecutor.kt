@@ -44,9 +44,10 @@ class EmitScriedEventExecutor(
         val count = context.pipeline.storedCollections[effect.gatherCollection]?.size ?: 0
         val bottomCount = context.pipeline.storedCollections[effect.bottomCollection]?.size ?: 0
 
-        // The scrying player — the target of "Target player scries X", else the controller.
+        // The scrying player — the controller, or the target of "Target player scries X". With no
+        // player targeted, or one that became illegal, nobody scried.
         val playerId = TargetResolutionUtils.resolvePlayerRef(effect.player, context, state)
-            ?: context.controllerId
+            ?: return EffectResult.success(state)
         val replacer = context.pipeline.storedCollections["scryReplacement:${effect.gatherCollection}"]?.firstOrNull()
         if (replacer != null && executeEffect != null) {
             val replacement = state.activeReplacementSource(replacer)?.replacementEffects
