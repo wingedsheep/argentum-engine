@@ -108,7 +108,7 @@ data class PipelineState(
         /**
          * Reserved metadata collection published alongside [collection] when which cards it holds
          * was decided by cards some player can't see — a filtered gather over a hand or library, a
-         * selection over hidden cards. Holds the players whose hidden cards decided it; empty (or
+         * filter step or a selection over hidden cards. Holds the players whose hidden cards decided it; empty (or
          * absent) when the pool is public. A step over [collection] then asks its question rather
          * than skipping it or answering it itself (#3340). See
          * [com.wingedsheep.engine.handlers.effects.library.HiddenPools].

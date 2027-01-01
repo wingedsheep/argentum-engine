@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.ManaCost
@@ -79,7 +80,7 @@ class PressTheEnemyScenarioTest : ScenarioTestBase() {
                 }
 
                 // The free cast is optional — accept it.
-                game.answerYesNo(true)
+                game.selectCards(game.findCardsInHand(1, "Cheap Draw")).error shouldBe null
                 // Cheap Draw is a targetless sorcery — resolve it.
                 game.resolveStack()
 
@@ -108,9 +109,11 @@ class PressTheEnemyScenarioTest : ScenarioTestBase() {
                 withClue("Opponent's creature still returned to hand") {
                     game.isInHand(2, "Test Ogre") shouldBe true
                 }
-                withClue("No free-cast decision was offered (MV 5 > 3)") {
-                    game.state.pendingDecision shouldBe null
+                withClue("Nothing is offered (MV 5 > 3), but the question is asked so the hand stays hidden") {
+                    (game.state.pendingDecision as SelectCardsDecision).options shouldBe emptyList()
                 }
+                game.skipSelection().error shouldBe null
+                game.state.pendingDecision shouldBe null
                 withClue("Expensive Draw stays in hand, uncast") {
                     game.isInHand(1, "Expensive Draw") shouldBe true
                     game.isOnBattlefield("Expensive Draw") shouldBe false

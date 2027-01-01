@@ -7333,16 +7333,21 @@
                             "storeMatching": "matching2"
                         },
                         {
-                            "type": "ConditionalOnCollection",
-                            "collection": "matching2",
-                            "ifNotEmpty": {
-                                "type": "Gated",
-                                "gate": "Gate.MayDecide",
-                                "then": {
-                                    "type": "CastFromCollectionWithoutPayingCost",
-                                    "from": "matching2"
+                            "type": "SelectFromCollection",
+                            "from": "matching2",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
                                 }
-                            }
+                            },
+                            "storeSelected": "selected3",
+                            "selectedLabel": "Cast without paying its mana cost"
+                        },
+                        {
+                            "type": "CastFromCollectionWithoutPayingCost",
+                            "from": "selected3"
                         }
                     ]
                 }
@@ -13316,16 +13321,21 @@
                     "storeMatching": "matching3"
                 },
                 {
-                    "type": "ConditionalOnCollection",
-                    "collection": "matching3",
-                    "ifNotEmpty": {
-                        "type": "Gated",
-                        "gate": "Gate.MayDecide",
-                        "then": {
-                            "type": "CastFromCollectionWithoutPayingCost",
-                            "from": "matching3"
+                    "type": "SelectFromCollection",
+                    "from": "matching3",
+                    "selection": {
+                        "type": "ChooseUpTo",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
                         }
-                    }
+                    },
+                    "storeSelected": "selected4",
+                    "selectedLabel": "Cast without paying its mana cost"
+                },
+                {
+                    "type": "CastFromCollectionWithoutPayingCost",
+                    "from": "selected4"
                 }
             ]
         },
