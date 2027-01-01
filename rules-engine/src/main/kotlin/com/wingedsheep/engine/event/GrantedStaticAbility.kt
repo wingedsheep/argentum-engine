@@ -30,8 +30,8 @@ import kotlinx.serialization.Serializable
  *   durations that need no source.
  * @property controllerId The player who controlled the granting effect. Keys
  *   [Duration.UntilYourNextTurn] expiry to *that* player's next turn (Nahiri, the Unforgiving's +1
- *   aimed at an opponent's creature), not to the granted entity's controller; null for legacy
- *   records and durations that don't need it.
+ *   aimed at an opponent's creature), not to the granted entity's controller, and is the "you" of
+ *   "for as long as you control …" (CR 611.2b). Null for durations that don't need it.
  * @property layerTimestamp Non-null when the grant is a real ability the permanent gained from a
  *   resolving effect ([com.wingedsheep.sdk.scripting.effects.GrantStaticAbilityEffect] on a
  *   battlefield permanent): `StateProjector` then lowers its layer-system part (can't block, can't
@@ -56,8 +56,6 @@ data class GrantedStaticAbility(
     val isAbility: Boolean = true,
     /** Turn floor for a grant waiting for the affected player's next turn. */
     val startsAfterTurn: Int? = null,
-    /** For [Duration.WhileControlledByController]: the player whose control of [entityId] keeps the grant alive. */
-    val whileControlledBy: EntityId? = null,
     /** A player grant that ends the first time this card leaves the top of their library. */
     val whileLibraryTop: EntityId? = null
 ) {

@@ -27,6 +27,8 @@ import kotlinx.serialization.Serializable
  *   (CR 613.7: within a layer, effects apply in timestamp order), and survives an earlier one. Null
  *   for an ability that is part of the object itself — a token's own, or a copy's "except it has …"
  *   — which any "loses all abilities" effect takes, as it does a printed one.
+ * @property controllerId The "you" of the grant's [duration]: the controller of the effect that made
+ *   it. "For as long as you control …" ends when this player no longer does (CR 611.2b).
  */
 @Serializable
 data class GrantedTriggeredAbility(
@@ -34,7 +36,8 @@ data class GrantedTriggeredAbility(
     val ability: TriggeredAbility,
     val duration: Duration,
     val sourceId: EntityId? = null,
-    val timestamp: Long? = null
+    val timestamp: Long? = null,
+    val controllerId: EntityId? = null
 ) {
     /**
      * [ability] as the entity now has it, whose text [ownText] changes. That reaches only an ability

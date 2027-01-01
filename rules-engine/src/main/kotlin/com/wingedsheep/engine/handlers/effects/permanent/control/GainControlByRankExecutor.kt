@@ -1,16 +1,10 @@
 package com.wingedsheep.engine.handlers.effects.permanent.control
 
-import com.wingedsheep.engine.core.ControlChangedEvent
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
-import com.wingedsheep.engine.mechanics.layers.Layer
-import com.wingedsheep.engine.mechanics.layers.SerializableModification
-import com.wingedsheep.engine.mechanics.layers.addFloatingEffect
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.battlefield.SummoningSicknessComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.PlayerComponent
 import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.model.EntityId
@@ -96,7 +90,9 @@ class GainControlByRankExecutor(
         val tied = valueByPlayer.filterValues { it == extreme }.keys.toList()
 
         return when {
-            tied.size == 1 -> changeController(state, targetId, tied.single(), context)
+            tied.size == 1 -> tied.single().let { winner ->
+                gainControlOfPermanent(state, targetId, winner, Duration.Permanent, context.copy(controllerId = winner))
+            }
             effect.tieBreak == RankTieBreak.NONE -> EffectResult.success(state)
             else -> effectExecutor(state, tieBreakChoice(state, targetId, tied), context)
         }
@@ -127,59 +123,6 @@ class GainControlByRankExecutor(
         },
         player = EffectTarget.Controller
     )
-
-    /**
-     * Install the control change as a permanent Layer 2 floating effect, replacing any earlier one
-     * this same source put on this same permanent (so a repeating upkeep trigger moves the
-     * permanent rather than stacking grants).
-     */
-    private fun changeController(
-        state: GameState,
-        targetId: EntityId,
-        newControllerId: EntityId,
-        context: EffectContext
-    ): EffectResult {
-        val cardName = state.getEntity(targetId)?.get<CardComponent>()?.name
-            ?: return EffectResult.error(state, "Target is not a card")
-
-        // Projected controller, so an earlier control-changing effect is respected.
-        val currentControllerId = state.projectedState.getController(targetId)
-            ?: state.getEntity(targetId)?.get<ControllerComponent>()?.playerId
-        if (currentControllerId == newControllerId) return EffectResult.success(state)
-
-        val filteredEffects = state.floatingEffects.filter { floating ->
-            !(
-                floating.sourceId == context.sourceId &&
-                    floating.effect.layer == Layer.CONTROL &&
-                    targetId in floating.effect.affectedEntities
-                )
-        }
-
-        val controlContext = context.copy(controllerId = newControllerId)
-        // Rule 302.6: the new controller hasn't controlled this permanent since their most recent
-        // turn began.
-        val newState = state.copy(floatingEffects = filteredEffects)
-            .addFloatingEffect(
-                layer = Layer.CONTROL,
-                modification = SerializableModification.ChangeController(newControllerId),
-                affectedEntities = setOf(targetId),
-                duration = Duration.Permanent,
-                context = controlContext
-            )
-            .updateEntity(targetId) { it.with(SummoningSicknessComponent) }
-            .let { afterControlChange(it, targetId, newControllerId) }
-
-        val events = listOf(
-            ControlChangedEvent(
-                permanentId = targetId,
-                permanentName = cardName,
-                oldControllerId = currentControllerId ?: context.controllerId,
-                newControllerId = newControllerId
-            )
-        )
-
-        return EffectResult.success(newState, events)
-    }
 
     private fun metricValue(state: GameState, metric: PlayerRankMetric, playerId: EntityId): Int =
         when (metric) {

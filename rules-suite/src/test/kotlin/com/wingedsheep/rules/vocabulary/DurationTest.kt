@@ -160,6 +160,38 @@ class DurationTest : RulesTest({
         bonus("is under your control", Duration.WhileYouControlSource(), "611.2b",
             holds = { advanceTo(Step.UPKEEP, opponent) },
             ends = { givesAway(it.source) })
+        listOf<Pair<String, Game.(Obj) -> Unit>>(
+            "changes hands" to { givesAway(it) },
+            "is destroyed" to { giver -> you.does(giver) { Effects.Destroy(it) } },
+            "leaves and returns at once" to { giver -> you.does(giver) { Effects.Move(it, Zone.EXILE) then Effects.Move(it, Zone.BATTLEFIELD) } },
+        ).forEach { (words, ends) ->
+            rule("611.2b", "is under your control: what it made another creature have or be stops as it $words") {
+                val whileControlled = Duration.WhileYouControlSource()
+                val giver = you.controls(artifact {
+                    activatedAbility {
+                        cost = Costs.Free
+                        val creature = target(TargetFilter.Creature)
+                        effect = Effects.Composite(listOf(
+                            Effects.GrantStaticAbility(ModifyStats(1, 1, Group.source()), creature, whileControlled),
+                            Effects.GrantStaticAbility(Goaded(Group.source()), creature, whileControlled, gainsAbility = false),
+                            Effects.GrantTriggeredAbility(
+                                grantedTriggeredAbility { trigger = Triggers.self.becomesTapped(); effect = gainLife() }, creature, whileControlled
+                            ),
+                        ))
+                    }
+                })
+                val bear = opponent.controls(creature(1, 1))
+                fun goaded() = count(DynamicAmounts.battlefield(Player.Each, Filter.Creature.goaded()).count())
+                fun taps() { you.does(bear) { Effects.Tap(it) }; untap(bear) }
+                you.activates(giver, bear)
+                resolve()
+                taps()
+                Triple(bear.power, goaded(), opponent.life) shouldBe Triple(2, 1, 21)
+                ends(giver)
+                taps()
+                Triple(bear.power, goaded(), opponent.life) shouldBe Triple(1, 0, 21)
+            }
+        }
         bonus("remains tapped", Duration.WhileSourceTapped(), "611.2b",
             before = { scene -> you.does(scene.source) { Effects.Tap(it) } },
             holds = { givesAway(it.source) },

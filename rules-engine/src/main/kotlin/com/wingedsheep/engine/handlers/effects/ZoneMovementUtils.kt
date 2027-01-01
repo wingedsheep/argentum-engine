@@ -76,6 +76,7 @@ import com.wingedsheep.engine.state.components.identity.TokenComponent
 import com.wingedsheep.engine.mechanics.MadnessGrants
 import com.wingedsheep.engine.mechanics.layers.ActiveFloatingEffect
 import com.wingedsheep.engine.mechanics.layers.SerializableModification
+import com.wingedsheep.engine.mechanics.layers.isSourceKeyed
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Keyword
@@ -423,13 +424,15 @@ object ZoneMovementUtils {
      * affectedEntities but the effect is kept alive for the remaining targets.
      * Effects that exclusively target the leaving entity are removed entirely.
      *
-     * An effect that lasts while [entityId] itself stays on the battlefield ends here too, so the
-     * same card returning at once can't revive it (CR 611.2b). A control effect is left to
+     * An effect or a granted ability that lasts while [entityId] itself stays on the battlefield, or
+     * under someone's control, ends here too, so the same card returning at once can't revive it
+     * (CR 611.2b). A control effect is left to
      * `EndedDurationExpiryCheck`, which reports the change of controller as it ends.
      */
-    fun removeFloatingEffectsTargeting(state: GameState, entityId: EntityId): GameState {
+    fun removeFloatingEffectsTargeting(before: GameState, entityId: EntityId): GameState {
+        val state = withoutGrantsKeyedTo(before, entityId)
         val updatedEffects = state.floatingEffects.mapNotNull { original ->
-            if (original.sourceId == entityId && original.duration is Duration.WhileSourceOnBattlefield &&
+            if (original.sourceId == entityId && original.duration.isSourceKeyed() &&
                 original.effect.layer != Layer.CONTROL
             ) return@mapNotNull null
             val floatingEffect = unpinIdentityTests(original, entityId)
@@ -472,6 +475,19 @@ object ZoneMovementUtils {
         } else {
             state.copy(floatingEffects = updatedEffects)
         }
+    }
+
+    private fun withoutGrantsKeyedTo(state: GameState, sourceId: EntityId): GameState {
+        fun ends(source: EntityId?, duration: Duration) = source == sourceId && duration.isSourceKeyed()
+        if (state.grantedStaticAbilities.none { ends(it.sourceId, it.duration) } &&
+            state.grantedTriggeredAbilities.none { ends(it.sourceId, it.duration) } &&
+            state.grantedActivatedAbilities.none { ends(it.sourceId, it.duration) }
+        ) return state
+        return state.copy(
+            grantedStaticAbilities = state.grantedStaticAbilities.filterNot { ends(it.sourceId, it.duration) },
+            grantedTriggeredAbilities = state.grantedTriggeredAbilities.filterNot { ends(it.sourceId, it.duration) },
+            grantedActivatedAbilities = state.grantedActivatedAbilities.filterNot { ends(it.sourceId, it.duration) },
+        )
     }
 
     /** A chosen attacker that leaves and returns is a different object even before combat begins. */

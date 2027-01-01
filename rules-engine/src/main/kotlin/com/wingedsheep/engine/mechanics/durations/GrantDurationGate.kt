@@ -41,14 +41,62 @@ import com.wingedsheep.sdk.scripting.Duration
  */
 object GrantDurationGate {
 
-    /** Whether the grant's "for as long as …" condition still holds. */
+    /**
+     * Whether the grant's "for as long as …" condition still holds, where [controllerId] is the "you"
+     * of its [duration]: the player whose effect made the grant. [projected] is the projection to read
+     * who controls what from, for a caller that already has one.
+     */
     fun holds(
         state: GameState,
         entityId: EntityId,
         sourceId: EntityId?,
-        duration: Duration
+        duration: Duration,
+        controllerId: EntityId?,
+        projected: ProjectedState? = null,
+    ): Boolean = holdsApartFromControl(state, entityId, sourceId, duration) &&
+        controlHolds(state, entityId, sourceId, duration, controllerId) {
+            (projected ?: state.projectedState).getController(it)
+        }
+
+    /**
+     * The half of [holds] that reads no projection, for the projector itself, which has to ask before
+     * it knows who controls what. It settles the rest with [controlHolds] or a [controlGate].
+     */
+    fun holdsApartFromControl(
+        state: GameState,
+        entityId: EntityId,
+        sourceId: EntityId?,
+        duration: Duration,
     ): Boolean = sourceGateHolds(state, duration, sourceId, entityId) &&
         !affectedGateFails(state, entityId, duration)
+
+    /**
+     * The half of [holds] about who controls the source or the object: a steal of either ends the
+     * grant (CR 611.2b). A grant with no recorded [controllerId] has no "you" and fails closed rather
+     * than lasting forever. True for every duration that doesn't ask.
+     */
+    fun controlHolds(
+        state: GameState,
+        entityId: EntityId,
+        sourceId: EntityId?,
+        duration: Duration,
+        controllerId: EntityId?,
+        controllerOf: (EntityId) -> EntityId?,
+    ): Boolean {
+        val watched = controlGate(state, entityId, sourceId, duration) ?: return true
+        return controllerId != null && controllerOf(watched) == controllerId
+    }
+
+    /**
+     * The permanent whose controller [duration] watches, or null when it watches none. An object that
+     * isn't on the battlefield has no controller to lose ("for as long as you control it").
+     */
+    fun controlGate(state: GameState, entityId: EntityId, sourceId: EntityId?, duration: Duration): EntityId? =
+        when (duration) {
+            is Duration.WhileYouControlSource, is Duration.WhileYouControlSourceAndSourceTapped -> sourceId
+            Duration.WhileControlledByController -> entityId.takeIf { it in state.getBattlefield() }
+            else -> null
+        }
 
     /**
      * Whether a granted triggered ability is live right now: its duration gate [holds], and no
@@ -62,7 +110,7 @@ object GrantDurationGate {
         grant: GrantedTriggeredAbility,
         strippedAt: Long? = state.projectedState.abilitiesStrippedAt(grant.entityId),
     ): Boolean =
-        holds(state, grant.entityId, grant.sourceId, grant.duration) &&
+        holds(state, grant.entityId, grant.sourceId, grant.duration, grant.controllerId) &&
             survivesAbilityLoss(grant.timestamp, strippedAt) &&
             !(grant.timestamp == null && state.projectedState.isFaceDown(grant.entityId))
 
@@ -79,7 +127,8 @@ object GrantDurationGate {
         state: GameState,
         grant: GrantedActivatedAbility,
         projected: ProjectedState = state.projectedState,
-    ): Boolean = holds(state, grant.entityId, grant.sourceId, grant.duration) && !activatedGrantLost(projected, grant)
+    ): Boolean = holds(state, grant.entityId, grant.sourceId, grant.duration, grant.controllerId, projected) &&
+        !activatedGrantLost(projected, grant)
 
     /** The ability-removal half of [activatedGrantLive], for a reader that leaves durations to the latch. */
     fun activatedGrantLost(projected: ProjectedState, grant: GrantedActivatedAbility): Boolean =
@@ -103,12 +152,13 @@ object GrantDurationGate {
         sourceId: EntityId?,
         affectedId: EntityId
     ): Boolean = when (duration) {
-        // "for as long as this permanent remains on the battlefield" (Kitesail Larcenist).
-        is Duration.WhileSourceOnBattlefield ->
+        // "for as long as this permanent remains on the battlefield" (Kitesail Larcenist), or "for as
+        // long as you control it", whose other half is [controlHolds].
+        is Duration.WhileSourceOnBattlefield, is Duration.WhileYouControlSource ->
             sourceId != null && state.getBattlefield().contains(sourceId)
 
         // "for as long as this creature remains tapped" (Old Man of the Sea).
-        is Duration.WhileSourceTapped -> sourceTapped(state, sourceId)
+        is Duration.WhileSourceTapped, is Duration.WhileYouControlSourceAndSourceTapped -> sourceTapped(state, sourceId)
 
         // "for as long as [the source Aura/Equipment] remains attached to it" — the source leaving
         // the battlefield, becoming unattached, or moving to a different host all end it.
@@ -133,26 +183,6 @@ object GrantDurationGate {
                 it.creatureId == affectedId && state.isCurrentObject(it.cardObject)
             } == true
 
-        else -> true
-    }
-
-    /**
-     * The controller-keyed gate a grant record carries its own "you" for:
-     * [Duration.WhileYouControlSource] holds while [sourceId] is on the battlefield and its
-     * *projected* controller is [controllerId] — so a Threaten-style steal of the source ends it,
-     * matching the floating-effect gate in `StateProjector`. A grant with no recorded controller
-     * fails closed rather than lasting forever. Returns `true` for every other duration.
-     */
-    fun controllerGateHolds(
-        state: GameState,
-        duration: Duration,
-        sourceId: EntityId?,
-        controllerId: EntityId?
-    ): Boolean = when (duration) {
-        is Duration.WhileYouControlSource ->
-            sourceId != null && controllerId != null &&
-                state.getBattlefield().contains(sourceId) &&
-                state.projectedState.getController(sourceId) == controllerId
         else -> true
     }
 

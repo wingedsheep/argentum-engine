@@ -577,8 +577,11 @@ class StateProjector {
             val strippedAt = if (holder.lostAllAbilities) holder.lostAllAbilitiesTimestamp ?: Long.MAX_VALUE else null
             if (grant.isAbility && (grant.layerTimestamp == null && holder.isFaceDown ||
                     !com.wingedsheep.engine.mechanics.durations.GrantDurationGate.survivesAbilityLoss(grant.layerTimestamp, strippedAt))) continue
-            if (!com.wingedsheep.engine.mechanics.durations.GrantDurationGate.holds(
-                    state, grant.entityId, grant.sourceId, grant.duration)) continue
+            if (!GrantDurationGate.holdsApartFromControl(state, grant.entityId, grant.sourceId, grant.duration) ||
+                !GrantDurationGate.controlHolds(state, grant.entityId, grant.sourceId, grant.duration, grant.controllerId) {
+                    projectedValues[it]?.controllerId
+                }
+            ) continue
             applyGrantedAttackPermission(grant.asItReads(state).ability, grant.entityId)
         }
 
@@ -1004,7 +1007,7 @@ class StateProjector {
         // below has nothing left to do.
         val sourceGate = effect.sourceControllerGate
         if (sourceGate != null) {
-            val sourceController = projectedValues[effect.sourceId]?.controllerId
+            val sourceController = projectedValues[effect.gatedSourceId ?: effect.sourceId]?.controllerId
             if (sourceController != sourceGate) {
                 return if (effect.affectedEntities.isEmpty()) effect
                 else effect.copy(affectedEntities = emptySet())
@@ -1326,8 +1329,8 @@ class StateProjector {
             val grantTimestamp = grant.layerTimestamp ?: continue
             val holderId = grant.entityId
             if (!state.getBattlefield().contains(holderId)) continue
-            if (!com.wingedsheep.engine.mechanics.durations.GrantDurationGate.holds(
-                    state, holderId, grant.sourceId, grant.duration)) continue
+            if (!GrantDurationGate.holdsApartFromControl(state, holderId, grant.sourceId, grant.duration)) continue
+            val controlGate = GrantDurationGate.controlGate(state, holderId, grant.sourceId, grant.duration)
             val holderTimestamp = state.getEntity(holderId)
                 ?.get<com.wingedsheep.engine.state.components.battlefield.TimestampComponent>()?.timestamp
                 ?: grantTimestamp
@@ -1352,7 +1355,10 @@ class StateProjector {
                         // A quality the effect only states isn't an ability either (CR 113.12): the
                         // holder losing its abilities, whenever it does, leaves it in place.
                         fromStaticAbility = grant.isAbility && data.modification !is Modification.GrantStaticAbility,
-                        abilityGainedAt = grantTimestamp
+                        abilityGainedAt = grantTimestamp,
+                        // "For as long as you control …" waits for Layer 2, like a floating effect's.
+                        sourceControllerGate = grant.controllerId.takeIf { controlGate != null },
+                        gatedSourceId = controlGate
                     )
                 )
             }
