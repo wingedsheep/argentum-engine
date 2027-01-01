@@ -10,15 +10,15 @@ type Stats = {
 
 const stats = new Map<string, Stats>()
 
+let requestedByUrl: boolean | null = null
+
 function isEnabled(): boolean {
   if (typeof window === 'undefined') return false
   const w = window as unknown as { __profile?: boolean }
   if (w.__profile) return true
-  try {
-    return new URLSearchParams(window.location.search).get('profile') === '1'
-  } catch {
-    return false
-  }
+  // Read once: every card asks on every render, and parsing the URL each time was measurable.
+  requestedByUrl ??= new URLSearchParams(window.location.search).get('profile') === '1'
+  return requestedByUrl
 }
 
 const onRender: ProfilerOnRenderCallback = (id, _phase, actualDuration, baseDuration) => {

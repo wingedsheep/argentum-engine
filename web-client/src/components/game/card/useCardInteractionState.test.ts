@@ -10,7 +10,7 @@ vi.stubGlobal('localStorage', {
   removeItem: () => {},
 })
 
-const { selectCardInteraction } = await import('./useCardInteractionState')
+const { interactionSources, selectCardInteraction } = await import('./useCardInteractionState')
 type GameStore = Parameters<typeof selectCardInteraction>[0]
 
 const id = (s: string) => s as EntityId
@@ -214,4 +214,21 @@ it('equality-group decisions highlight the narrowed selection pool', () => {
   const result = selectCardInteraction(state, input('b'))
   expect(result.isValidDecisionTarget).toBe(false)
   expect(result.isValidDecisionSelection).toBe(false)
+})
+
+describe('interactionSources', () => {
+  it('keeps its reference through writes no interaction depends on', () => {
+    const before = interactionSources(store())
+    expect(interactionSources(store({ hoveredCardId: id('x') }))).toBe(before)
+    expect(interactionSources(store({ gameState: { hotseat: false, combat: null, cards: { x: {} } } }))).toBe(before)
+  })
+
+  it('changes when an interaction starts and when the server declares attackers', () => {
+    const idle = interactionSources(store())
+    const targeting = interactionSources(store({ targetingState: { validTargets: [id('a')], selectedTargets: [], action: null } }))
+    expect(targeting).not.toBe(idle)
+    const attacked = interactionSources(store({ gameState: { hotseat: false, combat: { attackers: [{ creatureId: id('a') }] } } }))
+    expect(attacked).not.toBe(targeting)
+    expect(attacked.serverAttackers).toHaveLength(1)
+  })
 })

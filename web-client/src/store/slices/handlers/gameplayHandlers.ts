@@ -13,6 +13,7 @@ import { keepAttackerPreview, keepBlockerPreview } from './combatPreview'
 import { CLEARED_PIPELINE_SELECTIONS, isActionStillOffered } from '../ui/pipelineSlice'
 import type { SetState, GetState } from './types'
 import { useTableTalkStore } from '@/store/tableTalkStore'
+import { setHoverPosition } from '@/store/hoverPosition'
 import { getPreferences, usePreferences } from '@/store/preferencesStore'
 import { autoAnswerFor, scheduleAutoAnswer } from './autoAnswer'
 import { createSetPriorityModeMessage, createSetStopOverridesMessage, createSetTriggerOrderingMessage } from '@/types'
@@ -412,10 +413,10 @@ function processStateUpdate(
     // The hovered or selected card belongs to the game being left. Its hand may have unmounted
     // under the cursor (the subgame opens on its mulligan), so no mouse-leave ever cleared it, and
     // the card would pop up again as a stray preview the moment that game came back.
+    setHoverPosition(null)
     set({
       hoveredCardId: null,
       isCardHeld: false,
-      hoverPosition: null,
       selectedCardId: null,
       ...(suppressAnimations ? {} : { subgameTransition }),
     })

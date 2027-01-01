@@ -1,6 +1,7 @@
 import { useMemo, useState, useEffect, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { useGameStore } from '@/store/gameStore.ts'
+import { useHoverPosition } from '@/store/hoverPosition'
 import { selectGameState, selectViewingPlayerId, useCardLegalActions } from '@/store/selectors.ts'
 import { AbilityFlagDisplayNames, KeywordDisplayNames, ZoneType, zoneIdEquals } from '@/types'
 import { getCardImageUrl } from '@/utils/cardImages.ts'
@@ -25,7 +26,7 @@ import { castOfferFace } from '@/utils/castFace.ts'
 export function CardPreview() {
   const hoveredCardId = useGameStore((state) => state.hoveredCardId)
   const held = useGameStore((state) => state.isCardHeld)
-  const hoverPosition = useGameStore((state) => state.hoverPosition)
+  const hoverPosition = useHoverPosition((state) => state.position)
   const combatFocusBounds = useCombatFocusBounds((state) => state.bounds)
   const gameState = useGameStore(selectGameState)
   const playerId = useGameStore(selectViewingPlayerId)
