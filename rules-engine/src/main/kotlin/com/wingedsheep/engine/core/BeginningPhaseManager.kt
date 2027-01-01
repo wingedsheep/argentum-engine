@@ -4,8 +4,6 @@ import com.wingedsheep.engine.handlers.DecisionHandler
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.effects.permanent.phasing.PhaseInLocks
-import com.wingedsheep.engine.handlers.predicates.receivedCounterThisTurn
-import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
@@ -13,7 +11,6 @@ import com.wingedsheep.engine.mechanics.SagaChapters
 import com.wingedsheep.engine.state.components.battlefield.SagaComponent
 import com.wingedsheep.engine.state.components.battlefield.EnteredThisTurnComponent
 import com.wingedsheep.engine.state.components.battlefield.ExertedComponent
-import com.wingedsheep.engine.state.components.battlefield.HasDealtDamageComponent
 import com.wingedsheep.engine.handlers.effects.permanent.phasing.Phasing
 import com.wingedsheep.engine.state.components.battlefield.SummoningSicknessComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
@@ -26,19 +23,15 @@ import com.wingedsheep.engine.state.components.player.SkipUntapComponent
 import com.wingedsheep.engine.state.components.player.ReturnDuringUntapComponent
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.handlers.PredicateContext
-import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
-import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.UntapDuringOtherUntapSteps
 import com.wingedsheep.sdk.scripting.UntapFilteredDuringOtherUntapSteps
 import com.wingedsheep.sdk.scripting.UntapSelfDuringOtherUntapSteps
 import com.wingedsheep.sdk.scripting.effects.Effect
-import com.wingedsheep.sdk.scripting.predicates.CardPredicate
-import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 
 /**
  * Handles beginning phase logic: untap step, upkeep step, and saga lore counters.
@@ -349,15 +342,15 @@ class BeginningPhaseManager(
             }.toSet()
         } else emptySet()
         val filteredUntaps = if (stepHappens) {
-            standingStaticResults(newState, cardRegistry, predicateEvaluator, UntapFilteredDuringOtherUntapSteps::class) { ability, _, controller ->
-                controller to ability.filter
+            standingStaticResults(newState, cardRegistry, predicateEvaluator, UntapFilteredDuringOtherUntapSteps::class) { ability, source, controller ->
+                ability.filter to PredicateContext(controllerId = controller, sourceId = source)
             }
         } else emptyList()
         for (playerId in if (stepHappens) newState.turnOrder else emptyList()) {
             if (playerId in activeTeam) continue // active team already untapped above (CR 805.4)
 
             val untapAll = playerId in untapAllControllers
-            val filteredUntapFilters = filteredUntaps.filter { it.first == playerId }.map { it.second }
+            val filteredUntapFilters = filteredUntaps.filter { (_, context) -> context.controllerId == playerId }
             val selfUntapIds = mutableListOf<EntityId>()
 
             for (permanentId in projectedForSeedborn.getBattlefieldControlledBy(playerId)) {
@@ -383,12 +376,12 @@ class BeginningPhaseManager(
                 }
             } else if (filteredUntapFilters.isNotEmpty()) {
                 val alreadyUntapped = mutableSetOf<EntityId>()
-                for (filter in filteredUntapFilters) {
+                for ((filter, context) in filteredUntapFilters) {
                     val tappedPermanents = newState.entities.filter { (entityId, container) ->
                         entityId !in alreadyUntapped &&
                             projectedForSeedborn.getController(entityId) == playerId &&
                             container.has<TappedComponent>() &&
-                            matchesFilterForUntap(newState, projectedForSeedborn, entityId, container, filter)
+                            predicateEvaluator.matches(newState, projectedForSeedborn, entityId, filter, context)
                     }.keys
                     for (entityId in tappedPermanents) {
                         val (afterUntap, untapEvents) = untapOrConsumeStun(newState, entityId)
@@ -527,226 +520,5 @@ class BeginningPhaseManager(
         }
 
         return ExecutionResult.success(newState, events)
-    }
-
-    /** Match a filter for untap-during-other-untap-step abilities. */
-    private fun matchesFilterForUntap(
-        state: GameState,
-        projected: ProjectedState,
-        entityId: EntityId,
-        container: ComponentContainer,
-        filter: GameObjectFilter
-    ): Boolean {
-        // Check card type predicates
-        for (predicate in filter.cardPredicates) {
-            val matches = when (predicate) {
-                CardPredicate.IsCreature -> projected.isCreature(entityId)
-                CardPredicate.IsLand -> projected.hasType(entityId, "LAND")
-                CardPredicate.IsArtifact -> projected.hasType(entityId, "ARTIFACT")
-                CardPredicate.IsEnchantment -> projected.hasType(entityId, "ENCHANTMENT")
-                // Fail closed: an unhandled predicate (e.g. HasSubtype, IsLegendary,
-                // HasColor) would silently match every entity if we fell through to
-                // `true`, causing a filtered-untap ability to untap permanents it
-                // shouldn't. Add explicit handling here when a new predicate is needed.
-                else -> false
-            }
-            if (!matches) return false
-        }
-        // Check state predicates (e.g., HasCounter)
-        for (predicate in filter.statePredicates) {
-            if (!matchesStatePredicateForUntap(state, projected, entityId, predicate, container)) return false
-        }
-        return true
-    }
-
-    private fun matchesStatePredicateForUntap(
-        state: GameState,
-        projected: ProjectedState,
-        entityId: EntityId,
-        predicate: StatePredicate,
-        container: ComponentContainer
-    ): Boolean = when (predicate) {
-        // Graveyard-only predicates; untap filters never see a card with the marker.
-        // Cast history is cleared before the turn's untap step.
-        StatePredicate.HasManaAbility, is StatePredicate.HasActivatedAbilities -> predicateEvaluator.matchesStatePredicate(state, entityId, predicate, projected = projected)
-        StatePredicate.SharesNameWithSpellCastThisTurn -> false
-        StatePredicate.PutIntoGraveyardThisTurn -> false
-        StatePredicate.PutIntoGraveyardFromLibraryThisTurn -> false
-        StatePredicate.MilledThisTurn -> false
-        StatePredicate.SurveilledThisTurn -> false
-        StatePredicate.DiscardedThisTurn -> false
-        StatePredicate.PutIntoGraveyardThisCombat -> false
-        // Hand-only predicate; untap candidates are battlefield permanents.
-        StatePredicate.DrawnThisTurn -> false
-        StatePredicate.PutIntoGraveyardFromBattlefieldThisTurn -> false
-        // Combat-partner history is cleared at cleanup, so nothing has blocked anything yet this turn.
-        is StatePredicate.BlockPairedWithEntity -> false
-        is StatePredicate.BlockPairedWithMatchingThisTurn -> false
-        is StatePredicate.IsBlockingEntity -> false
-        is StatePredicate.IsPairedWith -> false
-        // Reference-relative identity; untap filtering carries no references.
-        is StatePredicate.InStoredCollection -> false
-        is StatePredicate.IsEntity -> false
-        // Untap candidates are battlefield permanents, so back face up is the whole CR 701.27g test.
-        StatePredicate.IsTransformed ->
-            container.get<com.wingedsheep.engine.state.components.identity.DoubleFacedComponent>()?.isBack == true
-        StatePredicate.IsCommander ->
-            container.has<com.wingedsheep.engine.state.components.identity.CommanderComponent>()
-        // No granter context in untap filtering — granter-relative exclusion is resolution-time only.
-        StatePredicate.IsGrantingPermanent -> false
-        // Likewise no trigger context in untap filtering.
-        StatePredicate.IsTriggeringEntity -> false
-        // Counter history is plain per-entity state, so answer it exactly rather than falling open.
-        // In practice cleanup wiped the marker at the end of the previous turn, so this is false for
-        // every permanent by the time the untap step runs on a normal turn.
-        is StatePredicate.ReceivedCounterThisTurn ->
-            receivedCounterThisTurn(container, predicate)
-        // Damage history is likewise plain per-entity state, and both windows are answerable here
-        // without the turn number. Every caller of this helper runs during an untap step — the first
-        // step of the first phase of a turn (CR 500.1 / 501.1), in which no player receives priority
-        // (CR 500.3) — and `turnNumber` has already been incremented by the time it runs, so nothing
-        // can have dealt damage *this* turn yet: the per-turn window is exactly `false` for every
-        // permanent. Falling into the "no constraint" group below would answer `true` instead, which
-        // for an "each creature that dealt damage this turn" untap filter is the maximally wrong
-        // answer (match everything rather than nothing). The lifetime window is just the marker (its
-        // combat stamp, for `combatOnly`).
-        is StatePredicate.HasDealtDamage -> {
-            val stamp = container.get<HasDealtDamageComponent>()?.stampFor(predicate.recipient)
-            when {
-                predicate.thisTurnOnly || stamp == null -> false
-                predicate.combatOnly -> stamp.lastCombatTurn != null
-                else -> true
-            }
-        }
-        // Tap history, by the same argument as the per-turn damage window above: the untap step is
-        // the first step of the turn, so no permanent has become tapped this turn yet and nothing can
-        // have become tapped exactly once. Answered exactly rather than falling open, because an
-        // "untap each creature that became tapped for the first time this turn" filter that matched
-        // everything would untap the whole board.
-        StatePredicate.BecameTappedOnlyOnceThisTurn -> false
-        is StatePredicate.CanReceiveCounter -> projected.canReceiveCounters(entityId, predicate.counterType)
-        is StatePredicate.HasSticker ->
-            container.get<com.wingedsheep.engine.state.components.identity.StickersComponent>()?.has(predicate.kind) == true
-        is StatePredicate.HasCounter -> {
-            val countersComponent = container.get<CountersComponent>()
-            countersComponent != null && countersComponent.getCount(predicate.counterType) >= predicate.minCount
-        }
-        // Soulbond pairing (CR 702.95b) is plain per-entity state, so unlike the fail-open group
-        // below it can be answered exactly here — an "untap each paired creature" filter must not
-        // silently untap everything.
-        StatePredicate.IsPaired ->
-            container.has<com.wingedsheep.engine.state.components.battlefield.PairedComponent>()
-        // Solved (CR 719.3b) is likewise plain per-entity state and survives the turn boundary,
-        // so an "untap each solved Case" filter is answered exactly rather than falling open.
-        StatePredicate.IsSolved ->
-            container.has<com.wingedsheep.engine.state.components.battlefield.SolvedComponent>()
-        is StatePredicate.InSector -> state.sectorOf(entityId) == predicate.sector
-        // Renowned (CR 702.112b) is the same shape as solved — sticky per-entity state that
-        // survives the turn boundary — so "untap each renowned creature" is answered exactly.
-        StatePredicate.IsRenowned ->
-            container.has<com.wingedsheep.engine.state.components.battlefield.RenownedComponent>()
-        // Monstrous (CR 701.37b) — sticky per-entity state like renowned.
-        StatePredicate.IsMonstrous ->
-            container.has<com.wingedsheep.engine.state.components.battlefield.MonstrousComponent>()
-        // Embalmed (CR 702.128b) — token provenance, sticky for the token's life.
-        StatePredicate.IsEmbalmed -> container.has<com.wingedsheep.engine.state.components.identity.EmbalmedComponent>()
-        is StatePredicate.Or -> predicate.predicates.any { matchesStatePredicateForUntap(state, projected, entityId, it, container) }
-        is StatePredicate.And -> predicate.predicates.all { matchesStatePredicateForUntap(state, projected, entityId, it, container) }
-        is StatePredicate.Not -> !matchesStatePredicateForUntap(state, projected, entityId, predicate.predicate, container)
-        StatePredicate.StartedTurnUntapped -> ControlHistory.startedTurnUntapped(state, entityId)
-        is StatePredicate.ControlledContinuouslySince ->
-            ControlHistory.controlledSince(state, projected, entityId, predicate.since)
-        // Least-mana-value comparison remains unsupported by this narrow untap evaluator.
-        is StatePredicate.HasLeastManaValueAmong -> false
-        is StatePredicate.IsAttackingDefenderOf -> false
-        is StatePredicate.IsAttackingPlayer -> false
-        // Protector scoping needs a "you" this helper has no context for; fail closed.
-        is StatePredicate.IsProtectedBy -> false
-        // Untap-during-other-untap-step filters only meaningfully restrict by counter type
-        // and structural combinators. Tap / combat / face-down / damage-history / equipment
-        // predicates would either be redundant at this point in the turn (e.g. IsTapped is
-        // implied; combat is empty) or would require state we don't have here. Returning
-        // true preserves the historical "no constraint" behavior, but the case is now
-        // explicit so adding a new StatePredicate variant becomes a compile-time decision.
-        StatePredicate.IsOnBattlefield,
-        is StatePredicate.InZone,
-        StatePredicate.IsTapped,
-        StatePredicate.IsUntapped,
-        StatePredicate.IsPrepared,
-        StatePredicate.IsAttacking,
-        StatePredicate.IsAttackingAlone,
-        StatePredicate.AttackingOrBlockingAlone,
-        StatePredicate.IsAttackingAnOpponentOrTheirPlaneswalkers,
-        StatePredicate.IsAttackingAnOpponent,
-        StatePredicate.IsAttackingABattle,
-        StatePredicate.IsAttackingYouOrYourPlaneswalkers,
-        StatePredicate.IsAttackingEnchantedPlayer,
-        StatePredicate.IsBlocking,
-        StatePredicate.IsBlocked,
-        StatePredicate.IsUnblocked,
-        StatePredicate.InSameBandAsSource,
-        StatePredicate.IsBlockingSource,
-        StatePredicate.IsBlockedBySource,
-        StatePredicate.IsCombatPairedWithSource,
-        StatePredicate.IsBlockingIterationEntity,
-        StatePredicate.CreatedBySource,
-        is StatePredicate.EnteredThisTurn,
-        StatePredicate.EnteredSinceYourLastTurnEnded,
-        StatePredicate.ActivatedThisTurn,
-        is StatePredicate.WasDealtDamageThisTurn,
-        StatePredicate.DealtCombatDamageToSourceControllerThisTurn,
-        StatePredicate.ControllerDealtCombatDamageBySourceThisTurn,
-        StatePredicate.WasDealtDamageBySourceThisTurn,
-        StatePredicate.DealtDamageToSourceThisTurn,
-        is StatePredicate.WasDealtDamageThisTurnBy,
-        StatePredicate.DealtDamageToSourceControllerThisTurn,
-        StatePredicate.AttackedThisTurn,
-        StatePredicate.AttackedYouThisTurn,
-        StatePredicate.AttackedABattleThisTurn,
-        StatePredicate.CouldNotHaveAttackedThisTurn,
-        StatePredicate.FoughtThisTurn,
-        StatePredicate.TurnedFaceUpThisTurn,
-        StatePredicate.AttackedLastTurn,
-        StatePredicate.AttackedThisCombat,
-        StatePredicate.BlockedThisCombat,
-        is StatePredicate.CombatSinceYourLastUpkeep,
-        StatePredicate.BlockedThisTurn,
-        StatePredicate.IsFaceDown,
-        StatePredicate.IsFaceUp,
-        StatePredicate.HasMorphAbility, StatePredicate.HasDoctorsCompanion,
-        StatePredicate.HasDisguiseAbility,
-        StatePredicate.IsRingBearer,
-        StatePredicate.HasAnyCounter,
-        StatePredicate.HasGreatestPower,
-        StatePredicate.HasLeastPowerAmongAllCreatures,
-        StatePredicate.HasGreatestManaValueAmongAllCreatures,
-        StatePredicate.HasLeastPower,
-        StatePredicate.IsEquipped,
-        StatePredicate.IsEnchanted,
-        StatePredicate.IsModified,
-        StatePredicate.IsSaddled,
-        StatePredicate.IsSuspected,
-        StatePredicate.IsGoaded,
-        StatePredicate.HasLockedDoor,
-        StatePredicate.CrewedOrSaddledSourceThisTurn,
-        StatePredicate.CrewedOrSaddledBySourceThisTurn,
-        StatePredicate.IsWarpExiled,
-        StatePredicate.IsForetold,
-        StatePredicate.IsSuspended,
-        StatePredicate.NotTargetedByAbilityFromSameNamedSource,
-        StatePredicate.IsSource,
-        StatePredicate.PhasedOutBySource,
-        StatePredicate.IsAttachedToBySource,
-        StatePredicate.IsAttachedToSource,
-        StatePredicate.ExiledWithSource,
-        StatePredicate.ExiledByYou,
-        StatePredicate.WasCastForWarp -> true
-        is StatePredicate.WasCast -> true
-        StatePredicate.HasSingleTarget, StatePredicate.HasTargets -> true
-        is StatePredicate.AttachedToCardType -> true
-        is StatePredicate.AttachedTo -> true
-        is StatePredicate.HasAttached -> true
-        is StatePredicate.ControllerMeets -> true
-        is StatePredicate.IsEnchantedByAura -> true
     }
 }

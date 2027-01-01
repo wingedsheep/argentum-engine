@@ -165,6 +165,36 @@ class PlayerReferenceTest : RulesTest({
             resolve()
             opponent.life shouldBe 20
         }
+        val takings: Map<String, (EffectTarget) -> Effect> = mapOf(
+            "milling" to { Patterns.Library.mill(3, it) },
+            "discarding" to { Effects.Discard(1, it) },
+            "scrying" to { Patterns.Library.scry(1, it) },
+        )
+        for ((what, effect) in takings) {
+            fact("$what is for nobody when no player was chosen") {
+                val card = you.holds(land())
+                you.controls(enchantment { countsEach(Triggers.you.scries()) })
+                val libraries = seats.map { it.library }
+                you.resolves(instant { this.effect = effect(target(Targets.Player, optional = true)) })
+                (decision to you.hand) shouldBe (null to listOf(card))
+                seats.map { it.library } shouldBe libraries
+                you.counters(CounterType.ENERGY) shouldBe 0
+            }
+            rule("608.2b", "$what is for nobody when the player became an illegal target") {
+                val bear = opponent.controls(creature(2, 2))
+                val card = you.holds(land())
+                val libraries = seats.map { it.library }
+                you.casts(instant {
+                    val (creature, player) = target(TargetFilter.Creature) to target(Targets.Opponent)
+                    this.effect = Effects.Destroy(creature) then effect(player)
+                }, bear, opponent)
+                opponent.controls(static(GrantHexproofToController))
+                resolve()
+                bear.inGraveyard shouldBe true
+                (decision to you.hand) shouldBe (null to listOf(card))
+                seats.map { it.library } shouldBe libraries
+            }
+        }
         fact("only a player who fits the description") {
             val attacker = you.controls(creature(1, 1))
             val spell = instant {

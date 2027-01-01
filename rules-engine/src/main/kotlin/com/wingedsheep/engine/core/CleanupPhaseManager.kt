@@ -255,13 +255,11 @@ class CleanupPhaseManager(
             !(grant.duration is Duration.UntilYourNextTurn &&
                 grant.controllerId in activeTeam)
         }
-        // Granted *activated* abilities with UntilYourNextTurn duration (Hydro-Man's temporary
-        // "{T}: Add {U}"). The record carries no expiry-player, so key the expiry to the granted
-        // entity's current controller — correct for the self-grant case (a permanent granting
-        // itself an ability "until your next turn").
+        // Granted *activated* abilities ("until your next turn, creatures you control gain '{T}: Add one
+        // mana of any color'" — Song of Freyalise): "your" is the granting effect's controller, whoever
+        // controls the creature by now.
         val remainingGrantedActivated = state.grantedActivatedAbilities.filter { grant ->
-            !(grant.duration is Duration.UntilYourNextTurn &&
-                state.controllerOf(grant.entityId) in activeTeam)
+            !(grant.duration is Duration.UntilYourNextTurn && grant.controllerId in activeTeam)
         }
         // Granted *static* abilities (Nahiri, the Unforgiving's "attacks a player each combat if
         // able") are keyed to the granting effect's controller, which may not control the grantee.

@@ -82,7 +82,6 @@ class GatherCardsExecutor(
             is CardSource.TopOfLibrary -> {
                 val count = amountEvaluator.evaluate(state, source.count, context)
                 val playerIds = resolvePlayers(source.player, context, state)
-                    ?: return EffectResult.error(state, "Could not resolve player for GatherCards")
                 // For a mill, scry or surveil, apply ModifyKeywordActionAmount replacement effects
                 // to the announced count per acting player — "mill that many plus four instead",
                 // "mill twice that many instead" (CR 701.17), "scry that many cards plus one
@@ -134,7 +133,6 @@ class GatherCardsExecutor(
             is CardSource.BottomOfLibrary -> {
                 val count = amountEvaluator.evaluate(state, source.count, context)
                 val playerIds = resolvePlayers(source.player, context, state)
-                    ?: return EffectResult.error(state, "Could not resolve player for GatherCards")
                 playerIds.flatMap { playerId ->
                     state.getZone(ZoneKey(playerId, Zone.LIBRARY)).asReversed().asSequence()
                         .filterNot { state.getEntity(it)?.has<TokenComponent>() == true }
@@ -144,7 +142,6 @@ class GatherCardsExecutor(
 
             is CardSource.FromZone -> {
                 val playerIds = resolvePlayers(source.player, context, state)
-                    ?: return EffectResult.error(state, "Could not resolve player for GatherCards")
                 val allCards = if (source.zone == Zone.STACK) {
                     // What is resolving stays on the stack until it has finished (CR 608.2n).
                     val resolving = if (source.excludeResolving) context.programOrigin?.resolving?.entityId else null
@@ -183,7 +180,6 @@ class GatherCardsExecutor(
 
             is CardSource.FromMultipleZones -> {
                 val playerIds = resolvePlayers(source.player, context, state)
-                    ?: return EffectResult.error(state, "Could not resolve player for GatherCards")
                 val allCards = playerIds.flatMap { playerId ->
                     source.zones.flatMap { zone ->
                         if (zone == Zone.SIDEBOARD && state.isPlayerControlledByEffect(playerId)) emptyList()
@@ -231,10 +227,8 @@ class GatherCardsExecutor(
             is CardSource.SacrificedThisWay -> gatherSacrificedThisWay(state, context)
 
             is CardSource.ControlledPermanents -> {
-                val playerId = resolvePlayer(source.player, context, state)
-                    ?: return EffectResult.error(state, "Could not resolve player for GatherCards ControlledPermanents")
-                val projected = state.projectedState
-                val allControlled = projected.getBattlefieldControlledBy(playerId)
+                val playerId = TargetResolutionUtils.resolvePlayerRef(source.player, context, state)
+                val allControlled = playerId?.let { state.projectedState.getBattlefieldControlledBy(it) }.orEmpty()
                 val controlled = if (source.forSacrifice) {
                     allControlled.filter { com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality.canBeSacrificed(state, it, context) }
                 } else allControlled
@@ -365,7 +359,7 @@ class GatherCardsExecutor(
         // the controller unless another player searches their own library (Sandworm's "its
         // controller may search their library"); the cause is the spell or ability's controller,
         // stable across a per-player iteration.
-        val searcher = if (effect.search) resolvePlayer(effect.searcher, context, state) else null
+        val searcher = if (effect.search) TargetResolutionUtils.resolvePlayerRef(effect.searcher, context, state) else null
         val causeController = context.effectControllerId ?: context.controllerId
         val forbiddenOwners = searcher
             ?.let { LibrarySearchRestrictions.forbiddenLibraryOwners(state, it, causeController) }
@@ -386,7 +380,7 @@ class GatherCardsExecutor(
         val poolDeciders = (inheritedDeciders +
             HiddenPools.hiddenOwners(state, filterRead.filter { it !in libraries }, visibility, context.pipeline.storedCollections)).distinct()
         // Published for the pipeline's EmitLibrarySearchedEventEffect tail, so the searched
-        // event names this searcher.
+        // event names this searcher, or nobody when no player is there to search.
         val searcherCollection = searcher
             ?.let {
                 mapOf(
@@ -400,7 +394,7 @@ class GatherCardsExecutor(
                     )
                 }.orEmpty()
             }
-            .orEmpty()
+            ?: if (effect.search) mapOf(com.wingedsheep.engine.handlers.PipelineState.SEARCHER_KEY to emptyList()) else emptyMap()
 
         // "You control your opponents while they're searching their libraries" (Opposition Agent):
         // the pick over this pool goes to that player, and whatever of it is found gets exiled for
@@ -679,9 +673,6 @@ class GatherCardsExecutor(
             else -> state.getZone(ZoneKey(playerId, zone))
         }
 
-    private fun resolvePlayer(player: Player, context: EffectContext, state: GameState): com.wingedsheep.sdk.model.EntityId? =
-        TargetResolutionUtils.resolvePlayerRef(player, context, state) ?: context.controllerId
-
     /**
      * The casts [searcher] may make while searching their own library, of the cards this search looks
      * at: a pause to offer them, else what the gather publishes about the offer. Null when they
@@ -756,13 +747,15 @@ class GatherCardsExecutor(
      * [Player.EachOpponent] fan out (turn-order; opponents in turn-order minus controller),
      * so a single [CardSource.FromZone] / [CardSource.FromMultipleZones] / [CardSource.TopOfLibrary]
      * can gather "each player's graveyard/hand/library" at once. Single-player references
-     * collapse to a one-element list.
+     * collapse to a one-element list, or to an empty one when they name nobody: "up to one target
+     * player" with no player chosen (Endurance), or a target that has become illegal (CR 608.2b).
+     * Never the controller instead, whose own cards the effect would otherwise take.
      */
     private fun resolvePlayers(
         player: Player,
         context: EffectContext,
         state: GameState
-    ): List<com.wingedsheep.sdk.model.EntityId>? = when (player) {
+    ): List<com.wingedsheep.sdk.model.EntityId> = when (player) {
         is Player.EachDefendingPlayer -> com.wingedsheep.engine.mechanics.combat.CombatDefenders.allDefendingPlayersInApnapOrder(state)
         is Player.EachAttackedPlayer -> com.wingedsheep.engine.mechanics.combat.CombatDefenders.attackedPlayersInApnapOrder(state)
         is Player.Each, is Player.ActivePlayerFirst -> state.turnOrder
@@ -771,14 +764,10 @@ class GatherCardsExecutor(
         is Player.EachOpponent -> state.getOpponents(context.controllerId)
         is Player.EachOtherPlayer -> state.getOtherPlayers(context.controllerId)
         is Player.EachTeammate -> state.getTeammates(context.controllerId)
-        // "Up to one target player" with no player chosen names nobody (Endurance) — never fall
-        // back to the controller, whose own zone the effect would otherwise sweep.
-        Player.TargetPlayer, Player.TargetOpponent, is Player.ContextPlayer ->
-            listOfNotNull(TargetResolutionUtils.resolvePlayerRef(player, context, state))
         // An empty collection is nobody, not the controller.
         is Player.InCollection -> TargetResolutionUtils.playersInCollection(state, context, player.collection)
         is Player.TargetedByLinkedAbility -> com.wingedsheep.engine.state.LinkedTargetPlayers.of(state, context)
-        else -> resolvePlayer(player, context, state)?.let { listOf(it) }
+        else -> listOfNotNull(TargetResolutionUtils.resolvePlayerRef(player, context, state))
     }
 
     /**
