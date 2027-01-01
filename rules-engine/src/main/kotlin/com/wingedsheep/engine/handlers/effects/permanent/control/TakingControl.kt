@@ -24,7 +24,7 @@ internal fun canGainControl(state: GameState, permanentId: EntityId, playerId: E
 
 /**
  * [playerId] gains control of a permanent for [duration], whoever's effect says so. Nothing happens to
- * an object that isn't a permanent (any longer, CR 110.2a, 608.2b), to one they can't gain control of,
+ * an object that isn't a permanent (any longer, CR 109.4, 608.2b), to one they can't gain control of,
  * or when [duration] has ended before it began (CR 611.2b); and then there is no [ControlChangedEvent]
  * either, which "if they do" reads.
  *

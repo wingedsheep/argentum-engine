@@ -172,7 +172,7 @@ internal object AbilityPresence {
     private fun hasResolvedGrant(state: GameState, projected: ProjectedState, entityId: EntityId): Boolean =
         state.grantedTriggeredAbilities.any {
             it.entityId == entityId &&
-                GrantDurationGate.triggeredGrantLive(state, it, projected.abilitiesStrippedAt(entityId)) &&
+                GrantDurationGate.triggeredGrantLive(state, it, projected.abilitiesStrippedAt(entityId), projected) &&
                 !projected.graveyardGrantLost(entityId, it.timestamp)
         } ||
             state.grantedStateTriggeredAbilities.any {

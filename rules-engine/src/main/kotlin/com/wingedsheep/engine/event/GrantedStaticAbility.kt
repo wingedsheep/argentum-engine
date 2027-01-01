@@ -31,7 +31,7 @@ import kotlinx.serialization.Serializable
  * @property controllerId The player who controlled the granting effect. Keys
  *   [Duration.UntilYourNextTurn] expiry to *that* player's next turn (Nahiri, the Unforgiving's +1
  *   aimed at an opponent's creature), not to the granted entity's controller, and is the "you" of
- *   "for as long as you control …" (CR 611.2b). Null for durations that don't need it.
+ *   "for as long as you control …" (CR 611.2b) unless [whileControlledBy] names another. Null for durations that don't need it.
  * @property layerTimestamp Non-null when the grant is a real ability the permanent gained from a
  *   resolving effect ([com.wingedsheep.sdk.scripting.effects.GrantStaticAbilityEffect] on a
  *   battlefield permanent): `StateProjector` then lowers its layer-system part (can't block, can't
@@ -56,9 +56,17 @@ data class GrantedStaticAbility(
     val isAbility: Boolean = true,
     /** Turn floor for a grant waiting for the affected player's next turn. */
     val startsAfterTurn: Int? = null,
+    /**
+     * For [Duration.WhileControlledByController]: who controlled [entityId] when it was given this, whose
+     * keeping it is what counts. Vislor Turlough is goaded by you "for as long as they control it".
+     */
+    val whileControlledBy: EntityId? = null,
     /** A player grant that ends the first time this card leaves the top of their library. */
     val whileLibraryTop: EntityId? = null
 ) {
+    /** The player who has to keep control for a "for as long as … control …" [duration] to last. */
+    val durationPlayer: EntityId? get() = whileControlledBy ?: controllerId
+
     /**
      * This grant as [state] has it: a permanent's own ability kept here (one with no [layerTimestamp], a
      * token's) with the permanent's text changes, any other as it was given (CR 612.3, 612.4).

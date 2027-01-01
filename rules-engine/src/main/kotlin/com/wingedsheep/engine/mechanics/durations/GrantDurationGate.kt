@@ -104,15 +104,17 @@ object GrantDurationGate {
      * second half is not latched: the ability comes back when the removal ends, as an ability-adding
      * effect does once a later removal stops applying. A grant without a timestamp is the object's own
      * ability (a token's, a copy exception), so it is gone while the object is face down (CR 708.2).
+     * [projected] is for a caller the projector itself asks, as [holds] has it.
      */
     fun triggeredGrantLive(
         state: GameState,
         grant: GrantedTriggeredAbility,
         strippedAt: Long? = state.projectedState.abilitiesStrippedAt(grant.entityId),
+        projected: ProjectedState? = null,
     ): Boolean =
-        holds(state, grant.entityId, grant.sourceId, grant.duration, grant.controllerId) &&
+        holds(state, grant.entityId, grant.sourceId, grant.duration, grant.controllerId, projected) &&
             survivesAbilityLoss(grant.timestamp, strippedAt) &&
-            !(grant.timestamp == null && state.projectedState.isFaceDown(grant.entityId))
+            !(grant.timestamp == null && (projected ?: state.projectedState).isFaceDown(grant.entityId))
 
     /**
      * Whether an ability gained at layer-6 timestamp [gainedAt] outlives the object's latest "loses

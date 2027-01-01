@@ -169,7 +169,7 @@ class EndedDurationExpiryCheck : StateBasedActionCheck {
         var result = state
         val activated = state.grantedActivatedAbilities.filterNot { ended(it.entityId, it.sourceId, it.duration, it.controllerId) }
         if (activated.size != state.grantedActivatedAbilities.size) result = result.copy(grantedActivatedAbilities = activated)
-        val statics = state.grantedStaticAbilities.filterNot { ended(it.entityId, it.sourceId, it.duration, it.controllerId) }
+        val statics = state.grantedStaticAbilities.filterNot { ended(it.entityId, it.sourceId, it.duration, it.durationPlayer) }
         if (statics.size != state.grantedStaticAbilities.size) result = result.copy(grantedStaticAbilities = statics)
         val triggered = state.grantedTriggeredAbilities.filterNot { ended(it.entityId, it.sourceId, it.duration, it.controllerId) }
         if (triggered.size != state.grantedTriggeredAbilities.size) result = result.copy(grantedTriggeredAbilities = triggered)

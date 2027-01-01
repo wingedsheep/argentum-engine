@@ -152,7 +152,6 @@ class StateProjector {
         // locking now would freeze a Layer-4 part's set before the creature-dependent re-resolve
         // (Kudo, King Among Bears would miss a Vehicle crewed this turn).
         val nonControlNonPTEffects = sortedEffects.filter { it.layer != Layer.CONTROL && it.layer != Layer.POWER_TOUGHNESS }
-            .map { effect -> applyControllerGate(effect, projectedValues) }
             .map { effect ->
                 if (effect.affectsFilter != null && filterResolver.isControllerDependentFilter(effect.affectsFilter)) {
                     effect.copy(affectedEntities = filterResolver.resolveAffectedEntities(state, effect.sourceId, effect.affectsFilter, projectedValues, effect.controllerId))
@@ -160,6 +159,7 @@ class StateProjector {
                     effect
                 }
             }
+            .map { effect -> applyControllerGate(effect, projectedValues) }
 
         // === Layers 3-4 (Text + Type) ===
         // Applied before layers 5-6 are resolved, so their filters see permanents that became
@@ -411,9 +411,8 @@ class StateProjector {
         // removing a lord's abilities means its continuous effects no longer apply in Layer 7).
         // Exception: sources whose static ability is the RemoveAllAbilities are exempt — their effects
         // are self-sustaining (e.g., Humility's own P/T-setting effect persists).
-        val resolvedLayer7Effects = layer7Effects.mapNotNull { rawEffect ->
-            val effect = applyControllerGate(rawEffect, projectedValues)
-            if (effect.layer != Layer.POWER_TOUGHNESS) return@mapNotNull effect
+        val resolvedLayer7Effects = layer7Effects.mapNotNull { effect ->
+            if (effect.layer != Layer.POWER_TOUGHNESS) return@mapNotNull applyControllerGate(effect, projectedValues)
 
             // CR 613.6: a grouped effect that started applying before Layer 6 keeps applying its
             // Layer-7 part "even if the ability generating the effect is removed during this
@@ -448,7 +447,8 @@ class StateProjector {
             } else {
                 effect.affectedEntities
             }
-            effect.copy(affectedEntities = lockAffected(effect, resolved))
+            val gated = applyControllerGate(effect.copy(affectedEntities = resolved), projectedValues)
+            gated.copy(affectedEntities = lockAffected(effect, gated.affectedEntities))
         }
 
         // Apply layer 7 continuous effects. Just before the first 7c modification, snapshot each
@@ -534,11 +534,10 @@ class StateProjector {
                     it.lostAllAbilities || it.isFaceDown
                 } == true) continue
             if (fromStrippedGraveyardCard(rawEffect)) continue
-            val effect = applyControllerGate(rawEffect, projectedValues)
-            val affected = effect.affectsFilter?.let {
-                filterResolver.resolveAffectedEntities(state, effect.sourceId, it, projectedValues, effect.controllerId)
-            } ?: effect.affectedEntities
-            effectApplicator.applyEffect(effect.copy(affectedEntities = affected), state, projectedValues)
+            val affected = rawEffect.affectsFilter?.let {
+                filterResolver.resolveAffectedEntities(state, rawEffect.sourceId, it, projectedValues, rawEffect.controllerId)
+            } ?: rawEffect.affectedEntities
+            effectApplicator.applyEffect(applyControllerGate(rawEffect.copy(affectedEntities = affected), projectedValues), state, projectedValues)
         }
 
         // Runtime-granted statics use the holder as their source and retain existing duration gates.
@@ -578,7 +577,7 @@ class StateProjector {
             if (grant.isAbility && (grant.layerTimestamp == null && holder.isFaceDown ||
                     !com.wingedsheep.engine.mechanics.durations.GrantDurationGate.survivesAbilityLoss(grant.layerTimestamp, strippedAt))) continue
             if (!GrantDurationGate.holdsApartFromControl(state, grant.entityId, grant.sourceId, grant.duration) ||
-                !GrantDurationGate.controlHolds(state, grant.entityId, grant.sourceId, grant.duration, grant.controllerId) {
+                !GrantDurationGate.controlHolds(state, grant.entityId, grant.sourceId, grant.duration, grant.durationPlayer) {
                     projectedValues[it]?.controllerId
                 }
             ) continue
@@ -1357,7 +1356,7 @@ class StateProjector {
                         fromStaticAbility = grant.isAbility && data.modification !is Modification.GrantStaticAbility,
                         abilityGainedAt = grantTimestamp,
                         // "For as long as you control …" waits for Layer 2, like a floating effect's.
-                        sourceControllerGate = grant.controllerId.takeIf { controlGate != null },
+                        sourceControllerGate = grant.durationPlayer.takeIf { controlGate != null },
                         gatedSourceId = controlGate
                     )
                 )

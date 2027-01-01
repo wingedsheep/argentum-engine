@@ -899,7 +899,7 @@ class ProjectedState(
             if (grant.startsAfterTurn != null &&
                 (baseState.turnNumber <= grant.startsAfterTurn || !baseState.isActiveTurnFor(grant.entityId))
             ) return@filter false
-            GrantDurationGate.holds(baseState, grant.entityId, grant.sourceId, grant.duration, grant.controllerId, this) &&
+            GrantDurationGate.holds(baseState, grant.entityId, grant.sourceId, grant.duration, grant.durationPlayer, this) &&
                 (!grant.isAbility || !abilityGrantLost(grant.entityId, grant.layerTimestamp) &&
                     !graveyardGrantLost(grant.entityId, grant.layerTimestamp))
         }.map { it.asItReads(baseState) }

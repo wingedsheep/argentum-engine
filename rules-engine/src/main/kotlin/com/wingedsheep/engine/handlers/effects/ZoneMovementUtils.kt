@@ -426,15 +426,15 @@ object ZoneMovementUtils {
      *
      * An effect or a granted ability that lasts while [entityId] itself stays on the battlefield, or
      * under someone's control, ends here too, so the same card returning at once can't revive it
-     * (CR 611.2b). A control effect is left to
-     * `EndedDurationExpiryCheck`, which reports the change of controller as it ends.
+     * (CR 611.2b). A control effect only loses its source, so that `EndedDurationExpiryCheck` ends it
+     * and reports the change of controller.
      */
     fun removeFloatingEffectsTargeting(before: GameState, entityId: EntityId): GameState {
         val state = withoutGrantsKeyedTo(before, entityId)
-        val updatedEffects = state.floatingEffects.mapNotNull { original ->
-            if (original.sourceId == entityId && original.duration.isSourceKeyed() &&
-                original.effect.layer != Layer.CONTROL
-            ) return@mapNotNull null
+        val updatedEffects = state.floatingEffects.mapNotNull { kept ->
+            val sourceLeft = kept.sourceId == entityId && kept.duration.isSourceKeyed()
+            if (sourceLeft && kept.effect.layer != Layer.CONTROL) return@mapNotNull null
+            val original = if (sourceLeft) kept.copy(sourceId = null) else kept
             val floatingEffect = unpinIdentityTests(original, entityId)
             val modification = floatingEffect.effect.modification
             // The named attacker is a permanent reference too: a returned card is a new object.

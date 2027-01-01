@@ -115,9 +115,12 @@ class GrantStaticAbilityExecutor : EffectExecutor<GrantStaticAbilityEffect> {
             ability = ability,
             duration = effect.duration,
             sourceId = context.sourceId,
-            // Inside a player loop the goader is still the controller of the effect (CR 701.15a).
-            controllerId = if (ability is com.wingedsheep.sdk.scripting.Goaded) context.effectControllerId ?: context.controllerId
-                else context.controllerId,
+            // Inside a player loop the "you" of the duration, and the goader (CR 701.15a), is still the
+            // controller of the effect.
+            controllerId = context.effectControllerId ?: context.controllerId,
+            whileControlledBy = state.projectedState.getController(targetId).takeIf {
+                effect.duration == com.wingedsheep.sdk.scripting.Duration.WhileControlledByController
+            },
             // A permanent that gains a static ability has it like a printed one: its layer-system
             // half is projected (see GrantedStaticAbility.layerTimestamp). Point-of-use readers
             // keep consulting the record for the halves that never lower to a continuous effect.
