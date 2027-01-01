@@ -1212,7 +1212,7 @@ internal class CombatDamageManager(
         if (amount <= 0) return state
         val controllerId = sourceProjected.getController(sourceId) ?: return state
         val types = sourceProjected.getSubtypes(sourceId)
-            .filterTo(mutableSetOf()) { com.wingedsheep.sdk.core.CardType.CREATURE in com.wingedsheep.sdk.core.Subtype.correlatedCardTypes(it) }
+            .filterTo(mutableSetOf()) { com.wingedsheep.sdk.core.Subtype.isCreatureType(it) }
         if (types.isEmpty()) return state
         val prior = state.getEntity(controllerId)
             ?.get<com.wingedsheep.engine.state.components.player.ProwlDamageTypesThisTurnComponent>()

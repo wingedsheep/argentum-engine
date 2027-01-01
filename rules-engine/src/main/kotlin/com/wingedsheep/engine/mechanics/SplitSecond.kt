@@ -15,7 +15,6 @@ import com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.stack.SpellGrantedKeywordsComponent
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.sdk.core.Keyword
@@ -77,7 +76,7 @@ object SplitSecond {
     ): Boolean {
         val container = state.getEntity(stackObjectId) ?: return false
         val spell = container.get<SpellOnStackComponent>() ?: return false
-        val controllerId = container.get<ControllerComponent>()?.playerId ?: spell.casterId
+        val controllerId = spell.casterId
         if (container.isFaceDownObject) {
             return GrantedKeywordResolver(cardRegistry).hasKeyword(
                 state, controllerId, FaceDownSpell.definition, Keyword.SPLIT_SECOND, stackObjectId,

@@ -199,12 +199,15 @@ class CommanderTest : RulesTest({
                     effect = Effects.AddManaOfChoice(ManaColorSet.CommanderIdentity, riders = setOf(ManaSpellRider.ScryOnSharedTypeWithCommander(1)))
                 }
             })
-            for ((type, scries) in listOf("Orc" to false, "Elf" to true)) {
+            val changeling = creature(1, 1, Keyword.CHANGELING, cost = "{G}", type = "Creature — Shapeshifter")
+            for ((spell, scries) in listOf("Orc", "Elf").map { creature(1, 1, cost = "{G}", type = "Creature — $it") }.zip(listOf(false, true)) + (changeling to true)) {
                 you.activates(path)
-                you.casts(creature(1, 1, cost = "{G}", type = "Creature — $type"), paying = "")
+                you.casts(spell, paying = "")
                 resolveTop()
                 (decision != null) shouldBe scries
-                if (decision == null) you.does(path) { Effects.Untap(it) }
+                if (scries) choose()
+                resolve()
+                you.does(path) { Effects.Untap(it) }
             }
         }
         val ninja = creature(4, 4, cost = "{5}", type = "Legendary Creature — Ninja") { commanderNinjutsu("{U}") }

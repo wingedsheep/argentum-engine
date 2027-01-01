@@ -439,6 +439,34 @@ class StackEffectsTest : RulesTest({
             repeat(2) { you.does(gainLife()) }
             you.life shouldBe 27
         }
+        rule("707.10f", "the next spell, when it is a permanent spell, whose copy is a token") {
+            you.does(Effects.CopyNextSpellCast(spellFilter = Filter.Any))
+            you.resolves(creature(1, 1))
+            you.resolves(creature(1, 1))
+            you.tokens.size shouldBe 1
+        }
+        fact("the next spell, when it is an Adventure or fused") {
+            val card = you.holds(creature(1, 1, cost = "{5}") {
+                adventure("Quest") { manaCost = "{1}"; typeLine = "Sorcery — Adventure"; spell { effect = Effects.DealDamage(3, target(Targets.Player)) } }
+            })
+            you.does(Effects.CopyNextSpellCast())
+            you.casts(card, opponent, paying = "{1}") { copy(faceIndex = 0) }
+            resolveTop()
+            chooseTargets(opponent)
+            resolve()
+            opponent.life shouldBe 14
+
+            val fused = you.holds(card("Heads // Tails") {
+                layout = CardLayout.SPLIT
+                keywords(Keyword.FUSE)
+                face("Heads") { manaCost = "{R}"; typeLine = "Instant"; spell { effect = gainLife(1) } }
+                face("Tails") { manaCost = "{W}"; typeLine = "Instant"; spell { effect = gainLife(10) } }
+            })
+            you.does(Effects.CopyNextSpellCast())
+            you.casts(fused, paying = "{R}{W}") { copy(castFused = true) }
+            resolve()
+            you.life shouldBe 42
+        }
         fact("each spell targeted") {
             val gain = you.casts(spell(gainLife(3)))
             you.casts(instant {

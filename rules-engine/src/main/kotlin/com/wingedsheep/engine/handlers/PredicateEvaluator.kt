@@ -3162,8 +3162,8 @@ class PredicateEvaluator(
     ): Boolean {
         val sourceController = context?.sourceId?.let { sourceId ->
             val source = state.getEntity(sourceId)
-            source?.get<ControllerComponent>()?.playerId
-                ?: source?.get<com.wingedsheep.engine.state.components.stack.SpellOnStackComponent>()?.casterId
+            source?.get<com.wingedsheep.engine.state.components.stack.SpellOnStackComponent>()?.casterId
+                ?: source?.get<ControllerComponent>()?.playerId
         }
         return sourceController != null &&
             container.get<com.wingedsheep.engine.state.components.battlefield.DealtDamageToThisGameComponent>()

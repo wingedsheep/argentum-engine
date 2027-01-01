@@ -2891,42 +2891,60 @@ class CostCalculator(
         // Catalyst's whole turn) is checked first: it isn't tied to a battlefield source, so none
         // of the per-source gates below apply — only its own zone scope.
         if (hasFreeCastRider(state, casterId, spellCardDef, castFromZone)) return true
+        return freeCastPermissions(state, casterId, spellCardDef, castFromZone).any()
+    }
+
+    /**
+     * Every [MayCastWithoutPayingManaCost] permission that covers [casterId] casting [spellCardDef] from
+     * [castFromZone] in [state], with the object it comes from: battlefield permanents first, then emblems
+     * (Tamiyo, Field Researcher's −7), whose statics live in [EmblemStaticAbilityComponent] because they
+     * are outside every zone.
+     *
+     * The gates read [state] as it is before the cast: `firstSpellOfTurnOnly` is closed once a spell
+     * has been cast. An emblem that carried it or `oncePerTurn` covers nothing, since neither is tracked
+     * for an emblem and no emblem prints them.
+     */
+    private fun freeCastPermissions(
+        state: GameState,
+        casterId: EntityId,
+        spellCardDef: CardDefinition?,
+        castFromZone: Zone?
+    ): Sequence<Pair<EntityId, MayCastWithoutPayingManaCost>> = sequence {
+        fun covers(sourceId: EntityId, controllerId: EntityId?, ability: MayCastWithoutPayingManaCost): Boolean =
+            // `fromZones` scopes the cast zone: Warped Space frees only exile casts, Omnipresence
+            // only hand casts, One with the Multiverse hand or library-top casts. The coarse probe
+            // (unknown zone) is a hand probe, so an exile-only source doesn't count toward it.
+            ability.allowsCastFrom(castFromZone) &&
+                (!ability.controllerOnly || controllerId == casterId) &&
+                // `duringYourTurnOnly`: Zaffai and the Tempests' "during each of your turns".
+                (!ability.duringYourTurnOnly && !ability.firstSpellOfTurnOnly || state.isActiveTurnFor(casterId)) &&
+                (!ability.firstSpellOfTurnOnly || (state.playerSpellsCastThisTurn[casterId] ?: 0) == 0) &&
+                // The permission may be scoped to a spell type (Dracogenesis — Dragons only). With no
+                // spell in hand (a generic "does any free-cast source exist?" probe) a filtered source
+                // still counts, since some castable spell may match.
+                (spellCardDef == null || ability.spellFilter == GameObjectFilter.Any ||
+                    matchesCardDefinition(spellCardDef, ability.spellFilter, sourceId, state, state.projectedState,
+                        spell = spellTraitsFor(state, spellCardDef, casterId, fromZone = castFromZone)))
+
         for (entityId in state.getBattlefield()) {
             val container = state.getEntity(entityId) ?: continue
             val permanentDef = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
             // Fold in unlocked Room-face statics (CR 709.5) so a face-level Warped Space is seen.
             for (ability in com.wingedsheep.engine.state.components.identity.RoomFaceStatics.activeStaticAbilities(state, entityId, container, permanentDef)) {
                 if (ability !is MayCastWithoutPayingManaCost) continue
-                // `fromZones` scopes the cast zone: Warped Space frees only exile casts, Omnipresence
-                // only hand casts, One with the Multiverse hand or library-top casts. The coarse probe
-                // (unknown zone) is a hand probe, so an exile-only source doesn't count toward it.
-                if (!ability.allowsCastFrom(castFromZone)) continue
-                if (ability.controllerOnly) {
-                    val controllerId = state.projectedState.getController(entityId) ?: continue
-                    if (controllerId != casterId) continue
-                }
-                if (ability.firstSpellOfTurnOnly) {
-                    if (!state.isActiveTurnFor(casterId)) continue
-                    if ((state.playerSpellsCastThisTurn[casterId] ?: 0) > 0) continue
-                }
-                // `duringYourTurnOnly` (Zaffai and the Tempests' "during each of your turns").
-                if (ability.duringYourTurnOnly && !state.isActiveTurnFor(casterId)) continue
-                // `oncePerTurn` ("Once each turn", As Foretold): only while this specific source
-                // hasn't already been used this turn — on any player's turn.
-                if (ability.oncePerTurn) {
-                    if (container.has<com.wingedsheep.engine.state.components.battlefield.MayCastWithoutPayingCostUsedThisTurnComponent>()) continue
-                }
-                // The permission may be scoped to a spell type (e.g. Dracogenesis — Dragons only).
-                // When the caller knows the spell being cast, enforce the filter; with no spell in
-                // hand (a generic "does any free-cast source exist?" probe) a filtered source still
-                // counts, since some castable spell may match.
-                if (spellCardDef != null && ability.spellFilter != GameObjectFilter.Any &&
-                    !matchesCardDefinition(spellCardDef, ability.spellFilter, entityId, state, state.projectedState, spell = spellTraitsFor(state, spellCardDef, casterId, fromZone = castFromZone))
-                ) continue
-                return true
+                // "Once each turn" (As Foretold): until this source has been used, on any player's turn.
+                if (ability.oncePerTurn &&
+                    container.has<com.wingedsheep.engine.state.components.battlefield.MayCastWithoutPayingCostUsedThisTurnComponent>()) continue
+                if (covers(entityId, state.projectedState.getController(entityId), ability)) yield(entityId to ability)
             }
         }
-        return hasEmblemFreeCastPermission(state, casterId, spellCardDef, castFromZone)
+        for (emblemId in state.emblems) {
+            val emblem = state.getEntity(emblemId) ?: continue
+            for (ability in emblem.get<EmblemStaticAbilityComponent>()?.abilities.orEmpty()) {
+                if (ability !is MayCastWithoutPayingManaCost || ability.firstSpellOfTurnOnly || ability.oncePerTurn) continue
+                if (covers(emblemId, emblem.get<ControllerComponent>()?.playerId, ability)) yield(emblemId to ability)
+            }
+        }
     }
 
     /**
@@ -2977,94 +2995,25 @@ class CostCalculator(
     }
 
     /**
-     * The emblem half of [hasFreeCastPermission] (Tamiyo, Field Researcher's −7). Emblems are
-     * synthetic entities that live outside every zone, so the battlefield scan can't see them;
-     * their statics are read from
-     * [com.wingedsheep.engine.state.components.identity.EmblemStaticAbilityComponent] instead.
+     * The battlefield source whose `oncePerTurn` permission a free cast uses up — or null when an
+     * unlimited permission covers the cast, so that no once-per-turn use is spent. With several
+     * once-per-turn sources, the first one. Errs toward preserving the player's once-per-turn use
+     * whenever an unlimited source could have paid.
      *
-     * The `firstSpellOfTurnOnly` / `oncePerTurn` gates are deliberately not honored here: those key
-     * off a *battlefield source* being marked used, and no emblem prints them. An emblem carrying
-     * one would silently grant an unlimited permission, so it is rejected outright rather than
-     * approximated.
-     */
-    private fun hasEmblemFreeCastPermission(
-        state: GameState,
-        casterId: EntityId,
-        spellCardDef: CardDefinition?,
-        castFromZone: com.wingedsheep.sdk.core.Zone?
-    ): Boolean {
-        for (entityId in state.emblems) {
-            val container = state.getEntity(entityId) ?: continue
-            val statics = container
-                .get<com.wingedsheep.engine.state.components.identity.EmblemStaticAbilityComponent>()
-                ?: continue
-            val emblemController = container
-                .get<com.wingedsheep.engine.state.components.identity.ControllerComponent>()
-                ?.playerId
-            for (ability in statics.abilities) {
-                if (ability !is MayCastWithoutPayingManaCost) continue
-                if (ability.firstSpellOfTurnOnly || ability.oncePerTurn) continue
-                if (ability.duringYourTurnOnly && !state.isActiveTurnFor(casterId)) continue
-                if (!ability.allowsCastFrom(castFromZone)) continue
-                if (ability.controllerOnly && emblemController != casterId) continue
-                if (spellCardDef != null && ability.spellFilter != GameObjectFilter.Any &&
-                    !matchesCardDefinition(spellCardDef, ability.spellFilter, entityId, state, state.projectedState, spell = spellTraitsFor(state, spellCardDef, casterId, fromZone = castFromZone))
-                ) continue
-                return true
-            }
-        }
-        return false
-    }
-
-    /**
-     * After a successful free cast via [MayCastWithoutPayingManaCost], returns the battlefield
-     * source whose `oncePerTurn` permission should be marked used — or null when an unlimited
-     * (non-`oncePerTurn`) source for [casterId] already grants this cast, so no once-per-turn use
-     * is consumed. With several once-per-turn sources, returns the first eligible one. Errs toward
-     * preserving the player's once-per-turn use whenever an unlimited source could have paid.
+     * [state] is the state the cast began in: once the spell counts as cast, "the first spell you cast
+     * each turn" (Weftwalking) no longer reads as covering it.
      */
     fun oncePerTurnFreeCastSourceToConsume(
         state: GameState,
         casterId: EntityId,
         spellCardDef: CardDefinition?,
-        castFromZone: com.wingedsheep.sdk.core.Zone? = null
+        castFromZone: Zone? = null
     ): EntityId? {
-        // An emblem's permission is always unlimited, so it covers this cast on its own and no
-        // battlefield once-per-turn use should be consumed.
-        if (hasEmblemFreeCastPermission(state, casterId, spellCardDef, castFromZone)) return null
-        // Same for a pending free-cast grant — it pays for this cast (a one-shot rider is itself
-        // consumed by the cast; a whole-turn grant never is), so a Zaffai-style once-per-turn use
-        // must not be burned as well.
+        // A pending grant pays for this cast by itself (a one-shot rider is consumed by the cast, a
+        // whole-turn grant never is).
         if (hasFreeCastRider(state, casterId, spellCardDef, castFromZone)) return null
-        var oncePerTurnCandidate: EntityId? = null
-        for (entityId in state.getBattlefield()) {
-            val container = state.getEntity(entityId) ?: continue
-            val permanentDef = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
-            // Fold in unlocked Room-face statics (CR 709.5) so a face-level Warped Space is seen.
-            for (ability in com.wingedsheep.engine.state.components.identity.RoomFaceStatics.activeStaticAbilities(state, entityId, container, permanentDef)) {
-                if (ability !is MayCastWithoutPayingManaCost) continue
-                // A zone-scoped source (Warped Space: exile only) is only a candidate for a cast from
-                // one of its zones, so it isn't burned by a free cast granted by a different source.
-                if (!ability.allowsCastFrom(castFromZone)) continue
-                if (ability.controllerOnly) {
-                    val controllerId = state.projectedState.getController(entityId) ?: continue
-                    if (controllerId != casterId) continue
-                }
-                if (spellCardDef != null && ability.spellFilter != GameObjectFilter.Any &&
-                    !matchesCardDefinition(spellCardDef, ability.spellFilter, entityId, state, state.projectedState, spell = spellTraitsFor(state, spellCardDef, casterId, fromZone = castFromZone))
-                ) continue
-                if (ability.duringYourTurnOnly && !state.isActiveTurnFor(casterId)) continue
-                if (ability.oncePerTurn) {
-                    if (container.has<com.wingedsheep.engine.state.components.battlefield.MayCastWithoutPayingCostUsedThisTurnComponent>()) continue
-                    if (oncePerTurnCandidate == null) oncePerTurnCandidate = entityId
-                } else {
-                    // An unlimited / first-spell source already grants this free cast — don't burn
-                    // a once-per-turn use.
-                    return null
-                }
-            }
-        }
-        return oncePerTurnCandidate
+        val permissions = freeCastPermissions(state, casterId, spellCardDef, castFromZone).toList()
+        return permissions.takeIf { all -> all.all { (_, ability) -> ability.oncePerTurn } }?.firstOrNull()?.first
     }
 
     /**

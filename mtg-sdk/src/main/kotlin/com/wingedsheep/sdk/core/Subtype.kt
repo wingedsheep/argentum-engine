@@ -425,6 +425,9 @@ value class Subtype(val value: String) {
             else -> emptySet()
         }
 
+        /** Whether [subtype] is one of the creature types (CR 205.3m). */
+        fun isCreatureType(subtype: String): Boolean = subtype in CREATURE_TYPE_SET
+
         private val CREATURE_AND_KINDRED = setOf(CardType.CREATURE, CardType.KINDRED)
         private val LAND_ONLY = setOf(CardType.LAND)
         private val ARTIFACT_ONLY = setOf(CardType.ARTIFACT)
