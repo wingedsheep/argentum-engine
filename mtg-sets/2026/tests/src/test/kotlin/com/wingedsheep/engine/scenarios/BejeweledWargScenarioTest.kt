@@ -1,6 +1,5 @@
 package com.wingedsheep.engine.scenarios
 
-import com.wingedsheep.engine.core.AssignDamageDecision
 import com.wingedsheep.engine.core.ChooseOptionDecision
 import com.wingedsheep.engine.core.CombatResolutionDecision
 import com.wingedsheep.engine.core.OptionChosenResponse
@@ -44,7 +43,6 @@ class BejeweledWargScenarioTest : ScenarioTestBase() {
             if (pending is ChooseOptionDecision) return pending
             when {
                 pending is CombatResolutionDecision -> game.submitDefaultCombatDamage()
-                pending is AssignDamageDecision -> game.submitDefaultDamageAssignment()
                 pending != null -> error("unexpected pending decision: $pending")
                 game.state.step == Step.DECLARE_BLOCKERS && !blockersDeclared -> {
                     blockersDeclared = true

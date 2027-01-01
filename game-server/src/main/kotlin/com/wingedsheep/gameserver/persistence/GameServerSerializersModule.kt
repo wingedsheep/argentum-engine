@@ -46,9 +46,7 @@ val gameServerSerializersModule = SerializersModule {
         subclass(ClientEvent.HandLookedAt::class)
         subclass(ClientEvent.HandRevealed::class)
         subclass(ClientEvent.CardsRevealed::class)
-        subclass(ClientEvent.ScryCompleted::class)
         subclass(ClientEvent.PermanentsSacrificed::class)
-        subclass(ClientEvent.LibraryReordered::class)
     }
 }
 

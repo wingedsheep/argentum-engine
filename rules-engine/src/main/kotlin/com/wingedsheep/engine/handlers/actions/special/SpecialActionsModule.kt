@@ -12,7 +12,7 @@ import com.wingedsheep.engine.handlers.actions.ActionHandlerModule
  * - TakePlayerAction: Using a permission an effect gave the player
  *
  * Modal spell mode selection and target selection go through [SubmitDecision] with the
- * appropriate [DecisionResponse] subtype (`ModesChosenResponse`, `TargetsResponse`) — see
+ * appropriate [DecisionResponse] subtype (`OptionChosenResponse`, `TargetsResponse`) — see
  * `handlers/actions/decision/SubmitDecisionHandler.kt`. There is no separate action type for them.
  */
 class SpecialActionsModule(

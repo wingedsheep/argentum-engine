@@ -7,7 +7,6 @@ import com.wingedsheep.engine.state.components.combat.BlockedComponent
 import com.wingedsheep.engine.state.components.combat.BlockingComponent
 import com.wingedsheep.engine.state.components.combat.DamageAssignmentComponent
 import com.wingedsheep.engine.state.components.combat.DamageAssignmentOrderComponent
-import com.wingedsheep.engine.state.components.combat.RequiresManualDamageAssignmentComponent
 import com.wingedsheep.sdk.model.EntityId
 
 /**
@@ -48,7 +47,6 @@ object CombatRemovalHelper {
                 .without<DamageAssignmentComponent>()
                 .without<DamageAssignmentOrderComponent>()
                 .without<AttackerOrderComponent>()
-                .without<RequiresManualDamageAssignmentComponent>()
         }
 
         if (isAttacking) {
@@ -86,7 +84,6 @@ object CombatRemovalHelper {
                             .without<BlockedComponent>()
                             .without<DamageAssignmentComponent>()
                             .without<DamageAssignmentOrderComponent>()
-                            .without<RequiresManualDamageAssignmentComponent>()
                     }
                 } else {
                     newState.updateEntity(attackerId) { container ->

@@ -217,7 +217,6 @@ class CombatManager(
                 .without<DamageAssignmentOrderComponent>()
                 .without<AttackerOrderComponent>()
                 .without<FirstStrikeStepAssignerComponent>()
-                .without<RequiresManualDamageAssignmentComponent>()
                 .without<AttackersDeclaredThisCombatComponent>()
                 .without<BlockersDeclaredThisCombatComponent>()
                 .without<TeamBlockerChoicesComponent>()

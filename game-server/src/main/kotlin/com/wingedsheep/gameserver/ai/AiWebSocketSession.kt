@@ -372,16 +372,6 @@ class AiWebSocketSession(
                         )
                     )
                 }
-                is com.wingedsheep.engine.core.AssignDamageDecision -> {
-                    logger.info("AI fallback: using default damage assignment")
-                    ActionResponse.SubmitDecision(
-                        aiPlayerId,
-                        com.wingedsheep.engine.core.DamageAssignmentResponse(
-                            decisionId = pendingDecision.id,
-                            assignments = pendingDecision.defaultAssignments
-                        )
-                    )
-                }
                 is com.wingedsheep.engine.core.CombatResolutionDecision -> {
                     logger.info("AI fallback: confirming default combat damage board")
                     ActionResponse.SubmitDecision(

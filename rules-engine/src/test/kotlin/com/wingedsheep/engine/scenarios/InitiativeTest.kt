@@ -12,7 +12,6 @@ import com.wingedsheep.engine.core.OrderObjectsDecision
 import com.wingedsheep.engine.core.OrderedResponse
 import com.wingedsheep.engine.core.PlayerConfig
 import com.wingedsheep.engine.core.ReorderLibraryDecision
-import com.wingedsheep.engine.core.SearchLibraryDecision
 import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.event.InitiativeAbilities
 import com.wingedsheep.engine.mechanics.dungeon.DungeonService
@@ -289,7 +288,6 @@ class InitiativeTest : ScenarioTestBase() {
                 null -> passPriority()
                 is OrderObjectsDecision -> submitDecision(OrderedResponse(d.id, d.objects))
                 is ReorderLibraryDecision -> submitDecision(OrderedResponse(d.id, d.cards))
-                is SearchLibraryDecision -> submitDecision(CardsSelectedResponse(d.id, emptyList()))
                 is SelectCardsDecision -> submitDecision(CardsSelectedResponse(d.id, d.options.take(d.minSelections)))
                 is ChooseOptionDecision -> submitDecision(
                     OptionChosenResponse(d.id, roomChoice?.let { d.options.indexOf(it) }?.takeIf { it >= 0 } ?: 0)

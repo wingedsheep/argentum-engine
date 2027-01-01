@@ -129,6 +129,6 @@ test('card does X', async ({ createGame }) => {
 - **DamageDistributionModal** (e.g., Forked Lightning): Uses +/- buttons per target, "Cast Spell" button (not "Confirm
   Damage"). Each target starts at `minPerTarget=1`. Use `increaseDamageAllocation(name, times)` +
   `castSpellFromDistribution()`.
-- **OrderBlockers button:** May be outside viewport — use `evaluate(el => el.click())` for JS-level click.
+- **"Confirm Order" button:** May be outside viewport — use `evaluate(el => el.click())` for JS-level click.
 - **Stack items always stop opponent:** Opponent always gets to see and manually resolve stack items (spells,
   abilities, triggers). Use `p2.pass()` or `p2.resolveStack('Name')`.

@@ -276,20 +276,12 @@ private fun randomDecisionResponse(decision: PendingDecision, rng: Random): Deci
 
         is YesNoDecision -> YesNoResponse(decision.id, rng.nextBoolean())
 
-        is BatchYesNoDecision -> BatchYesNoResponse(decision.id, choice = rng.nextBoolean(), applyToAll = true)
-
         is ChooseReplacementDecision -> {
             val fromIndex = rng.nextInt(decision.fromOptions.size)
             val allowed = decision.allowedToByFrom.getOrNull(fromIndex)
             val toIndex = if (allowed != null && allowed.isNotEmpty()) allowed[rng.nextInt(allowed.size)]
             else rng.nextInt(decision.toOptions.size)
             ReplacementChosenResponse(decision.id, fromIndex, toIndex)
-        }
-
-        is ChooseModeDecision -> {
-            val available = decision.modes.filter { it.available }
-            val count = rng.nextInt(decision.minModes, decision.maxModes + 1).coerceAtMost(available.size)
-            ModesChosenResponse(decision.id, available.shuffled(rng).take(count).map { it.index })
         }
 
         is ChooseColorDecision -> {
@@ -330,9 +322,6 @@ private fun randomDecisionResponse(decision: PendingDecision, rng: Random): Deci
         is ChooseOptionDecision ->
             OptionChosenResponse(decision.id, rng.nextInt(decision.options.size))
 
-        is AssignDamageDecision ->
-            DamageAssignmentResponse(decision.id, decision.defaultAssignments)
-
         is CombatResolutionDecision ->
             CombatResolutionResponse(decision.id, decision.edges.map { DamageEdgeAmount(it.id, it.amount) })
 
@@ -354,12 +343,6 @@ private fun randomDecisionResponse(decision: PendingDecision, rng: Random): Deci
                 budget -= pick.value.cost
             }
             BudgetModalResponse(decision.id, selected)
-        }
-
-        is SearchLibraryDecision -> {
-            val count = rng.nextInt(decision.minSelections, decision.maxSelections + 1)
-                .coerceAtMost(decision.options.size)
-            CardsSelectedResponse(decision.id, decision.options.shuffled(rng).take(count))
         }
 
         is ReorderLibraryDecision ->

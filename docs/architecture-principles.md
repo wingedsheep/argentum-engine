@@ -943,10 +943,7 @@ engine captures a single immutable [`EntitySnapshot`](../rules-engine/src/main/k
 at the instant the permanent leaves (power, toughness, counters, keywords, type line, controller,
 combat pairings, token-ness, damage taken, …). `ZoneChangeEvent.lastKnown` carries it for
 death/leave triggers; cost-time references (sacrificed / tapped / chosen permanents, a
-self-sacrificing source) carry lists of the same type. `EntitySnapshot` and the live, projection-
-backed `LiveEntityView` both implement one `EntityView` interface, so a read site asks for one view
-of an entity — live if it is still on the battlefield, otherwise its snapshot — and reads the same
-accessors either way. Whether a given reference falls back to its snapshot once the permanent has
+self-sacrificing source) carry lists of the same type. Whether a given reference falls back to its snapshot once the permanent has
 left is a declared property, not ad-hoc per-call logic: `lkiPolicyFor(reference)` is an exhaustive
 `when` over `EffectTarget.SingleEntity` returning `LIVE_THEN_LKI` or `LIVE_ONLY`, so a new reference
 variant is a compile error until its last-known behavior is classified — and filtered enumeration

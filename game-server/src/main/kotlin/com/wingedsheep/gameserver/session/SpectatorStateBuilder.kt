@@ -21,7 +21,6 @@ import com.wingedsheep.engine.view.ClientStateTransformer
 import com.wingedsheep.engine.view.DecisionMasker
 import com.wingedsheep.engine.view.Visibility
 import com.wingedsheep.gameserver.protocol.ServerMessage
-import com.wingedsheep.sdk.core.Format
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.model.EntityId
@@ -100,17 +99,13 @@ class SpectatorStateBuilder(
             is com.wingedsheep.engine.core.PlayCardDecision -> "Playing a card"
             is ChooseTargetsDecision -> "Choosing targets"
             is YesNoDecision -> "Making a choice"
-            is BatchYesNoDecision -> "Making a choice"
-            is ChooseModeDecision -> "Choosing mode"
             is ChooseColorDecision -> "Choosing a color"
             is ChooseNumberDecision -> "Choosing a number"
             is DistributeDecision -> "Distributing"
             is OrderObjectsDecision -> decision.activityText
             is com.wingedsheep.engine.core.OrderTriggersDecision -> "Ordering triggers"
             is SplitPilesDecision -> "Splitting piles"
-            is SearchLibraryDecision -> "Searching library"
             is ReorderLibraryDecision -> "Reordering cards"
-            is AssignDamageDecision -> "Assigning damage"
             is CombatResolutionDecision -> "Assigning combat damage"
             is ChooseOptionDecision -> "Making a choice"
             is ChooseReplacementDecision -> "Changing text"

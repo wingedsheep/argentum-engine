@@ -1,12 +1,9 @@
 package com.wingedsheep.engine.support
 
 import com.wingedsheep.engine.core.ActionProcessor
-import com.wingedsheep.engine.core.AssignDamageDecision
-import com.wingedsheep.engine.core.BatchYesNoDecision
 import com.wingedsheep.engine.core.BudgetModalDecision
 import com.wingedsheep.engine.core.CardsRevealedEvent
 import com.wingedsheep.engine.core.ChooseColorDecision
-import com.wingedsheep.engine.core.ChooseModeDecision
 import com.wingedsheep.engine.core.ChooseNumberDecision
 import com.wingedsheep.engine.core.ChooseOptionDecision
 import com.wingedsheep.engine.core.ChooseReplacementDecision
@@ -25,7 +22,6 @@ import com.wingedsheep.engine.core.PendingDecision
 import com.wingedsheep.engine.core.PlayCardDecision
 import com.wingedsheep.engine.core.ReorderLibraryDecision
 import com.wingedsheep.engine.core.SearchCardInfo
-import com.wingedsheep.engine.core.SearchLibraryDecision
 import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.core.SelectManaSourcesDecision
 import com.wingedsheep.engine.core.SplitPilesDecision
@@ -628,14 +624,13 @@ class HiddenIdentityForkChecker(private val registry: CardRegistry) {
             is OrderObjectsDecision -> masked.cardInfo.orEmpty().mapValues { it.value.name }
             is OrderTriggersDecision -> masked.triggers.associate { it.sourceId to it.sourceName }
             is SplitPilesDecision -> masked.cardInfo.orEmpty().mapValues { it.value.name }
-            is SearchLibraryDecision -> masked.cards.mapValues { it.value.name }
             is ReorderLibraryDecision -> masked.cardInfo.mapValues { it.value.name }
             is CombatResolutionDecision ->
                 masked.attackers.associate { it.id to it.name } + masked.blockers.associate { it.id to it.name }
             is SelectManaSourcesDecision -> masked.availableSources.associate { it.entityId to it.name }
-            is ChooseTargetsDecision, is YesNoDecision, is BatchYesNoDecision, is ChooseModeDecision,
+            is ChooseTargetsDecision, is YesNoDecision,
             is ChooseColorDecision, is ChooseNumberDecision, is DistributeDecision, is ChooseOptionDecision,
-            is ChooseReplacementDecision, is AssignDamageDecision, is BudgetModalDecision,
+            is ChooseReplacementDecision, is BudgetModalDecision,
             is FlipOntoBattlefieldDecision, is PlayCardDecision -> emptyMap()
         }
         return fromContext + fromFields
@@ -647,16 +642,14 @@ class HiddenIdentityForkChecker(private val registry: CardRegistry) {
         is OrderObjectsDecision -> masked.objects.toSet()
         is OrderTriggersDecision -> masked.triggers.flatMap { listOfNotNull(it.sourceId, it.triggeringEntityId) }.toSet()
         is SplitPilesDecision -> masked.cards.toSet()
-        is SearchLibraryDecision -> masked.options.toSet()
         is ReorderLibraryDecision -> masked.cards.toSet()
         is CombatResolutionDecision -> emptySet()
         is SelectManaSourcesDecision -> masked.autoPaySuggestion.toSet()
         is ChooseTargetsDecision -> masked.legalTargets.values.flatten().toSet()
         is DistributeDecision -> masked.targets.toSet()
         is ChooseOptionDecision -> masked.optionCardIds.orEmpty().values.flatten().toSet()
-        is AssignDamageDecision -> (masked.orderedTargets + masked.attackerId).toSet()
         is PlayCardDecision -> setOf(masked.cardId)
-        is YesNoDecision, is BatchYesNoDecision, is ChooseModeDecision, is ChooseColorDecision,
+        is YesNoDecision, is ChooseColorDecision,
         is ChooseNumberDecision, is ChooseReplacementDecision, is BudgetModalDecision,
         is FlipOntoBattlefieldDecision -> emptySet()
     }
@@ -665,8 +658,6 @@ class HiddenIdentityForkChecker(private val registry: CardRegistry) {
     private fun textOf(masked: PendingDecision): List<String> {
         val specific = when (masked) {
             is YesNoDecision -> listOfNotNull(masked.yesText, masked.noText, masked.hint, masked.yesDetail, masked.noDetail)
-            is BatchYesNoDecision -> listOf(masked.yesText, masked.noText)
-            is ChooseModeDecision -> masked.modes.map { it.text }
             is ChooseOptionDecision -> masked.options
             is ChooseReplacementDecision -> masked.fromOptions + masked.toOptions
             is SelectCardsDecision -> listOfNotNull(masked.selectedLabel, masked.remainderLabel)

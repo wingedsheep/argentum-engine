@@ -7,7 +7,7 @@ import { test, expect } from '../../fixtures/scenarioFixture'
  * "Search your library for a sorcery card, reveal it, then shuffle
  *  your library and put that card on top."
  *
- * Covers: Library search overlay UI (SearchLibraryDecision / ZoneSelectionUI)
+ * Covers: Library search overlay UI (SelectCardsDecision / ZoneSelectionUI)
  */
 test.describe('Personal Tutor', () => {
   test('search library for a sorcery card', async ({ createGame }) => {

@@ -20,9 +20,6 @@ import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.model.GameRng
 import com.wingedsheep.sdk.model.PrintingRef
-import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.scripting.KeywordAbility
-import com.wingedsheep.sdk.scripting.ProtectionScope
 
 /**
  * Configuration for a player joining a game.
@@ -928,28 +925,6 @@ class GameInitializer(
             events.add(CardsDrawnEvent(playerId, drawnCardIds.size, drawnCardIds, cardNames))
 
             return currentState to events
-        }
-
-        /**
-         * Create a simple two-player game for testing.
-         * Both players get the same deck.
-         */
-        fun createTestGame(
-            cardRegistry: CardRegistry,
-            deck: Deck,
-            player1Name: String = "Player 1",
-            player2Name: String = "Player 2"
-        ): InitializationResult {
-            val initializer = GameInitializer(cardRegistry)
-            return initializer.initializeGame(
-                GameConfig(
-                    players = listOf(
-                        PlayerConfig(player1Name, deck),
-                        PlayerConfig(player2Name, deck)
-                    ),
-                    skipMulligans = true
-                )
-            )
         }
     }
 }

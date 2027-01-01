@@ -3,14 +3,11 @@ import { useGameStore } from '@/store/gameStore.ts'
 import type { EntityId, ChooseTargetsDecision } from '@/types'
 import { ZoneType } from '@/types'
 import { useResponsive } from '@/hooks/useResponsive.ts'
-import { LibrarySearchUI } from './LibrarySearchUI'
 import { ReorderCardsUI } from './ReorderCardsUI'
 import { OrderBlockersUI } from './OrderBlockersUI'
 import { OrderTriggersUI } from './OrderTriggersUI'
-import { CombatDamageAssignmentModal } from './CombatDamageAssignmentModal'
 import { CombatResolutionBoard } from './CombatResolutionBoard'
 import { YesNoDecisionUI } from './YesNoDecisionUI'
-import { BatchYesNoDecisionUI } from './BatchYesNoDecisionUI'
 import { ChooseNumberDecisionUI } from './ChooseNumberDecisionUI'
 import { ChooseOptionDecisionUI } from './ChooseOptionDecisionUI'
 import { DungeonChoiceDecisionUI, dungeonChoiceKind } from './DungeonChoiceDecisionUI'
@@ -76,11 +73,6 @@ export function DecisionUI() {
     return <ManaSourceSelectionUI key={pendingDecision.id} decision={pendingDecision} />
   }
 
-  // Handle SearchLibraryDecision with dedicated UI
-  if (pendingDecision.type === 'SearchLibraryDecision') {
-    return <LibrarySearchUI key={pendingDecision.id} decision={pendingDecision} responsive={responsive} />
-  }
-
   // Handle ReorderLibraryDecision with dedicated UI
   if (pendingDecision.type === 'ReorderLibraryDecision') {
     return <ReorderCardsUI key={pendingDecision.id} decision={pendingDecision} responsive={responsive} />
@@ -91,7 +83,7 @@ export function DecisionUI() {
     return <OrderTriggersUI key={pendingDecision.id} decision={pendingDecision} />
   }
 
-  // Handle OrderObjectsDecision (e.g., damage assignment order for blockers)
+  // Handle OrderObjectsDecision (the order of cards in a graveyard or library, planar cards or spell copies, titled by the server)
   if (pendingDecision.type === 'OrderObjectsDecision') {
     // The server supplies labels for other ordered zones, including graveyards.
     if (pendingDecision.context.phase === 'COMBAT' || pendingDecision.orderingTitle) {
@@ -123,30 +115,6 @@ export function DecisionUI() {
     return (
       <div className={styles.overlay}>
         <YesNoDecisionUI
-          key={pendingDecision.id}
-          decision={pendingDecision}
-          gameState={gameState}
-          onMinimize={() => setDecisionMinimized(true)}
-        />
-      </div>
-    )
-  }
-
-  // Handle BatchYesNoDecision (one yes/no covering N identical optional triggers)
-  if (pendingDecision.type === 'BatchYesNoDecision') {
-    if (decisionMinimized) {
-      return (
-        <button
-          className={styles.floatingReturnButton}
-          onClick={() => setDecisionMinimized(false)}
-        >
-          {returnLabel}
-        </button>
-      )
-    }
-    return (
-      <div className={styles.overlay}>
-        <BatchYesNoDecisionUI
           key={pendingDecision.id}
           decision={pendingDecision}
           gameState={gameState}
@@ -214,11 +182,6 @@ export function DecisionUI() {
   // DistributeDecision is handled inline on the board (GameCard + LifeDisplay + GameBoard confirm bar)
   if (pendingDecision.type === 'DistributeDecision') {
     return null
-  }
-
-  // Handle AssignDamageDecision (legacy per-attacker combat damage assignment)
-  if (pendingDecision.type === 'AssignDamageDecision') {
-    return <CombatDamageAssignmentModal key={pendingDecision.id} decision={pendingDecision} />
   }
 
   // Handle CombatResolutionDecision (the bipartite combat resolution board)

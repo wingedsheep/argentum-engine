@@ -7,10 +7,8 @@ import com.wingedsheep.engine.state.GameState
 /**
  * Resolves "complex" engine decisions — `ChooseTargetsDecision`,
  * `DistributeDecision`, `OrderObjectsDecision`, `SplitPilesDecision`,
- * `SearchLibraryDecision`, `ReorderLibraryDecision`, `AssignDamageDecision`,
- * `SelectManaSourcesDecision`, multi-select `SelectCardsDecision`, and
- * multi-mode `ChooseModeDecision` — that the gym can't fold into a single
- * numeric action space.
+ * `ReorderLibraryDecision`, `SelectManaSourcesDecision`, and multi-select
+ * `SelectCardsDecision` — that the gym can't fold into a single numeric action space.
  *
  * This is a strategic policy seam: it chooses one response. It remains the
  * fallback when [StructuredDecisionExpander] reports a decision family as unsupported; that

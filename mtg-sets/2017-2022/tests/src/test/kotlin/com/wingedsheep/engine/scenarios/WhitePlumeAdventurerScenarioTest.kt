@@ -1,7 +1,6 @@
 package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.CardsSelectedResponse
-import com.wingedsheep.engine.core.SearchLibraryDecision
 import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.mechanics.dungeon.DungeonService
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
@@ -36,7 +35,6 @@ class WhitePlumeAdventurerScenarioTest : ScenarioTestBase() {
             while ((game.state.stack.isNotEmpty() || game.state.pendingDecision != null) && guard++ < 20) {
                 when (val d = game.state.pendingDecision) {
                     null -> game.passPriority()
-                    is SearchLibraryDecision -> game.submitDecision(CardsSelectedResponse(d.id, emptyList()))
                     // Undercity's search is asked even when it can find nothing (#3340).
                     is com.wingedsheep.engine.core.SelectCardsDecision -> game.submitDecision(CardsSelectedResponse(d.id, emptyList()))
                     else -> error("Unexpected decision $d")

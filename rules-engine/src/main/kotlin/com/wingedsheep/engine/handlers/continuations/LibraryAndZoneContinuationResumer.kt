@@ -26,7 +26,6 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.effects.CastAnyNumberFromCollectionWithoutPayingCostEffect
 import com.wingedsheep.sdk.scripting.effects.CastFromCollectionWithoutPayingCostEffect
 import com.wingedsheep.sdk.scripting.effects.PlayFromCollectionWithoutPayingCostEffect
-import com.wingedsheep.sdk.scripting.effects.SearchDestination
 import com.wingedsheep.sdk.scripting.effects.SelectionRestriction
 import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 
@@ -43,10 +42,7 @@ class LibraryAndZoneContinuationResumer(
         resumer(GraveyardOrderContinuation::class, ::resumeGraveyardOrder),
         resumer(RetainStickersContinuation::class, ::resumeStickerRetention),
         resumer(PlanarBottomOrderContinuation::class, ::resumePlanarBottomOrder),
-        resumer(ReturnFromGraveyardContinuation::class, ::resumeReturnFromGraveyard),
         resumer(MoveCollectionOrderContinuation::class, ::resumeMoveCollectionOrder),
-        resumer(PutOnBottomOfLibraryContinuation::class, ::resumePutOnBottomOfLibrary),
-        resumer(PutFromHandContinuation::class, ::resumePutFromHand),
         resumer(SelectFromCollectionContinuation::class, ::resumeSelectFromCollection),
         resumer(ChooseOnePerCategoryContinuation::class, ::resumeChooseOnePerCategory),
         resumer(ChoosePileContinuation::class, ::resumeChoosePile),
@@ -114,48 +110,6 @@ class LibraryAndZoneContinuationResumer(
         return checkForMore(reordered, continuation.events + GraveyardOrderedEvent(continuation.ownerId, response.orderedObjects))
     }
 
-    fun resumeReturnFromGraveyard(
-        state: GameState,
-        continuation: ReturnFromGraveyardContinuation,
-        response: DecisionResponse,
-        checkForMore: CheckForMore
-    ): ExecutionResult {
-        if (response !is CardsSelectedResponse) {
-            return ExecutionResult.error(state, "Expected card selection response for graveyard search")
-        }
-
-        val playerId = continuation.playerId
-        val selectedCards = response.selectedCards
-
-        // Empty selection — no card returned
-        if (selectedCards.isEmpty()) {
-            return checkForMore(state, emptyList())
-        }
-
-        val cardId = selectedCards.first()
-        val graveyardZone = ZoneKey(playerId, Zone.GRAVEYARD)
-
-        // Validate card is still in graveyard
-        if (cardId !in state.getZone(graveyardZone)) {
-            return checkForMore(state, emptyList())
-        }
-
-        val destZone = when (continuation.destination) {
-            SearchDestination.HAND -> Zone.HAND
-            SearchDestination.BATTLEFIELD -> Zone.BATTLEFIELD
-            else -> return ExecutionResult.error(state, "Unsupported destination: ${continuation.destination}")
-        }
-
-        // Delegate zone movement to ZoneTransitionService for full cleanup + entry setup
-        val transitionResult = services.zones.moveToZone(
-            state, cardId, destZone,
-            com.wingedsheep.engine.handlers.effects.ZoneEntryOptions(controllerId = playerId),
-            ZoneKey(playerId, Zone.GRAVEYARD)
-        )
-
-        return checkForMore(transitionResult.state, transitionResult.events)
-    }
-
     /**
      * Resume after player ordered cards for a MoveCollection with ControllerChooses order.
      *
@@ -218,80 +172,6 @@ class LibraryAndZoneContinuationResumer(
         }
 
         return checkForMore(newState, listOf(reordered))
-    }
-
-    /**
-     * Resume after player ordered cards to put on the bottom of their library.
-     *
-     * Same as resumeReorderLibrary but places cards on the BOTTOM of the library
-     * instead of the top. Used for effects like Erratic Explosion.
-     */
-    fun resumePutOnBottomOfLibrary(
-        state: GameState,
-        continuation: PutOnBottomOfLibraryContinuation,
-        response: DecisionResponse,
-        checkForMore: CheckForMore
-    ): ExecutionResult {
-        if (response !is OrderedResponse) {
-            return ExecutionResult.error(state, "Expected ordered response for library bottom reorder")
-        }
-
-        val playerId = continuation.playerId
-        val orderedCards = response.orderedObjects
-        val libraryZone = ZoneKey(playerId, Zone.LIBRARY)
-
-        // These are the same library objects, possibly detached by an older saved continuation.
-        // Reinsert through the shared entry helper so the retained logical visit is preserved.
-        var newState = state
-        for (cardId in orderedCards) newState = newState.removeFromZone(libraryZone, cardId)
-        for (cardId in orderedCards) newState = newState.addToZone(libraryZone, cardId)
-
-        val events = listOf(
-            LibraryReorderedEvent(
-                playerId = playerId,
-                cardCount = orderedCards.size,
-                source = continuation.sourceName
-            )
-        )
-
-        return checkForMore(newState, events)
-    }
-
-    fun resumePutFromHand(
-        state: GameState,
-        continuation: PutFromHandContinuation,
-        response: DecisionResponse,
-        checkForMore: CheckForMore
-    ): ExecutionResult {
-        if (response !is CardsSelectedResponse) {
-            return ExecutionResult.error(state, "Expected card selection response for put-from-hand")
-        }
-
-        // Player selected 0 cards — declined
-        if (response.selectedCards.isEmpty()) {
-            return checkForMore(state, emptyList())
-        }
-
-        val cardId = response.selectedCards.first()
-        val playerId = continuation.playerId
-        val handZone = ZoneKey(playerId, Zone.HAND)
-
-        // Verify card is still in hand
-        if (cardId !in state.getZone(handZone)) {
-            return checkForMore(state, emptyList())
-        }
-
-        // Delegate zone movement to ZoneTransitionService for full entry setup (including Saga entry)
-        val transitionResult = services.zones.moveToZone(
-            state, cardId, Zone.BATTLEFIELD,
-            com.wingedsheep.engine.handlers.effects.ZoneEntryOptions(
-                controllerId = playerId,
-                tapped = continuation.entersTapped
-            ),
-            ZoneKey(playerId, Zone.HAND)
-        )
-
-        return checkForMore(transitionResult.state, transitionResult.events)
     }
 
     /**

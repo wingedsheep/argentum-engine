@@ -13,13 +13,9 @@ internal class JevDecisions(private val q: JevChoices, private val label: (Entit
     fun answer(d: PendingDecision): DecisionResponse = when (d) {
         is PlayCardDecision -> PlayCardResponse(d.id, requireNotNull(playCard)(d))
         is YesNoDecision -> YesNoResponse(d.id, q.pick(d.prompt, listOfNotNull(true.takeIf { d.yesAvailable }, false)) { if (it) d.yesText else d.noText })
-        is BatchYesNoDecision -> BatchYesNoResponse(d.id,
-            q.pick(d.prompt, listOf(true, false)) { if (it) d.yesText else d.noText }, applyToAll = false)
         is ChooseOptionDecision -> OptionChosenResponse(d.id, q.pick(d.prompt, d.options.indices.toList()) { d.options[it] })
         is ChooseNumberDecision -> NumberChosenResponse(d.id, q.number(d.prompt, d.practicalRange.first, d.practicalRange.last))
         is ChooseColorDecision -> d.answerWith(listOf(q.pick(d.prompt, d.availableColors.toList())))
-        is ChooseModeDecision -> ModesChosenResponse(d.id,
-            q.select(d.prompt, d.modes.filter { it.available }, d.minModes, d.maxModes) { it.text }.map { it.index })
         is SelectCardsDecision -> if (d.minTotalPower != null || d.minDistinctCardTypes != null) {
             val payment = if (d.minDistinctCardTypes != null) d.cardTypePayment() else d.powerPayment(power)
             val selected = if (payment.isEmpty() || d.minSelections > 0) payment else
@@ -31,7 +27,6 @@ internal class JevDecisions(private val q: JevChoices, private val label: (Entit
                 q.pick(d.prompt, listOf(full, emptyList())) { if (it.isEmpty()) "Don't pay" else "Pay the full counter cost" }
             CardsSelectedResponse(d.id, selected)
         } else CardsSelectedResponse(d.id, cards(d.prompt, d.narrowedToSelectionGroup().options, d.minSelections, d.maxSelections))
-        is SearchLibraryDecision -> CardsSelectedResponse(d.id, cards(d.prompt, d.options, d.minSelections, d.maxSelections))
         is ChooseTargetsDecision -> TargetsResponse(d.id, d.targetRequirements.fold(emptyMap()) { chosen, r ->
             chosen + (r.index to cards("${d.prompt}: ${r.description}", d.legalTargetsFor(r.index, chosen), r.minTargets, r.maxTargets))
         })
@@ -79,10 +74,6 @@ internal class JevDecisions(private val q: JevChoices, private val label: (Entit
         }
         is DistributeDecision -> DistributionResponse(d.id,
             distribute(d.prompt, d.targets, d.totalAmount, d.minPerTarget, d.maxPerTarget, d.allowPartial))
-        is AssignDamageDecision -> {
-            val targets = d.orderedTargets + listOfNotNull(d.defenderId.takeIf { d.hasTrample })
-            DamageAssignmentResponse(d.id, distribute(d.prompt, targets, d.availablePower))
-        }
         is CombatResolutionDecision -> {
             val edges = d.edges.filter { it.editableBy == d.playerId }.groupBy { it.sourceId }.flatMap { (source, edges) ->
                 var remaining = edges.maxOf { it.maximum } - d.edges.filter { it.sourceId == source && it.editableBy != d.playerId }.sumOf { it.amount }

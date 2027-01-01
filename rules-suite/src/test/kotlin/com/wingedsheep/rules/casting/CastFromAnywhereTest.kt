@@ -153,7 +153,6 @@ class CastFromAnywhereTest : RulesTest({
                 is YesNoDecision -> yes()
                 is ChooseTargetsDecision -> chooseTargets(aim)
                 is ChooseNumberDecision -> chooseNumber(asked.minValue)
-                is ChooseModeDecision -> chooseMode(0)
                 is ChooseOptionDecision -> chooseOption(shape.face ?: "Gain")
                 else -> error("Unexpected question: $asked")
             }

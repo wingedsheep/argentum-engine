@@ -156,9 +156,7 @@ export function describeAutoAnswer(
     const hidden =
       decision.type === 'SelectCardsDecision'
         ? decision.cardInfo?.[id]?.name
-        : decision.type === 'SearchLibraryDecision'
-          ? decision.cards[id]?.name
-          : undefined
+        : undefined
     return (
       hidden ??
       gameState?.cards[id]?.name ??
@@ -167,16 +165,11 @@ export function describeAutoAnswer(
     )
   }
   switch (decision.type) {
-    case 'SelectCardsDecision':
-    case 'SearchLibraryDecision': {
+    case 'SelectCardsDecision': {
       const picked = (raw.selectedCards as readonly EntityId[] | undefined) ?? []
       if (picked.length === 0) {
         const nothing =
-          decision.type === 'SearchLibraryDecision' || decision.librarySearch
-            ? 'Fail to find'
-            : decision.type === 'SelectCardsDecision' && decision.declineLabel
-              ? decision.declineLabel
-              : 'Nothing to choose'
+          decision.librarySearch ? 'Fail to find' : decision.declineLabel || 'Nothing to choose'
         return `${decision.prompt} — ${nothing}`
       }
       return `Chose ${picked.map(nameOf).join(', ')}`

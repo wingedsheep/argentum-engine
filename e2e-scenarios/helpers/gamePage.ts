@@ -513,7 +513,7 @@ export class GamePage {
   async confirmBlockerOrder() {
     const btn = this.page.getByRole('button', { name: 'Confirm Order' })
     await btn.waitFor({ state: 'visible', timeout: 10_000 })
-    // Button can be outside viewport in the OrderBlockers modal — use JS click
+    // Button can be outside viewport in the ordering dialog — use JS click
     await btn.evaluate((el: HTMLElement) => el.click())
     await this.screenshot('Confirm blocker order')
   }
@@ -562,7 +562,7 @@ export class GamePage {
   }
 
   /**
-   * Decrease damage allocation for a target in the CombatDamageAssignmentModal.
+   * Decrease damage allocation for a target on the combat damage board.
    * Finds the section containing the target name text and clicks the "-" button.
    * Works for both creature cards (by card name) and player targets (by player name).
    */
@@ -580,7 +580,7 @@ export class GamePage {
   }
 
   /**
-   * Increase damage allocation for a target in the CombatDamageAssignmentModal.
+   * Increase damage allocation for a target on the combat damage board.
    * Finds the section containing the target name text and clicks the "+" button.
    * Works for both creature cards (by card name) and player targets (by player name).
    */

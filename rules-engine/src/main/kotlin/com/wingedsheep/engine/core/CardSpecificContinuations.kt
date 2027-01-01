@@ -9,23 +9,6 @@ import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 import kotlinx.serialization.Serializable
 
 /**
- * Resume after putting a card from hand onto the battlefield after card selection.
- *
- * @property playerId The player selecting a card from their hand
- * @property entersTapped Whether the card enters the battlefield tapped
- * @property sourceId The source entity that triggered this effect
- * @property sourceName Name of the source for display
- */
-@Serializable
-data class PutFromHandContinuation(
-    val playerId: EntityId,
-    val entersTapped: Boolean,
-    val sourceId: EntityId?,
-    val sourceName: String?,
-    val objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),
-) : AnswerContinuation
-
-/**
  * Which step of the [OpenLifeBidContinuation] the pending decision belongs to.
  */
 @Serializable

@@ -245,7 +245,8 @@ and post-filter, **plus the share of windows offering zero candidates** · prior
   were claimed by both `BoardWipeAdvisor` and `GiftBoardWipeAdvisor`, and the later registration
   won, so both cards had already lost their "only wipe when behind" logic. The two advisors are
   merged; `Valley Rally`'s duplicate between `CombatTrickAdvisor` and `GiftCombatTrickAdvisor` is
-  resolved in favour of the gift advisor, which delegates its cast timing back.
+  resolved in favour of the gift advisor, which delegated its cast timing back. (The gift is promised
+  while casting now; only `CombatTrickAdvisor` is left.)
 - `respondBudgetModal` — `while (mode.cost <= remaining)` spun forever on a zero-cost mode.
 - `LimitedCardRater.ratingsCache` → `ConcurrentHashMap` + `computeIfAbsent`.
 - `CombatAdvisor.advisorRegistry` / `CardAdvisor.attackPenalty` — wired into `evaluateAttackPlan`
@@ -583,10 +584,10 @@ over the `DecisionResponse`. `PuzzleRunner` currently *rejects* any position wit
 | id | Decision | Position | Expect |
 |---|---|---|---|
 | `decision-01` | `SelectCardsDecision` | P2 resolves **Mind Rot**; AI hand is **Murder**, **Craw Wurm**, one land, with 2 lands in play | Pitch the uncastable Wurm, keep the removal |
-| `decision-02` | `SearchLibraryDecision` | **Diabolic Tutor** resolving; library has **Wrath of God** and **Serra Angel**; P2 has three creatures | Fetch the Wrath |
-| `decision-03` | `SearchLibraryDecision` | Same, but *we* have the board and P2 is empty | Fetch the Angel — the mirror |
-| `decision-04` | `AssignDamageDecision` | **Fangren Hunter** (4/4 trample) blocked by **Grizzly Bears** | 2 to the blocker, 2 through. `respondDamageAssignment` is *eight lines* that forward `decision.defaultAssignments` unexamined (`DecisionResponder.kt:475`) |
-| `decision-05` | `AssignDamageDecision` | 4/4 double-blocked by a 2/2 and a 3/3 | All 4 into the 3/3 — killing one beats splitting and killing neither |
+| `decision-02` | `SelectCardsDecision` | **Diabolic Tutor** resolving; library has **Wrath of God** and **Serra Angel**; P2 has three creatures | Fetch the Wrath |
+| `decision-03` | `SelectCardsDecision` | Same, but *we* have the board and P2 is empty | Fetch the Angel — the mirror |
+| `decision-04` | `CombatResolutionDecision` | **Fangren Hunter** (4/4 trample) blocked by **Grizzly Bears** | 2 to the blocker, 2 through. |
+| `decision-05` | `CombatResolutionDecision` | 4/4 double-blocked by a 2/2 and a 3/3 | All 4 into the 3/3 — killing one beats splitting and killing neither |
 | `decision-06` | `SelectManaSourcesDecision` | AI holds **Counterspell**, casts a 2-drop, controls **Island** + 2 **Plains** | Pay with Plains. `respondManaSelection` unconditionally auto-pays whenever the solver has a suggestion (`DecisionResponder.kt:523`) |
 
 *Caveat on `decision-06`:* verify the prompt actually fires — the engine may auto-resolve the

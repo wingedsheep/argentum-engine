@@ -4,11 +4,9 @@ import com.wingedsheep.engine.handlers.actions.ability.extractManaCost
 import com.wingedsheep.engine.core.AbilityActivatedEvent
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.GameEvent
-import com.wingedsheep.engine.core.LifeChangeReason
 import com.wingedsheep.engine.core.TappedEvent
 import com.wingedsheep.engine.core.tapForMana
 import com.wingedsheep.engine.handlers.EffectContext
-import com.wingedsheep.engine.handlers.effects.DamageUtils
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
@@ -215,17 +213,5 @@ class ManaAbilitySideEffectExecutor(
     private fun nonManaSubEffects(effect: Effect): List<Effect> = when (effect) {
         is CompositeEffect -> effect.effects.filterNot { ManaAbilityLifeCost.isManaEffect(it) }
         else -> emptyList()  // single-effect mana abilities have nothing extra to run
-    }
-
-    companion object {
-        /**
-         * Stand-in instance for default-constructed contexts (e.g. a [CombatManager]
-         * built without an [EngineServices] wiring). Side effects are dropped on the
-         * floor — production code must use the executor wired by [EngineServices].
-         */
-        fun noOp(zones: ZoneTransitionService): ManaAbilitySideEffectExecutor =
-            ManaAbilitySideEffectExecutor(zones, zones.cardRegistry) { state, _, _ ->
-                EffectResult.success(state)
-            }
     }
 }

@@ -1,10 +1,8 @@
 package com.wingedsheep.gym.trainer.search
 
-import com.wingedsheep.engine.core.AssignDamageDecision
 import com.wingedsheep.engine.core.BudgetModalDecision
 import com.wingedsheep.engine.core.CardsSelectedResponse
 import com.wingedsheep.engine.core.ChooseColorDecision
-import com.wingedsheep.engine.core.ChooseModeDecision
 import com.wingedsheep.engine.core.ChooseNumberDecision
 import com.wingedsheep.engine.core.ChooseOptionDecision
 import com.wingedsheep.engine.core.ChooseReplacementDecision
@@ -13,20 +11,15 @@ import com.wingedsheep.engine.core.legalTargetsFor
 import com.wingedsheep.engine.core.CombatResolutionDecision
 import com.wingedsheep.engine.core.DecisionResponse
 import com.wingedsheep.engine.core.DistributeDecision
-import com.wingedsheep.engine.core.GameAction
-import com.wingedsheep.engine.core.ModesChosenResponse
 import com.wingedsheep.engine.core.NumberChosenResponse
 import com.wingedsheep.engine.core.OptionChosenResponse
 import com.wingedsheep.engine.core.OrderObjectsDecision
 import com.wingedsheep.engine.core.PendingDecision
 import com.wingedsheep.engine.core.ReorderLibraryDecision
-import com.wingedsheep.engine.core.SearchLibraryDecision
 import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.core.SelectManaSourcesDecision
 import com.wingedsheep.engine.core.SplitPilesDecision
 import com.wingedsheep.engine.core.SubmitDecision
-import com.wingedsheep.engine.core.BatchYesNoDecision
-import com.wingedsheep.engine.core.BatchYesNoResponse
 import com.wingedsheep.engine.core.YesNoDecision
 import com.wingedsheep.engine.core.YesNoResponse
 import com.wingedsheep.engine.handlers.actions.decision.DecisionValidators
@@ -60,9 +53,8 @@ import java.util.Random as JavaRandom
  * 2. **Expand** — at a leaf (not yet terminal), enumerate outgoing edges
  *    from the engine:
  *      - At a priority state → every [LegalAction] becomes an edge.
- *      - At a simple pending decision (YesNo, ChooseNumber, single-mode
- *        ChooseMode, ChooseColor, ChooseOption, single-select SelectCards)
- *        → every folded [DecisionResponse] becomes an edge.
+ *      - At a simple pending decision (YesNo, ChooseNumber, ChooseColor,
+ *        ChooseOption, single-select SelectCards) → every folded [DecisionResponse] becomes an edge.
  *      - At a structured pending decision → [StructuredDecisionExpander]
  *        may expose a complete response set as independent edges. Unsupported
  *        families retain a single policy-selected [StructuredDecisionResolver]
@@ -338,19 +330,9 @@ class AlphaZeroSearch<T>(
      */
     private fun foldSimpleDecision(d: PendingDecision): List<DecisionResponse>? = when (d) {
         is YesNoDecision -> listOfNotNull(YesNoResponse(d.id, true).takeIf { d.yesAvailable }, YesNoResponse(d.id, false))
-        // The batched may-question folds to two whole-run actions; per-instance peel-off isn't an
-        // MCTS action (the search treats the run as one decision, matching the AI heuristic).
-        is BatchYesNoDecision -> listOf(
-            BatchYesNoResponse(d.id, choice = true, applyToAll = true),
-            BatchYesNoResponse(d.id, choice = false, applyToAll = true),
-        )
         is ChooseNumberDecision -> d.practicalRange.map { NumberChosenResponse(d.id, it) }
         is ChooseColorDecision -> d.minimalAnswers()
         is ChooseOptionDecision -> d.options.indices.map { OptionChosenResponse(d.id, it) }
-        is ChooseModeDecision ->
-            if (d.minModes == 1 && d.maxModes == 1)
-                d.modes.filter { it.available }.map { ModesChosenResponse(d.id, listOf(it.index)) }
-            else null
         is SelectCardsDecision ->
             if (d.minSelections == 1 && d.maxSelections == 1 && !d.ordered)
                 d.options.map { CardsSelectedResponse(d.id, listOf(it)) }
@@ -362,9 +344,7 @@ class AlphaZeroSearch<T>(
         is OrderObjectsDecision,
         is com.wingedsheep.engine.core.OrderTriggersDecision,
         is SplitPilesDecision,
-        is SearchLibraryDecision,
         is ReorderLibraryDecision,
-        is AssignDamageDecision,
         is CombatResolutionDecision,
         is SelectManaSourcesDecision,
         is com.wingedsheep.engine.core.FlipOntoBattlefieldDecision,
@@ -537,13 +517,6 @@ class RandomStructuredResolver(
                 .coerceAtMost(minOf(decision.maxSelections, decision.options.size))
             val picked = decision.options.shuffled(rng).take(n)
             CardsSelectedResponse(decision.id, picked)
-        }
-        is ChooseModeDecision -> {
-            val available = decision.modes.filter { it.available }
-            val n = decision.minModes.coerceAtLeast(1)
-                .coerceAtMost(minOf(decision.maxModes, available.size))
-            val picked = available.shuffled(rng).take(n).map { it.index }
-            ModesChosenResponse(decision.id, picked)
         }
         else -> throw UnsupportedOperationException(
             "RandomStructuredResolver does not yet handle ${decision::class.simpleName}; " +

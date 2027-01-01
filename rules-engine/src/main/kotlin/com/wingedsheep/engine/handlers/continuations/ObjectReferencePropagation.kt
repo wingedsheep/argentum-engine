@@ -40,7 +40,6 @@ internal fun AnswerContinuation.objectReferences(): ObjectReferenceEnvironment? 
     is ChooseOpponentForSourceContinuation -> objectReferences
     is ChooseCardTypeForSourceContinuation -> objectReferences
     is ChooseOpponentDeciderContinuation -> baseContext.objectReferences
-    is PutFromHandContinuation -> objectReferences
     is SecretChoiceContinuation -> objectReferences
     is OpenLifeBidContinuation -> objectReferences
     is ContestedRetargetContinuation -> objectReferences
@@ -63,7 +62,6 @@ internal fun AnswerContinuation.objectReferences(): ObjectReferenceEnvironment? 
     is RedirectDamageSourceContinuation -> objectReferences
     is DamageReplacementContinuation -> context?.objectReferences
     is CopyForPossibleTargetsContinuation -> effectContext.objectReferences
-    is EachPlayerDiscardsOrLoseLifeContinuation -> objectReferences
     is DrawUpToContinuation -> objectReferences
     is StaticDrawReplacementContinuation -> objectReferences
     is ChainCopyDecisionContinuation -> objectReferences
@@ -75,7 +73,6 @@ internal fun AnswerContinuation.objectReferences(): ObjectReferenceEnvironment? 
     is PayOrSufferContinuation -> objectReferences
     is PayOrSufferChoiceContinuation -> objectReferences
     is AnyPlayerMayPayContinuation -> objectReferences
-    is ReturnFromGraveyardContinuation -> objectReferences
     is CostPaymentContinuation -> objectReferences
     is ChooseColorThenContinuation -> baseContext.objectReferences
     is ChooseNumberThenContinuation -> baseContext.objectReferences
@@ -95,7 +92,6 @@ internal fun AnswerContinuation.objectReferences(): ObjectReferenceEnvironment? 
     is NoteCreatureTypePipelineContinuation -> objectReferences
     is ChoosePileContinuation -> objectReferences
     is MoveCollectionAuraTargetContinuation -> objectReferences
-    is PutOnBottomOfLibraryContinuation -> objectReferences
     is PutOnTopOrBottomContinuation -> objectReferences
     is ReturnFromLinkedExileContinuation -> objectReferences
     is CascadeMayCastContinuation -> objectReferences
@@ -182,7 +178,6 @@ internal fun AnswerContinuation.withObjectReferences(refs: ObjectReferenceEnviro
     is ChooseOpponentForSourceContinuation -> copy(objectReferences = refs)
     is ChooseCardTypeForSourceContinuation -> copy(objectReferences = refs)
     is ChooseOpponentDeciderContinuation -> copy(baseContext = baseContext.copy(objectReferences = refs))
-    is PutFromHandContinuation -> copy(objectReferences = refs)
     is SecretChoiceContinuation -> copy(objectReferences = refs)
     is OpenLifeBidContinuation -> copy(objectReferences = refs)
     is ContestedRetargetContinuation -> copy(objectReferences = refs)
@@ -205,7 +200,6 @@ internal fun AnswerContinuation.withObjectReferences(refs: ObjectReferenceEnviro
     is RedirectDamageSourceContinuation -> copy(objectReferences = refs)
     is DamageReplacementContinuation -> copy(context = context?.copy(objectReferences = refs))
     is CopyForPossibleTargetsContinuation -> copy(effectContext = effectContext.copy(objectReferences = refs))
-    is EachPlayerDiscardsOrLoseLifeContinuation -> copy(objectReferences = refs)
     is DrawUpToContinuation -> copy(objectReferences = refs)
     is StaticDrawReplacementContinuation -> copy(objectReferences = refs)
     is ChainCopyDecisionContinuation -> copy(objectReferences = refs)
@@ -217,7 +211,6 @@ internal fun AnswerContinuation.withObjectReferences(refs: ObjectReferenceEnviro
     is PayOrSufferContinuation -> copy(objectReferences = refs)
     is PayOrSufferChoiceContinuation -> copy(objectReferences = refs)
     is AnyPlayerMayPayContinuation -> copy(objectReferences = refs)
-    is ReturnFromGraveyardContinuation -> copy(objectReferences = refs)
     is CostPaymentContinuation -> copy(objectReferences = refs)
     is ChooseColorThenContinuation -> copy(baseContext = baseContext.copy(objectReferences = refs))
     is ChooseNumberThenContinuation -> copy(baseContext = baseContext.copy(objectReferences = refs))
@@ -237,7 +230,6 @@ internal fun AnswerContinuation.withObjectReferences(refs: ObjectReferenceEnviro
     is NoteCreatureTypePipelineContinuation -> copy(objectReferences = refs)
     is ChoosePileContinuation -> copy(objectReferences = refs)
     is MoveCollectionAuraTargetContinuation -> copy(objectReferences = refs)
-    is PutOnBottomOfLibraryContinuation -> copy(objectReferences = refs)
     is PutOnTopOrBottomContinuation -> copy(objectReferences = refs)
     is ReturnFromLinkedExileContinuation -> copy(objectReferences = refs)
     is CascadeMayCastContinuation -> copy(objectReferences = refs)

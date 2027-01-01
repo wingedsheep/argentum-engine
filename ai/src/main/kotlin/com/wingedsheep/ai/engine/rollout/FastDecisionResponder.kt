@@ -10,14 +10,10 @@ import com.wingedsheep.ai.engine.powerPayment
 import com.wingedsheep.ai.engine.evaluation.BoardPresence
 import com.wingedsheep.ai.engine.LifeAuction
 import com.wingedsheep.ai.engine.knowledge.IntentCatalog
-import com.wingedsheep.engine.core.AssignDamageDecision
-import com.wingedsheep.engine.core.BatchYesNoDecision
-import com.wingedsheep.engine.core.BatchYesNoResponse
 import com.wingedsheep.engine.core.BudgetModalDecision
 import com.wingedsheep.engine.core.BudgetModalResponse
 import com.wingedsheep.engine.core.CardsSelectedResponse
 import com.wingedsheep.engine.core.ChooseColorDecision
-import com.wingedsheep.engine.core.ChooseModeDecision
 import com.wingedsheep.engine.core.ChooseNumberDecision
 import com.wingedsheep.engine.core.ChooseOptionDecision
 import com.wingedsheep.engine.core.ChooseReplacementDecision
@@ -26,12 +22,10 @@ import com.wingedsheep.engine.core.constrainedTargetSelection
 import com.wingedsheep.engine.core.legalTargetsFor
 import com.wingedsheep.engine.core.CombatResolutionDecision
 import com.wingedsheep.engine.core.ContestedRetargetContinuation
-import com.wingedsheep.engine.core.DamageAssignmentResponse
 import com.wingedsheep.engine.core.DecisionResponse
 import com.wingedsheep.engine.core.DistributeDecision
 import com.wingedsheep.engine.core.DistributionResponse
 import com.wingedsheep.engine.core.ManaSourcesSelectedResponse
-import com.wingedsheep.engine.core.ModesChosenResponse
 import com.wingedsheep.engine.core.NumberChosenResponse
 import com.wingedsheep.engine.core.OptionChosenResponse
 import com.wingedsheep.engine.core.OrderObjectsDecision
@@ -40,7 +34,6 @@ import com.wingedsheep.engine.core.PendingDecision
 import com.wingedsheep.engine.core.PilesSplitResponse
 import com.wingedsheep.engine.core.ReorderLibraryDecision
 import com.wingedsheep.engine.core.ReplacementChosenResponse
-import com.wingedsheep.engine.core.SearchLibraryDecision
 import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.core.SelectManaSourcesDecision
 import com.wingedsheep.engine.core.SplitPilesDecision
@@ -145,24 +138,8 @@ class FastDecisionResponder(private val intents: IntentCatalog = IntentCatalog.N
                     )
                 }
 
-            // A search is a benefit, so take as much as it offers.
-            is SearchLibraryDecision -> CardsSelectedResponse(
-                decision.id,
-                decision.options.take(decision.maxSelections.coerceAtMost(decision.options.size))
-            )
-
             // "You may" is on the card because doing it is usually good.
             is YesNoDecision -> YesNoResponse(decision.id, choice = decision.yesAvailable && !LifeAuction.mustPass(state, decision))
-            is BatchYesNoDecision -> BatchYesNoResponse(decision.id, choice = true, applyToAll = true)
-
-            is ChooseModeDecision -> {
-                val available = decision.modes.filter { it.available }
-                ModesChosenResponse(
-                    decision.id,
-                    available.take(decision.minModes.coerceAtLeast(1).coerceAtMost(available.size))
-                        .map { it.index }
-                )
-            }
 
             is ChooseColorDecision ->
                 decision.answerWith(emptyList())
@@ -195,11 +172,6 @@ class FastDecisionResponder(private val intents: IntentCatalog = IntentCatalog.N
             // fixed it, and a playout is the one place that hang would be invisible.
             is BudgetModalDecision -> BudgetModalResponse(decision.id, budgetModes(decision))
 
-            // The engine already computed lethal-first assignments; confirm them.
-            is AssignDamageDecision -> DamageAssignmentResponse(
-                decision.id,
-                decision.defaultAssignments.ifEmpty { decision.minimumAssignments }
-            )
             // Same division the full responder uses: the engine's lethal-in-declaration-order default
             // can waste a kill, which would bias every playout through a multi-block.
             is CombatResolutionDecision -> {

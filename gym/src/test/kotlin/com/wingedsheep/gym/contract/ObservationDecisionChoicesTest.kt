@@ -1,15 +1,12 @@
 package com.wingedsheep.gym.contract
 
-import com.wingedsheep.engine.core.ChooseModeDecision
 import com.wingedsheep.engine.core.ChooseTargetsDecision
 import com.wingedsheep.engine.core.DecisionContext
 import com.wingedsheep.engine.core.GameConfig
 import com.wingedsheep.engine.core.MayAbilityContinuation
-import com.wingedsheep.engine.core.ModeOption
 import com.wingedsheep.engine.core.PendingDecision
 import com.wingedsheep.engine.core.PlayerConfig
 import com.wingedsheep.engine.core.SearchCardInfo
-import com.wingedsheep.engine.core.SearchLibraryDecision
 import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.core.TargetRequirementInfo
 import com.wingedsheep.engine.core.suspendForDecision
@@ -124,7 +121,7 @@ class ObservationDecisionChoicesTest : FunSpec({
         val (alice, bob) = env.playerIds
         val hit = EntityId("library-hit")
         val question = { id: String ->
-            SearchLibraryDecision(
+            SelectCardsDecision(
                 id = id,
                 playerId = bob,
                 prompt = "Search for a land",
@@ -132,8 +129,7 @@ class ObservationDecisionChoicesTest : FunSpec({
                 options = listOf(hit),
                 minSelections = 0,
                 maxSelections = 1,
-                cards = mapOf(hit to SearchCardInfo(name = "Mountain", manaCost = "", typeLine = "Basic Land — Mountain")),
-                filterDescription = "a land card"
+                cardInfo = mapOf(hit to SearchCardInfo(name = "Mountain", manaCost = "", typeLine = "Basic Land — Mountain"))
             )
         }
 
@@ -146,27 +142,5 @@ class ObservationDecisionChoicesTest : FunSpec({
         opponent.candidateInfo.shouldBeEmpty()
 
         observeDecision(env, bob, alice, revealAll = true, question = question).candidateIds shouldContainExactly listOf(hit)
-    }
-
-    test("multi-mode choice lists every mode with its availability") {
-        val env = newEnv()
-        val alice = env.playerIds[0]
-        val view = observeDecision(env, alice, alice) { id ->
-            ChooseModeDecision(
-                id = id,
-                playerId = alice,
-                prompt = "Choose two",
-                context = DecisionContext(),
-                modes = listOf(ModeOption(0, "Draw a card"), ModeOption(1, "Gain 3 life"), ModeOption(2, "Deal 2 damage", available = false)),
-                minModes = 2,
-                maxModes = 2
-            )
-        }
-        view.requiresStructuredResponse shouldBe true
-        view.modes shouldContainExactly listOf(
-            DecisionModeView(0, "Draw a card", true),
-            DecisionModeView(1, "Gain 3 life", true),
-            DecisionModeView(2, "Deal 2 damage", false)
-        )
     }
 })

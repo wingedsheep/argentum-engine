@@ -89,18 +89,16 @@ scales across sets nor survives custom card sets.
 
 ### Simple decisions fold into the action space
 
-When the engine pauses on a `YesNoDecision`, `ChooseNumberDecision`,
-single-mode `ChooseModeDecision`, `ChooseColorDecision`,
+When the engine pauses on a `YesNoDecision`, `ChooseNumberDecision`, `ChooseColorDecision`,
 `ChooseOptionDecision`, or single-select `SelectCardsDecision`, the
 `ActionRegistry` enumerates every concrete `DecisionResponse` into the
 same ID space. A trainer doesn't need a separate code path for "yes/no";
 it just steps by ID like any other action.
 
 Complex decisions (`ChooseTargetsDecision`, `DistributeDecision`,
-`OrderObjectsDecision`, `SplitPilesDecision`, `SearchLibraryDecision`,
-`ReorderLibraryDecision`, `AssignDamageDecision`,
+`OrderObjectsDecision`, `SplitPilesDecision`, `ReorderLibraryDecision`,
 `SelectManaSourcesDecision`, multi-select `SelectCardsDecision`,
-multi-mode `ChooseModeDecision`, `BudgetModalDecision`) flag
+`BudgetModalDecision`) flag
 `requiresStructuredResponse = true` and need a purpose-built
 `DecisionResponse` submitted via `MultiEnvService.submitDecision`.
 

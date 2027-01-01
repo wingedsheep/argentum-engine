@@ -10700,7 +10700,7 @@ What that gets you, uniformly, for targeted and untargeted triggers alike:
 
 - **The yes/no is its own resolution decision.** Targeted and untargeted triggers retain the
   gate on their stack object. Declining runs `otherwise`, or does nothing when none is authored.
-  Targeted optional triggers are not combined into a put-on-stack `BatchYesNoDecision`: every
+  Targeted optional triggers are not combined into one put-on-stack question: every
   instance must announce its targets and give opponents a response window even when its eventual
   answer will be "no". Remembered auto-answers run through the gated executor at resolution;
   they never skip target selection or priority. Multiple instances resolve independently so the
@@ -25718,7 +25718,6 @@ unchanged. Each instance resolves separately. The earlier put-on-stack may-quest
 removed: declining a batch cannot omit mandatory target announcements or remove response windows.
 A stack's visual grouping never combines its rules objects or its resolution consent.
 
-The existing `BatchYesNoDecision` transport/UI shape is not emitted for targeted trigger consent.
 Remembered per-ability auto-answers remain available through the ordinary gated executor and are
 applied only after that instance's target legality has been checked. Without a remembered answer,
 each instance raises a `YesNoDecision` at resolution, including multiple copies of the same ability

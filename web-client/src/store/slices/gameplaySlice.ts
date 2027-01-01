@@ -78,14 +78,12 @@ export interface GameplaySliceActions {
   submitOrderedDecision: (decisionId: string, orderedObjects: readonly EntityId[]) => void
   submitTriggerOrder: (decisionId: string, resolutionOrder: readonly number[]) => void
   submitYesNoDecision: (decisionId: string, choice: boolean) => void
-  submitBatchYesNoDecision: (decisionId: string, choice: boolean, applyToAll: boolean) => void
   submitNumberDecision: (decisionId: string, number: number) => void
   submitOptionDecision: (decisionId: string, optionIndex: number) => void
   submitReplacementDecision: (decisionId: string, fromIndex: number, toIndex: number) => void
   submitBudgetModalDecision: (decisionId: string, selectedModeIndices: readonly number[]) => void
   submitFlipThrow: (decisionId: string, velocityX: number, velocityY: number, spin: number) => void
   submitDistributeDecision: (decisionId: string, distribution: Record<EntityId, number>) => void
-  submitDamageAssignmentDecision: (decisionId: string, assignments: Record<EntityId, number>) => void
   submitCombatResolutionDecision: (decisionId: string, edges: ReadonlyArray<{ edgeId: string; amount: number }>) => void
   submitColorDecision: (decisionId: string, color: string, colors?: readonly string[]) => void
   submitManaSourcesDecision: (
@@ -297,26 +295,6 @@ export const createGameplaySlice: SliceCreator<GameplaySlice> = (set, get) => ({
     get().submitAction(action, decisionInteractionEpoch(action.response.decisionId))
   },
 
-  submitBatchYesNoDecision: (decisionId, choice, applyToAll) => {
-    const { pendingDecision, playerId } = get()
-    if (!pendingDecision || pendingDecision.id !== decisionId || !playerId) return
-
-    const action = {
-      type: 'SubmitDecision' as const,
-      // Stamp the decision's owner, not the connection's own seat. Equal in normal play;
-      // in hotseat / Mindslaver control the one connection answers the other seat's
-      // decisions, and the engine requires SubmitDecision.playerId == pendingDecision.playerId.
-      playerId: pendingDecision.playerId,
-      response: {
-        type: 'BatchYesNoResponse' as const,
-        decisionId,
-        choice,
-        applyToAll,
-      },
-    }
-    get().submitAction(action, decisionInteractionEpoch(action.response.decisionId))
-  },
-
   submitNumberDecision: (decisionId, number) => {
     const { pendingDecision, playerId } = get()
     if (!pendingDecision || pendingDecision.id !== decisionId || !playerId) return
@@ -442,25 +420,6 @@ export const createGameplaySlice: SliceCreator<GameplaySlice> = (set, get) => ({
         type: 'DistributionResponse' as const,
         decisionId,
         distribution,
-      },
-    }
-    get().submitAction(action, decisionInteractionEpoch(action.response.decisionId))
-  },
-
-  submitDamageAssignmentDecision: (decisionId: string, assignments: Record<string, number>) => {
-    const { pendingDecision, playerId } = get()
-    if (!pendingDecision || pendingDecision.id !== decisionId || !playerId) return
-
-    const action = {
-      type: 'SubmitDecision' as const,
-      // Stamp the decision's owner, not the connection's own seat. Equal in normal play;
-      // in hotseat / Mindslaver control the one connection answers the other seat's
-      // decisions, and the engine requires SubmitDecision.playerId == pendingDecision.playerId.
-      playerId: pendingDecision.playerId,
-      response: {
-        type: 'DamageAssignmentResponse' as const,
-        decisionId,
-        assignments,
       },
     }
     get().submitAction(action, decisionInteractionEpoch(action.response.decisionId))

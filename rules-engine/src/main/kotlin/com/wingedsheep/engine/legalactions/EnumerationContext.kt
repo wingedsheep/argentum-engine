@@ -262,22 +262,15 @@ class EnumerationContext(
             (perSpellCastRestrictionPresent &&
                 castPermissionUtils.spellSpecificallyRestricted(state, playerId, cardId))
 
-    // A battlefield [MayCastWithoutPayingManaCost] source is granting the player permission to
-    // cast a spell without paying its mana cost (e.g., Weftwalking on the first spell of the
-    // player's own turn). Surfaced as its own [CastSpell.useWithoutPayingManaCost] action
-    // variant in CastSpellEnumerator, distinct from [alternativeCastingCosts] so the player can
-    // choose between this free cast and any Jodah-style alternative (CR 118.9a — only one
-    // alternative cost can apply to a cast, and which one is the player's choice).
-    val freeCastPermissionAvailable: Boolean by lazy {
-        costCalculator.hasFreeCastPermission(state, playerId)
-    }
-
     /**
      * Whether a battlefield [MayCastWithoutPayingManaCost] source grants this player permission to
-     * cast the specific card [cardId] for free. Unlike [freeCastPermissionAvailable] (a generic
-     * "any free-cast source exists?" probe), this honors a source's spell filter — e.g.
+     * cast the specific card [cardId] for free. It honors a source's spell filter — e.g.
      * Dracogenesis only frees Dragon spells. The filter judges the face being cast, [castAs], when there
      * is one: As Foretold frees a split half by that half's mana value, not the card's (CR 709.3a).
+     *
+     * The free cast is its own [CastSpell.useWithoutPayingManaCost] action variant, apart from
+     * [alternativeCastingCosts], so the player can choose between it and any Jodah-style alternative
+     * (CR 118.9a — only one alternative cost can apply to a cast, and which one is the player's choice).
      */
     fun freeCastPermissionFor(
         cardId: EntityId,

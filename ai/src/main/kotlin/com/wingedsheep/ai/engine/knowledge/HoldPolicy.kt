@@ -1134,7 +1134,6 @@ class HoldPolicy(
         val obj = state.getEntity(id) ?: return@any false
         val effect = obj.get<com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent>()?.effect
             ?: obj.get<com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent>()?.effect
-            ?: obj.get<com.wingedsheep.engine.state.components.stack.AbilityOnStackComponent>()?.effect
             ?: obj.get<CardComponent>()?.name?.let(intents::definition)?.script?.spellEffect
             ?: return@any false
         EffectWalker.payoffLeaves(effect).any { it is com.wingedsheep.sdk.scripting.effects.VoteEffect }

@@ -24,7 +24,6 @@ export type GameAction =
   | TurnFaceUpAction
   | DeclareAttackersAction
   | DeclareBlockersAction
-  | OrderBlockersAction
   | SubmitDecisionAction
   | TakeMulliganAction
   | KeepHandAction
@@ -433,13 +432,6 @@ export interface DeclareBlockersAction {
   readonly type: 'DeclareBlockers'
   readonly playerId: EntityId
   readonly blockers: Record<EntityId, readonly EntityId[]>  // blocker -> attackers
-}
-
-export interface OrderBlockersAction {
-  readonly type: 'OrderBlockers'
-  readonly playerId: EntityId
-  readonly attackerId: EntityId
-  readonly orderedBlockers: readonly EntityId[]
 }
 
 // =============================================================================

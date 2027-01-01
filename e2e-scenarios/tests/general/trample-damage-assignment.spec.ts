@@ -5,7 +5,7 @@ import { test, expect } from '../../fixtures/scenarioFixture'
  *
  * When a creature with trample is blocked, the attacking player must assign
  * at least lethal damage to each blocker before excess goes to the defending
- * player. The CombatDamageAssignmentModal presents +/- controls pre-filled
+ * player. The combat damage board presents +/- controls pre-filled
  * with the optimal (lethal) default.
  *
  * Uses: Blistering Firecat (7/1 trample haste) and Glory Seeker (2/2 vanilla).

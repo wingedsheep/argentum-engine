@@ -57,10 +57,10 @@ class GameSimulator(
     /**
      * Optional resolver for non-trivial decisions encountered during simulation.
      * Set after constructing the [DecisionResponder] to enable full spell resolution
-     * for modal spells, fight spells with gift modes, etc.
+     * for modal spells, fight spells, etc.
      *
-     * Without this, simulations that hit a non-trivial decision (e.g., ChooseModeDecision
-     * with 2+ modes) return [SimulationResult.NeedsDecision] and the evaluator scores the
+     * Without this, simulations that hit a non-trivial decision (e.g., a
+     * mode to choose) return [SimulationResult.NeedsDecision] and the evaluator scores the
      * unresolved state — which makes every modal spell look worse than passing.
      */
     var decisionResolver: ((GameState, PendingDecision) -> DecisionResponse)? = null
