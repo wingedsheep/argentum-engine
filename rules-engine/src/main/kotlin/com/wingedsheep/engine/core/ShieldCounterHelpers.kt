@@ -33,7 +33,7 @@ import com.wingedsheep.sdk.scripting.events.Recipient
  * This is the analogue of [untapOrConsumeStun]'s stun branch (CR 122.1d) — an inherent rule of the
  * counter wired at the chokepoints that can trigger it, not an ability of the permanent. Per the
  * official rulings a creature that loses all its abilities is still protected, and shield counters
- * are *not* keyword counters (deliberately absent from `StateProjector.KEYWORD_COUNTER_MAP`).
+ * are *not* keyword counters (deliberately absent from `KEYWORD_COUNTER_MAP`).
  *
  * The four chokepoints that reach this, two per half:
  * - The **prevention** half, both via [applyShieldCounterToDamage]:

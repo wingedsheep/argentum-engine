@@ -21,7 +21,6 @@ import com.wingedsheep.sdk.scripting.TriggerBinding
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.events.DamageType
 import com.wingedsheep.sdk.scripting.events.Recipient
-import kotlinx.serialization.Serializable
 
 /**
  * Handles all damage-related triggers.
@@ -134,7 +133,7 @@ class DamageTriggerDetector(
             triggers.add(
                 PendingTrigger(
                     ability = ability,
-                    dealsDamageAtom = atom,
+                    firedAtom = atom.asTriggerAtom(),
                     sourceId = sourceId,
                     sourceName = sourceName,
                     sourceBattlefieldTimestamp = departed?.battlefieldEntryTimestamp,
@@ -310,7 +309,7 @@ class DamageTriggerDetector(
                     triggers.add(
                         PendingTrigger(
                             ability = ability,
-                            dealsDamageAtom = atom,
+                            firedAtom = atom.asTriggerAtom(),
                             sourceId = entry.entityId,
                             sourceName = entry.cardComponent.name,
                             controllerId = entry.controllerId,
@@ -428,7 +427,7 @@ class DamageTriggerDetector(
         triggers.add(
             PendingTrigger(
                 ability = ability,
-                dealsDamageAtom = atom,
+                firedAtom = atom.asTriggerAtom(),
                 sourceId = sourceId,
                 sourceName = sourceName,
                 controllerId = controllerId,
@@ -521,7 +520,7 @@ class DamageTriggerDetector(
                     triggers.add(
                         PendingTrigger(
                             ability = ability,
-                            dealsDamageAtom = atom,
+                            firedAtom = atom.asTriggerAtom(),
                             sourceId = entry.entityId,
                             sourceName = entry.cardComponent.name,
                             controllerId = entry.controllerId,
@@ -573,10 +572,11 @@ class DamageTriggerDetector(
 }
 
 /** One "deals damage" event of a triggered ability, with whose damage it watches. */
-@Serializable
-data class DealsDamageAtom(val pattern: EventPattern.DealsDamageEvent, val binding: TriggerBinding) {
+internal data class DealsDamageAtom(val pattern: EventPattern.DealsDamageEvent, val binding: TriggerBinding) {
+    fun asTriggerAtom() = TriggerAtom(pattern, binding)
+
     /** Whether this watches damage dealt by others and is filed under [bucket]. */
-    internal fun isObserverIn(bucket: DamageObserverBucket): Boolean =
+    fun isObserverIn(bucket: DamageObserverBucket): Boolean =
         (binding == TriggerBinding.ANY || binding == TriggerBinding.OTHER) && damageObserverBucket(pattern) == bucket
 }
 

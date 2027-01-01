@@ -16,7 +16,6 @@ import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.handlers.effects.ReplacementEffectUtils
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils.toEntityId
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.effects.DistributeCountersAmongTargetsEffect
@@ -130,12 +129,9 @@ class DistributeCountersAmongTargetsExecutor(
             // Replaced away, or a kind this recipient can't have: nothing is placed or announced.
             if (modifiedCount <= 0) continue
 
-            val current = currentState.getEntity(targetId)?.get<CountersComponent>() ?: CountersComponent()
             val firstThisTurn = DamageUtils.isFirstCounterThisTurn(currentState, targetId)
             val firstOfTypeThisTurn = DamageUtils.isFirstCounterOfTypeThisTurn(currentState, targetId, counterType)
-            currentState = currentState.updateEntity(targetId) { container ->
-                container.with(current.withAdded(counterType, modifiedCount))
-            }
+            currentState = currentState.addCounters(targetId, counterType, modifiedCount)
             currentState = DamageUtils.markCounterPlacedOnCreature(currentState, context.controllerId, targetId, counterType)
 
             val entityName = state.getEntity(targetId)?.get<CardComponent>()?.name ?: ""

@@ -22,7 +22,6 @@ import com.wingedsheep.engine.handlers.effects.library.LibraryRevealUtils
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.player.ReturnDuringUntapComponent
-import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.OwnerComponent
@@ -331,10 +330,7 @@ class MoveToZoneEffectExecutor(
                         com.wingedsheep.engine.handlers.PredicateContext(controllerId = controllerId, sourceId = context.sourceId)
                     )
                 } ?: true
-                if (allowed) resultState = resultState.updateEntity(targetId) { container ->
-                    val existing = container.get<CountersComponent>() ?: CountersComponent()
-                    container.with(existing.withAdded(entry.counterType, entry.count))
-                }
+                if (allowed) resultState = resultState.addCounters(targetId, entry.counterType, entry.count)
             }
         }
 

@@ -62,7 +62,8 @@ val ProfessorDellianFel = card("Professor Dellian Fel") {
                     target = opponent
                 )
             },
-            descriptionOverride = "Whenever you gain life, target opponent loses that much life."
+            descriptionOverride = "Whenever you gain life, target opponent loses that much life.",
+            emblem = true
         )
     }
 

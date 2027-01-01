@@ -63,7 +63,7 @@ internal class EffectApplicator(
         keyword in values.prohibitedKeywords ||
             (keyword.startsWith(HEXPROOF_FROM_PREFIX) && Keyword.HEXPROOF.name in values.prohibitedKeywords)
 
-    private fun addKeyword(values: MutableProjectedValues, keyword: String) {
+    private fun addKeyword(values: MutableProjectedValues, keyword: String, instances: Int = 1) {
         // "Can't have or gain [keyword]" (Modification.RemoveKeyword.prohibitsGain) beats any grant.
         if (prohibited(values, keyword)) return
         values.protectionSpares.remove(keyword)
@@ -74,7 +74,7 @@ internal class EffectApplicator(
         if (n == null || tallied || keyword.startsWith(CREW_PREFIX)) {
             keywords.add(keyword)
             if (tallied || keyword == EXALTED_KEYWORD || keyword == VANISHING_KEYWORD || keyword == FADING_KEYWORD || keyword == FLANKING_KEYWORD) {
-                values.grantedKeywordInstances.merge(keyword, 1, Int::plus)
+                values.grantedKeywordInstances.merge(keyword, instances, Int::plus)
             }
             return
         }
@@ -368,7 +368,7 @@ internal class EffectApplicator(
                     }
                 }
                 is Modification.GrantKeyword -> {
-                    addKeyword(values, mod.keyword)
+                    addKeyword(values, mod.keyword, mod.instances)
                     // Changeling grants all creature types (Rule 702.73)
                     if (mod.keyword == Keyword.CHANGELING.name) {
                         values.subtypes.addAll(com.wingedsheep.sdk.core.Subtype.ALL_CREATURE_TYPES)
@@ -561,8 +561,8 @@ internal class EffectApplicator(
                     state.designationHolder(mod.designation)?.let { values.controllerId = it }
                 }
                 is Modification.ChangeControllerToSourceController -> {
-                    val sourceController = state.getEntity(effect.sourceId)
-                        ?.get<ControllerComponent>()?.playerId
+                    // "You control enchanted creature": you are whoever controls the Aura now.
+                    val sourceController = projectedValues[effect.sourceId]?.controllerId
                     if (sourceController != null) {
                         values.controllerId = sourceController
                     }

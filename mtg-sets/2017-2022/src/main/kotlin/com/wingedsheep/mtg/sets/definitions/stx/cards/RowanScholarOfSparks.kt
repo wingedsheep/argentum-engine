@@ -95,7 +95,8 @@ private val RowanScholarOfSparksFront = card("Rowan, Scholar of Sparks") {
                 )
                 description = ROWAN_EMBLEM_TEXT
             },
-            descriptionOverride = ROWAN_EMBLEM_TEXT
+            descriptionOverride = ROWAN_EMBLEM_TEXT,
+            emblem = true
         )
         description = "You get an emblem with \"$ROWAN_EMBLEM_TEXT\""
     }

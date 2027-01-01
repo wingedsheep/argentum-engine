@@ -65,8 +65,9 @@ class AttackAndBlockKeywordsTest : RulesTest({
             squire.stats shouldBe (3 to 3)
         }
         rule("613.1f", "a counter gives it back to a creature that lost its abilities") {
-            val squire = you.controls(creature(1, 1, Keyword.EXALTED)).withCounters(CounterType.EXALTED, 1)
+            val squire = you.controls(creature(1, 1, Keyword.EXALTED))
             you.does(squire) { Effects.RemoveAllAbilities(it) }
+            squire.withCounters(CounterType.EXALTED, 1)
             attack(squire)
             resolve()
             squire.stats shouldBe (2 to 2)

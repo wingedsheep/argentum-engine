@@ -11319,7 +11319,8 @@
                         },
                         "descriptionOverride": "Whenever an opponent is dealt combat damage by one or more creatures you control, if that player lost less than 8 life this turn, they lose life equal to the difference."
                     },
-                    "descriptionOverride": "Whenever an opponent is dealt combat damage by one or more creatures you control, if that player lost less than 8 life this turn, they lose life equal to the difference."
+                    "descriptionOverride": "Whenever an opponent is dealt combat damage by one or more creatures you control, if that player lost less than 8 life this turn, they lose life equal to the difference.",
+                    "emblem": true
                 },
                 "timing": "SorcerySpeed",
                 "isPlaneswalkerAbility": true,
@@ -21629,7 +21630,8 @@
                         "triggerRestriction": "IsFirstCombatPhaseOfTurn",
                         "descriptionOverride": "At the end of the first combat phase on your turn, untap target creature you control. After this phase, there is an additional combat phase."
                     },
-                    "descriptionOverride": "At the end of the first combat phase on your turn, untap target creature you control. After this phase, there is an additional combat phase."
+                    "descriptionOverride": "At the end of the first combat phase on your turn, untap target creature you control. After this phase, there is an additional combat phase.",
+                    "emblem": true
                 },
                 "timing": "SorcerySpeed",
                 "isPlaneswalkerAbility": true

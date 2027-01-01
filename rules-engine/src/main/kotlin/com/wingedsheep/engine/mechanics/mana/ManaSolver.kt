@@ -66,7 +66,6 @@ import com.wingedsheep.sdk.scripting.values.ManaColorSet
 import com.wingedsheep.sdk.scripting.effects.ManaRestriction
 import com.wingedsheep.sdk.scripting.effects.ManaSpellRider
 import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
-import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.sdk.scripting.AdditionalManaOnSourceTap
 import com.wingedsheep.sdk.scripting.BonusManaRecipient
@@ -2819,9 +2818,7 @@ class ManaSolver private constructor(
                 val placed = ReplacementEffectUtils.applyCounterPlacementModifiers(
                     current, sourceId, leaf.counterType, leaf.count, playerId, predicateEvaluator, byEffect = true
                 )
-                current.updateEntity(sourceId) {
-                    it.with((it.get<CountersComponent>() ?: CountersComponent()).withAdded(leaf.counterType, placed))
-                }
+                current.addCounters(sourceId, leaf.counterType, placed)
             }
     }
 

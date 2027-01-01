@@ -1444,9 +1444,7 @@ internal object PutCountersOnPermanentCostKind : SpellCostKind<CostAtom.PutCount
             predicateEvaluator = ledger.zones.predicateEvaluator, byEffect = false
         )
         if (amount <= 0) return null
-        ledger.state = ledger.state.updateEntity(id) { c ->
-            c.with((c.get<CountersComponent>() ?: CountersComponent()).withAdded(cost.counterType, amount))
-        }
+        ledger.state = ledger.state.addCounters(id, cost.counterType, amount)
         val (marked, firstThisTurn, firstOfTypeThisTurn) =
             DamageUtils.recordCounterPlacement(ledger.state, id, cost.counterType, placerId = ledger.playerId)
         ledger.state = marked

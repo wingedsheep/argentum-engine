@@ -538,11 +538,39 @@ data class NotedCreatureTypesComponent(
 }
 
 /**
+ * The keyword a counter of this kind gives the object it is on (CR 122.1b), as the projected keyword
+ * string; null for a kind that gives none. A decayed counter gives Decayed (CR 702.147a), whose
+ * "can't block" half the projection reads off the keyword like any other source of it.
+ */
+val CounterType.grantedKeyword: String?
+    get() = KEYWORD_COUNTER_MAP[this] ?: name.takeIf { it.startsWith("HEXPROOF_FROM_") }
+
+private val KEYWORD_COUNTER_MAP = mapOf(
+    CounterType.FLYING to Keyword.FLYING.name,
+    CounterType.FIRST_STRIKE to Keyword.FIRST_STRIKE.name,
+    CounterType.DOUBLE_STRIKE to Keyword.DOUBLE_STRIKE.name,
+    CounterType.VIGILANCE to Keyword.VIGILANCE.name,
+    CounterType.LIFELINK to Keyword.LIFELINK.name,
+    CounterType.INDESTRUCTIBLE to Keyword.INDESTRUCTIBLE.name,
+    CounterType.DEATHTOUCH to Keyword.DEATHTOUCH.name,
+    CounterType.TRAMPLE to Keyword.TRAMPLE.name,
+    CounterType.HEXPROOF to Keyword.HEXPROOF.name,
+    CounterType.REACH to Keyword.REACH.name,
+    CounterType.HASTE to Keyword.HASTE.name,
+    CounterType.MENACE to Keyword.MENACE.name,
+    CounterType.EXALTED to Keyword.EXALTED.name,
+    CounterType.SHADOW to Keyword.SHADOW.name,
+    CounterType.DECAYED to Keyword.DECAYED.name
+)
+
+/**
  * Counters on a permanent.
  */
 @Serializable
 data class CountersComponent(
-    val counters: Map<CounterType, Int> = emptyMap()
+    val counters: Map<CounterType, Int> = emptyMap(),
+    /** When the latest counter of each kind that gives a keyword was put on (CR 613.7c). */
+    val timestamps: Map<CounterType, Long> = emptyMap()
 ) : Component {
     fun getCount(type: CounterType): Int = counters[type] ?: 0
 
@@ -552,20 +580,28 @@ data class CountersComponent(
         if (delta == null) 0 else count * (if (isPower) delta.first else delta.second)
     }
 
-    fun withAdded(type: CounterType, amount: Int): CountersComponent {
+    /**
+     * [at] is the timestamp of a counter that gives a keyword, which it shares with the others of its
+     * kind (CR 613.7c). Put counters on through [com.wingedsheep.engine.state.GameState.addCounters],
+     * which supplies it; without one, they count as having been there as long as the permanent.
+     */
+    fun withAdded(type: CounterType, amount: Int, at: Long? = null): CountersComponent {
         val current = getCount(type)
         // Saturating add: doubling a near-billion-counter permanent must clamp, never wrap to a
         // negative `Int` (which would corrupt state silently). See GameLimits.
-        return CountersComponent(counters + (type to com.wingedsheep.engine.core.GameLimits.addClamped(current, amount)))
+        return CountersComponent(
+            counters + (type to com.wingedsheep.engine.core.GameLimits.addClamped(current, amount)),
+            if (at == null || type.grantedKeyword == null) timestamps else timestamps + (type to at)
+        )
     }
 
     fun withRemoved(type: CounterType, amount: Int): CountersComponent {
         val current = getCount(type)
         val newCount = (current - amount).coerceAtLeast(0)
         return if (newCount == 0) {
-            CountersComponent(counters - type)
+            CountersComponent(counters - type, timestamps - type)
         } else {
-            CountersComponent(counters + (type to newCount))
+            copy(counters = counters + (type to newCount))
         }
     }
 
@@ -575,9 +611,9 @@ data class CountersComponent(
      */
     fun withCounters(type: CounterType, amount: Int): CountersComponent {
         return if (amount <= 0) {
-            CountersComponent(counters - type)
+            CountersComponent(counters - type, timestamps - type)
         } else {
-            CountersComponent(counters + (type to amount))
+            copy(counters = counters + (type to amount))
         }
     }
 }

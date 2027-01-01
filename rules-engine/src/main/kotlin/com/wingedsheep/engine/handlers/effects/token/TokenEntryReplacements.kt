@@ -77,7 +77,7 @@ object TokenEntryReplacements {
                 predicateEvaluator = predicateEvaluator, replacementSourceState = preCreationState, byEffect = true
             )
             if (placed <= 0) continue
-            counters = counters.withAdded(counterType, placed)
+            counters = counters.withAdded(counterType, placed, at = state.timestamp)
             history = history.with(counterType, byController = true)
         }
         return state.updateEntity(tokenId) { c ->

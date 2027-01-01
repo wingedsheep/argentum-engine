@@ -308,9 +308,7 @@ class ProliferateExecutor(
 
                     val before = newState.getEntity(entityId)?.get<CountersComponent>()
                         ?: CountersComponent()
-                    newState = newState.updateEntity(entityId) { container ->
-                        container.with(before.withAdded(counterType, modifiedAmount))
-                    }
+                    newState = newState.addCounters(entityId, counterType, modifiedAmount)
                     val (afterMark, firstThisTurn, firstOfTypeThisTurn) = DamageUtils.recordCounterPlacement(
                         newState,
                         entityId,

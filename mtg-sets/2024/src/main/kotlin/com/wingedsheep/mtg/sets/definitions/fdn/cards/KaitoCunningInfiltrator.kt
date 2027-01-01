@@ -97,6 +97,7 @@ val KaitoCunningInfiltrator = card("Kaito, Cunning Infiltrator") {
             ),
             descriptionOverride = "Whenever a player casts a spell, you create a 2/1 blue Ninja " +
                 "creature token.",
+            emblem = true
         )
     }
 

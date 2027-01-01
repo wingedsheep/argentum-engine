@@ -12011,7 +12011,8 @@
                             "id": "t1"
                         }
                     },
-                    "descriptionOverride": "Whenever you draw a card, exile target permanent an opponent controls."
+                    "descriptionOverride": "Whenever you draw a card, exile target permanent an opponent controls.",
+                    "emblem": true
                 },
                 "timing": "SorcerySpeed",
                 "isPlaneswalkerAbility": true

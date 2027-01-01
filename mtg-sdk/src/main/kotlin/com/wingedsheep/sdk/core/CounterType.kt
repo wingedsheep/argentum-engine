@@ -145,7 +145,7 @@ value class CounterType(val name: String) {
          *
          * Inherent to the counter, not an ability of the permanent — a creature that loses all abilities
          * is still protected. Deliberately **not** a keyword counter, so it is absent from
-         * `StateProjector.KEYWORD_COUNTER_MAP`. Realized by the engine at the four chokepoints that can
+         * `KEYWORD_COUNTER_MAP`. Realized by the engine at the four chokepoints that can
          * consume it: `DamageUtils.dealDamageToTarget` and `CombatDamageManager` (prevention — combat
          * damage marks itself rather than routing through `dealDamageToTarget`), plus
          * `ZoneMovementUtils.destroyPermanent` and `MoveCollectionExecutor`'s destroy branch
@@ -168,27 +168,27 @@ value class CounterType(val name: String) {
 
         /**
          * Haste counter (MSH — Super-Adaptoid). Keyword counter (CR 122.1b / 613.1f): the permanent
-         * gains haste for as long as it has one. Wired through `StateProjector.KEYWORD_COUNTER_MAP`.
+         * gains haste for as long as it has one. Wired through `KEYWORD_COUNTER_MAP`.
          */
         val HASTE = CounterType("HASTE")
 
         /**
          * Menace counter (MSH — Super-Adaptoid). Keyword counter (CR 122.1b / 613.1f): the permanent
-         * gains menace for as long as it has one. Wired through `StateProjector.KEYWORD_COUNTER_MAP`.
+         * gains menace for as long as it has one. Wired through `KEYWORD_COUNTER_MAP`.
          */
         val MENACE = CounterType("MENACE")
 
         /**
          * Exalted counter (MH3 — Emissary of Soulfire). Keyword counter (CR 122.1b / 613.1f): the
          * permanent has exalted for as long as it has one, and **each** exalted counter is a separate
-         * instance of exalted that triggers on its own. Wired through `StateProjector.KEYWORD_COUNTER_MAP`
+         * instance of exalted that triggers on its own. Wired through `KEYWORD_COUNTER_MAP`
          * for the keyword and `TriggerAbilityResolver` for the per-counter triggers.
          */
         val EXALTED = CounterType("EXALTED")
 
         /**
          * Shadow counter (LTC — Minas Morgul, Dark Fortress). Keyword counter (CR 122.1b / 613.1f): the
-         * permanent has shadow for as long as it has one. Wired through `StateProjector.KEYWORD_COUNTER_MAP`.
+         * permanent has shadow for as long as it has one. Wired through `KEYWORD_COUNTER_MAP`.
          */
         val SHADOW = CounterType("SHADOW")
         val STASH = CounterType("STASH")
@@ -414,7 +414,7 @@ value class CounterType(val name: String) {
          * counter with no inherent rule of its own — the card referencing it reads the count (e.g.
          * "As long as this Vehicle has three or more fire counters on it, it's an artifact creature")
          * via `Conditions.SourceCounterCountAtLeast(...)` / `DynamicAmounts.countersOnSelf(...)`.
-         * NOT a keyword counter, so it is intentionally absent from `StateProjector.KEYWORD_COUNTER_MAP`.
+         * NOT a keyword counter, so it is intentionally absent from `KEYWORD_COUNTER_MAP`.
          */
         val FIRE = CounterType("FIRE")
 
@@ -423,7 +423,7 @@ value class CounterType(val name: String) {
          * rule of its own — the card referencing it reads the count (e.g. "As long as Zhao has a
          * conqueror counter on him, nonbasic lands are Mountains") via
          * `Conditions.SourceCounterCountAtLeast(...)` / `DynamicAmounts.countersOnSelf(...)`.
-         * NOT a keyword counter, so it is intentionally absent from `StateProjector.KEYWORD_COUNTER_MAP`.
+         * NOT a keyword counter, so it is intentionally absent from `KEYWORD_COUNTER_MAP`.
          */
         val CONQUEROR = CounterType("CONQUEROR")
 
@@ -432,7 +432,7 @@ value class CounterType(val name: String) {
          * own — the card enters with three (an `EntersWithCounters` replacement with
          * [NET]) and removes one as an activation cost
          * (`Costs.RemoveCounterFromSelf(CounterType.NET, 1)`).
-         * NOT a keyword counter, so it is intentionally absent from `StateProjector.KEYWORD_COUNTER_MAP`.
+         * NOT a keyword counter, so it is intentionally absent from `KEYWORD_COUNTER_MAP`.
          */
         val NET = CounterType("NET")
 
@@ -441,7 +441,7 @@ value class CounterType(val name: String) {
          * own — Treasure Map's activated ability adds one per activation and reads the count (via
          * `Conditions.SourceCounterCountAtLeast(...)`) to remove three, transform into Treasure Cove,
          * and make three Treasures.
-         * NOT a keyword counter, so it is intentionally absent from `StateProjector.KEYWORD_COUNTER_MAP`.
+         * NOT a keyword counter, so it is intentionally absent from `KEYWORD_COUNTER_MAP`.
          */
         val LANDMARK = CounterType("LANDMARK")
 
@@ -450,7 +450,7 @@ value class CounterType(val name: String) {
          * ability (`levelUp(cost)`); its count selects which level striation (CR 711.2) applies,
          * read by `levelStriation(...)` through `Conditions.SourceCounterCountAtLeast/AtMost`. No
          * inherent rule of its own, so it is intentionally absent from
-         * `StateProjector.KEYWORD_COUNTER_MAP`. Not the same as a Class's level (CR 702.87c).
+         * `KEYWORD_COUNTER_MAP`. Not the same as a Class's level (CR 702.87c).
          */
         val LEVEL = CounterType("LEVEL")
 
@@ -459,7 +459,7 @@ value class CounterType(val name: String) {
          * own — Grasping Shadows adds one whenever a creature you control attacks alone and reads the
          * count (via `Conditions.SourceCounterCountAtLeast(...)`) to transform into Shadows' Lair,
          * whose activated ability spends one (`Costs.RemoveCounterFromSelf(CounterType.DREAD, 1)`).
-         * NOT a keyword counter, so it is intentionally absent from `StateProjector.KEYWORD_COUNTER_MAP`.
+         * NOT a keyword counter, so it is intentionally absent from `KEYWORD_COUNTER_MAP`.
          */
         val DREAD = CounterType("DREAD")
         val SPORE = CounterType("SPORE")
@@ -469,7 +469,7 @@ value class CounterType(val name: String) {
          * Incubation counter (FDN — Drake Hatcher). Passive storage counter with no inherent rule; the
          * card's own abilities accumulate it (a combat-damage trigger adds one per point of damage) and
          * spend it (remove three as an activation cost to hatch a Drake token). NOT a keyword counter,
-         * so it is intentionally absent from `StateProjector.KEYWORD_COUNTER_MAP`.
+         * so it is intentionally absent from `KEYWORD_COUNTER_MAP`.
          * Not MTG's Incubate/incubator-token mechanic.
          */
         val INCUBATION = CounterType("INCUBATION")
@@ -478,7 +478,7 @@ value class CounterType(val name: String) {
          * Fellowship counter (FDN — Banner of Kinship). Passive storage counter with no inherent rule;
          * the Banner enters with one per creature of its chosen type and its static ability reads the
          * count to size the anthem. NOT a keyword counter, so it is intentionally absent from
-         * `StateProjector.KEYWORD_COUNTER_MAP`.
+         * `KEYWORD_COUNTER_MAP`.
          */
         val FELLOWSHIP = CounterType("FELLOWSHIP")
 
@@ -494,7 +494,7 @@ value class CounterType(val name: String) {
          * its own — Brass's Tunnel-Grinder adds one at its end step if you descended this turn and reads
          * the count (via `Conditions.SourceCounterCountAtLeast(...)`) to remove three and transform into
          * Tecutlan, the Searing Rift. NOT a keyword counter, so it is intentionally absent from
-         * `StateProjector.KEYWORD_COUNTER_MAP`.
+         * `KEYWORD_COUNTER_MAP`.
          */
         val BORE = CounterType("BORE")
 
@@ -503,7 +503,7 @@ value class CounterType(val name: String) {
          * its own — Contested Game Ball's activated ability adds one per activation and reads the count
          * (via `Conditions.SourceCounterCountAtLeast(...)`) to sacrifice itself and create a Treasure
          * once it has five or more. NOT a keyword counter, so it is intentionally absent from
-         * `StateProjector.KEYWORD_COUNTER_MAP`.
+         * `KEYWORD_COUNTER_MAP`.
          */
         val POINT = CounterType("POINT")
 
@@ -512,7 +512,7 @@ value class CounterType(val name: String) {
          * its own — the Talisman enters with three and each activation of its tutor ability removes one
          * as part of the cost, so the counters bound how many times it can be used before it is stuck on
          * the battlefield. NOT a keyword counter, so it is intentionally absent from
-         * `StateProjector.KEYWORD_COUNTER_MAP`.
+         * `KEYWORD_COUNTER_MAP`.
          */
         val WISH = CounterType("WISH")
 
@@ -522,7 +522,7 @@ value class CounterType(val name: String) {
          * the last-known count (via
          * `DynamicAmounts.lastKnownSourceCounters(CounterType.REVIVAL)`) to
          * return itself with one fewer. NOT a keyword counter, so it is intentionally absent from
-         * `StateProjector.KEYWORD_COUNTER_MAP`.
+         * `KEYWORD_COUNTER_MAP`.
          */
         val REVIVAL = CounterType("REVIVAL")
 
@@ -531,7 +531,7 @@ value class CounterType(val name: String) {
          * inherent rule of its own — Lady Octopus's first/second-draw triggers each add one and her
          * {T} ability reads the count (via `DynamicAmounts.countersOnSelf(
          * CounterType.INGENUITY)`) to cap the mana value of the artifact she can free-cast from hand.
-         * NOT a keyword counter, so it is intentionally absent from `StateProjector.KEYWORD_COUNTER_MAP`.
+         * NOT a keyword counter, so it is intentionally absent from `KEYWORD_COUNTER_MAP`.
          */
         val INGENUITY = CounterType("INGENUITY")
 
@@ -541,7 +541,7 @@ value class CounterType(val name: String) {
          * CounterType.FILM, count = 3, selfOnly = true)`) and each activation of its copy ability removes
          * one as part of the cost (`Costs.RemoveCounterFromSelf(CounterType.FILM, 1)`), bounding how many
          * times it can copy an ability before it sits inert. Same shape as [WISH] / [NET].
-         * NOT a keyword counter, so it is intentionally absent from `StateProjector.KEYWORD_COUNTER_MAP`.
+         * NOT a keyword counter, so it is intentionally absent from `KEYWORD_COUNTER_MAP`.
          */
         val FILM = CounterType("FILM")
 
@@ -550,7 +550,7 @@ value class CounterType(val name: String) {
          * Elemental accumulates one per combat-damage hit, and the size of the impulse-exile it can
          * cash itself in for is read straight off the tally. Same shape as [FILM] /
          * [WISH]. NOT a keyword counter, so it is intentionally absent from
-         * `StateProjector.KEYWORD_COUNTER_MAP`.
+         * `KEYWORD_COUNTER_MAP`.
          */
         val SKEWER = CounterType("SKEWER")
 
@@ -564,7 +564,7 @@ value class CounterType(val name: String) {
          * "Pay {E}" (CR 107.14) removes one as part of a cost; "pay any amount of {E}" (Galvanic
          * Discharge) is the resolution-time variable form — see `Effects.PayCounters`. Reading a
          * player's current total: `DynamicAmount.PlayerCounterCount(CounterType.ENERGY, player)`.
-         * NOT a keyword counter, so it is intentionally absent from `StateProjector.KEYWORD_COUNTER_MAP`.
+         * NOT a keyword counter, so it is intentionally absent from `KEYWORD_COUNTER_MAP`.
          */
         val ENERGY = CounterType("ENERGY")
 
@@ -586,7 +586,7 @@ value class CounterType(val name: String) {
          * experience counter you have" is `DynamicAmounts.playerCounterCount(CounterType.EXPERIENCE)`.
          * All experience counters are interchangeable, whatever gave them (Aang, Airbending Master;
          * Toph, Earthbending Master). Projected to the client as `ClientPlayer.experienceCounters`.
-         * NOT a keyword counter, so it is intentionally absent from `StateProjector.KEYWORD_COUNTER_MAP`.
+         * NOT a keyword counter, so it is intentionally absent from `KEYWORD_COUNTER_MAP`.
          */
         val EXPERIENCE = CounterType("EXPERIENCE")
 
@@ -598,7 +598,7 @@ value class CounterType(val name: String) {
          * `Conditions.SourceCounterCountAtMost(CounterType.ICE, 0)`). Same countdown shape as
          * [WISH] / [FILM], but read down to zero rather than spent as a cost — and
          * per the printed ruling, removing the last counter *any other way* does not transform it.
-         * NOT a keyword counter, so it is intentionally absent from `StateProjector.KEYWORD_COUNTER_MAP`.
+         * NOT a keyword counter, so it is intentionally absent from `KEYWORD_COUNTER_MAP`.
          */
         val ICE = CounterType("ICE")
 
@@ -625,7 +625,7 @@ value class CounterType(val name: String) {
          * `Conditions.SourceCounterCountAtLeast(CounterType.PLAN, N)` fires when the Nth one lands and
          * sacrifices the enchantment. Same accumulate-then-threshold shape as [POINT] /
          * [LANDMARK], but the payoff removes the source instead of transforming it.
-         * NOT a keyword counter, so it is intentionally absent from `StateProjector.KEYWORD_COUNTER_MAP`.
+         * NOT a keyword counter, so it is intentionally absent from `KEYWORD_COUNTER_MAP`.
          */
         val PLAN = CounterType("PLAN")
 
@@ -635,7 +635,7 @@ value class CounterType(val name: String) {
          * `DynamicAmounts.countersOnSelf(CounterType.INVASION)`) to size the
          * +1/+1 counters on the Alien token it just made, then adds one more, so each combat's Alien
          * is one bigger than the last. Same tally shape as [SKEWER].
-         * NOT a keyword counter, so it is intentionally absent from `StateProjector.KEYWORD_COUNTER_MAP`.
+         * NOT a keyword counter, so it is intentionally absent from `KEYWORD_COUNTER_MAP`.
          */
         val INVASION = CounterType("INVASION")
 
@@ -644,7 +644,7 @@ value class CounterType(val name: String) {
          * rule of its own: Cryptex's mana ability adds one per activation, and its sacrifice ability is
          * gated on `Conditions.SourceCounterCountAtLeast(CounterType.UNLOCK, 5)`. Same shape as
          * [POINT] / [PLAN], and like them the payoff removes the source.
-         * NOT a keyword counter, so it is intentionally absent from `StateProjector.KEYWORD_COUNTER_MAP`.
+         * NOT a keyword counter, so it is intentionally absent from `KEYWORD_COUNTER_MAP`.
          */
         val UNLOCK = CounterType("UNLOCK")
 
@@ -670,7 +670,7 @@ value class CounterType(val name: String) {
          * Realized in `StateProjector.collectContinuousEffects`, which synthesizes one Layer 7c P/T
          * modification (CR 613.4c — "effects **and counters** that modify power and/or toughness") per
          * honed Equipment, aimed at whatever it is attached to. Deliberately **not** a keyword counter,
-         * so it is absent from `StateProjector.KEYWORD_COUNTER_MAP`: it grants the Equipment nothing and
+         * so it is absent from `KEYWORD_COUNTER_MAP`: it grants the Equipment nothing and
          * modifies a *different* object than the one it sits on.
          */
         val HONE = CounterType("HONE")
@@ -776,7 +776,7 @@ value class CounterType(val name: String) {
          * creature face to shed its defender restriction, the Aura face to make the enchanted player
          * lose the game. The two faces do *not* share a tally: they are different objects (CR 400.7),
          * so a disturbed Sinner's Judgment starts at zero.
-         * NOT a keyword counter, so it is intentionally absent from `StateProjector.KEYWORD_COUNTER_MAP`.
+         * NOT a keyword counter, so it is intentionally absent from `KEYWORD_COUNTER_MAP`.
          */
         val JUDGMENT = CounterType("JUDGMENT")
 

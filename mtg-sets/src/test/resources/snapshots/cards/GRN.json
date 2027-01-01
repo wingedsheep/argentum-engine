@@ -15760,7 +15760,8 @@
                         },
                         "descriptionOverride": "Whenever a creature you control deals combat damage to a player, that player loses the game."
                     },
-                    "descriptionOverride": "Whenever a creature you control deals combat damage to a player, that player loses the game."
+                    "descriptionOverride": "Whenever a creature you control deals combat damage to a player, that player loses the game.",
+                    "emblem": true
                 },
                 "timing": "SorcerySpeed",
                 "isPlaneswalkerAbility": true

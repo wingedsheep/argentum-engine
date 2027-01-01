@@ -97,6 +97,7 @@ val KaitoShizuki = card("Kaito Shizuki") {
                 description = emblemText
             },
             descriptionOverride = emblemText,
+            emblem = true
         )
         description = "You get an emblem with \"$emblemText\""
     }

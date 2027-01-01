@@ -219,7 +219,9 @@ class TurnFaceUpHandler(
                 action.playerId, listOf(action.sourceId), listOf(choice.card),
                 source = choice.names.joinToString(" and ")
             )
-            return ExecutionResult.success(state.updateEntity(action.sourceId) { it.revealAgenda(cardRegistry) }, listOf(event))
+            val revealed = state.updateEntity(action.sourceId) { it.revealAgenda(cardRegistry) }
+            // A conspiracy gets a new timestamp as it turns face up (CR 613.7j).
+            return ExecutionResult.success(LayerTimestamps.renew(revealed, action.sourceId), listOf(event))
         }
 
         val morphData = container.get<MorphDataComponent>()

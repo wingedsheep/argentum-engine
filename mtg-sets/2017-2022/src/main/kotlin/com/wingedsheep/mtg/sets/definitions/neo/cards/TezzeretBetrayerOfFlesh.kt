@@ -93,7 +93,8 @@ val TezzeretBetrayerOfFlesh = card("Tezzeret, Betrayer of Flesh") {
                 effect = Effects.DrawCards(1)
                 description = "Whenever an artifact you control becomes tapped, draw a card."
             },
-            descriptionOverride = "Whenever an artifact you control becomes tapped, draw a card."
+            descriptionOverride = "Whenever an artifact you control becomes tapped, draw a card.",
+            emblem = true
         )
         description = "You get an emblem with \"Whenever an artifact you control becomes tapped, " +
             "draw a card.\""

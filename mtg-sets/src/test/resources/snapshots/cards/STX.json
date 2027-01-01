@@ -13319,7 +13319,8 @@
                             },
                             "descriptionOverride": "Whenever a creature you control enters, it deals damage equal to its power to any target."
                         },
-                        "descriptionOverride": "Whenever a creature you control enters, it deals damage equal to its power to any target."
+                        "descriptionOverride": "Whenever a creature you control enters, it deals damage equal to its power to any target.",
+                        "emblem": true
                     },
                     "timing": "SorcerySpeed",
                     "isPlaneswalkerAbility": true,
@@ -17890,7 +17891,8 @@
                         },
                         "descriptionOverride": "Whenever you cast an instant or sorcery spell, you may pay {2}. If you do, copy that spell. You may choose new targets for the copy."
                     },
-                    "descriptionOverride": "Whenever you cast an instant or sorcery spell, you may pay {2}. If you do, copy that spell. You may choose new targets for the copy."
+                    "descriptionOverride": "Whenever you cast an instant or sorcery spell, you may pay {2}. If you do, copy that spell. You may choose new targets for the copy.",
+                    "emblem": true
                 },
                 "timing": "SorcerySpeed",
                 "isPlaneswalkerAbility": true,

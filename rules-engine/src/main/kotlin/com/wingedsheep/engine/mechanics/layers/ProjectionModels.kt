@@ -671,9 +671,12 @@ sealed interface Modification : TextReplaceable<Modification> {
 
     // --- Layer 6: Ability-adding/removing ---
 
-    /** [fixedWord]: the ability's text doesn't print the word in [keyword] ([com.wingedsheep.sdk.scripting.GrantKeyword.fixedWord]). */
+    /**
+     * [fixedWord]: the ability's text doesn't print the word in [keyword] ([com.wingedsheep.sdk.scripting.GrantKeyword.fixedWord]).
+     * [instances]: how many of it are given at once, one per keyword counter.
+     */
     @Serializable
-    data class GrantKeyword(val keyword: String, val fixedWord: Boolean = false) : Modification {
+    data class GrantKeyword(val keyword: String, val fixedWord: Boolean = false, val instances: Int = 1) : Modification {
         override val layer get() = Layer.ABILITY
         override fun applyTextReplacement(replacer: TextReplacer): Modification {
             val changed = if (fixedWord) keyword else replaceKeywordWords(keyword, replacer)

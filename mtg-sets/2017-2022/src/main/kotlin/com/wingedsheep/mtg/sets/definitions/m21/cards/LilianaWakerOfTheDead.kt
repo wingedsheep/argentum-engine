@@ -79,7 +79,8 @@ val LilianaWakerOfTheDead = card("Liliana, Waker of the Dead") {
                     "graveyard onto the battlefield under your control. It gains haste."
             },
             descriptionOverride = "At the beginning of combat on your turn, put target creature card from a " +
-                "graveyard onto the battlefield under your control. It gains haste."
+                "graveyard onto the battlefield under your control. It gains haste.",
+            emblem = true
         )
     }
 
