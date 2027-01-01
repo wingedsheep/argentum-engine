@@ -124,6 +124,17 @@ class CardFramesTest : RulesTest({
             levelUp()
             (bear.stats to (bear has Keyword.FLYING)) shouldBe ((2 to 2) to true)
         }
+        rule("400.7", "gains no level from an ability of the Class it was before it left and came back") {
+            val school = you.resolves(permanent("Enchantment — Class") {
+                classLevel(2, "{1}") { staticAbility { ability = ModifyStats(1, 1, Group(Filter.Creature.youControl())) } }
+            })
+            val bear = you.controls(creature(1, 1))
+            val up = driver.legalActions(you.id).map { it.action }.filterIsInstance<ActivateAbility>().single { it.sourceId == school.id }
+            you.takes("{1}") { up.copy(paymentStrategy = PaymentStrategy.FromPool) }
+            opponent.does(school) { Effects.Exile(it) then Effects.Move(it, Zone.BATTLEFIELD) }
+            resolve()
+            bear.stats shouldBe (1 to 1)
+        }
     }
 
     section("Case") {

@@ -40,9 +40,6 @@ class ExileWithAurasNotingCountersExecutor(private val zones: ZoneTransitionServ
     ): EffectResult {
         val sourceId = context.sourceId ?: return EffectResult.success(state)
 
-        // Modern template: if the source already left the battlefield, do nothing.
-        if (sourceId !in state.getBattlefield()) return EffectResult.success(state)
-
         val creatureId = context.resolveTarget(effect.target) ?: return EffectResult.success(state)
         if (creatureId !in state.getBattlefield()) return EffectResult.success(state)
 
@@ -83,6 +80,12 @@ class ExileWithAurasNotingCountersExecutor(private val zones: ZoneTransitionServ
         }
 
         if (exiledIds.isEmpty() || creatureId !in exiledIds) return EffectResult.success(newState, events)
+
+        // A source that left before this, even if it is back, has nothing left to return them: they
+        // stay exiled. Phasing out isn't leaving.
+        if (context.sourceReferenceLost || state.logicalZone(sourceId)?.zoneType != Zone.BATTLEFIELD) {
+            return EffectResult.success(newState, events)
+        }
 
         // Link every exiled card to the source, and record the noted-exile snapshot.
         newState = newState.updateEntity(sourceId) { c ->

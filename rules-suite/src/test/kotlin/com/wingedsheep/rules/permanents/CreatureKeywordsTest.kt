@@ -478,6 +478,20 @@ class CreatureKeywordsTest : RulesTest({
             opponent.resolves(destroySpell, forcemage)
             friend.stats shouldBe (1 to 1)
         }
+        rule("702.95c", "pairs nothing if the creature left first, even if it is back") {
+            val friend = you.controls(creature(1, 1))
+            val forcemage = you.casts(creature(2, 2) {
+                soulbond()
+                staticAbility { ability = ModifyStats(1, 1, GroupFilter.soulbondPair()) }
+            })
+            resolveTop()
+            opponent.does(forcemage) { Effects.Exile(it) then Effects.Move(it, Zone.BATTLEFIELD) }
+            choose()
+            resolve()
+            if (decision is SelectCardsDecision) choose(friend)
+            resolve()
+            friend.stats shouldBe (1 to 1)
+        }
     }
 
     keyword(Keyword.SOULSHIFT) {
