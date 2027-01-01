@@ -4,14 +4,14 @@
  * them should refetch a few thousand cards on mount.
  */
 import { useEffect, useMemo, useState } from 'react'
+import { loadCardCatalog } from '@/api/cardCatalog'
 import type { CardSummary } from '@/components/deckbuilder/cardFilter'
 
 let cache: CardSummary[] | null = null
 let inflight: Promise<CardSummary[]> | null = null
 
 function loadCatalog(): Promise<CardSummary[]> {
-  inflight ??= fetch('/api/cards')
-    .then((r) => (r.ok ? (r.json() as Promise<CardSummary[]>) : []))
+  inflight ??= loadCardCatalog()
     .then((list) => {
       cache = list
       return list

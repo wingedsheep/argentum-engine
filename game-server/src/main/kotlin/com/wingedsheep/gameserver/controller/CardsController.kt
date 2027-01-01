@@ -15,10 +15,21 @@ import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.CommanderEligibility
 import com.wingedsheep.sdk.model.CompanionEligibility
 import com.wingedsheep.sdk.model.PrintingRef
+import org.springframework.http.CacheControl
+import org.springframework.http.HttpHeaders
+import org.springframework.http.MediaType
+import org.springframework.http.ResponseEntity
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
+import tools.jackson.databind.json.JsonMapper
+import java.io.ByteArrayOutputStream
+import java.security.MessageDigest
+import java.util.HexFormat
+import java.util.zip.GZIPOutputStream
 
 /**
  * Card catalog endpoints. Split out of [DecksController] so the URL hierarchy
@@ -40,9 +51,42 @@ class CardsController(
     private val cardRegistry: CardRegistry,
     private val printingRegistry: PrintingRegistry,
     private val primordialCardPool: PrimordialCardPool = PrimordialCardPool(printingRegistry),
+    private val jsonMapper: JsonMapper = JacksonJsonHttpMessageConverter().mapper,
 ) {
 
+    /**
+     * The catalog as compressed JSON. It is tens of megabytes before compression and the registry is
+     * fixed once the server is up, so it is built once rather than on every page load.
+     */
+    private val compressedCatalog: ByteArray by lazy {
+        ByteArrayOutputStream().also { out ->
+            GZIPOutputStream(out).use { jsonMapper.writeValue(it, getCards()) }
+        }.toByteArray()
+    }
+
+    /** Weak, because it names the catalog's content whichever encoding a client is sent. */
+    private val catalogETag: String by lazy {
+        val digest = MessageDigest.getInstance("SHA-256").digest(compressedCatalog)
+        "W/\"${HexFormat.of().formatHex(digest, 0, 16)}\""
+    }
+
+    /**
+     * Browsers keep the catalog but check it each time (`no-cache`): an unchanged one costs an empty
+     * 304, and a deploy that adds cards is picked up at once. Spring answers `If-None-Match` itself.
+     */
     @GetMapping
+    fun catalog(
+        @RequestHeader(HttpHeaders.ACCEPT_ENCODING, required = false) acceptEncoding: String?,
+    ): ResponseEntity<Any> {
+        val response = ResponseEntity.ok()
+            .eTag(catalogETag)
+            .cacheControl(CacheControl.noCache())
+            .varyBy(HttpHeaders.ACCEPT_ENCODING)
+            .contentType(MediaType.APPLICATION_JSON)
+        if (acceptEncoding?.contains("gzip") != true) return response.body(getCards())
+        return response.header(HttpHeaders.CONTENT_ENCODING, "gzip").body(compressedCatalog)
+    }
+
     fun getCards(): List<CardSummaryDTO> =
         cardRegistry.primaryCards()
             .filter { it.name !in TOKEN_NAMES }

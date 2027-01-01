@@ -6,6 +6,7 @@
  * request serves them all. Surfaces that only need a deck's face use `useDeckSummaries` instead.
  */
 import { useEffect, useState } from 'react'
+import { loadCardCatalog } from '@/api/cardCatalog'
 import type { CardSummary } from '@/components/deckbuilder/cardFilter'
 
 export type CardIndex = Record<string, CardSummary>
@@ -17,8 +18,7 @@ let inFlight: Promise<CardIndex> | null = null
 
 function load(): Promise<CardIndex> {
   if (cached) return Promise.resolve(cached)
-  inFlight ??= fetch('/api/cards')
-    .then((r) => (r.ok ? (r.json() as Promise<CardSummary[]>) : []))
+  inFlight ??= loadCardCatalog()
     .catch(() => [] as CardSummary[])
     .then((list) => {
       const index: CardIndex = {}

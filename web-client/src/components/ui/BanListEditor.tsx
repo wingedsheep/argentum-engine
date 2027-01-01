@@ -11,6 +11,7 @@
  * contains — the server filters the pool.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { loadCardCatalog } from '@/api/cardCatalog'
 import type { CardSummary } from '@/components/deckbuilder/cardFilter'
 import { useBanListLibrary } from '@/store/banListLibrary'
 import styles from './BanListEditor.module.css'
@@ -44,9 +45,8 @@ export function BanListEditor({ setCodes, bannedCardNames, onChange }: BanListEd
   useEffect(() => {
     if (cardCache) return
     let cancelled = false
-    fetch('/api/cards')
-      .then((r) => (r.ok ? r.json() : []))
-      .then((list: CardSummary[]) => {
+    loadCardCatalog()
+      .then((list) => {
         if (cancelled) return
         cardCache = list
         setAllCards(list)
