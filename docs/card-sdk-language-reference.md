@@ -2100,13 +2100,11 @@ serialized shape; the facade for each is:
 | `EachPlayerDiscardsOrLoseLifeEffect` | `Effects.EachPlayerDiscardsOrLosesLife` |
 | `EnchantPutOntoBattlefieldEffect` | `Effects.EnchantPutOntoBattlefield(from, filter)` |
 | `FlipCoinEffect` | `Effects.FlipCoin` / `Effects.FlipCoinHeadsOrTails` |
-| `FlipTwoCoinsEffect` | `Effects.FlipTwoCoins` |
 | `ForEachEffect` | `Effects.ForEachTarget(body)` / `Effects.ForEachPlayer(players, body)` |
 | `ForEachInCollectionEffect` | `Effects.ForEachInCollection(CollectionSlot.CreatedTokens \| TriggerCaptured, effect)` |
 | `ForEachPlayerEffect` | `Effects.ForEachPlayer(players, effect \| effects)` |
 | `ForEachTargetEffect` | `Effects.ForEachTarget(vararg effects)` |
 | `ForceSacrificeEffect` | `Effects.Sacrifice` |
-| `GainControlByActivePlayerEffect` | `Effects.GainControlByActivePlayer` |
 | `GainControlEffect` | `Effects.GainControl` |
 | `GainLifeEffect` | `Effects.GainLife` |
 | `GiveControlToTargetPlayerEffect` | `Effects.GiveControl` |
@@ -2136,7 +2134,6 @@ serialized shape; the facade for each is:
 | `ModifyStatsEffect` | `Effects.ModifyStats` |
 | `MustBeBlockedEffect` | `Effects.MustBeBlocked(target, allCreatures = true, duration = Duration.EndOfTurn)` — use `Duration.EndOfCombat` for “this combat” (Neyith). |
 | `NoteManaSpentEffect` | `Effects.NoteManaSpent` |
-| `OwnerGainsLifeEffect` | `Effects.OwnerGainsLife` |
 | `PayAnyAmountOfLifeAsEntersEffect` | `Effects.PayAnyAmountOfLifeAsEnters` |
 | `PayDynamicLifeEffect` | `Effects.PayDynamicLife` |
 | `PayLifeEffect` | `Effects.PayLife` |
@@ -4779,8 +4776,8 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   The locked filter can reference a named target. **Samite Alchemist** uses
   `Effects.SkipUntap(EffectTarget.Controller, GameObjectFilter.Any.withStatePredicate(StatePredicate.IsEntity(creature)), lockedAtResolution = true)`
   to hold that one creature during your next untap step.
-- `Effects.FlipCoin(wonEffect, lostEffect, flipper = Controller)` / `Effects.FlipCoinHeadsOrTails(headsEffect, tailsEffect, flipper = Controller)` (`FlipCoinEffect`, `hasWinner` true / false) — flip one coin and branch. Pick by the printed text: "if you win/lose the flip" is `FlipCoin`, "if the coin comes up heads/tails" is `FlipCoinHeadsOrTails` (**Molten Sentry**, **Goblin Assassin**). Nobody wins or loses a heads-or-tails flip (CR 705.2), so it never fires `flipsCoin(won = true/false)`; `FlipCoins` and `FlipTwoCoins` look only at the side too and behave the same. A `WinCoinFlips` replacement still turns any of them into a won flip (CR 705.3).
-- `Effects.FlipCoins(count, storeHeadsAs = "heads")` (`FlipCoinsEffect`) — flip `count` coins and store the number of heads under `storeHeadsAs` in the pipeline (`storedNumbers`) so a later sub-effect in the same composite can scale off it via `DynamicAmount.VariableReference`. The general "flip N coins, count heads" primitive (CR 705); unlike `FlipCoinEffect` (branch on win/lose) and `FlipTwoCoinsEffect` (branch on combined outcome) it only tallies. Each flip emits a `CoinFlipEvent`. **Ral Zarek, Guest Lecturer**'s ultimate composes `FlipCoins(5, "heads")` then `SkipNextTurn(target, count = VariableReference("heads"))`.
+- `Effects.FlipCoin(wonEffect, lostEffect, flipper = Controller)` / `Effects.FlipCoinHeadsOrTails(headsEffect, tailsEffect, flipper = Controller)` (`FlipCoinEffect`, `hasWinner` true / false) — flip one coin and branch. Pick by the printed text: "if you win/lose the flip" is `FlipCoin`, "if the coin comes up heads/tails" is `FlipCoinHeadsOrTails` (**Molten Sentry**, **Goblin Assassin**). Nobody wins or loses a heads-or-tails flip (CR 705.2), so it never fires `flipsCoin(won = true/false)`; `FlipCoins` looks only at the side too and behaves the same. A `WinCoinFlips` replacement still turns any of them into a won flip (CR 705.3).
+- `Effects.FlipCoins(count, storeHeadsAs = "heads")` (`FlipCoinsEffect`) — flip `count` coins and store the number of heads under `storeHeadsAs` in the pipeline (`storedNumbers`) so a later sub-effect in the same composite can scale off it via `DynamicAmount.VariableReference`. The general "flip N coins, count heads" primitive (CR 705); unlike `FlipCoinEffect` (branch on win/lose) it only tallies; "if both coins come up heads" is a `Conditions.CompareAmounts` on the tally (Two-Headed Giant). Each flip emits a `CoinFlipEvent`. **Ral Zarek, Guest Lecturer**'s ultimate composes `FlipCoins(5, "heads")` then `SkipNextTurn(target, count = VariableReference("heads"))`.
 - `Effects.FlipCoinsUntilLoss(storeWinsAs = "wins", mayStop = true, maxFlips = null)` (`FlipCoinsUntilLossEffect`) — `FlipCoins`'s open-ended sibling: flip one coin at a time until the flipper *loses* a flip or answers "stop flipping", then store how many flips they won under `storeWinsAs`. `mayStop = false` is the mandatory form, "flip a coin until you lose a flip" with no stop option: a won flip is followed straight away by the next one, no prompt, until a loss or the limit. `maxFlips` is a dynamic amount evaluated once before the first flip. Zero stores zero wins immediately. **Squee’s Revenge** uses the number chosen with `ChooseNumberThen` as the limit and compares the tally to that number for its payoff. The order within an iteration is flip → check → ask, so the stop question only ever follows a *won* flip ("after each flip, you choose whether to continue flipping"). Losing the first flip stores 0, and since an unread pipeline number reads as 0, a card gating payoffs on "if you win one or more flips" needs no separate "this has no effect" branch — that sentence *is* the absence of every payoff. Deliberately **not** a `RepeatWhile` over `FlipCoinEffect`: a repeat condition is asked unconditionally after each body (so it can't stop *because* a flip was lost) and the repeat loop restarts each iteration from the pristine pre-loop context (so a running tally couldn't survive the prompt). The tally rides `FlipCoinsUntilLossContinuation` instead and is published once, when the run ends. Unlike `FlipCoins`, where the whole batch is one flip event, each coin here is its own flip — so a "the first time you flip one or more coins each turn" replacement (Edgar, King of Figaro) covers only the first coin. Bounded by `GameLimits.MAX_REPEAT_ITERATIONS` when a limit is specified, otherwise by `GameLimits.MAX_COIN_FLIPS_PER_EFFECT` as a backstop against a forced-win static plus an always-continue automated answer. **Fiery Gambit** composes `FlipCoinsUntilLoss("fieryGambitWins")` with three cumulative `Gate.WhenCondition(Compare(VariableReference("fieryGambitWins"), GTE, Fixed(n)))` tiers. **Mirror March** composes `FlipCoinsUntilLoss("mirrorMarchWins", mayStop = false)` then `CreateTokenCopyOfTarget(TriggeringEntity, count = VariableReference("mirrorMarchWins"), addedKeywords = {HASTE}, exileAtStep = END)` — zero wins creates no tokens.
 - `flipOntoBattlefield(filter)` (pipeline step, `FlipOntoBattlefieldEffect(storeTouchedAs, filter)`) — the dexterity flip
   (Chaos Orb). The engine lays the battlefield out as a physical table (`FlipTableLayout`: real card
@@ -15734,7 +15731,7 @@ staticAbility {
   raises no prompt. Instances **multiply** — two Thumbs flip four coins per flip and ignore three —
   so `CoinFlipModifiers.coinsPerFlip` takes the product across the flipper's sources. Composing with
   `WinCoinFlips` needs no special case: a forced win makes every coin heads, leaving nothing to
-  choose. All four flip effects (`FlipCoinEffect`, `FlipTwoCoinsEffect`, `FlipCoinsEffect`,
+  choose. All three flip effects (`FlipCoinEffect`, `FlipCoinsEffect`,
   `FlipCoinsUntilLossEffect`) get their coins from the single `CoinFlipService` seam, so the
   replacement reaches every flip in the game; the choice pauses on a `CoinFlipChoiceContinuation`,
   which carries the flip effect and its `EffectContext` whole so the branch run afterwards keeps its
@@ -26656,7 +26653,7 @@ For Willie Lumpkin, Postman, grant `CantAttackYou` to the affected player for `D
 
 ### Final Fantasy Commander interactions
 
-- `Triggers.you.flipsCoin(won = true)` matches each coin flip you win. Pass `false` for losses or omit `won` for any flip. A heads-or-tails flip (`FlipCoinHeadsOrTails`, `FlipCoins`, `FlipTwoCoins`) is neither won nor lost, so only the form without `won` sees it. The event ignores discarded outcomes from effects that replace a flip with several flips. The player who flipped is `Player.TriggeringPlayer`. Setzer uses this trigger independently of the Vehicle damage ability that flips a coin.
+- `Triggers.you.flipsCoin(won = true)` matches each coin flip you win. Pass `false` for losses or omit `won` for any flip. A heads-or-tails flip (`FlipCoinHeadsOrTails`, `FlipCoins`) is neither won nor lost, so only the form without `won` sees it. The event ignores discarded outcomes from effects that replace a flip with several flips. The player who flipped is `Player.TriggeringPlayer`. Setzer uses this trigger independently of the Vehicle damage ability that flips a coin.
 - `Effects.CreatePredefinedToken("The Blackjack")` creates the legendary 3/3 Vehicle artifact with flying and crew 2. `CounterType.CELL` is a cell counter with no inherent effect.
 - `EntersWithChoice(ChoiceType.CREATURE_ON_BATTLEFIELD, permanentFilter = filter, mayChooseNothing = true, anyNumber = true)` lets a player choose any subset of the matching permanents as an object enters. With `EntersRemovingCounters(filter, CounterType.PLUS_ONE_PLUS_ONE, chosenOnly = true, multiplier = 2)`, the entrant gets two counters for each counter actually removed from those permanents. Without a choice restriction, removal applies to all matches. The default multiplier is one.
 - `GameObjectFilter.Creature.inCollection(exiled)` limits a reflexive trigger's targets to members of a pipeline collection. Combine it with the target zone so that an earlier card in exile cannot be chosen for Espers to Magicite.

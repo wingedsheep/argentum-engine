@@ -21,6 +21,8 @@ val WordsOfWind = card("Words of Wind") {
     activatedAbility {
         cost = Costs.Mana("{1}")
         effect = Effects.ReplaceNextDraw(Effects.EachPlayerReturnPermanentToHand())
+        description = "{1}: The next time you would draw a card this turn, each player returns a permanent " +
+            "they control to its owner's hand instead."
     }
 
     metadata {

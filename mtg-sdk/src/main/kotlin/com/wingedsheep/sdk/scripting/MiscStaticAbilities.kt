@@ -2139,7 +2139,7 @@ data class RevealFirstDrawEachTurn(
  * throughout the coin-flip plumbing, so this simply forces every affected flip to a win — even a
  * heads-or-tails flip that nobody would otherwise win.
  *
- * Queried by the coin-flip executors ([com.wingedsheep] `FlipCoinExecutor` / `FlipTwoCoinsExecutor` /
+ * Queried by the coin-flip executors ([com.wingedsheep] `FlipCoinExecutor` /
  * `FlipCoinsExecutor`) via `CoinFlipModifiers`; it is not a Rule 613 continuous effect, so it maps to
  * no layer (classified as no-op in `StaticAbilityHandler`) — mirroring [RevealFirstDrawEachTurn].
  *
@@ -2168,7 +2168,7 @@ data class WinCoinFlips(
  * result is produced*, and the flip itself still
  * happens, so a "whenever you flip a coin" ability sees exactly one flip per replaced coin).
  *
- * Queried by the coin-flip executors (`FlipCoinExecutor` / `FlipTwoCoinsExecutor` /
+ * Queried by the coin-flip executors (`FlipCoinExecutor` /
  * `FlipCoinsExecutor` / `FlipCoinsUntilLossExecutor`) via `CoinFlipModifiers`, exactly like
  * [WinCoinFlips]; it is not a Rule 613 continuous effect, so it maps to no layer (classified as
  * no-op in `StaticAbilityHandler`).

@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 
@@ -26,7 +27,7 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
  *    at most once per combat-damage batch no matter how many creatures connected (matching the
  *    ruling "triggers only once ... no matter how many creatures deal combat damage to you at the
  *    same time"). "You" re-binds to whoever currently controls the artifact each combat.
- *  - "The attacking player gains control" is modeled with [GainControlByActivePlayerEffect]
+ *  - "The attacking player gains control" is modeled with [Effects.GiveControl] to [Player.ActivePlayer]
  *    (Risky Move's idiom, a permanent Layer.CONTROL change to the active player). Combat only
  *    happens during the active player's turn, and only the active player declares attackers, so
  *    the player who dealt you combat damage is necessarily the active player; when this trigger
@@ -52,7 +53,7 @@ val ContestedGameBall = card("Contested Game Ball") {
 
     triggeredAbility {
         trigger = Triggers.oneOrMore(GameObjectFilter.Creature).dealCombatDamageToYou()
-        effect = Effects.GainControlByActivePlayer(EffectTarget.Self) then Effects.Untap(EffectTarget.Self)
+        effect = Effects.GiveControl(EffectTarget.Self, EffectTarget.PlayerRef(Player.ActivePlayer)) then Effects.Untap(EffectTarget.Self)
         description = "Whenever you're dealt combat damage, the attacking player gains control of " +
             "this artifact and untaps it."
     }

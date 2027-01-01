@@ -375,7 +375,7 @@ class ObjectEffectsTest : RulesTest({
             listOf(mine.controller, theirs.controller) shouldBe listOf(opponent, you)
             you.does(theirs, opponent) { permanent, player -> Effects.GiveControl(permanent, player) }
             theirs.controller shouldBe opponent
-            you.does(theirs) { Effects.GainControlByActivePlayer(it) }
+            you.does(theirs) { Effects.GiveControl(it, EffectTarget.PlayerRef(Player.ActivePlayer)) }
             theirs.controller shouldBe you
         }
         fact("held by whoever has the most life") {

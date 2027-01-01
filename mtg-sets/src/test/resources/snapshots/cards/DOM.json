@@ -13832,18 +13832,62 @@
                 "id": "Two-Headed Giant:1",
                 "trigger": "AttackEvent",
                 "effect": {
-                    "type": "FlipTwoCoins",
-                    "bothHeadsEffect": {
-                        "type": "GrantKeyword",
-                        "keyword": "DOUBLE_STRIKE",
-                        "target": "Self"
-                    },
-                    "bothTailsEffect": {
-                        "type": "GrantKeyword",
-                        "keyword": "MENACE",
-                        "target": "Self"
-                    }
-                }
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "FlipCoins",
+                            "count": 2,
+                            "storeHeadsAs": "storedNumber0"
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Compare",
+                                    "left": {
+                                        "type": "VariableReference",
+                                        "variableName": "storedNumber0"
+                                    },
+                                    "operator": "EQ",
+                                    "right": {
+                                        "type": "Fixed",
+                                        "amount": 2
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "GrantKeyword",
+                                "keyword": "DOUBLE_STRIKE",
+                                "target": "Self"
+                            }
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Compare",
+                                    "left": {
+                                        "type": "VariableReference",
+                                        "variableName": "storedNumber0"
+                                    },
+                                    "operator": "EQ",
+                                    "right": {
+                                        "type": "Fixed",
+                                        "amount": 0
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "GrantKeyword",
+                                "keyword": "MENACE",
+                                "target": "Self"
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "Whenever Two-Headed Giant attacks, flip two coins. If both coins come up heads, Two-Headed Giant gains double strike until end of turn. If both coins come up tails, Two-Headed Giant gains menace until end of turn."
             }
         ]
     },

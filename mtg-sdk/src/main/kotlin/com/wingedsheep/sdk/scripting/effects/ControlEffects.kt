@@ -34,22 +34,6 @@ data class GainControlEffect(
 }
 
 /**
- * Gain control of target permanent for the active player (whoever's turn it is).
- * Unlike GainControlEffect which gives control to the ability's controller,
- * this gives control to the current active player.
- *
- * Used by Risky Move: "At the beginning of each player's upkeep, that player
- * gains control of Risky Move."
- */
-@SerialName("GainControlByActivePlayer")
-@Serializable
-data class GainControlByActivePlayerEffect(
-    val target: EffectTarget = EffectTarget.Self
-) : Effect {
-    override val description: String = "that player gains control of ${target.description}"
-}
-
-/**
  * A per-player quantity used to rank players for "the player with the most X gains
  * control" effects. Which end of the rank wins, and what a tie means, are separate axes — see
  * [PlayerRankDirection] and [RankTieBreak]. Add a variant here when a new card ranks players by a
@@ -177,7 +161,9 @@ data class GiveControlToTargetPlayerEffect(
     val newController: EffectTarget = EffectTarget.ContextTarget(0),
     val duration: Duration = Duration.Permanent
 ) : Effect {
-    override val description: String = "target opponent gains control of ${permanent.description}"
+    override val description: String = (newController as? EffectTarget.PlayerRef)?.description.let { named ->
+        "${named ?: "target opponent"} gains control of ${permanent.description}"
+    }
 }
 
 /**

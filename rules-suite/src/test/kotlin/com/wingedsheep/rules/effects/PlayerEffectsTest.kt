@@ -61,7 +61,7 @@ class PlayerEffectsTest : RulesTest({
         }
         fact("gained by the owner of a target") {
             val bear = opponent.controls(creature(1, 1))
-            you.does(bear) { Effects.Composite(listOf(Effects.Exile(it), Effects.OwnerGainsLife(4))) }
+            you.does(bear) { Effects.Composite(listOf(Effects.Exile(it), Effects.GainLife(4, EffectTarget.PlayerRef(Player.OwnerOf("target creature"))))) }
             opponent.life shouldBe 24
         }
         fact("bid") {
