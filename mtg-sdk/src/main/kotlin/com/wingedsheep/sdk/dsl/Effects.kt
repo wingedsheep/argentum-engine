@@ -195,8 +195,6 @@ import com.wingedsheep.sdk.scripting.effects.SelectTargetEffect
 import com.wingedsheep.sdk.scripting.effects.TapUntapEffect
 import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import com.wingedsheep.sdk.scripting.effects.CreateRandomCreatureTokenWithManaValueEffect
-import com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfEquippedCreatureEffect
-import com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfSourceEffect
 import com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfTargetEffect
 import com.wingedsheep.sdk.scripting.effects.CreateTokenEffect
 import com.wingedsheep.sdk.scripting.effects.ModalEffect
@@ -3846,8 +3844,7 @@ object Effects {
     )
 
     /**
-     * Create a token that's a copy of the source permanent.
-     * "Create a token that's a copy of this creature."
+     * [CreateTokenCopyOfTarget] of the source itself: "Create a token that's a copy of this creature."
      */
     fun CreateTokenCopyOfSelf(
         count: Int = 1,
@@ -3859,13 +3856,14 @@ object Effects {
         exileAtStep: com.wingedsheep.sdk.core.Step? = null,
         addCardTypes: Set<String> = emptySet(),
     ): Effect =
-        CreateTokenCopyOfSourceEffect(
-            count,
-            overridePower,
-            overrideToughness,
+        CreateTokenCopyOfTarget(
+            target = EffectTarget.Self,
+            count = count,
+            overridePower = overridePower,
+            overrideToughness = overrideToughness,
             exileAtStep = exileAtStep,
             addCardTypes = addCardTypes,
-            removeLegendary = removeLegendary,
+            removedSupertypes = if (removeLegendary) setOf(com.wingedsheep.sdk.core.Supertype.LEGENDARY) else emptySet(),
             exceptions = exceptions,
         )
 
@@ -4044,15 +4042,6 @@ object Effects {
         initialCounters = initialCounters,
         templateSource = templateSource,
     )
-
-    /**
-     * Create a token that's a copy of the equipped creature.
-     * Used for equipment like Helm of the Host.
-     */
-    fun CreateTokenCopyOfEquippedCreature(
-        removeLegendary: Boolean = false,
-        grantHaste: Boolean = false
-    ): Effect = CreateTokenCopyOfEquippedCreatureEffect(removeLegendary, grantHaste)
 
     /**
      * Create [count] of a predefined token — one whose full definition lives in the token registry

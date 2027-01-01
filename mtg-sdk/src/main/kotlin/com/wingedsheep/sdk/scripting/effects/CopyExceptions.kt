@@ -20,12 +20,11 @@ import kotlinx.serialization.Serializable
  * a different ad-hoc set of riders per effect. The engine applies it in exactly one place
  * (`rules-engine/.../handlers/effects/copy/CopyExceptionApplier.kt`), so "except it's a legendary
  * Human Villain creature in addition to its other types" means the same thing whether the copy
- * lands on an existing permanent ([EachPermanentBecomesCopyOfTargetEffect]), mints a token from a
- * target or from the ability's own source ([CreateTokenCopyOfTargetEffect] /
- * [CreateTokenCopyOfSourceEffect]), or enters as a copy (`EntersAsCopy`, Clone/Sakashima).
+ * lands on an existing permanent ([EachPermanentBecomesCopyOfTargetEffect]), mints a token
+ * ([CreateTokenCopyOfTargetEffect]), or enters as a copy (`EntersAsCopy`, Clone/Sakashima).
  *
  * Every one of those effects takes a `CopyExceptions` directly, so a new exception added here is
- * immediately expressible on all of them. The two token effects additionally keep their historical
+ * immediately expressible on all of them. The token effect additionally keeps its historical
  * flat riders (`addedSupertypes`, `overridePower`, `addCardTypes`, …) because ~20 card definitions
  * and their serialized shape depend on them; those riders are folded into this type via [over], and
  * are frozen — **a new copy exception goes here, never onto another flat rider.**
@@ -178,7 +177,7 @@ data class CopyExceptions(
      * This value layered on top of [base], with `this` winning wherever the two disagree.
      *
      * The one rule for an effect that carries both a `CopyExceptions` field and older flat riders
-     * ([CreateTokenCopyOfTargetEffect], [CreateTokenCopyOfSourceEffect]): the riders are projected
+     * ([CreateTokenCopyOfTargetEffect]): the riders are projected
      * into a `CopyExceptions` and passed here as [base], so the modern field can express anything
      * the riders can't without either of them silently dropping the other. Additive axes union;
      * replacing axes and the single-valued ones take `this` when set and fall through to [base]

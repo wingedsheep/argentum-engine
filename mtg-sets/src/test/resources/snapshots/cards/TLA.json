@@ -14500,7 +14500,10 @@
                     "step": "END"
                 },
                 "binding": "ANY",
-                "effect": "CreateTokenCopyOfSource",
+                "effect": {
+                    "type": "CreateTokenCopyOfTarget",
+                    "target": "Self"
+                },
                 "interveningIf": {
                     "type": "Compare",
                     "left": "PermanentsSacrificedThisTurn",
@@ -15155,8 +15158,11 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "CreateTokenCopyOfSource",
-                    "removeLegendary": true
+                    "type": "CreateTokenCopyOfTarget",
+                    "target": "Self",
+                    "removedSupertypes": [
+                        "LEGENDARY"
+                    ]
                 },
                 "interveningIf": {
                     "type": "All",

@@ -18757,7 +18757,10 @@
                                 },
                                 "successCriterion": "SuccessCriterion.PermanentsSacrificed"
                             },
-                            "then": "CreateTokenCopyOfSource"
+                            "then": {
+                                "type": "CreateTokenCopyOfTarget",
+                                "target": "Self"
+                            }
                         },
                         "descriptionOverride": "You may sacrifice Trickster's Talisman. If you do, create a token that's a copy of this creature."
                     }

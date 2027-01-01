@@ -73,6 +73,7 @@ data class TokenSubstitutionChoiceContinuation(
  * @property heldEntries the entries of tokens that already entered. The tokens enter at once and see
  *   each other enter (CR 603.6a), so abilities trigger on the first only when the last is there.
  * @property choosing the tokens that entered and still have a choice to make as they do
+ * @property published the tokens created were already handed to the steps after the event
  */
 @Serializable
 data class AdditionalTokensContinuation(
@@ -83,6 +84,7 @@ data class AdditionalTokensContinuation(
     val before: com.wingedsheep.engine.handlers.effects.token.BoardBeforeTokens? = null,
     val heldEntries: List<GameEvent> = emptyList(),
     val choosing: List<EntityId> = emptyList(),
+    val published: Boolean = false,
 ) : AutomaticContinuation
 
 /** A [CreateAdditionalToken] of [sourceId] in force as an event began, for tokens [creators] create. */

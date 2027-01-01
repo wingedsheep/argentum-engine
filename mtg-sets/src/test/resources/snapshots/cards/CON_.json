@@ -5038,7 +5038,10 @@
                 "effect": {
                     "type": "Gated",
                     "gate": "Gate.MayDecide",
-                    "then": "CreateTokenCopyOfSource"
+                    "then": {
+                        "type": "CreateTokenCopyOfTarget",
+                        "target": "Self"
+                    }
                 },
                 "interveningIf": {
                     "type": "Exists",

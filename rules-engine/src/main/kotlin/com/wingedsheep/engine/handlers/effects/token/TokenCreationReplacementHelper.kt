@@ -611,7 +611,7 @@ object TokenCreationReplacementHelper {
 
     /**
      * The token-substitution gate for the token paths that don't build [CreateTokenEffect] tokens
-     * themselves — token copies of the source, of a chosen permanent or of the equipped creature,
+     * themselves — token copies of a chosen permanent,
      * Aura tokens such as Roles, and tokens minted from a bare card definition. "If one or more
      * tokens would be created under your control, that many … are created instead" (Holo-Engineer)
      * replaces *every* token-creation event, whatever the instruction that creates them.
@@ -864,8 +864,6 @@ object TokenCreationReplacementHelper {
                     sacrificeAtStep = rootEffect.sacrificeAtStep, exileAtStep = rootEffect.exileAtStep,
                     initialCounters = rootEffect.initialCounters,
                 )
-                is com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfSourceEffect ->
-                    copy.copy(exileAtStep = rootEffect.exileAtStep)
                 else -> copy
             }
             val bound = context.copy(pipeline = context.pipeline.copy(

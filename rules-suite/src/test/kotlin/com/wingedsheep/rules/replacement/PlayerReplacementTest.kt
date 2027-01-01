@@ -238,7 +238,7 @@ class PlayerReplacementTest : RulesTest({
             if (decision is SelectCardsDecision) choose(model)
         }
         twoCopies("copies of the equipped creature") { model ->
-            val sword = you.controls(equipment { activatedAbility { cost = Costs.Free; effect = Effects.CreateTokenCopyOfEquippedCreature() } })
+            val sword = you.controls(equipment { activatedAbility { cost = Costs.Free; effect = Effects.CreateTokenCopyOfTarget(EffectTarget.EquippedCreature) } })
             you.does(sword, model) { e, c -> Effects.AttachTargetEquipmentToCreature(e, c) }
             you.activates(sword, index = 1)
             resolve()

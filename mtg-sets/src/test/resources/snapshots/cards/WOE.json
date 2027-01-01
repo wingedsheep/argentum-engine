@@ -7689,8 +7689,12 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "CreateTokenCopyOfSource",
-                    "count": 2
+                    "type": "CreateTokenCopyOfTarget",
+                    "target": "Self",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 2
+                    }
                 },
                 "interveningIf": {
                     "type": "EntityMatches",

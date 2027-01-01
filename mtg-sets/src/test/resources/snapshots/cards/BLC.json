@@ -28,7 +28,8 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "CreateTokenCopyOfSource",
+                    "type": "CreateTokenCopyOfTarget",
+                    "target": "Self",
                     "overridePower": 1,
                     "overrideToughness": 1
                 },
@@ -3246,7 +3247,8 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "CreateTokenCopyOfSource",
+                    "type": "CreateTokenCopyOfTarget",
+                    "target": "Self",
                     "overridePower": 1,
                     "overrideToughness": 1
                 },
@@ -3782,7 +3784,8 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "CreateTokenCopyOfSource",
+                    "type": "CreateTokenCopyOfTarget",
+                    "target": "Self",
                     "overridePower": 1,
                     "overrideToughness": 1
                 },

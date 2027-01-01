@@ -2438,7 +2438,10 @@
                                     }
                                 }
                             },
-                            "then": "CreateTokenCopyOfSource"
+                            "then": {
+                                "type": "CreateTokenCopyOfTarget",
+                                "target": "Self"
+                            }
                         }
                     ]
                 },

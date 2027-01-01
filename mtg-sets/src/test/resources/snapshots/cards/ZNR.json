@@ -6396,7 +6396,8 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "CreateTokenCopyOfSource",
+                    "type": "CreateTokenCopyOfTarget",
+                    "target": "Self",
                     "exceptions": {
                         "removedSupertypes": [
                             "LEGENDARY"
@@ -14014,7 +14015,10 @@
                             }
                         }
                     },
-                    "then": "CreateTokenCopyOfSource",
+                    "then": {
+                        "type": "CreateTokenCopyOfTarget",
+                        "target": "Self"
+                    },
                     "otherwise": {
                         "type": "CreateToken",
                         "power": 1,

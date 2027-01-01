@@ -21,6 +21,7 @@ import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.TokenComponent
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.effects.CREATED_TOKENS
 import com.wingedsheep.sdk.scripting.effects.CreatePredefinedTokenEffect
 import com.wingedsheep.sdk.scripting.effects.CreateTokenBatchEffect
 import com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfTargetEffect
@@ -60,9 +61,10 @@ internal class TokenCreationEvent(
         val created = create(opened.pushContinuation(finish), scoped)
         if (created.outcome is Outcome.Paused) return created
         val (top, closed) = created.state.popContinuation()
-        val done = created.copy(state = closed)
-        if (created.error != null) return done
-        val added = finish(closed, top as AdditionalTokensContinuation, done.pipelineOutputs)
+        if (created.error != null) return created.copy(state = closed)
+        val frame = top as AdditionalTokensContinuation
+        val done = created.copy(state = closed, updatedCollections = thoseTokens(closed, frame) + created.updatedCollections)
+        val added = finish(closed, frame, done.pipelineOutputs)
         val events = entriesLast(done.events, group) + added.events
         return if (added.outcome is Outcome.Paused) added.copy(events = events) else done.copy(state = added.state, events = events)
     }
@@ -80,7 +82,7 @@ internal class TokenCreationEvent(
         outputs: PipelineOutputs = PipelineOutputs(),
     ): EffectResult {
         val (added, choosing) = withAdditionalTokens(state, frame)
-        return askEntryChoices(added, frame.copy(riders = emptyList(), heldEntries = emptyList()), frame.choosing + choosing, outputs)
+        return askEntryChoices(added, frame.copy(riders = emptyList(), heldEntries = emptyList(), published = true), frame.choosing + choosing, outputs)
     }
 
     /** The additional tokens of the event, and those of them that have a choice to make as they enter. */
@@ -161,13 +163,23 @@ internal class TokenCreationEvent(
         }
 
     /**
+     * "Those tokens", for the steps after the event ("that token gains haste"): the ones it created,
+     * before any additional token joins them. One that went elsewhere instead isn't among them.
+     */
+    private fun thoseTokens(state: GameState, frame: AdditionalTokensContinuation): Map<String, List<EntityId>> =
+        mapOf(CREATED_TOKENS to createdIn(state, frame).filter { it in state.getBattlefield() })
+
+    /**
      * End the event [frame] kept open while it asked questions: [events] are those since the last
      * answer. The entries held meanwhile are emitted with the rest, and the additional tokens follow.
      */
     fun resume(state: GameState, frame: AdditionalTokensContinuation, events: List<GameEvent>): EffectResult {
-        val added = finish(state, frame)
+        val outputs = if (frame.published) PipelineOutputs() else PipelineOutputs(collections = thoseTokens(state, frame))
+        val added = finish(state, frame, outputs)
+        // A question of its own already handed them on.
+        val handedOn = if (added.outcome is Outcome.Paused) added.state else exposeOutputsToNextFrame(added.state, outputs)
         return added.copy(
-            state = ActiveReplacements.purgeSpent(added.state),
+            state = ActiveReplacements.purgeSpent(handedOn),
             events = entriesLast(frame.heldEntries + events, frame.group) + added.events,
         )
     }

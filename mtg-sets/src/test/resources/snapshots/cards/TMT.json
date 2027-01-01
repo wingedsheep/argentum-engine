@@ -4050,7 +4050,10 @@
                         "cost": "{4}{R}"
                     }
                 },
-                "effect": "CreateTokenCopyOfSource"
+                "effect": {
+                    "type": "CreateTokenCopyOfTarget",
+                    "target": "Self"
+                }
             },
             {
                 "id": "Improvised Arsenal:2",

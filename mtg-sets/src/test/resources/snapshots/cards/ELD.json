@@ -16292,7 +16292,10 @@
                             "cost": "{3}"
                         }
                     },
-                    "then": "CreateTokenCopyOfSource"
+                    "then": {
+                        "type": "CreateTokenCopyOfTarget",
+                        "target": "Self"
+                    }
                 }
             }
         ]

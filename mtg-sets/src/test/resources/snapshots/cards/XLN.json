@@ -6955,9 +6955,15 @@
                     "change": -5
                 },
                 "effect": {
-                    "type": "CreateTokenCopyOfSource",
-                    "count": 2,
-                    "removeLegendary": true
+                    "type": "CreateTokenCopyOfTarget",
+                    "target": "Self",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "removedSupertypes": [
+                        "LEGENDARY"
+                    ]
                 },
                 "timing": "SorcerySpeed",
                 "isPlaneswalkerAbility": true

@@ -174,9 +174,13 @@ class CopyDetailsTest : RulesTest({
     }
 
     section("Token copies") {
+        val thoseGainHaste = Effects.ForEachInCollection(CollectionSlot.CreatedTokens, Effects.GrantKeyword(Keyword.HASTE, EffectTarget.IterationEntity, Duration.Permanent))
         rule("707.9b", "that aren't legendary, from the equipped creature or itself, with haste") {
             val hero = you.controls(dragon)
-            val helm = you.controls(equipment { activatedAbility { cost = Costs.Free; effect = Effects.CreateTokenCopyOfEquippedCreature(removeLegendary = true, grantHaste = true) } })
+            val helm = you.controls(equipment { activatedAbility {
+                cost = Costs.Free
+                effect = Effects.CreateTokenCopyOfTarget(EffectTarget.EquippedCreature, removedSupertypes = setOf(Supertype.LEGENDARY)) then thoseGainHaste
+            } })
             you.activates(helm, hero)
             resolve()
             you.activates(helm, index = 1)
@@ -186,6 +190,28 @@ class CopyDetailsTest : RulesTest({
             resolve()
             decision shouldBe null
             you.tokens.size shouldBe 2
+        }
+        rule("608.2c", "are still the ones the next instruction means, whatever they choose as they enter") {
+            val chooser = opponent.controls(creature(3, 3) { replacementEffect(EntersWithChoice(ChoiceType.COLOR)) })
+            you.does(chooser) { Effects.CreateTokenCopyOfTarget(it, count = 2) then thoseGainHaste }
+            repeat(2) { chooseColor(Color.RED) }
+            you.tokens.map { it has Keyword.HASTE } shouldBe listOf(true, true)
+            you.controls(bear)
+            you.does(Effects.CreateTokenCopyOfChosenPermanent(Filter.Creature.nontoken()) then thoseGainHaste)
+            you.tokens.map { it has Keyword.HASTE } shouldBe listOf(true, true, true)
+        }
+        rule("303.4f", "of an Aura by the Aura itself go on what you choose") {
+            val (host, other) = List(2) { you.controls(bear) }
+            you.resolves(aura {
+                staticAbility { ability = ModifyStats(1, 1) }
+                triggeredAbility { trigger = Triggers.you.beginningOf(Step.END); effect = Effects.CreateTokenCopyOfSelf() }
+            }, host)
+            advanceTo(Step.END, whose = you)
+            resolve()
+            choose(other)
+            resolve()
+            you.tokens.size shouldBe 1
+            listOf(host, other).map { it.power } shouldBe listOf(3, 3)
         }
         rule("508.4", "tapped and attacking") {
             val model = you.controls(bear)
@@ -284,7 +310,7 @@ class CopyDetailsTest : RulesTest({
             you.does(opponent.controls(knight)) { Effects.CreateTokenCopyOfTarget(it, controller = EffectTarget.Controller) }
             you.activates(you.controls(creature(1, 1) { qualities(); activatedAbility { cost = Costs.Free; effect = Effects.CreateTokenCopyOfSelf() } }))
             resolve()
-            val helm = you.controls(equipment { activatedAbility { cost = Costs.Free; effect = Effects.CreateTokenCopyOfEquippedCreature() } })
+            val helm = you.controls(equipment { activatedAbility { cost = Costs.Free; effect = Effects.CreateTokenCopyOfTarget(EffectTarget.EquippedCreature) } })
             you.activates(helm, you.controls(knight))
             resolve()
             you.activates(helm, index = 1)
@@ -981,7 +1007,7 @@ class CopyDetailsTest : RulesTest({
             you.activates(it)
             resolve()
             you.made("Food") shouldBe 2
-            val sword = you.controls(equipment { activatedAbility { cost = Costs.Free; effect = Effects.CreateTokenCopyOfEquippedCreature() } })
+            val sword = you.controls(equipment { activatedAbility { cost = Costs.Free; effect = Effects.CreateTokenCopyOfTarget(EffectTarget.EquippedCreature) } })
             you.does(sword, it) { e, c -> Effects.AttachTargetEquipmentToCreature(e, c) }
             you.activates(sword, index = 1)
             resolve()

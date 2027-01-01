@@ -766,8 +766,7 @@ class CreateTokenCopyOfTargetExecutor(
         // Publish the created token ids into the shared CREATED_TOKENS pipeline collection so a
         // following composite step can reference them — e.g. "Create a token that's a copy of
         // target permanent ... Put six +1/+1 counters on it" composes this with
-        // AddCountersToCollection(CREATED_TOKENS, ...). Mirrors CreateTokenExecutor /
-        // CreateTokenCopyOfSourceExecutor, which expose their tokens the same way.
+        // AddCountersToCollection(CREATED_TOKENS, ...).
         return EffectResult(
             state = newState,
             events = events,

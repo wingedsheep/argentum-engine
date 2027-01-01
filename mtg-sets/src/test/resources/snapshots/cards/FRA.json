@@ -15441,7 +15441,10 @@
                     "from": "Battlefield",
                     "to": "Graveyard"
                 },
-                "effect": "CreateTokenCopyOfSource",
+                "effect": {
+                    "type": "CreateTokenCopyOfTarget",
+                    "target": "Self"
+                },
                 "interveningIf": {
                     "type": "EntityMatches",
                     "entity": "Self",

@@ -4556,7 +4556,10 @@
                     "nthCard": 2
                 },
                 "binding": "ANY",
-                "effect": "CreateTokenCopyOfSource",
+                "effect": {
+                    "type": "CreateTokenCopyOfTarget",
+                    "target": "Self"
+                },
                 "descriptionOverride": "Whenever you draw your second card each turn, create a token that's a copy of this creature."
             }
         ]

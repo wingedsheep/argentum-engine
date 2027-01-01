@@ -31,9 +31,7 @@ import com.wingedsheep.sdk.scripting.effects.CopyExceptions
  *  - [com.wingedsheep.engine.handlers.effects.permanent.types.EachPermanentBecomesCopyOfTargetExecutor]
  *    — an existing permanent becomes a copy (Mirrorform, Fleeting Reflection, Absorbing Man).
  *  - [com.wingedsheep.engine.handlers.effects.token.CreateTokenCopyOfTargetExecutor] — a token copy
- *    of a targeted permanent is minted (Molten Duplication, Ardyn, Shelob).
- *  - [com.wingedsheep.engine.handlers.effects.token.CreateTokenCopyOfSourceExecutor] — a token copy
- *    of the ability's own source (Vaultborn Tyrant, Ran and Shaw).
+ *    is minted (Molten Duplication, Vaultborn Tyrant, Helm of the Host).
  *  - [com.wingedsheep.engine.handlers.continuations.ModalAndCloneContinuationResumer]'s
  *    `EntersAsCopy` path — a permanent or spell entering as a copy (Clone, Sakashima, Mockingbird).
  *
@@ -42,8 +40,6 @@ import com.wingedsheep.sdk.scripting.effects.CopyExceptions
  * tokens and silently did nothing on permanents. Keeping the arithmetic here means a new exception
  * is written once and every path above gets it.
  *
- * [com.wingedsheep.engine.handlers.effects.token.CreateTokenCopyOfEquippedCreatureExecutor]
- * (Helm of the Host) also routes its nonlegendary exception here, so it applies to both flip halves.
  * Spell copies also route through here via [com.wingedsheep.engine.mechanics.stack.StackPlacement]
  * before placement, including characteristics used by prospective-copy target checks.
  *
