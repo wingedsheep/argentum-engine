@@ -3,7 +3,7 @@
  */
 import type { MessageHandlers } from '@/network/messageHandlers.ts'
 import { keepAttackerPreview, keepBlockerPreview } from './combatPreview'
-import { isPlaying } from '@/components/table/tableRoute'
+import { isPlaying, isPlayingMatch } from '@/components/table/tableRoute'
 import type { SetState, GetState } from './types'
 
 type SpectatingHandlerKeys =
@@ -25,7 +25,7 @@ export function createSpectatingHandlers(set: SetState, get: GetState): Pick<Mes
                 ...state.tournamentState,
                 activeMatches: msg.matches,
                 standings: msg.standings,
-                ...(inActiveGame ? {} : {
+                ...(isPlayingMatch(state) ? {} : {
                   currentMatchGameSessionId: null,
                   currentMatchOpponentName: null,
                 }),
@@ -158,11 +158,11 @@ export function createSpectatingHandlers(set: SetState, get: GetState): Pick<Mes
     },
 
     onOpponentDisconnected: (msg) => {
-      set({ opponentDisconnectCountdown: msg.secondsRemaining })
+      set({ opponentAwayUntil: Date.now() + msg.secondsRemaining * 1000 })
     },
 
     onOpponentReconnected: () => {
-      set({ opponentDisconnectCountdown: null })
+      set({ opponentAwayUntil: null })
     },
 
     onTournamentPlayerDisconnected: (msg) => {

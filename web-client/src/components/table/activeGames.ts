@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { create } from 'zustand'
 
 /** One of the player's unfinished games, as the store keeps it. */
 export interface ActiveGame {
@@ -34,3 +35,10 @@ export function useNow(active: boolean): number {
   }, [active])
   return now
 }
+
+/** The lobby whose game is on screen in an `ActiveGameList`, so that no notice repeats it. */
+export const useListedLobby = create<{ lobbyId: string | null }>(() => ({ lobbyId: null }))
+
+/** The player's unfinished game in the tournament or pod [lobbyId], wherever it is open. */
+export const gameOfLobby = (games: readonly ActiveGame[], lobbyId: string): ActiveGame | undefined =>
+  games.find((game) => game.lobbyId === lobbyId)

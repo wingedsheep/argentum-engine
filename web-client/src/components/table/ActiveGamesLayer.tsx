@@ -14,7 +14,7 @@ import { useGameStore } from '@/store/gameStore.ts'
 import { getWebSocket } from '@/store/slices/shared'
 import type { GameStore } from '@/store/slices/types'
 import { hasOwnGame, nextTableStep, tableIdFromPath, tablePath } from './tableRoute'
-import { opponentLabel, timeLeft, useNow } from './activeGames'
+import { opponentLabel, timeLeft, useListedLobby, useNow } from './activeGames'
 import styles from './ActiveGames.module.css'
 
 export default function ActiveGamesLayer() {
@@ -112,12 +112,17 @@ const isYourMove = (s: GameStore) =>
 
 function useTableTitle() {
   const tableId = tableIdFromPath(useLocation().pathname)
+  // A game that no tab has open is conceded soon: say so in the tabs that aren't playing another.
+  const waiting = useGameStore((s) => {
+    const game = s.activeGames.find((g) => g.deadline != null && g.gameSessionId !== tableId)
+    return game ? `● Open your game · vs ${opponentLabel(game)}` : null
+  })
   const title = useGameStore((s) => {
     if (!tableId || tableId !== s.sessionId || !hasOwnGame(s)) return null
     const against = s.opponentName ? `vs ${s.opponentName}` : 'Game'
     if (s.gameOverState) return `Game over · ${against}`
     return isYourMove(s) ? `● Your move · ${against}` : against
-  })
+  }) ?? waiting
   useEffect(() => {
     if (!title) return
     const previous = document.title
@@ -139,8 +144,9 @@ function GameNotices() {
     (hasOwnGame(s) && !s.gameOverState) || s.lobbyState != null || s.quickGameLobbyState != null ||
     s.tournamentState != null || s.ffaState != null || s.deckBuildingState != null || s.spectatingState != null)
 
+  const listedLobby = useListedLobby((s) => s.lobbyId)
   const notices = games.filter((game) =>
-    game.gameSessionId !== tableId && (game.deadline != null || game.gameSessionId === ownGameId))
+    game.gameSessionId !== tableId && (listedLobby == null || game.lobbyId !== listedLobby) && (game.deadline != null || game.gameSessionId === ownGameId))
   const now = useNow(notices.some((game) => game.deadline != null))
   const [dismissed, setDismissed] = useState<readonly string[]>([])
 

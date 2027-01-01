@@ -1143,8 +1143,8 @@ export type GameStore = {
   nextStopPoint: string | null
   opponentName: string | null
   undoAvailable: boolean
-  /** Seconds remaining on opponent's disconnect countdown (null = connected) */
-  opponentDisconnectCountdown: number | null
+  /** Epoch ms at which an opponent who has the game open in no tab concedes; null while they are here. */
+  opponentAwayUntil: number | null
   autoTapEnabled: boolean
   /** Number of spectators currently watching this player's game (0 if none). */
   spectatorCount: number

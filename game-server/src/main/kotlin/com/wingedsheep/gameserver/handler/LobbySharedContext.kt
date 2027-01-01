@@ -68,7 +68,7 @@ class LobbySharedContext(
             if (lobby.isSeatVacant(playerId)) return@forEach
             val ws = playerState.identity.webSocketSession
             if (ws != null && ws.isOpen) {
-                sender.send(ws, lobby.buildLobbyUpdate(playerId, aiGameManager::isAiPlayer))
+                sender.sendLatest(ws) { lobby.buildLobbyUpdate(playerId, aiGameManager::isAiPlayer) }
             }
         }
     }

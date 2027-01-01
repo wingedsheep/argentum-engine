@@ -24,12 +24,18 @@ class MessageSender(
         serializersModule = engineSerializersModule
     }
 
-    fun send(session: WebSocketSession, message: ServerMessage) {
+    fun send(session: WebSocketSession, message: ServerMessage) = sendLatest(session) { message }
+
+    /**
+     * Send what [message] builds once it is this send's turn, so of several updates racing to one client
+     * the last to arrive is also the newest. For messages that replace everything the client had.
+     */
+    fun sendLatest(session: WebSocketSession, message: () -> ServerMessage) {
         val lock = sessionRegistry.getSessionLock(session.id)
         synchronized(lock) {
             try {
                 if (session.isOpen) {
-                    val jsonText = json.encodeToString(message)
+                    val jsonText = json.encodeToString(message())
                     session.sendMessage(TextMessage(jsonText))
                 } else {
                     logger.warn("Cannot send message - session ${session.id} is closed")

@@ -240,6 +240,8 @@ class LobbyHandler(
     fun broadcastActiveMatchesToWaitingPlayers(lobbyId: String) =
         spectatingHandler.broadcastActiveMatchesToWaitingPlayers(lobbyId)
 
+    fun stopSpectating(identity: PlayerIdentity) = ctx.cleanUpSpectatingState(identity)
+
     fun restoreSpectating(identity: PlayerIdentity, playerSession: PlayerSession, session: WebSocketSession, gameSessionId: String) =
         spectatingHandler.restoreSpectating(identity, playerSession, session, gameSessionId)
 
@@ -1035,6 +1037,18 @@ class LobbyHandler(
         freeForAllHandler.sendReconnectionState(session, identity, playerSession, lobby)
     }
 
+    /** Put a returning player back at the table they were watching, or send them the live matches. */
+    private fun sendOtherTables(session: WebSocketSession, identity: PlayerIdentity, playerSession: PlayerSession?) {
+        // A tab can't watch a table over a game it is already showing.
+        if (gamePlayHandler.seats.gameShownOn(session, identity) != null) ctx.cleanUpSpectatingState(identity)
+        val spectatingGameId = identity.currentSpectatingGameId
+        if (spectatingGameId != null && playerSession != null) {
+            spectatingHandler.restoreSpectating(identity, playerSession, session, spectatingGameId)
+        } else {
+            spectatingHandler.sendActiveMatchesToPlayer(identity, session)
+        }
+    }
+
     /**
      * Send full tournament state to a reconnecting player during TOURNAMENT_ACTIVE.
      */
@@ -1094,19 +1108,30 @@ class LobbyHandler(
             activeMatch != null -> {
                 val (matchRound, activePlayerMatch) = activeMatch
                 val gs = gameRepository.findById(activePlayerMatch.gameSessionId!!)
-                if (gs != null && gs.isStarted && !gs.isGameOver() && playerSession != null &&
-                    !gamePlayHandler.seats.isOpenInAnotherTab(gs, identity, session)
-                ) {
-                    val opponentId = if (activePlayerMatch.player1Id == identity.playerId) activePlayerMatch.player2Id else activePlayerMatch.player1Id
+                if (gs != null && gs.isStarted && !gs.isGameOver() && playerSession != null) {
+                    val seats = gamePlayHandler.seats
+                    val openHere = !seats.isOpenInAnotherTab(gs, identity, session) &&
+                        (!seats.opensGamesItself(session, identity) || seats.gameShownOn(session, identity) === gs)
+                    val isPlayer1 = activePlayerMatch.player1Id == identity.playerId
+                    val opponentId = if (isPlayer1) activePlayerMatch.player2Id else activePlayerMatch.player1Id
                     val opponentName = lobby.players[opponentId]?.identity?.playerName ?: "Unknown"
                     sender.send(session, ServerMessage.TournamentMatchStarting(
                         lobbyId = lobby.lobbyId,
                         round = matchRound.roundNumber,
-                        gameSessionId = activePlayerMatch.gameSessionId!!,
-                        opponentName = opponentName
+                        gameSessionId = gs.sessionId,
+                        opponentName = opponentName,
+                        gameNumber = activePlayerMatch.gamesPlayed + 1,
+                        bestOf = tournament.bestOf,
+                        yourGameWins = if (isPlayer1) activePlayerMatch.player1GameWins else activePlayerMatch.player2GameWins,
+                        opponentGameWins = if (isPlayer1) activePlayerMatch.player2GameWins else activePlayerMatch.player1GameWins,
+                        opened = openHere,
                     ))
-                    gamePlayHandler.seats.open(session, identity, playerSession, gs)
-                    gamePlayHandler.seats.resume(session, identity, gs)
+                    if (openHere) {
+                        seats.open(session, identity, playerSession, gs)
+                        seats.resume(session, identity, gs)
+                    } else {
+                        sendOtherTables(session, identity, playerSession)
+                    }
                 }
             }
 
@@ -1116,12 +1141,7 @@ class LobbyHandler(
                     lobbyId = lobby.lobbyId,
                     round = currentRound.roundNumber
                 ))
-                val spectatingGameId = identity.currentSpectatingGameId
-                if (spectatingGameId != null && playerSession != null) {
-                    spectatingHandler.restoreSpectating(identity, playerSession, session, spectatingGameId)
-                } else {
-                    spectatingHandler.sendActiveMatchesToPlayer(identity, session)
-                }
+                sendOtherTables(session, identity, playerSession)
             }
 
             // Player's match hasn't started yet (waiting for opponent to ready up)
@@ -1184,12 +1204,7 @@ class LobbyHandler(
                         roundComplete = currentRound.isComplete
                     ))
                     // Send active matches so player can watch live games while waiting
-                    val spectatingGameId = identity.currentSpectatingGameId
-                    if (spectatingGameId != null && playerSession != null) {
-                        spectatingHandler.restoreSpectating(identity, playerSession, session, spectatingGameId)
-                    } else {
-                        spectatingHandler.sendActiveMatchesToPlayer(identity, session)
-                    }
+                    sendOtherTables(session, identity, playerSession)
                 } else if (tournament.isComplete) {
                     // Tournament is done
                     sender.send(session, ServerMessage.RoundComplete(
@@ -1201,12 +1216,7 @@ class LobbyHandler(
                     ))
                 } else {
                     // Waiting for others or spectating
-                    val spectatingGameId = identity.currentSpectatingGameId
-                    if (spectatingGameId != null && playerSession != null) {
-                        spectatingHandler.restoreSpectating(identity, playerSession, session, spectatingGameId)
-                    } else {
-                        spectatingHandler.sendActiveMatchesToPlayer(identity, session)
-                    }
+                    sendOtherTables(session, identity, playerSession)
                 }
 
                 // Send ready status

@@ -8,6 +8,8 @@ import { ReplayViewer, type GameSummary } from '../admin/ReplayViewer'
 import type { ReplayData } from '@/replay/reconstructSnapshots.ts'
 import { useDeckLibrary, buildDraftedDeckSave, type SavedDeckEntry } from '@/store/deckLibrary'
 import { useSaveDeck } from '@/store/useSaveDeck'
+import { ActiveGameList } from '@/components/table/ActiveGameList'
+import { gameOfLobby } from '@/components/table/activeGames'
 import { deriveRoundPhase } from './roundPhase'
 import { SideboardingScreen } from './SideboardingScreen'
 import styles from '../ui/GameUI.module.css'
@@ -107,9 +109,17 @@ export function TournamentOverlay({
   // Spectators are not in the standings list
   const isSpectator = !playerId || !tournamentState.standings.some(s => s.playerId === playerId)
 
+  // Our own match, in this tab or not. The games list knows one that is waiting or open in another tab.
+  const ownMatch = useGameStore((s) => gameOfLobby(s.activeGames, tournamentState.lobbyId))
+  const matchId = ownMatch?.gameSessionId ?? tournamentState.currentMatchGameSessionId
+  const otherMatches = (tournamentState.activeMatches ?? []).filter((m) => m.gameSessionId !== matchId)
+
   // Waiting for ready (before the first game or between matches), and — the distinction that keeps an
   // early finisher honest — whether the round they just finished is still being played elsewhere.
-  const { isWaitingForReady, roundStillRunning, roundNumber, readyLabel } = deriveRoundPhase(tournamentState)
+  const { isWaitingForReady, roundStillRunning, roundNumber, readyLabel } = deriveRoundPhase({
+    ...tournamentState,
+    currentMatchGameSessionId: matchId,
+  })
 
   // Check if current player is ready
   const isPlayerReady = playerId ? tournamentState.readyPlayerIds.includes(playerId) : false
@@ -206,8 +216,15 @@ export function TournamentOverlay({
         </div>
       </div>
 
+      {/* ── Our match, to open or return to. The deck viewer would cover it, so a notice takes over there. ── */}
+      {ownMatch && !showDeckViewer && (
+        <div className={styles.trnSection}>
+          <ActiveGameList lobbyId={tournamentState.lobbyId} />
+        </div>
+      )}
+
       {/* ── Action zone: next match / ready / bye ── */}
-      {!isSpectator && !tournamentState.isComplete && (
+      {!isSpectator && !tournamentState.isComplete && !matchId && (
         <div className={styles.trnActionZone}>
           {/* Next opponent */}
           {isWaitingForReady && !tournamentState.nextRoundHasBye && (
@@ -260,7 +277,7 @@ export function TournamentOverlay({
 
           {/* Waiting for others — including the early finisher who may already be ready: the round
               they just played is still running, so the notice belongs next to the Ready button. */}
-          {(roundStillRunning || !isWaitingForReady) && !tournamentState.isBye && !tournamentState.currentMatchGameSessionId && (
+          {(roundStillRunning || !isWaitingForReady) && !tournamentState.isBye && (
             <div className={styles.statusBoxWaiting}>
               {roundStillRunning
                 ? isPlayerReady
@@ -471,13 +488,13 @@ export function TournamentOverlay({
       </div>
 
       {/* ── Live matches ── */}
-      {!tournamentState.currentMatchGameSessionId && tournamentState.activeMatches && tournamentState.activeMatches.length > 0 && (
+      {(ownMatch || !matchId) && otherMatches.length > 0 && (
         <div className={`${styles.matchesSection} ${styles.trnSection}`}>
           <h3 className={styles.matchesSectionTitle}>
             Live Matches
           </h3>
           <div className={styles.matchesList}>
-            {tournamentState.activeMatches.map((match) => (
+            {otherMatches.map((match) => (
               <button
                 key={match.gameSessionId}
                 onClick={() => spectateGame(match.gameSessionId)}

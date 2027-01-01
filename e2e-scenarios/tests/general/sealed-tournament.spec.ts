@@ -105,10 +105,17 @@ async function findByePlayer(players: PlayerPage[]): Promise<PlayerPage | null> 
   return null
 }
 
+/** In an event of more than two players a new match waits on the standings until the player opens it. */
+async function openWaitingMatch(player: PlayerPage): Promise<void> {
+  const open = player.page.getByTestId('active-games').getByRole('link', { name: 'Open', exact: true })
+  if (await open.isVisible().catch(() => false)) await open.click()
+}
+
 /** Find all players who are currently in a match (mulligan or game board). */
 async function findMatchPlayers(players: PlayerPage[]): Promise<PlayerPage[]> {
   const result: PlayerPage[] = []
   for (const player of players) {
+    await openWaitingMatch(player)
     const inMatch = await player.page.getByRole('button', { name: 'Keep Hand' }).isVisible({ timeout: 3000 }).catch(() => false)
       || await player.page.getByRole('button', { name: 'Concede' }).isVisible({ timeout: 1000 }).catch(() => false)
     if (inMatch) result.push(player)

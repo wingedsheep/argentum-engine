@@ -640,7 +640,10 @@ A round-robin lobby's `LobbySettings.bestOf` is `1` (default) or `3`, set with
 `LobbySettings.allowsSideboarding` is false for Jumpstart and Commander rules.
 
 - **Each game** starts with `tournamentMatchStarting`, which now also carries `gameNumber`, `bestOf`
-  and the score going in (`yourGameWins`, `opponentGameWins`).
+  and the score going in (`yourGameWins`, `opponentGameWins`). `opened: false` means the game isn't in
+  the receiving tab: it waits in `activeGames` for a `viewGame`. That is how a new match starts in an
+  event of more than two players; later games of the match, and the match of a two-player lobby, open
+  in the home tab by themselves unless it is busy with another game.
 - **Between games.** A game that doesn't decide the match is followed (after `gameOver`) by
   **`betweenGames`** to each seat: the score, `lastGameResult` (`WIN`/`LOSS`/`DRAW`), the seat's
   `deck` for the next game, its `sideboard` (pool − deck in Limited, CR 100.4b; the brought sideboard

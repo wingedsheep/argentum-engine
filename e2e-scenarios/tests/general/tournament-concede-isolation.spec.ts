@@ -85,8 +85,15 @@ async function concedeMatch(player: PlayerPage): Promise<void> {
   await expect(player.page.getByText('Standings')).toBeVisible({ timeout: 10000 })
 }
 
+/** In an event of more than two players a new match waits on the standings until the player opens it. */
+async function openWaitingMatch(player: PlayerPage): Promise<void> {
+  const open = player.page.getByTestId('active-games').getByRole('link', { name: 'Open', exact: true })
+  if (await open.isVisible().catch(() => false)) await open.click()
+}
+
 /** Check if a player is currently in a game (seeing mulligan or game board). */
 async function isInMatch(player: PlayerPage): Promise<boolean> {
+  await openWaitingMatch(player)
   const inMatch = await player.page.getByRole('button', { name: 'Keep Hand' }).isVisible({ timeout: 3000 }).catch(() => false)
     || await player.page.getByRole('button', { name: 'Concede' }).isVisible({ timeout: 1000 }).catch(() => false)
   return inMatch

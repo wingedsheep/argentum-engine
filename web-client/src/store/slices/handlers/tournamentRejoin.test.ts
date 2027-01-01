@@ -43,3 +43,28 @@ describe('tournament rejoin snapshot', () => {
     expect(deriveRoundPhase(t).isWaitingForReady).toBe(true)
   })
 })
+
+describe('a match that starts', () => {
+  const starting = { type: 'tournamentMatchStarting', lobbyId: 'L', round: 2, gameSessionId: 'g2', opponentName: 'Bob' }
+
+  it('leaves the tab where it is when it has to be opened first', () => {
+    const { handlers, get } = harness({ sessionId: 'other', opponentName: 'Carol' })
+    handlers.onTournamentStarted({ type: 'tournamentStarted', lobbyId: 'L', totalRounds: 3, standings: [] } as never)
+
+    handlers.onTournamentMatchStarting({ ...starting, opened: false } as never)
+    expect(get()).toMatchObject({ sessionId: 'other', opponentName: 'Carol', tournamentState: { currentRound: 2 } })
+
+    handlers.onTournamentMatchStarting({ ...starting, opened: true } as never)
+    expect(get()).toMatchObject({ sessionId: 'g2', opponentName: 'Bob' })
+  })
+
+  it('is over for the standings once it ends in another tab, while this one plays something else', () => {
+    const { handlers, get } = harness({ sessionId: 'casual', gameState: {} as never, gameOverState: null })
+    handlers.onTournamentStarted({ type: 'tournamentStarted', lobbyId: 'L', totalRounds: 3, standings: [] } as never)
+    handlers.onTournamentMatchStarting({ ...starting, opened: false } as never)
+    handlers.onMatchComplete({ type: 'matchComplete', lobbyId: 'L', round: 2, results: [], standings: [] } as never)
+
+    expect(get().gameState).not.toBeNull()
+    expect(deriveRoundPhase(get().tournamentState as TournamentState).isWaitingForReady).toBe(true)
+  })
+})
