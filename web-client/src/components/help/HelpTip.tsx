@@ -10,9 +10,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router'
-import { topicById, helpHref } from '@/help/topics'
 import { useHelpUi } from '@/help/helpStore'
+import { deferredModule } from '@/utils/deferredModule'
 import styles from './help.module.css'
+
+const helpTopics = deferredModule(() => import('@/help/topics'))
 
 const POPOVER_WIDTH = 280
 const GAP = 8
@@ -27,7 +29,8 @@ export function HelpTip({
   label?: string
   size?: 'sm' | 'md'
 }) {
-  const topic = topicById(topicId)
+  const help = helpTopics.useModule()
+  const topic = help?.topicById(topicId)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [pos, setPos] = useState<{ top: number; left: number; above: boolean } | null>(null)
@@ -70,13 +73,15 @@ export function HelpTip({
     }
   }, [open, topicId])
 
-  if (!topic) return null
+  // Until the topics arrive the button holds its place, so nothing shifts when they do.
+  if (help && !topic) return null
 
   const readMore = () => {
+    if (!help || !topic) return
     setOpen(false)
     // In a game, navigating would tear down the WebSocket — use the drawer instead.
     if (drawerMounted) openDrawer(topic.id)
-    else navigate(helpHref(topic))
+    else navigate(help.helpHref(topic))
   }
 
   return (
@@ -84,14 +89,14 @@ export function HelpTip({
       <button
         ref={buttonRef}
         type="button"
-        aria-label={label ?? `Help: ${topic.title}`}
+        aria-label={label ?? (topic ? `Help: ${topic.title}` : 'Help')}
         aria-expanded={open}
         className={`${styles.tipButton} ${size === 'sm' ? styles.tipButtonSm : ''} ${open ? styles.tipButtonOpen : ''}`}
         onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen((v) => !v) }}
       >
         <span className={styles.tipGlyph} aria-hidden="true">?</span>
       </button>
-      {open && pos && createPortal(
+      {open && pos && topic && createPortal(
         <div
           id={`help-tip-${topicId}`}
           role="dialog"

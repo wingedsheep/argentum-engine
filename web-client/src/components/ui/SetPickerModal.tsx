@@ -24,11 +24,13 @@ import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { AvailableSet } from '@/types/messages'
 import { SetIcon } from './SetIcon'
-import { SetPickerPreview } from '@/components/setGuide/SetPickerPreview'
-import { setProfile } from '@/components/setGuide/setProfiles'
+import { deferredModule } from '@/utils/deferredModule'
+import { deferredSetProfiles } from '@/components/setGuide/deferredSetProfiles'
 import guide from '@/components/setGuide/SetGuide.module.css'
 import { visiblePickerSets } from './setPickerSets'
 import styles from './GameUI.module.css'
+
+const setPickerPreview = deferredModule(() => import('@/components/setGuide/SetPickerPreview'))
 
 export interface SetPickerModalProps {
   /** All sets the picker can browse (complete + partial). */
@@ -97,6 +99,8 @@ export function SetPickerModal({
   selectedProducts = {},
   onToggleProduct,
 }: SetPickerModalProps) {
+  const profiles = deferredSetProfiles.useModule()
+  const preview = setPickerPreview.useModule()
   const [search, setSearch] = useState('')
   // Partially-implemented sets are hidden by default; the user opts into them with this toggle.
   const [showPartialSets, setShowPartialSets] = useState(false)
@@ -132,7 +136,7 @@ export function SetPickerModal({
     const selected = isSelected(set.code)
     const released = formatReleaseDate(set.releaseDate)
     const products = set.products ?? []
-    const tagline = setProfile(set.code)?.tagline
+    const tagline = profiles?.setProfile(set.code)?.tagline
     const selectedProductIds = selectedProducts[set.code] ?? []
     return (
       <div key={set.code}>
@@ -340,7 +344,7 @@ export function SetPickerModal({
           </div>
         </div>
         <aside className={guide.pickerPreview} aria-label="About this set">
-          <SetPickerPreview set={previewSet} />
+          {preview && <preview.SetPickerPreview set={previewSet} />}
         </aside>
         </div>
       </div>
