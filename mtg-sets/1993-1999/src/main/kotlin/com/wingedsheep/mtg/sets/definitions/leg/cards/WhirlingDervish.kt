@@ -12,7 +12,6 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.ProtectionScope
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
-import com.wingedsheep.sdk.scripting.conditions.SourceDealtDamageToPlayer
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -24,9 +23,8 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * At the beginning of each end step, if this creature dealt damage to an opponent this turn,
  * put a +1/+1 counter on it.
  *
- * "An opponent" is existential over every opponent: `CountPlayersWith` rebinds `Player.You` to
- * each opponent in turn, so `SourceDealtDamageToPlayer(Player.You)` asks whether the
- * Dervish dealt damage to *that* opponent. The source's damage memory covers combat and noncombat
+ * The damage is summed over every opponent, one who has since left the game included. The
+ * source's damage memory covers combat and noncombat
  * damage and is wiped on a zone change, so a Dervish that left and returned has dealt none.
  */
 val WhirlingDervish = card("Whirling Dervish") {
@@ -43,7 +41,7 @@ val WhirlingDervish = card("Whirling Dervish") {
     triggeredAbility {
         trigger = Triggers.anyPlayer.beginningOf(Step.END)
         interveningIf = Conditions.CompareAmounts(
-            DynamicAmounts.countPlayersWith(Player.EachOpponent, SourceDealtDamageToPlayer(Player.You)),
+            DynamicAmounts.damageDealtBySourceThisTurn(Player.EachOpponent),
             ComparisonOperator.GTE,
             1
         )

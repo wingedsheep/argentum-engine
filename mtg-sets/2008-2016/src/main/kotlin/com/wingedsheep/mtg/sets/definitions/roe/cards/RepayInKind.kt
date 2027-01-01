@@ -14,9 +14,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * Each player's life total becomes the lowest life total among all players.
  *
  * The mirror of Arbiter of Knollridge: [DynamicAmount.LeastAmongPlayers] measures each seat's
- * `LifeTotal(Player.You)` and takes the minimum. The amount is re-read per player as the effect
- * walks the seats, which is safe because setting everyone to the minimum can only lower a life
- * total — the minimum is a fixed point, so every player lands on the same number in any order.
+ * `LifeTotal(Player.You)` and takes the minimum.
  * Per the ruling, lowering a life total is life loss, which `SetLifeTotal` models.
  */
 val RepayInKind = card("Repay in Kind") {

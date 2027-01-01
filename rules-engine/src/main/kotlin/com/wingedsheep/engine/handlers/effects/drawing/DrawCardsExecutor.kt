@@ -2,7 +2,6 @@ package com.wingedsheep.engine.handlers.effects.drawing
 
 import com.wingedsheep.engine.core.DrawPhaseManager
 import com.wingedsheep.engine.core.EffectResult
-import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.handlers.DynamicAmountEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.continuations.CoreAutoResumerModule
@@ -13,6 +12,8 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.effects.DrawCardsEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
+import com.wingedsheep.sdk.scripting.effects.CompositeEffect
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import kotlin.reflect.KClass
 
 /**
@@ -27,7 +28,7 @@ import kotlin.reflect.KClass
 class DrawCardsExecutor(
     private val amountEvaluator: DynamicAmountEvaluator,
     cardRegistry: CardRegistry,
-    effectExecutor: ((GameState, Effect, EffectContext) -> EffectResult)? = null,
+    private val effectExecutor: ((GameState, Effect, EffectContext) -> EffectResult)? = null,
     replacementProcessor: ReplacementEffectProcessor
 ) : EffectExecutor<DrawCardsEffect> {
 
@@ -47,17 +48,14 @@ class DrawCardsExecutor(
 
         val count = amountEvaluator.evaluate(state, effect.count, context)
 
-        var currentState = state
-        val allEvents = mutableListOf<GameEvent>()
-        for (playerId in playerIds) {
-            val result = executeDraws(currentState, playerId, count, context = context, cycledCardId = context.cycledCardId)
-            currentState = result.state
-            allEvents.addAll(result.events)
-            if (result.pendingDecision != null) {
-                return EffectResult.propagatePause(currentState, allEvents)
-            }
-        }
-        return EffectResult.success(currentState, allEvents)
+        // Each player finishes their draws before the next one starts (CR 121.2c). A question
+        // during one player's draws holds up the rest, so they run as steps of a program.
+        if (effectExecutor != null && playerIds.size > 1) return effectExecutor(
+            state,
+            CompositeEffect(playerIds.map { DrawCardsEffect(count, EffectTarget.SpecificEntity(it)) }),
+            context
+        )
+        return executeDraws(state, playerIds.first(), count, context = context, cycledCardId = context.cycledCardId)
     }
 
     /**

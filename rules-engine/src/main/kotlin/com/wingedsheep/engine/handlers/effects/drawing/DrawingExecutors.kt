@@ -37,6 +37,6 @@ class DrawingExecutors(
         eachPlayerReturnsPermanentToHandExecutor,
         EachPlayerDiscardsOrLoseLifeExecutor(effectExecutor),
         ReplaceNextDrawWithExecutor(),
-        EachPlayerDrawsForDamageDealtToSourceExecutor(drawCardsExecutor),
+        EachPlayerDrawsForDamageDealtToSourceExecutor(effectExecutor),
     )
 }

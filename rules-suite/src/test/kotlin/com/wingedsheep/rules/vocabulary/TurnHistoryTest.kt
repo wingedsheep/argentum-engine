@@ -82,8 +82,12 @@ class TurnHistoryTest : RulesTest({
             count(greatest) shouldBe 2
             opponent.holds(bear)
             opponent.does(Patterns.Hand.discardHand())
+            opponent.does(Effects.DrawCards(2))
             you.resolves(damageSpell(18), opponent)
             count(greatest) shouldBe 20
+            count(DynamicAmounts.lifeLostThisTurn(Player.EachOpponent)) shouldBe 21
+            count(Amount.TurnTracking(Player.EachOpponent, TurnTracker.LIFE_LOST)) shouldBe 2
+            count(Amount.TurnTracking(Player.EachOpponent, TurnTracker.CARDS_DRAWN)) shouldBe 2
             count(DynamicAmounts.cardsDiscardedThisTurn(Player.EachOpponent)) shouldBe 1
         }
         fact("damage a player was dealt by this very object") {
