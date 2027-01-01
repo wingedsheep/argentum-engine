@@ -6,6 +6,7 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.PhasedOutComponent
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.effects.PhaseOutUntilLeavesEffect
 import kotlin.reflect.KClass
 
@@ -29,8 +30,11 @@ class PhaseOutUntilLeavesExecutor : EffectExecutor<PhaseOutUntilLeavesEffect> {
         context: EffectContext
     ): EffectResult {
         val sourceId = context.sourceId ?: return EffectResult.success(state)
-        // A face-up plane is also an active source until the players planeswalk away.
-        if (sourceId !in state.getBattlefield() && sourceId !in state.faceUpVariants) return EffectResult.success(state)
+        // Nothing phases out until an event that already happened (CR 610.4b-c): a source that left and
+        // came back is another object. One that is phased out itself never left. A face-up plane is also
+        // an active source until the players planeswalk away.
+        val stillThere = state.logicalZone(sourceId)?.zoneType == Zone.BATTLEFIELD && !context.sourceReferenceLost
+        if (!stillThere && sourceId !in state.faceUpVariants) return EffectResult.success(state)
 
         val targetId = context.resolveTarget(effect.target, state)
             ?: return EffectResult.success(state)

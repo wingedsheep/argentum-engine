@@ -763,6 +763,36 @@ class ObjectEffectsTest : RulesTest({
             you.does(exile) { Effects.Destroy(it) }
             you.creatures shouldBe listOf(bear)
         }
+        rule("610.4c", "nothing phases out until something leaves that already left, even if it is back") {
+            val (first, second) = List(2) { opponent.controls(creature(1, 1)) }
+            val cell = you.casts(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.self.enters()
+                    val t = target(TargetFilter.Creature)
+                    effect = Effects.PhaseOutUntilLeaves(t)
+                }
+            })
+            resolveTop()
+            chooseTargets(first)
+            opponent.does(cell) { Effects.Exile(it) then Effects.Move(it, Zone.BATTLEFIELD) }
+            chooseTargets(second)
+            resolve()
+            opponent.creatures shouldBe listOf(first)
+        }
+        rule("610.4", "what phases out until it leaves can phase out with the rest") {
+            val clock = you.controls(creature(0, 4) {
+                activatedAbility {
+                    cost = Costs.Free
+                    effect = Effects.Pipeline {
+                        run(Effects.ForEachInCollection(gather(Filter.Creature), Effects.PhaseOutUntilLeaves(EffectTarget.IterationEntity)))
+                    }
+                }
+            })
+            opponent.controls(creature(1, 1))
+            you.activates(clock)
+            resolve()
+            (you.creatures + opponent.creatures) shouldBe emptyList()
+        }
         fact("the phasing event happens early") {
             val bear = you.controls(creature(1, 1, Keyword.PHASING))
             you.does(Effects.PerformPhasing(creatures))
