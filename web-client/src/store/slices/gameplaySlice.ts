@@ -677,7 +677,7 @@ export const createGameplaySlice: SliceCreator<GameplaySlice> = (set, get) => ({
       lobbyState: keepsLobby ? state.lobbyState : null,
       tournamentState: isInTournament ? state.tournamentState : null,
     })
-    leaveFinishedScenario(get())
+    leaveFinishedScenario(get)
   },
 
   setError: (error: ErrorState) => {

@@ -1,7 +1,7 @@
 /**
  * Connection slice - handles WebSocket connection state and authentication.
  */
-import { adoptScenarioLink, forgetPlayer, forgetScenario, linkedScenarioToken, playerToken } from '../playerToken'
+import { adoptScenarioLink, forgetPlayer, forgetScenario, isScenarioLink, playerToken } from '../playerToken'
 import type { SliceCreator, EntityId } from './types'
 import type { ConnectionStatus } from '@/network/websocket.ts'
 import type { AvailableSet } from '@/types'
@@ -168,7 +168,7 @@ export const createConnectionSlice: SliceCreator<ConnectionSlice> = (set, get) =
       }
       // A dev scenario link (`/?token=`) names a player but no game. Without a tab id the server puts
       // the connection straight into that player's game.
-      const scenarioLink = linkedScenarioToken() != null && !gameSessionId
+      const scenarioLink = isScenarioLink() && !gameSessionId
       getWebSocket()?.send(createConnectMessage(connectName, token, authToken,
         scenarioLink ? undefined : {
           connectionId: CONNECTION_ID,

@@ -61,34 +61,44 @@ beforeEach(() => {
   local.setItem('argentum-player-name', 'Alice')
 })
 
-/** This tab follows a scenario link and its game [g] opens. */
+let mission = ''
+let missions = 0
+
+/** This tab follows a new scenario link and its game [g] opens. */
 function playScenario() {
-  goTo('/?token=mission')
+  mission = `mission-${++missions}`
+  goTo(`/?token=${mission}`)
   const socket = connect()
-  socket.receive({ type: 'reconnected', playerId: 'p1', token: 'mission', context: 'game', contextId: 'g' })
+  socket.receive({ type: 'reconnected', playerId: 'p1', token: mission, context: 'game', contextId: 'g' })
   socket.receive({ type: 'activeGames', games: [{ gameSessionId: 'g', opponentNames: ['AI'] }], isHome: true } as ServerMessage)
   return socket
 }
 
 describe('a scenario link', () => {
   it('is a different player in its own tab only, on any page and after a reload', () => {
-    expect(sentToken(playScenario())).toBe('mission')
+    expect(sentToken(playScenario())).toBe(mission)
     expect(local.getItem('argentum-token')).toBe('alice')
 
     goTo('/cards')
     store.setState(store.getInitialState(), true)
-    expect(sentToken(connect())).toBe('mission')
+    expect(sentToken(connect())).toBe(mission)
   })
 
-  it('makes way for the player themselves once its game is closed, without taking their lobby', () => {
+  it('makes way for the player themselves once its game is closed, without taking their lobby', async () => {
     const socket = playScenario()
     socket.receive({ type: 'activeGames', games: [], isHome: true } as ServerMessage)
     expect(sockets).toHaveLength(1) // The result is still on screen.
 
     store.getState().returnToMenu()
+    await Promise.resolve()
     expect(location.search).toBe('')
     sockets.at(-1)!.open()
     expect(sockets.at(-1)!.sent[0]).toMatchObject({ type: 'connect', token: 'alice', home: false })
+
+    // Back to the link, and the connection drops: still the player themselves.
+    goTo(`/?token=${mission}`)
+    store.setState({ connectionStatus: 'disconnected' })
+    expect(sentToken(connect())).toBe('alice')
   })
 
   it('gives up on a scenario the server no longer knows', () => {
@@ -97,5 +107,28 @@ describe('a scenario link', () => {
     expect(local.getItem('argentum-token')).toBe('alice')
     sockets.at(-1)!.open()
     expect(sentToken(sockets.at(-1)!)).toBe('alice')
+  })
+
+  it('stays while the tab looks for a match, and for the match it finds', async () => {
+    const socket = playScenario()
+    socket.receive({ type: 'activeGames', games: [], isHome: true } as ServerMessage)
+    socket.receive({ type: 'matchmakingStatus', searching: true } as ServerMessage)
+    store.getState().returnToMenu()
+    await Promise.resolve()
+    expect(sockets).toHaveLength(1)
+
+    store.setState({ sessionId: 'g', gameOverState: {} as never, matchmaking: null })
+    socket.receive({ type: 'gameCreated', sessionId: 'next' } as ServerMessage)
+    await Promise.resolve()
+    expect(sockets).toHaveLength(1)
+    expect(store.getState().sessionId).toBe('next')
+  })
+
+  it('leaves the player’s own lobby alone', () => {
+    local.setItem('argentum-lobby-id', 'L')
+    goTo('/?token=lobbyless')
+    const socket = connect()
+    socket.receive({ type: 'reconnected', playerId: 'p1', token: 'lobbyless' } as ServerMessage)
+    expect(socket.sent.some((m) => m.type === 'joinLobby')).toBe(false)
   })
 })

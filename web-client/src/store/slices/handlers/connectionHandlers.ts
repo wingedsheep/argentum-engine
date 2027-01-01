@@ -129,8 +129,9 @@ export function createConnectionHandlers(set: SetState, get: GetState): Pick<Mes
         getWebSocket()?.send(createSetTriggerOrderingMessage(!getPreferences().gameplay.autoOrderTriggers))
       }
 
-      // Only the home tab goes back to a lobby; a game's tab stays with its game.
-      if (!msg.context && !msg.contextId && get().isHomeTab && !tableIdFromPath(window.location.pathname)) {
+      // Only the home tab goes back to a lobby; a game's tab stays with its game, and the saved lobby
+      // isn't a scenario player's.
+      if (!msg.context && !msg.contextId && get().isHomeTab && !scenarioToken() && !tableIdFromPath(window.location.pathname)) {
         const savedLobbyId = loadLobbyId()
         if (savedLobbyId) {
           getWebSocket()?.send(createJoinLobbyMessage(savedLobbyId))
@@ -191,7 +192,7 @@ export function createConnectionHandlers(set: SetState, get: GetState): Pick<Mes
           deadline: game.secondsToOpen != null ? now + game.secondsToOpen * 1000 : null,
         })),
       })
-      leaveFinishedScenario(get())
+      leaveFinishedScenario(get)
     },
 
     onGameOpened: (msg) => {

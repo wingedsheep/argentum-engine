@@ -10,7 +10,7 @@ const PLAYER_KEY = 'argentum-token'
 const SCENARIO_KEY = 'argentum-scenario-token'
 
 /** The player a scenario link in the address bar names. */
-export function linkedScenarioToken(): string | null {
+function linkedScenarioToken(): string | null {
   // The sign-in link carries a token of another kind.
   if (window.location.pathname?.startsWith('/login')) return null
   return new URLSearchParams(window.location.search).get('token')
@@ -22,10 +22,20 @@ export const scenarioToken = (): string | null => sessionStorage.getItem(SCENARI
 /** The token of the player this tab is. */
 export const playerToken = (): string | null => scenarioToken() ?? localStorage.getItem(PLAYER_KEY)
 
-/** Make this tab the player its scenario link names, if it has one. */
+let adopted: string | null = null
+
+/** Make this tab the player its scenario link names, if it has one. Once: Back to a finished one isn't a new visit. */
 export function adoptScenarioLink(): void {
   const token = linkedScenarioToken()
-  if (token) sessionStorage.setItem(SCENARIO_KEY, token)
+  if (!token || token === adopted) return
+  adopted = token
+  sessionStorage.setItem(SCENARIO_KEY, token)
+}
+
+/** Whether the address bar holds the link of the scenario this tab is in. */
+export const isScenarioLink = (): boolean => {
+  const token = linkedScenarioToken()
+  return token != null && token === scenarioToken()
 }
 
 /** The server confirmed who this tab is. A scenario's player isn't remembered beyond the tab. */
