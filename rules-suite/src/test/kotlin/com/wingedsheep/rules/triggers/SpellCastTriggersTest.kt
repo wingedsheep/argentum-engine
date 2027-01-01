@@ -46,6 +46,16 @@ class SpellCastTriggersTest : RulesTest({
     val ordinary: Game.(Obj) -> Unit = { you.casts(plain) }
 
     section("How it was cast") {
+        rule("112.2", "from a card someone else owns: its controller is the player who cast it") {
+            val borrowed = opponent.hasInExile(plain)
+            you.does(borrowed) { Effects.Pipeline { run(Effects.GrantMayPlayFromExile(gather(CardSource.ChosenTargets))) } }
+            you.controls(enchantment { triggeredAbility {
+                trigger = Triggers.you.casts()
+                effect = Effects.LoseLife(5, EffectTarget.ControllerOfTriggeringEntity)
+            } })
+            you.resolves(borrowed)
+            (you.life to opponent.life) shouldBe (16 to 20)
+        }
         rule("202.3e", "a cast trigger matches cards in hand using the announced X in the spell's mana value") {
             you.controls(creature(3, 3) {
                 triggeredAbility {

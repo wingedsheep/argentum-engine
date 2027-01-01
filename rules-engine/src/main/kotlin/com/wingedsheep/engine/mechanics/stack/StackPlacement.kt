@@ -279,7 +279,7 @@ internal object StackPlacement {
         val events = mutableListOf<GameEvent>(
             SpellCopiedEvent(
                 copyEntityId = copyId,
-                cardName = copiedCardComp.name,
+                cardName = if (copiedSpellComp.castFaceDown) com.wingedsheep.engine.state.FACE_DOWN_DISPLAY_NAME else copiedCardComp.name,
                 controllerId = copyController,
                 originalSpellId = sourceSpellId,
                 copyIndex = copyIndex,

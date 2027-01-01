@@ -16,6 +16,7 @@ import com.wingedsheep.engine.mechanics.OffspringGrants
 import com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver
 import com.wingedsheep.engine.mechanics.mana.ReplicateSource
 import com.wingedsheep.engine.mechanics.stack.StackResolver
+import com.wingedsheep.engine.state.FACE_DOWN_DISPLAY_NAME
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.AfterResolveDestinationComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -136,9 +137,9 @@ internal class CastTriggers(
      */
     private fun copyEffect(state: GameState, spell: CastSpellOnStack, copyCount: Int) = StormCopyEffect(
         copyCount = copyCount,
-        spellEffect = spellOnStack(state, spell).spellEffect,
+        spellEffect = spellOnStack(state, spell).spellEffect.takeUnless { spell.action.castFaceDown },
         spellTargetRequirements = spell.targetRequirements,
-        spellName = spellOnStack(state, spell).name
+        spellName = if (spell.action.castFaceDown) FACE_DOWN_DISPLAY_NAME else spellOnStack(state, spell).name
     )
 
     /**
@@ -406,10 +407,10 @@ internal class CastTriggers(
      * with any of the controller's commanders, queue a scry trigger above the spell. Otherwise no-op.
      *
      * Both are read as they are at the moment the mana is spent, wherever the commander is, so a
-     * changeling is every creature type (CR 702.73a).
+     * changeling is every creature type (CR 702.73a) and a spell cast face down has none (CR 708.4).
      */
     private fun scryOnSharedTypeWithCommander(state: GameState, spell: CastSpellOnStack, amount: Int): List<PendingTrigger> {
-        if (!spell.cardComponent.typeLine.isCreature) return emptyList()
+        if (spell.action.castFaceDown || !spell.cardComponent.typeLine.isCreature) return emptyList()
         val registry = state.getEntity(spell.action.playerId)?.get<CommanderRegistryComponent>() ?: return emptyList()
         fun creatureTypes(id: EntityId) = state.projectedState.subtypesOf(state, id).filterTo(mutableSetOf(), Subtype::isCreatureType)
         val spellTypes = creatureTypes(spell.action.cardId)
@@ -446,12 +447,11 @@ internal class CastTriggers(
 
     /**
      * Pending spell copies (e.g., Howl of the Horde). Each entry carries its own spellFilter
-     * (instant or sorcery by default, but e.g. "creature" is expressible). Face-down spells have no
-     * characteristics, so they never match. Returns null when nothing matched.
+     * (instant or sorcery by default, but e.g. "creature" is expressible). A spell cast face down is
+     * matched, and copied, as the nameless 2/2 creature it is. Returns null when nothing matched.
      */
     private fun consumeCopyRiders(state: GameState, spell: CastSpellOnStack): ExecutionResult? {
         val action = spell.action
-        if (action.castFaceDown) return null
         val matchingCopies = state.pendingSpellCopies.filter { pending ->
             if (pending.controllerId != action.playerId) return@filter false
             // Loki Laufeyson's "with mana value less than or equal to Loki's power" is
@@ -484,13 +484,14 @@ internal class CastTriggers(
         val events = mutableListOf<GameEvent>()
         for (rider in matchingCopies) {
             if (rider.copies <= 0) continue
+            val copies = copyEffect(newState, spell, rider.copies)
             val copyAbility = TriggeredAbilityOnStackComponent(
                 sourceId = action.cardId,
                 objectReferences = ObjectReferenceEnvironment(captured = true, origin = self, source = self),
-                sourceName = spell.cardComponent.name,
+                sourceName = copies.spellName,
                 controllerId = action.playerId,
-                effect = copyEffect(newState, spell, rider.copies),
-                description = "Copy ${spell.cardComponent.name} ${rider.copies} time(s)"
+                effect = copies,
+                description = "Copy ${copies.spellName} ${rider.copies} time(s)"
             )
             val put = stackResolver.putTriggeredAbility(currentState, copyAbility)
             if (put.outcome !is Outcome.Done) return put

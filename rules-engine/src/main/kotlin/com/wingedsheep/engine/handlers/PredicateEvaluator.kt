@@ -2175,6 +2175,7 @@ class PredicateEvaluator(
         EffectTarget.ControllerOfTriggeringEntity -> {
             val triggeringId = context.triggeringEntityId ?: return null
             projected.getController(triggeringId)
+                ?: TargetResolutionUtils.stackObjectController(state, triggeringId)
                 ?: state.getEntity(triggeringId)?.get<ControllerComponent>()?.playerId
                 ?: state.getEntity(triggeringId)
                     ?.get<LastKnownPermanentComponent>()?.snapshot?.controllerId

@@ -241,8 +241,9 @@ internal class CardProjector(
         val container = state.getEntity(entityId) ?: return null
         val cardComponent = container.get<CardComponent>() ?: return null
 
-        // Get base controller (default to owner if not set)
-        val baseControllerId = container.get<ControllerComponent>()?.playerId
+        // Get base controller (a spell's is whoever cast it; default to owner if not set)
+        val baseControllerId = container.get<SpellOnStackComponent>()?.casterId
+            ?: container.get<ControllerComponent>()?.playerId
             ?: cardComponent.ownerId
             ?: return null
 
