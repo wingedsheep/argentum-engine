@@ -389,6 +389,7 @@ class GamePlayHandler(
         // 2-player is the degenerate case (one opponent in the roster).
         for (player in gameSession.getPlayers()) {
             if (!player.isConnected) continue
+            gameSession.welcomedSeats += player.playerId
             sender.send(player.webSocketSession, ServerMessage.GameStarted(gameSession.seatInfos(player.playerId)))
             sendMulliganDecision(gameSession, player)
         }

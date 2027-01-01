@@ -88,7 +88,7 @@
   position: fixed;
   top: calc(12px + env(safe-area-inset-top, 0px));
   left: 50%;
-  z-index: 1200;
+  z-index: 1650; /* Above a table being watched and its header. */
   display: flex;
   flex-direction: column;
   gap: 8px;

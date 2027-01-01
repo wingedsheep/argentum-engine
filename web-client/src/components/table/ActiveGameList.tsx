@@ -14,12 +14,14 @@ export function ActiveGameList({ lobbyId }: { lobbyId?: string }) {
   const games = lobbyId == null ? all : all.filter((game) => game.lobbyId === lobbyId)
   const ownGameId = useGameStore((s) => (hasOwnGame(s) ? s.sessionId : null))
   const now = useNow(games.some((game) => game.deadline != null))
+  // The standings stay mounted under a table being watched, where only a notice is seen.
+  const covered = useGameStore((s) => s.spectatingState != null)
   useEffect(() => {
-    if (lobbyId == null) return
+    if (lobbyId == null || covered) return
     useListedLobby.setState({ lobbyId })
     return () => useListedLobby.setState({ lobbyId: null })
-  }, [lobbyId])
-  if (games.length === 0) return null
+  }, [lobbyId, covered])
+  if (games.length === 0 || covered) return null
 
   const open = lobbyId == null ? 'Return' : 'Open'
   const title = lobbyId != null

@@ -1035,6 +1035,16 @@ class LobbyHandler(
         freeForAllHandler.sendReconnectionState(session, identity, playerSession, lobby)
     }
 
+    /** Put a returning player back at the table they were watching, or send them the live matches. */
+    private fun sendOtherTables(session: WebSocketSession, identity: PlayerIdentity, playerSession: PlayerSession?) {
+        val spectatingGameId = identity.currentSpectatingGameId
+        if (spectatingGameId != null && playerSession != null) {
+            spectatingHandler.restoreSpectating(identity, playerSession, session, spectatingGameId)
+        } else {
+            spectatingHandler.sendActiveMatchesToPlayer(identity, session)
+        }
+    }
+
     /**
      * Send full tournament state to a reconnecting player during TOURNAMENT_ACTIVE.
      */
@@ -1115,6 +1125,8 @@ class LobbyHandler(
                     if (openHere) {
                         seats.open(session, identity, playerSession, gs)
                         seats.resume(session, identity, gs)
+                    } else {
+                        sendOtherTables(session, identity, playerSession)
                     }
                 }
             }
@@ -1125,12 +1137,7 @@ class LobbyHandler(
                     lobbyId = lobby.lobbyId,
                     round = currentRound.roundNumber
                 ))
-                val spectatingGameId = identity.currentSpectatingGameId
-                if (spectatingGameId != null && playerSession != null) {
-                    spectatingHandler.restoreSpectating(identity, playerSession, session, spectatingGameId)
-                } else {
-                    spectatingHandler.sendActiveMatchesToPlayer(identity, session)
-                }
+                sendOtherTables(session, identity, playerSession)
             }
 
             // Player's match hasn't started yet (waiting for opponent to ready up)

@@ -153,6 +153,9 @@ class GameSession(
      */
     private val eliminationNotified = ConcurrentHashMap.newKeySet<EntityId>()
 
+    /** Seats whose client has been told that this game started. One that began away is told when it opens it. */
+    val welcomedSeats: MutableSet<EntityId> = ConcurrentHashMap.newKeySet()
+
     /** Eliminated seats that haven't been told yet, in elimination order. */
     fun unnotifiedEliminations(): List<EntityId> = eliminationOrder.filter { it !in eliminationNotified }
 

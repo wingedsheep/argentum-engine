@@ -37,6 +37,10 @@ export const hasOwnGame = (
 export const isPlaying = (s: Parameters<typeof hasOwnGame>[0] & Pick<GameStore, 'gameOverState'>): boolean =>
   s.gameOverState == null && hasOwnGame(s)
 
+/** {@link isPlaying}, and the game is the player's tournament match rather than another one of theirs. */
+export const isPlayingMatch = (s: Parameters<typeof isPlaying>[0] & Pick<GameStore, 'tournamentState'>): boolean =>
+  isPlaying(s) && s.sessionId === s.tournamentState?.currentMatchGameSessionId
+
 /** Why a tab at a game's address isn't showing that game. */
 export interface TableStatus {
   readonly gameId: string

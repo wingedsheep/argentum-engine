@@ -111,6 +111,12 @@ class SeatConnections(
     /** Send [socket] everything it needs to pick [game] up where it stands. Call after [open]. */
     fun resume(socket: WebSocketSession, identity: PlayerIdentity, game: GameSession) {
         val playerId = identity.playerId
+        // A seat that started away misses the start of its game. Its client sets the game up on this
+        // message (stops, priority mode), so it gets it the first time it is here, and only then.
+        val choosingHand = game.isStarted && game.isMulliganPhase && !game.hasMulliganComplete(playerId)
+        if (choosingHand && game.welcomedSeats.add(playerId)) {
+            sender.send(socket, ServerMessage.GameStarted(game.seatInfos(playerId)))
+        }
         // Spectator joins/leaves only push to currently-connected players, so a mid-game reconnect
         // would otherwise see count = 0 until the next change.
         sender.send(socket, game.spectatorCountMessage())

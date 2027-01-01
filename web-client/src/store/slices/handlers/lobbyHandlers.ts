@@ -5,7 +5,7 @@ import type { MessageHandlers } from '@/network/messageHandlers.ts'
 import type { LobbyState } from '../types'
 import { saveLobbyId, clearLobbyId, clearDeckState } from '../shared'
 import { clearPendingLobby, takePendingLobbyApply } from '../pendingLobbyIntent'
-import { isPlaying } from '@/components/table/tableRoute'
+import { isPlaying, isPlayingMatch } from '@/components/table/tableRoute'
 import type { SetState, GetState } from './types'
 
 type LobbyHandlerKeys =
@@ -218,7 +218,7 @@ export function createLobbyHandlers(set: SetState, get: GetState): Pick<MessageH
                 currentRound: msg.round,
                 standings: msg.standings,
                 lastRoundResults: msg.results,
-                ...(inActiveGame ? {} : {
+                ...(isPlayingMatch(state) ? {} : {
                   currentMatchGameSessionId: null,
                   currentMatchOpponentName: null,
                 }),
@@ -271,7 +271,7 @@ export function createLobbyHandlers(set: SetState, get: GetState): Pick<MessageH
                 // null — or `deriveRoundPhase` hides the Ready button and the player can never start
                 // their next match. A rejoin re-sends `TournamentStarted` first, which resets this.
                 lastRoundResults: msg.results.length > 0 ? msg.results : (state.tournamentState.lastRoundResults ?? []),
-                ...(inActiveGame ? {} : {
+                ...(isPlayingMatch(state) ? {} : {
                   currentMatchGameSessionId: null,
                   currentMatchOpponentName: null,
                 }),
@@ -312,7 +312,7 @@ export function createLobbyHandlers(set: SetState, get: GetState): Pick<MessageH
             ...state.tournamentState,
             currentRound: msg.round,
             betweenGames: msg,
-            ...(inActiveGame ? {} : {
+            ...(isPlayingMatch(state) ? {} : {
               currentMatchGameSessionId: null,
               currentMatchOpponentName: null,
             }),
@@ -350,7 +350,7 @@ export function createLobbyHandlers(set: SetState, get: GetState): Pick<MessageH
                 isComplete: true,
                 finalStandings: msg.finalStandings,
                 standings: msg.finalStandings,
-                ...(inActiveGame ? {} : {
+                ...(isPlayingMatch(state) ? {} : {
                   currentMatchGameSessionId: null,
                   currentMatchOpponentName: null,
                 }),

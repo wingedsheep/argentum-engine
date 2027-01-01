@@ -415,12 +415,20 @@ class MultipleGamesTest : GameServerTestBase() {
             val reloaded = openTab(token, "reloaded")
             eventually(5.seconds) { reloaded.all<ServerMessage.TournamentMatchStarting>().single().opened shouldBe false }
             reloaded.all<ServerMessage.GameOpened>().shouldBeEmpty()
+            eventually(5.seconds) { reloaded.all<ServerMessage.ActiveMatches>().isNotEmpty() shouldBe true }
 
             for (seat in listOf(reloaded, second.first)) {
                 seat.send(ClientMessage.ViewGame(match.gameSessionId))
                 eventually(5.seconds) { (seat.latestMulliganDecision() != null) shouldBe true }
             }
             eventually(5.seconds) { reloaded.gamesToOpen().shouldBeEmpty() }
+
+            // The start of the game reaches the tab that opens it first, and isn't repeated.
+            reloaded.all<ServerMessage.GameStarted>().size shouldBe 1
+            reloaded.send(ClientMessage.ViewGame(match.gameSessionId))
+            eventually(5.seconds) { reloaded.all<ServerMessage.GameOpened>().size shouldBe 2 }
+            eventually(5.seconds) { reloaded.all<ServerMessage.MulliganDecision>().size shouldBe 2 }
+            reloaded.all<ServerMessage.GameStarted>().size shouldBe 1
             second.first.send(ClientMessage.Concede())
             eventually(5.seconds) { reloaded.all<ServerMessage.MatchComplete>().isNotEmpty() shouldBe true }
         }
