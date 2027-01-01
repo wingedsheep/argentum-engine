@@ -32,6 +32,7 @@ import { WhatsNew } from '@/components/whatsNew/WhatsNew'
 import { ArgentumMark } from './ArgentumMark'
 import { FullscreenButton } from './FullscreenButton'
 import { PlayHub } from './PlayHub'
+import { ActiveGameList } from '../table/ActiveGameList'
 import { SetupRail } from './SetupRail'
 import { FindOpponentPanel } from '../matchmaking/FindOpponentPanel'
 import { PublicLobbyList, type PublicLobbyEntry, type PublicQuickGameSummary, type PublicTournamentSummary } from './PublicLobbyList'
@@ -372,7 +373,7 @@ export function HomeScreen({
         </header>
 
         <main className={home.main}>
-          {error && <p className={home.error}>Error: {error}</p>}
+          <ActiveGameList />
 
           <div className={home.quickRow}>
             {resumableLobbyId && (

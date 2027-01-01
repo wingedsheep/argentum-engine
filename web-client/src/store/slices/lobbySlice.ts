@@ -1,6 +1,8 @@
 /**
  * Lobby slice - handles tournament lobbies, spectating, and lobby management.
  */
+import { isPlaying } from '@/components/table/tableRoute'
+import { CLEARED_GAME } from './clearedGame'
 import type { SupplementaryDecks } from '@/types/supplementaryDecks'
 import type { DraftSelections } from '@/types'
 import type {
@@ -184,6 +186,11 @@ export const createLobbySlice: SliceCreator<LobbySlice> = (set, get) => ({
   },
 
   spectateGame: (gameSessionId) => {
+    // A tab shows one game. With one of the player's own behind it, the watched one gets its own tab.
+    if (isPlaying(get())) {
+      window.open(`/?spectate=${encodeURIComponent(gameSessionId)}`, '_blank', 'noopener')
+      return
+    }
     getWebSocket()?.send(createSpectateGameMessage(gameSessionId))
   },
 
@@ -229,36 +236,16 @@ export const createLobbySlice: SliceCreator<LobbySlice> = (set, get) => ({
   },
 
   leaveTournament: () => {
+    const state = get()
+    const lobbyId = (state.tournamentState ?? state.ffaState ?? state.lobbyState)?.lobbyId
+    const game = state.activeGames.find((g) => g.gameSessionId === state.sessionId)
+    // A game from outside the tournament plays on in the background.
+    const keepsGame = isPlaying(state) && game != null && game.lobbyId !== lobbyId
     getWebSocket()?.send(createLeaveLobbyMessage())
     clearLobbyId()
     clearDeckState()
     set({
-      sessionId: null,
-      opponentName: null,
-      gameState: null,
-      legalActions: [],
-      pendingDecision: null,
-      mulliganState: null,
-      waitingForOpponentMulligan: false,
-      selectedCardId: null,
-      targetingState: null,
-      combatState: null,
-      xSelectionState: null,
-      convokeSelectionState: null,
-      tapForGenericSelectionState: null,
-      decisionSelectionState: null,
-      damageDistributionState: null,
-      hoveredCardId: null,
-      isCardHeld: false,
-      draggingBlockerId: null,
-      draggingCardId: null,
-      revealedHandCardIds: null,
-      revealedCardsInfo: null,
-      fullControl: false,
-      nextStopPoint: null,
-          eventLog: [],
-      gameOverState: null,
-      lastError: null,
+      ...(keepsGame ? {} : CLEARED_GAME),
       deckBuildingState: null,
       lobbyState: null,
       tournamentState: null,

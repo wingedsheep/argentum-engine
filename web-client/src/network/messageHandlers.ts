@@ -63,6 +63,10 @@ import type {
   EmoteMessage,
   PostGameMessage,
   ServerRestartingMessage,
+  ActiveGamesMessage,
+  GameOpenedMessage,
+  GameOpenedElsewhereMessage,
+  GameUnavailableMessage,
 } from '@/types'
 
 /**
@@ -151,6 +155,10 @@ export interface MessageHandlers {
   onPong: () => void
   // Session takeover handlers
   onSessionReplaced: () => void
+  onActiveGames: (message: ActiveGamesMessage) => void
+  onGameOpened: (message: GameOpenedMessage) => void
+  onGameOpenedElsewhere: (message: GameOpenedElsewhereMessage) => void
+  onGameUnavailable: (message: GameUnavailableMessage) => void
   // Server lifecycle handlers
   onServerRestarting: (message: ServerRestartingMessage) => void
 }
@@ -363,6 +371,18 @@ export function handleServerMessage(message: ServerMessage, handlers: MessageHan
       break
     case 'sessionReplaced':
       handlers.onSessionReplaced()
+      break
+    case 'activeGames':
+      handlers.onActiveGames(message)
+      break
+    case 'gameOpened':
+      handlers.onGameOpened(message)
+      break
+    case 'gameOpenedElsewhere':
+      handlers.onGameOpenedElsewhere(message)
+      break
+    case 'gameUnavailable':
+      handlers.onGameUnavailable(message)
       break
     case 'serverRestarting':
       handlers.onServerRestarting(message)

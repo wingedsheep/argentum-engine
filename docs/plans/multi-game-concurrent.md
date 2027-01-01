@@ -59,33 +59,32 @@ tabs, each showing one game.
   The timer belongs to the seat (`PlayerIdentity.awayTimers`), not the player, so closing one
   game's tab leaves the others running.
 - **Starting a game** never takes over a tab that is showing an unfinished game. The seat starts
-  away, and every tab of that player gets `gameReady`.
+  away, and every tab of that player sees it in `activeGames`, with the time left to open it.
 - **Limit.** A player can have 3 unfinished games at once (`game.max-games-per-player`). At the limit,
   creating or joining a game or a lobby, a rematch and Play Again are refused with an `error`.
   Tournament matches count, but always start.
 - **Account-level pushes** (online count, friends, messages, matchmaking, restart notice) go to
   every open tab. Lobby, draft and tournament messages go to the home tab.
 
-## Phase 5 — Client: deep-linkable game route + per-tab binding
-- Add route `/game/:gameSessionId` (`main.tsx`) → renders the existing GameBoard for that id.
-- Per-tab `connectionId`: generate once, store in `sessionStorage`; send on `Connect`. Duplicating a
-  tab copies `sessionStorage`, so a duplicate must get an id of its own or the two evict each other.
-- On `/game/:id` mount: ensure connected (shared `argentum-token`), send `ViewGame(id)`, set store
-  `sessionId = id` from the URL (not from handlers).
-- Keep URL in sync (already done for tournaments, `App.tsx:102-113`).
-- `SessionReplaced`: stop treating a sibling tab as a takeover; only the same-connectionId case (if kept).
-
-## Phase 6 — Client: home "your active games" + stop auto-hijack
-- Server includes the player's `activeGameSessionIds` (+ opponent names) in `Connected`/`Reconnected`,
-  or a new `ActiveGames` message.
-- Home renders an "In progress" list, each row linking to `/game/:id`. Remove the implicit
-  auto-open of the active game in connection/lobby handlers.
+## Phases 5–6 — Client (shipped)
+- **Address.** A game lives at `/table/<gameSessionId>`. Not `/game/…`: nginx, Vite and the Spring SPA
+  fallback all hand that prefix to the WebSocket endpoint. Both it and `/` render `App`.
+- **`components/table/tableRoute.ts`** holds the one rule that keeps the address, the tab's game and the
+  server in step (`nextTableStep`), applied by `ActiveGamesLayer` beside the router. A started game
+  moves the tab to its address; an address naming another game sends `viewGame`; a closed game goes
+  back to `/`.
+- **`connectionId`** is made per page load and stored nowhere, so a duplicated tab gets its own.
+- **In the background.** Leaving the table inside a tab keeps its game and socket: the home screen and
+  other pages show over it, with a way back. A game no tab shows gets a notice with its countdown.
+- **Home tab.** A tab that isn't the home tab claims it (`viewHome`) when its home screen has focus.
+- **Dev-scenario links** (`/?token=…`) connect without a `connectionId`, so the server still puts them
+  straight into the game; the token stays in the address because it says which player the tab is.
 
 ## Phase 7 — Tournament: notify-don't-hijack
 - On match start (`TournamentMatchHandler.startSingleMatch` ~`:412-560`): still create the
   `GameSession` and set the match's `gameSessionId`, but **do not** auto-set the client `sessionId`.
 - New `ServerMessage.TournamentMatchReady(gameSessionId, opponentName)` → tournament overlay shows
-  "Your match vs X is ready → Open" linking to `/game/:id`.
+  "Your match vs X is ready → Open" linking to `/table/:id`.
 - First `ViewGame` from each player associates their socket + serves state (Phase 2). State produced
   before they open is fine — `ViewGame` sends full state.
 
@@ -99,8 +98,6 @@ tabs, each showing one game.
 - **Same game opened in two tabs** — `associatePlayer` is last-writer-wins for the live socket.
   v1: accept last-wins (or guard the route to one tab per game). Fanning out to a *set* of sockets
   per seat is a possible follow-up, not v1.
-- **Dev-scenario links** (`/?token=…`) rely on the server resuming the player's game. A client that
-  sends a `connectionId` has to open the game itself.
 - AI games (`AiWebSocketSession`) and spectating (`currentSpectatingGameId`, already separate) are
   unaffected.
 - Account/auth linking happens per identity, not per connection — unchanged.

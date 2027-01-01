@@ -12,7 +12,6 @@ import com.wingedsheep.gameserver.session.PlayerIdentity
 import com.wingedsheep.gameserver.session.SessionRegistry
 import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import org.springframework.beans.factory.annotation.Autowired
 import java.util.concurrent.TimeUnit
@@ -43,6 +42,10 @@ class MultipleGamesTest : GameServerTestBase() {
     private val setupTimeout = 30.seconds
 
     private inline fun <reified T : ServerMessage> TestWebSocketClient.all(): List<T> = messages.filterIsInstance<T>()
+
+    /** The games of the latest list that no tab is showing. */
+    private fun TestWebSocketClient.gamesToOpen(): List<ServerMessage.ActiveGame> =
+        all<ServerMessage.ActiveGames>().last().games.filter { it.secondsToOpen != null }
 
     /** Open another tab for the player behind [token]. */
     private suspend fun openTab(token: String, tab: String, game: String? = null): TestWebSocketClient =
@@ -239,16 +242,25 @@ class MultipleGamesTest : GameServerTestBase() {
             }
             for (client in listOf(t.second, dave)) client.send(ClientMessage.SetQuickGameLobbyReady(true))
 
-            val ready = eventually(10.seconds) { t.second.all<ServerMessage.GameReady>().single() }
-            ready.opponentNames shouldContain "Dave"
-            // Every tab can open it.
-            eventually(5.seconds) { t.first.all<ServerMessage.GameReady>().single().gameSessionId shouldBe ready.gameSessionId }
+            // Every tab lists it, as the one game that still has to be opened.
+            val ready = eventually(10.seconds) { t.second.gamesToOpen().single() }
+            ready.opponentNames shouldBe listOf("Dave")
+            eventually(5.seconds) { t.first.gamesToOpen().single().gameSessionId shouldBe ready.gameSessionId }
             t.second.all<ServerMessage.GameStarted>().size shouldBe 1
+            // The lobby is done on the tab that was in it, with nothing to explain.
+            eventually(5.seconds) { t.second.all<ServerMessage.QuickGameLobbyClosed>().single().reason shouldBe null }
             t.carol.all<ServerMessage.OpponentDisconnected>().shouldBeEmpty()
 
             val tab = openTab(t.token, "tab-3", game = ready.gameSessionId)
             eventually(5.seconds) { (tab.latestMulliganDecision() != null) shouldBe true }
             eventually(5.seconds) { dave.all<ServerMessage.OpponentReconnected>().size shouldBe 1 }
+            eventually(5.seconds) { t.second.gamesToOpen().shouldBeEmpty() }
+
+            tab.send(ClientMessage.Concede())
+            eventually(5.seconds) {
+                t.first.all<ServerMessage.ActiveGames>().last().games.map { it.gameSessionId } shouldBe
+                    listOf(t.firstGame, t.secondGame)
+            }
         }
 
         test("a second home tab takes over from an idle one, and lists no game as its own") {
@@ -261,6 +273,32 @@ class MultipleGamesTest : GameServerTestBase() {
             val second = openTab(token, "tab-2")
             eventually(5.seconds) { first.all<ServerMessage.SessionReplaced>().size shouldBe 1 }
             second.all<ServerMessage.Reconnected>().single().context shouldBe null
+        }
+
+        test("a tab that says it isn't home leaves the lobby where it is, and still hears about the games") {
+            val home = createClient().apply {
+                connect()
+                send(ClientMessage.Connect("Alice", connectionId = "tab-1"))
+                eventually(5.seconds) { all<ServerMessage.Connected>().size shouldBe 1 }
+            }
+            val token = home.all<ServerMessage.Connected>().single().token
+            val other = createClient().apply {
+                connect()
+                send(ClientMessage.Connect("Alice", token, connectionId = "tab-2", home = false))
+                eventually(5.seconds) { all<ServerMessage.ActiveGames>().size shouldBe 1 }
+            }
+            other.all<ServerMessage.ActiveGames>().single().isHome shouldBe false
+            other.all<ServerMessage.GameUnavailable>().shouldBeEmpty()
+            home.all<ServerMessage.SessionReplaced>().shouldBeEmpty()
+            home.isOpen shouldBe true
+        }
+
+        test("a practice game left for a match closes in the tab that had it") {
+            val t = twoGames()
+            val alice = registry.getIdentityByToken(t.token)!!
+            gamePlayHandler.leavePracticeGame(games.findById(t.firstGame)!!, alice.playerId)
+            eventually(5.seconds) { t.first.all<ServerMessage.GameUnavailable>().single().gameSessionId shouldBe t.firstGame }
+            t.second.all<ServerMessage.GameUnavailable>().shouldBeEmpty()
         }
 
         test("a game tab can become the home tab") {

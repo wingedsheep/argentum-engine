@@ -381,6 +381,10 @@ export type {
   PingMessage,
   PongMessage,
   SessionReplacedMessage,
+  ActiveGamesMessage,
+  GameOpenedMessage,
+  GameOpenedElsewhereMessage,
+  GameUnavailableMessage,
   ServerRestartingMessage,
   DeckFormat,
 } from './messages'

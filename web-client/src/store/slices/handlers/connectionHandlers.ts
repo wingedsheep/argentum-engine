@@ -9,6 +9,10 @@ import { useFriendsStore } from '@/store/friendsStore'
 import { useMessagesStore } from '@/store/messagesStore'
 import { getWebSocket, clearLobbyId, loadLobbyId } from '../shared'
 import { beginServerRestart, endServerRestart } from '../serverRestart'
+import { CLEARED_GAME } from '../clearedGame'
+import { setInGame } from '@/utils/analytics.ts'
+import { tableIdFromPath, type TableStatus } from '@/components/table/tableRoute'
+import type { PlayerSeatInfo } from '@/types/messages'
 import type { SetState, GetState } from './types'
 
 type ConnectionHandlerKeys =
@@ -23,14 +27,29 @@ type ConnectionHandlerKeys =
   | 'onPostGame'
   | 'onPong'
   | 'onSessionReplaced'
+  | 'onActiveGames'
+  | 'onGameOpened'
+  | 'onGameOpenedElsewhere'
+  | 'onGameUnavailable'
   | 'onServerRestarting'
 
 export function createConnectionHandlers(set: SetState, get: GetState): Pick<MessageHandlers, ConnectionHandlerKeys> {
   function confirmConnection(token: string) {
-    localStorage.setItem('argentum-token', token)
+    if (!get().isSpectatorTab) localStorage.setItem('argentum-token', token)
     endServerRestart(set, get)
     if (get().lastError?.source === 'websocket') get().clearError()
   }
+
+  /** The game [gameId] isn't in this tab any more: drop it, and say why if the address still names it. */
+  function dropTable(gameId: string, state: TableStatus['state']) {
+    if (get().sessionId === gameId) {
+      setInGame(false)
+      set(CLEARED_GAME)
+    }
+    if (tableIdFromPath(window.location.pathname) === gameId) set({ tableStatus: { gameId, state } })
+  }
+
+  const opponentOf = (players: readonly PlayerSeatInfo[]) => players.find((p) => !p.isYou)?.name ?? null
 
   return {
     onConnected: (msg) => {
@@ -48,6 +67,8 @@ export function createConnectionHandlers(set: SetState, get: GetState): Pick<Mes
         playerId: entityId(msg.playerId),
         aiEnabled: msg.aiEnabled ?? false,
         availableSets: msg.availableSets ?? [],
+        activeGames: [],
+        isHomeTab: true,
         ...(stale && {
           sessionId: null,
           opponentName: null,
@@ -71,7 +92,7 @@ export function createConnectionHandlers(set: SetState, get: GetState): Pick<Mes
         // Set when the user clicked Spectate on the landing page before being connected.
         set({ pendingSpectateGameId: null })
         getWebSocket()?.send(createSpectateGameMessage(pendingSpectateGameId))
-      } else {
+      } else if (!get().isSpectatorTab) {
         clearLobbyId()
       }
     },
@@ -89,6 +110,8 @@ export function createConnectionHandlers(set: SetState, get: GetState): Pick<Mes
       }
       if (msg.context === 'game' && msg.contextId) {
         updates.sessionId = msg.contextId
+        updates.tableStatus = null
+        if (msg.players?.length) updates.opponentName = opponentOf(msg.players)
       }
       set(updates)
       if (msg.context === 'game' && msg.players?.length) get().setSeatAvatars(msg.players)
@@ -98,7 +121,8 @@ export function createConnectionHandlers(set: SetState, get: GetState): Pick<Mes
         getWebSocket()?.send(createSetTriggerOrderingMessage(!getPreferences().gameplay.autoOrderTriggers))
       }
 
-      if (!msg.context && !msg.contextId) {
+      // Only the home tab goes back to a lobby; a game's tab stays with its game.
+      if (!msg.context && !msg.contextId && get().isHomeTab && !tableIdFromPath(window.location.pathname)) {
         const savedLobbyId = loadLobbyId()
         if (savedLobbyId) {
           getWebSocket()?.send(createJoinLobbyMessage(savedLobbyId))
@@ -130,7 +154,8 @@ export function createConnectionHandlers(set: SetState, get: GetState): Pick<Mes
       useTableTalkStore.getState().receiveEmote(msg.playerId, msg.emote)
     },
     onPostGame: (msg) => {
-      useTableTalkStore.getState().setPostGame(msg)
+      // Every tab is told; this one only offers a rematch of the game it just played.
+      if (msg.gameId === get().sessionId) useTableTalkStore.getState().setPostGame(msg)
     },
 
     // GameWebSocket already counted this reply as proof of life.
@@ -145,6 +170,42 @@ export function createConnectionHandlers(set: SetState, get: GetState): Pick<Mes
       set({ sessionReplaced: true })
       getWebSocket()?.disconnect()
       set({ connectionStatus: 'disconnected' })
+    },
+
+    onActiveGames: (msg) => {
+      const now = Date.now()
+      set({
+        isHomeTab: msg.isHome,
+        activeGames: msg.games.map((game) => ({
+          gameSessionId: game.gameSessionId,
+          opponentNames: game.opponentNames,
+          lobbyId: game.lobbyId ?? null,
+          deadline: game.secondsToOpen != null ? now + game.secondsToOpen * 1000 : null,
+        })),
+      })
+    },
+
+    onGameOpened: (msg) => {
+      setInGame(true)
+      useTableTalkStore.getState().resetForNewGame()
+      get().resetBoardView()
+      set({
+        ...CLEARED_GAME,
+        sessionId: msg.gameSessionId,
+        opponentName: opponentOf(msg.players),
+        spectatingState: null,
+        tableStatus: null,
+      })
+      get().setSeatAvatars(msg.players)
+      getWebSocket()?.send(createSetTriggerOrderingMessage(!getPreferences().gameplay.autoOrderTriggers))
+    },
+
+    onGameOpenedElsewhere: (msg) => dropTable(msg.gameSessionId, 'elsewhere'),
+
+    onGameUnavailable: (msg) => {
+      // Its result is still on screen: the player closes that themselves.
+      if (get().sessionId === msg.gameSessionId && get().gameOverState) return
+      dropTable(msg.gameSessionId, 'unavailable')
     },
 
     onServerRestarting: (msg) => {

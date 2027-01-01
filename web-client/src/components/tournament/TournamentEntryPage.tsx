@@ -90,7 +90,7 @@ export function TournamentEntryPage() {
   }
 
   // Show error if lobby not found via REST or WebSocket error
-  const errorMessage = fetchError || (lastError?.message?.toLowerCase().includes('lobby') || lastError?.message?.toLowerCase().includes('not found') ? lastError.message : null)
+  const errorMessage = fetchError || (lastError?.message?.toLowerCase().includes('lobby') || lastError?.message?.toLowerCase().includes('not found') ? lastError.message : joining ? lastError?.message ?? null : null)
 
   // Only a visitor with no name at all is asked for one; everyone else is mid-connect above.
   const showNameEntry = !errorMessage && connectionStatus === 'disconnected' && !connectName && !nameResolving

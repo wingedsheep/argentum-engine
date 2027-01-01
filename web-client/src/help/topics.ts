@@ -144,6 +144,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       ] },
       { kind: 'h', text: 'Main column' },
       { kind: 'ul', items: [
+        '“Your games in progress” — every game you haven’t finished, with where it is open and a way back in.',
         '“Lobby still open” — if you reloaded with a lobby open, Rejoin takes you back; × forgets it.',
         '“Jump back in” — your saved setups and your last setup, one click each.',
         '“Pick a game” — the mode catalogue, grouped into Play right now, Build from packs and Multiplayer tables. Next to it, “Have a code?” joins any lobby.',
@@ -156,7 +157,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       ] },
       { kind: 'p', text: 'The footer links Discord, GitHub and “Help build it”, and — in development builds only — the Lab tools.' },
     ],
-    related: ['first-game', 'install-app', 'saved-setups', 'whats-new', 'spectating', 'invite-codes', 'lab-tools'],
+    related: ['first-game', 'several-games', 'install-app', 'saved-setups', 'whats-new', 'spectating', 'invite-codes', 'lab-tools'],
   },
   {
     id: 'install-app',
@@ -1597,18 +1598,38 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     section: 'playing',
     title: 'Disconnects and reconnecting',
     summary:
-      'Lose your connection and the client keeps retrying on its own; reload the page and you are put back in your game. Your opponent sees a countdown, and if you are not back in time the game is conceded for you.',
+      'Lose your connection and the client keeps retrying on its own; reload the page and you are put back in the same game. Your opponent sees a countdown, and if you are not back in time the game is conceded for you.',
     body: [
       { kind: 'ul', items: [
         'In a game, an opponent who drops gets a two-minute countdown before they auto-concede.',
         'In a lobby or between bracket rounds, the grace period is five minutes; other players can add a minute, or kick them after two.',
-        'Opening the same game in a second tab moves your session there; the first tab offers “Use here” to take it back.',
+        'The countdown belongs to the game: closing one game’s tab doesn’t touch your other games.',
+        'Opening the same game in a second tab moves it there; the first tab offers “Play here” to take it back.',
         'Jump In restores your submitted deck. If you reload before tapping Play, choose your themes again.',
         'When the server is updated, a notice says so and your game waits on the table; it reconnects on its own within a minute or two and carries on where it stopped. No one is conceded for the update.',
       ] },
       { kind: 'tip', text: 'Your seat is tied to this browser, so reconnect from the same browser you joined with.' },
     ],
-    related: ['game-over', 'tournament-flow', 'troubleshooting'],
+    related: ['several-games', 'game-over', 'tournament-flow', 'troubleshooting'],
+  },
+  {
+    id: 'several-games',
+    section: 'playing',
+    title: 'Playing several games at once',
+    summary:
+      'Every game has its own address, so each can sit in its own browser tab. You can have three unfinished games at a time, and build decks or browse while one is running.',
+    body: [
+      { kind: 'ul', items: [
+        'To start another game, open Argentum in a new tab and play from there. A game never opens over one you are already playing.',
+        'The home screen lists your games in progress. “Return” goes to one that is waiting for you; “Move here” takes one over from another tab.',
+        'You can leave the table with the browser’s Back button to look at cards or edit a deck. The game stays open in that tab, and a notice takes you back.',
+        'A game that is open in no tab gives you two minutes to open it before you concede. Your other tabs show a notice with the time left.',
+        'The browser tab’s title names your opponent, and says “Your move” when the game is waiting for you.',
+      ] },
+      { kind: 'p', text: 'With three games unfinished you can’t start or join a fourth. Tournament matches count towards the three, but always start.' },
+      { kind: 'p', text: 'Your lobby, draft, tournament and opponent search follow one tab: the last one where you used the home screen.' },
+    ],
+    related: ['home-screen', 'disconnects', 'tournament-flow'],
   },
 
   // ── Decks ──────────────────────────────────────────────────────────────

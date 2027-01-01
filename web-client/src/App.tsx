@@ -25,7 +25,9 @@ import overlay from './components/game/overlay/GameOverlays.module.css'
 import { AnteResultPanel } from './components/ante/AnteResultPanel'
 import { trackPageView } from './utils/analytics'
 import { randomBackground } from './utils/background'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
+import { hasOwnGame, tableIdFromPath } from './components/table/tableRoute'
+import { TableStatusCard } from './components/table/TableStatusCard'
 import { useGameStore } from './store/gameStore'
 import { useConnectName } from './store/useConnectName'
 import { useRematch } from '@/components/lobby/useRematch'
@@ -133,6 +135,17 @@ export default function App() {
   const sessionReplaced = useGameStore((state) => state.sessionReplaced)
   const connectionLostAt = useGameStore((state) => state.connectionLostAt)
   const serverRestart = useGameStore((state) => state.serverRestart)
+  // The game this tab's address names. Away from it, a game in progress stays in the background.
+  const { pathname } = useLocation()
+  const tableId = tableIdFromPath(pathname)
+  const tableStatus = useGameStore((state) => state.tableStatus)
+  const sessionId = useGameStore((state) => state.sessionId)
+  const ownGame = useGameStore(hasOwnGame)
+  // At a game's address without that game: on its way, taken to another tab, or not ours.
+  const missingTable = tableId && tableId !== sessionId && !spectatingState && tableStatus?.gameId === tableId ? tableStatus : null
+  const background = ownGame && (!tableId || missingTable != null)
+  // A game's address shows that game, not the draft or deckbuilding this tab may also be in.
+  const atTable = tableId != null && (ownGame || missingTable != null)
   const { name: connectName } = useConnectName()
   const hasConnectedRef = useRef(false)
 
@@ -201,6 +214,7 @@ export default function App() {
    */
   useEffect(() => {
     const lobbyId = tournamentState?.lobbyId ?? lobbyState?.lobbyId
+    if (tableIdFromPath(window.location.pathname)) return
     if (lobbyId) {
       const target = `/tournament/${lobbyId}`
       if (window.location.pathname !== target) {
@@ -209,7 +223,7 @@ export default function App() {
     } else if (window.location.pathname.startsWith('/tournament/')) {
       window.history.replaceState(null, '', '/')
     }
-  }, [tournamentState?.lobbyId, lobbyState?.lobbyId])
+  }, [tournamentState?.lobbyId, lobbyState?.lobbyId, pathname])
 
   // Get the clearCombat action
   const clearCombat = useGameStore((state) => state.clearCombat)
@@ -388,26 +402,28 @@ export default function App() {
   // server is restarting — keeps its board up under ConnectionStatusLayer's notice instead of
   // falling back to the lobby, so the player can see it's still there.
   const holdBoard = connectionLostAt != null || serverRestart != null
-  const showLobby = !gameState || (connectionStatus !== 'connected' && !holdBoard)
+  const showLobby = background || !gameState || (connectionStatus !== 'connected' && !holdBoard)
   const showGame = !showLobby && !mulliganState
+  const showMulligan = mulliganState != null && !background
+  const showMulliganWait = waitingForOpponentMulligan && !background
   // Show deck builder during building phase, or during submitted phase if no tournament yet
   // When tournament exists and deck is submitted, TournamentOverlay (in GameUI) handles UI
-  const showJumpstart = lobbyState?.settings.jumpstartActive && lobbyState.state === 'DECK_BUILDING' && !tournamentState && !ffaState
-  const showDeckBuilder = !lobbyState?.settings.jumpstartActive && (deckBuildingState?.phase === 'building' ||
+  const showJumpstart = !atTable && lobbyState?.settings.jumpstartActive && lobbyState.state === 'DECK_BUILDING' && !tournamentState && !ffaState
+  const showDeckBuilder = !atTable && !lobbyState?.settings.jumpstartActive && (deckBuildingState?.phase === 'building' ||
     (deckBuildingState?.phase === 'submitted' && !tournamentState && !ffaState))
-  const showDraftPick = lobbyState?.state === 'DRAFTING' && lobbyState?.settings.format === 'DRAFT'
-  const showWinstonDraft = lobbyState?.state === 'DRAFTING' && lobbyState?.settings.format === 'WINSTON_DRAFT'
-  const showGridDraft = lobbyState?.state === 'DRAFTING' && lobbyState?.settings.format === 'GRID_DRAFT'
+  const showDraftPick = !atTable && lobbyState?.state === 'DRAFTING' && lobbyState?.settings.format === 'DRAFT'
+  const showWinstonDraft = !atTable && lobbyState?.state === 'DRAFTING' && lobbyState?.settings.format === 'WINSTON_DRAFT'
+  const showGridDraft = !atTable && lobbyState?.state === 'DRAFTING' && lobbyState?.settings.format === 'GRID_DRAFT'
 
   // Track virtual page views for GA4 when the active screen changes
   const currentScreen = useMemo(() => {
     if (spectatingState) return 'spectate'
     if (showDraftPick || showWinstonDraft || showGridDraft) return 'draft'
     if (showDeckBuilder) return 'deck-builder'
-    if (mulliganState) return 'mulligan'
+    if (showMulligan) return 'mulligan'
     if (showGame) return 'game'
     return 'lobby'
-  }, [spectatingState, showDraftPick, showWinstonDraft, showGridDraft, showDeckBuilder, mulliganState, showGame])
+  }, [spectatingState, showDraftPick, showWinstonDraft, showGridDraft, showDeckBuilder, showMulligan, showGame])
 
   const prevScreenRef = useRef(currentScreen)
   useEffect(() => {
@@ -430,19 +446,19 @@ export default function App() {
       {(showGame || gameOverState) && <LearnCoach />}
 
       {/* Disconnect countdown (shown when opponent disconnects during game or mulligan) */}
-      {(showGame || mulliganState || waitingForOpponentMulligan) && <DisconnectCountdown />}
+      {(showGame || showMulligan || showMulliganWait) && <DisconnectCountdown />}
 
       {/* Connection/lobby UI overlay (suppressed during mulligan and game-over) */}
-      {showLobby && !gameOverState && !mulliganState && !waitingForOpponentMulligan && <GameUI />}
+      {showLobby && !missingTable && !gameOverState && !showMulligan && !showMulliganWait && <GameUI />}
+      {missingTable && (
+        <>
+          <ArtBackdrop />
+          <TableStatusCard status={missingTable} />
+        </>
+      )}
 
       {/* Background image behind mulligan/intro overlay */}
-      {(mulliganState || waitingForOpponentMulligan || matchIntro) && (
-        <div style={{
-          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-          backgroundImage: `url(${randomBackground})`,
-          backgroundSize: 'cover', backgroundPosition: 'center',
-        }} />
-      )}
+      {(showMulligan || showMulliganWait || (matchIntro && !background)) && <ArtBackdrop />}
 
       {/* Deck building overlay (sealed/draft) */}
       {showDeckBuilder && <Suspense fallback={null}><DeckBuilderOverlay /></Suspense>}
@@ -458,16 +474,16 @@ export default function App() {
       {showGridDraft && <Suspense fallback={null}><GridDraftOverlay /></Suspense>}
 
       {/* Match intro animation (plays before mulligan) */}
-      {matchIntro && <MatchIntroAnimation />}
+      {matchIntro && !background && <MatchIntroAnimation />}
 
       {/* A Magic subgame beginning or ending (Shahrazad) — over the board or the subgame's mulligan */}
       <SubgameTransition />
 
       {/* Mulligan overlay */}
-      {mulliganState && !matchIntro && <MulliganUI />}
+      {showMulligan && !matchIntro && <MulliganUI />}
 
       {/* Waiting for opponent mulligan overlay */}
-      {!mulliganState && !matchIntro && waitingForOpponentMulligan && <WaitingForMulliganOverlay />}
+      {!mulliganState && !matchIntro && showMulliganWait && <WaitingForMulliganOverlay />}
 
 
       {showGame && <InGameOverlays interactionEpoch={interactionEpoch} />}
@@ -481,6 +497,16 @@ export default function App() {
       {/* Session takeover overlay (this tab's identity connected from another tab/device) */}
       <SessionReplacedOverlay />
     </div>
+  )
+}
+
+function ArtBackdrop() {
+  return (
+    <div style={{
+      position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+      backgroundImage: `url(${randomBackground})`,
+      backgroundSize: 'cover', backgroundPosition: 'center',
+    }} />
   )
 }
 

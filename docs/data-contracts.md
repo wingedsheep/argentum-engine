@@ -250,9 +250,13 @@ Related recovery contracts:
   home tab: answered with `reconnected` and the lobby's state.
 - `{"type": "gameOpenedElsewhere", "gameSessionId"}` (server) tells a tab that another one now shows
   its game. The socket stays open.
-- `{"type": "gameReady", "gameSessionId", "opponentNames", "lobbyId", "secondsRemaining"}` (server) is
-  sent to every tab when a game starts that none of them shows, because the tab it would open in is
-  busy with another game. The seat concedes unless one sends `viewGame` in time.
+- `{"type": "activeGames", "games": [{"gameSessionId", "opponentNames", "lobbyId", "secondsToOpen"}],
+  "isHome"}` (server) is the player's whole list of unfinished games, sent to each of their tabs when
+  one connects and whenever a game starts, ends, or is opened or left. `secondsToOpen` is set for a game
+  no tab shows: the seat concedes unless one sends `viewGame` in time. `isHome` says whether the
+  receiving tab is the home tab; one that isn't sends `viewHome` when the player uses its home screen.
+- `{"type": "quickGameLobbyClosed", "reason": null}` (server) tells a home tab its lobby's game started
+  somewhere else: in another tab, or in none because this one is busy. A non-null `reason` is shown.
 - `{"type": "sessionReplaced"}` (server) is sent to a socket another one of the same player took over
   from: a second home tab, or the same tab reconnecting. A home tab showing an unfinished game is left
   alone. The server closes the socket right after; the client must not auto-reconnect.

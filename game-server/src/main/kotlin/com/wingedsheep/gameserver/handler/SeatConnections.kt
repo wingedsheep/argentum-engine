@@ -105,6 +105,7 @@ class SeatConnections(
         previous?.let { sender.send(it, ServerMessage.GameOpenedElsewhere(game.sessionId)) }
         left.forEach { announceAway(it, identity.playerId) }
         if (wasAway) sendToOtherSeats(game, identity.playerId, ServerMessage.OpponentReconnected)
+        sendActiveGames(identity)
     }
 
     /** Send [socket] everything it needs to pick [game] up where it stands. Call after [open]. */
@@ -134,11 +135,13 @@ class SeatConnections(
     fun leaveSeats(socket: WebSocketSession, identity: PlayerIdentity) {
         val left = synchronized(identity.seatLock) { vacate(socket, identity, except = null) }
         left.forEach { announceAway(it, identity.playerId) }
+        if (left.isNotEmpty()) sendActiveGames(identity)
     }
 
     /**
      * Start the away timer on every game no tab is showing that doesn't have one yet: a game restored
-     * after a server restart, or one whose tab was replaced by a tab that opened something else.
+     * after a server restart, or one whose tab was replaced by a tab that opened something else. The
+     * last step of every connect, so it also gives the new tab its list of games.
      */
     fun startMissingAwayTimers(identity: PlayerIdentity) {
         val away = synchronized(identity.seatLock) {
@@ -147,12 +150,37 @@ class SeatConnections(
                 .onEach { startAwayTimer(identity, it) }
         }
         away.forEach { announceAway(it, identity.playerId) }
+        sendActiveGames(identity)
     }
+
+    /** Send every tab of [identity] the games they still have going. */
+    private fun sendActiveGames(identity: PlayerIdentity) {
+        if (identity.isAi) return
+        // Held across the sends, so two changes at once can't arrive in the wrong order.
+        synchronized(identity.activeGamesLock) {
+            val now = System.currentTimeMillis()
+            val games = liveGames(identity).filter { it.isStarted }.map { game ->
+                ServerMessage.ActiveGame(
+                    gameSessionId = game.sessionId,
+                    opponentNames = game.getOpponentIds(identity.playerId).mapNotNull { playerName(game, it) },
+                    lobbyId = gameRepository.getLobbyForGame(game.sessionId),
+                    secondsToOpen = identity.awayTimers[game.sessionId]
+                        ?.let { ((it.expiresAt - now) / 1000).coerceAtLeast(0).toInt() },
+                )
+            }
+            val home = identity.webSocketSession?.id
+            identity.openSockets().forEach { sender.send(it, ServerMessage.ActiveGames(games, isHome = it.id == home)) }
+        }
+    }
+
+    /** A game restored after a restart holds only the seats that came back, but knows every name. */
+    private fun playerName(game: GameSession, playerId: EntityId): String? =
+        game.getPlayerSession(playerId)?.playerName ?: game.getPlayerPersistenceInfo()[playerId]?.playerName
 
     /**
      * The session to seat [identity] with in a game that is about to start: [preferred]'s tab when
      * given, else the home tab. A tab already showing an unfinished game is never taken over — the
-     * seat starts away, and [onGameStarted] tells the player where to find it.
+     * seat starts away, and [onGameStarted] tells the player's tabs about it.
      */
     fun sessionForNewGame(identity: PlayerIdentity, preferred: WebSocketSession? = null): PlayerSession {
         if (identity.isAi) return identity.toPlayerSession()
@@ -163,7 +191,7 @@ class SeatConnections(
         return sessionRegistry.getPlayerSession(socket.id) ?: identity.toPlayerSession(socket)
     }
 
-    /** Point players whose seat opened in no tab at the game that just started without them. */
+    /** List [game] in its players' tabs, and start the clock for a seat that opened in none of them. */
     fun onGameStarted(game: GameSession) {
         for (seat in game.getPlayers()) {
             val identity = sessionRegistry.getIdentityByPlayerId(seat.playerId)?.takeUnless { it.isAi } ?: continue
@@ -171,15 +199,8 @@ class SeatConnections(
                 identity.joinGame(game.sessionId)
                 (game.getPlayerSession(seat.playerId)?.isConnected != true).also { if (it) startAwayTimer(identity, game) }
             }
-            if (!away) continue
-            val ready = ServerMessage.GameReady(
-                gameSessionId = game.sessionId,
-                opponentNames = game.getOpponentIds(seat.playerId).mapNotNull { game.getPlayerSession(it)?.playerName },
-                lobbyId = gameRepository.getLobbyForGame(game.sessionId),
-                secondsRemaining = AWAY_SECONDS,
-            )
-            identity.openSockets().forEach { sender.send(it, ready) }
-            announceAway(game, seat.playerId)
+            if (away) announceAway(game, seat.playerId)
+            sendActiveGames(identity)
         }
     }
 
@@ -198,6 +219,7 @@ class SeatConnections(
             if (game.isGameOver()) identity.watchedGameIds -= game.sessionId else identity.watchedGameIds += game.sessionId
             cancelAwayTimer(identity, game.sessionId)
         }
+        sendActiveGames(identity)
     }
 
     private fun vacate(socket: WebSocketSession, identity: PlayerIdentity, except: String?): List<GameSession> {

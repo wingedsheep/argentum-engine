@@ -1062,7 +1062,12 @@ class GamePlayHandler(
         if (gameSession.isGameOver()) return
         logger.info("Player ${playerId.value} left practice game ${gameSession.sessionId} for a matchmade game")
         gameSession.departedForMatch += playerId
+        val tab = gameSession.getPlayerSession(playerId)?.webSocketSession
         concedeSeat(gameSession, playerId)
+        // The match takes over the home tab. A practice game in a tab of its own just closes there.
+        if (tab != null && tab.isOpen && sessionRegistry.getIdentityByWsId(tab.id)?.webSocketSession?.id != tab.id) {
+            sender.send(tab, ServerMessage.GameUnavailable(gameSession.sessionId))
+        }
     }
 
     fun broadcastStateUpdate(gameSession: GameSession, events: List<GameEvent>) {
