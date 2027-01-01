@@ -619,7 +619,7 @@ object BoardPresence : BoardFeature {
     }
 
     /**
-     * How many exalted triggers [entityId] carries (CR 702.83b — each instance triggers separately),
+     * How many exalted triggers [entityId] carries (CR 702.83 — each instance triggers separately),
      * counted the way the engine counts them: the printed keyword unless all abilities are lost,
      * plus one per grant and per exalted counter.
      */

@@ -320,6 +320,9 @@ class LayersTest : RulesTest({
             flies(counter) shouldBe true
             flies(noFlying) shouldBe false
             flies(loss then counter) shouldBe true
+            flies(Effects.ForEachInGroup(Group(all)) {
+                Effects.AddCounters(CounterType.CHARGE, 1, it) then Effects.RemoveAllCountersOfType(CounterType.CHARGE, it)
+            }) shouldBe true
             flies(counter then loss) shouldBe false
         }
         rule("613.7c", "so an older exalted counter is lost along with the other abilities, and a newer one counts for itself") {
@@ -429,11 +432,11 @@ class LayersTest : RulesTest({
         rule("613.7d", "a card that gives a keyword from the graveyard does so as of when it got there") {
             val bear = you.controls(creature(2, 2))
             val giver = creature(2, 2) { staticAbility { activeZones = setOf(Zone.GRAVEYARD); ability = GrantKeyword(Keyword.HASTE, Group(Filter.Creature)) } }
-            you.does(you.controls(giver)) { Effects.Destroy(it) }
+            you.hasInGraveyard(giver)
             (bear has Keyword.HASTE) shouldBe true
             you.does(bear) { Effects.RemoveAllAbilities(it) }
             (bear has Keyword.HASTE) shouldBe false
-            you.does(you.controls(giver)) { Effects.Destroy(it) }
+            you.hasInGraveyard(giver)
             (bear has Keyword.HASTE) shouldBe true
         }
         rule("613.8a", "\"you control enchanted creature\" waits for whatever decides who you are") {

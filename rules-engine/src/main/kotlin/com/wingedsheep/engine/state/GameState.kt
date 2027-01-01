@@ -1184,11 +1184,12 @@ data class GameState(
 
     /**
      * A card whose static ability works where it now is, off the battlefield (Anger in a graveyard),
-     * gets its timestamp as it arrives there (CR 613.7d). [com.wingedsheep.engine.handlers.effects.PermanentEntryTracker] stamps permanents.
+     * gets its timestamp as it arrives there (CR 613.7d), later than any effect made since the clock last
+     * moved. [com.wingedsheep.engine.handlers.effects.PermanentEntryTracker] stamps permanents.
      */
     private fun stampZoneStatics(zone: Zone, entityId: EntityId): GameState {
         if (getEntity(entityId)?.get<ZoneStaticEffectsComponent>()?.effectsByZone?.containsKey(zone) != true) return this
-        return updateEntity(entityId) { it.with(TimestampComponent(timestamp)) }.tick()
+        return tick().let { now -> now.updateEntity(entityId) { it.with(TimestampComponent(now.timestamp)) }.tick() }
     }
 
     private fun losesCountersEntering(to: Zone, from: Zone, entityId: EntityId): Boolean {

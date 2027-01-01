@@ -94,6 +94,15 @@ class ConspiracyTest : RulesTest({
             hasty() shouldBe listOf(true, false, false)
             illegal { reveal() }
         }
+        startingWith(agenda { fromCommandZone(GrantKeyword(Keyword.HASTE, Group(namedCreatures))) } naming bear,
+            cr = "613.7j", behaviour = "and then counts from when it was revealed", knowing = listOf(bear)) {
+            val before = you.controls(bear)
+            val after = you.controls(bear)
+            you.does(before) { Effects.RemoveAllAbilities(it) }
+            reveal()
+            you.does(after) { Effects.RemoveAllAbilities(it) }
+            listOf(before, after).map { it has Keyword.HASTE } shouldBe listOf(true, false)
+        }
         startingWith(agenda { staticAbility { ability = GrantTriggeredAbility(onLifeGain(), Group(namedCreatures)) } } naming bear,
             cr = "315.5", behaviour = "as a triggered ability of theirs", knowing = listOf(bear)) {
             you.controls(bear)
