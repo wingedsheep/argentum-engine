@@ -32,7 +32,6 @@ import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.engine.mechanics.cost.isFreeManaPayment
 import com.wingedsheep.engine.mechanics.cost.payCostOptionLabel
 import com.wingedsheep.sdk.scripting.effects.SacrificeEffect
-import com.wingedsheep.sdk.scripting.CompelledAction
 import com.wingedsheep.engine.mechanics.CompelledActionImmunity
 import com.wingedsheep.sdk.scripting.effects.SacrificeSelfEffect
 import com.wingedsheep.sdk.scripting.effects.SacrificeTargetEffect
@@ -1186,22 +1185,11 @@ class PayOrSufferExecutor(
         else -> !canPayCost(state, playerId, cost, context)
     }
 
-    /**
-     * Whether [cost] is a discard or a sacrifice that the resolving spell or ability's controller
-     * can't make [payingPlayerId] perform ([CompelledActionImmunity]) — Tamiyo's ruling: against
-     * an opponent's "unless you discard / sacrifice", that option can't be chosen. Public, since
-     * the protecting permanent is on the battlefield.
-     */
-    private fun forbidsPayment(state: GameState, payingPlayerId: EntityId, cost: PayCost, context: EffectContext): Boolean {
-        val action = when ((cost as? PayCost.Atom)?.atom) {
-            is CostAtom.Discard, is CostAtom.DiscardHand -> CompelledAction.DISCARD
-            is CostAtom.Sacrifice, is CostAtom.SacrificeAll -> CompelledAction.SACRIFICE
-            else -> return false
-        }
-        return CompelledActionImmunity.appliesTo(
-            state, payingPlayerId, context.effectControllerId ?: context.controllerId, action, predicateEvaluator
+    /** Public, since the protecting permanent is on the battlefield. */
+    private fun forbidsPayment(state: GameState, payingPlayerId: EntityId, cost: PayCost, context: EffectContext): Boolean =
+        CompelledActionImmunity.forbidsPayment(
+            state, payingPlayerId, cost, context.effectControllerId ?: context.controllerId, predicateEvaluator
         )
-    }
 
     /** [ownManaCostOrNull], except that a face-down permanent has no mana cost at all (CR 708.2a). */
     private fun permanentManaCostOrNull(state: GameState, sourceId: EntityId): com.wingedsheep.sdk.core.ManaCost? =

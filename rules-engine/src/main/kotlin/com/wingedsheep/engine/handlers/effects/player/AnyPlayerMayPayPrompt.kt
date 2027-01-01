@@ -1,5 +1,10 @@
 package com.wingedsheep.engine.handlers.effects.player
 
+import com.wingedsheep.sdk.scripting.costs.PayCost
+import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.mechanics.cost.CostPaymentService
+import com.wingedsheep.engine.mechanics.CompelledActionImmunity
+import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.core.DecisionContext
 import com.wingedsheep.engine.core.DecisionPhase
 import com.wingedsheep.engine.core.YesNoDecision
@@ -9,7 +14,8 @@ import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.effects.Effect
 
 /**
- * The prompt text for an "any player may [cost]" offer ([com.wingedsheep.sdk.scripting.effects.AnyPlayerMayPayEffect]),
+ * What an "any player may [cost]" offer puts to each player. [candidates] is the pool they may pay
+ * with. The rest is the prompt text ([com.wingedsheep.sdk.scripting.effects.AnyPlayerMayPayEffect]),
  * built from the effect's own data rather than a fixed sentence: what the payment is, then what
  * paying does and what happens if nobody pays.
  *
@@ -21,6 +27,21 @@ import com.wingedsheep.sdk.scripting.effects.Effect
  * - Reservoir Kraken: "You may tap an untapped creature you control. If you do, tap Reservoir Kraken and …"
  */
 object AnyPlayerMayPayPrompt {
+
+    /**
+     * The permanents [playerId] may pay [cost] with: the cost's own pool, or none when the effect's
+     * controller can't make them pay it ([CompelledActionImmunity], Sigarda against Desecration Demon).
+     */
+    fun candidates(
+        state: GameState,
+        playerId: EntityId,
+        cost: PayCost,
+        sourceId: EntityId,
+        effectControllerId: EntityId,
+        predicateEvaluator: PredicateEvaluator
+    ): List<EntityId> =
+        if (CompelledActionImmunity.forbidsPayment(state, playerId, cost, effectControllerId, predicateEvaluator)) emptyList()
+        else CostPaymentService.selectionCandidates(state, playerId, cost, sourceId, predicateEvaluator).orEmpty()
 
     fun selection(
         cost: CostAtom,

@@ -152,6 +152,23 @@ class PlayerStaticsTest : RulesTest({
             opponent.does(you) { Effects.Sacrifice(creatures, 1, it) }
             listOf(card.zone, creature.zone) shouldBe listOf(Zone.HAND, Zone.BATTLEFIELD)
         }
+        rule("101.2", "opponents can't offer you a sacrifice, nor one that can't be sacrificed", players = 3) {
+            val offer = Effects.AnyPlayerMayPay(Costs.pay.Sacrifice(creatures), consequence = gainLife())
+            you.controls(static(OpponentsCantCauseYouTo(setOf(CompelledAction.SACRIFICE))))
+            you.controls(bear)
+            opponent.controls(creature(1, 1) { staticAbility { ability = CantBeSacrificed(Group.source()) } })
+            val spare = seats[2].controls(bear)
+            opponent.does(offer)
+            decision!!.playerId shouldBe seats[2].id
+            choose()
+            decision shouldBe null
+            you.does(offer)
+            decision!!.playerId shouldBe you.id
+            choose()
+            decision!!.playerId shouldBe seats[2].id
+            choose(spare)
+            (spare.zone to you.life) shouldBe (Zone.GRAVEYARD to 21)
+        }
         rule("101.3", "a player who can't be made to discard then \"can't\", for an effect that asks") {
             you.controls(static(OpponentsCantCauseYouTo(setOf(CompelledAction.DISCARD))))
             val discardOrGain = instant {
