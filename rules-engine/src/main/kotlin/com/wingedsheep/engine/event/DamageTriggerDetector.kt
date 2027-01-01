@@ -79,8 +79,8 @@ class DamageTriggerDetector(
     ) {
         val sourceId = event.sourceId ?: return
         val container = state.getEntity(sourceId)
-        // The source left the battlefield after dealing the damage — combat damage's state-based
-        // actions run before triggers are detected. Its trigger still fires (CR 603.10) and resolves
+        // The source left the battlefield after dealing the damage, moved by the same instruction.
+        // Its trigger still fires (CR 603.10) and resolves
         // against it as it last existed there (CR 608.2h): the departure snapshot rides on the
         // pending trigger, and is the only record left of a token that has ceased to exist.
         val departed = if (sourceId in state.getBattlefield()) null

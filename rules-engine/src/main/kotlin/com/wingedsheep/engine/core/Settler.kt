@@ -130,9 +130,12 @@ class Settler(
         return if (revealed.isEmpty()) this else copy(events = publicEvents)
     }
 
+    /** A game that is over has nothing left to trigger, and nobody has priority in it. */
+    private fun GameState.ended(): GameState = withoutPendingTriggers().copy(priorityPlayerId = null)
+
     private fun settleThisGame(executed: ExecutionResult, before: GameState): ExecutionResult {
         if (executed.outcome is Outcome.Rejected) return executed
-        if (executed.state.gameOver) return executed.copy(state = executed.state.withoutPendingTriggers())
+        if (executed.state.gameOver) return executed.copy(state = executed.state.ended())
         val current = restartIfRequested(executed)
         // Nothing has happened yet before the first turn begins: mulligans draw and shuffle, but
         // no one receives priority, and no permanent can have triggered. A restarted game is back
@@ -314,7 +317,7 @@ class Settler(
                 state = state.enqueue(triggerDetector.detectTriggers(state, sbaEvents))
                 if (sba.outcome is Outcome.Rejected) return ExecutionResult(state, events, sba.outcome)
                 if (sba.pendingDecision != null) return ExecutionResult.propagatePause(state, events)
-                if (state.gameOver) return ExecutionResult.success(state.withoutPendingTriggers(), events)
+                if (state.gameOver) return ExecutionResult.success(state.ended(), events)
 
                 // The checks stopped there; what triggered on the loss is queued, so finish them.
                 if (sbaEvents.any(sbaChecker::isPlayerLoss)) continue
@@ -355,7 +358,7 @@ class Settler(
                 state == placementState && stateTriggerPoller.poll(state).pendingTriggers.isNotEmpty()
             ) {
                 return ExecutionResult.success(
-                    state.copy(gameOver = true, winnerId = null),
+                    state.copy(gameOver = true, winnerId = null).ended(),
                     events + GameEndedEvent(null, GameEndReason.INFINITE_LOOP)
                 )
             }

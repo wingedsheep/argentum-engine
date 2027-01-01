@@ -56,6 +56,13 @@ class TurnHistoryTest : RulesTest({
             count(DynamicAmounts.lifeLostThisTurn(Player.EachOpponent)) shouldBe 20 - opponent.life
             count(DynamicAmounts.damageReceivedThisTurn(Player.EachOpponent)) shouldBe 25
         }
+        rule("510.2", "life a player would have lost to all combat damage at once isn't lost when something else happens instead") {
+            opponent.controls(replacing(ReplaceLifeReductionToZero(Effects.GainLife(1))))
+            opponent.does(Effects.SetLifeTotal(5))
+            attack(you.controls(creature(3, 3)), you.controls(creature(4, 4)))
+            combatDamage()
+            (opponent.life to count(DynamicAmounts.lifeLostThisTurn(Player.EachOpponent))) shouldBe (6 to 15)
+        }
         tallies("opponents who lost life", TurnTracker.OPPONENTS_WHO_LOST_LIFE to 1, players = 3) { repeat(2) { you.resolves(damageSpell(1), opponent) } }
         tallies("damage a player was dealt", TurnTracker.DAMAGE_RECEIVED to 5, TurnTracker.NONCOMBAT_DAMAGE_RECEIVED to 3,
             TurnTracker.DAMAGE_RECEIVED_FROM_ARTIFACTS to 2, TurnTracker.DEALT_NONCOMBAT_DAMAGE to 1,

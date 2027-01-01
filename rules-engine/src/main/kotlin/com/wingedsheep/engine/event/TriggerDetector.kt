@@ -362,9 +362,9 @@ class TriggerDetector(
         val foldedSlots = mutableMapOf<List<Any?>, Int>()
         // Which simultaneous damage event of this batch the current event belongs to.
         var damageInstruction = 0
-        // Permanents this batch took off the battlefield, by entity: a damage source killed by the
-        // same combat damage it dealt (the turn manager applies that step's state-based actions
-        // before triggers are detected) is read as it last existed there (CR 603.10, 608.2h).
+        // Permanents this batch took off the battlefield, by entity: a damage source that the same
+        // instruction then moved ("deals damage, then sacrifice it") is read as it last existed there
+        // (CR 603.10, 608.2h).
         val battlefieldDepartures = events.asSequence().filterIsInstance<ZoneChangeEvent>()
             .filter { it.isBattlefieldDeparture }.associateBy { it.entityId }
         // Those same departures, narrowed as the batch is walked: a source that had already left when
@@ -4852,8 +4852,7 @@ class TriggerDetector(
                     )
                 }
             }
-            // Read the recipient's snapshot: a battle the same damage defeated is already gone
-            // (combat-damage SBAs run before detection), but it was still dealt the damage.
+            // Read the recipient's snapshot: what it was when it was dealt the damage, wherever it is now.
             if (!toPlayer && event.targetLastKnown?.typeLine?.isBattle != true) continue
             val info = CombatDamageInfo(
                 event.sourceId, event.targetId, toBattle = !toPlayer, lastKnown = lastKnown,

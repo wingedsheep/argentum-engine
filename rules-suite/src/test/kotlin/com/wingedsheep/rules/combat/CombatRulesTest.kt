@@ -458,6 +458,7 @@ class CombatRulesTest : RulesTest({
             block()
             repeat(2) { pass() }
             (state.gameOver to state.winnerId) shouldBe (true to you.id)
+            state.priorityPlayerId shouldBe null
         }
     }
 

@@ -444,6 +444,19 @@ class DamageTest : RulesTest({
             }
             you.life shouldBe 23
         }
+        rule("120.3", "to a planeswalker creature is remembered once, whatever its results") {
+            val walker = opponent.controls(planeswalker(6))
+            opponent.does(walker) { Effects.BecomeCreature(it, 2, 9) }
+            you.resolves(damageSpell(2), walker)
+            you.does(walker) { Effects.GainLife(DynamicAmounts.damageDealtToThisTurn(it as EffectTarget.SingleEntity)) }
+            you.life shouldBe 22
+        }
+        rule("120.10", "excess dealt to its controller instead is by whichever of the two is more") {
+            val walker = opponent.controls(planeswalker(2))
+            opponent.does(walker) { Effects.BecomeCreature(it, 6, 6) }
+            you.does(walker) { Effects.DealDamageExcessToController(Amount.Fixed(4), it) }
+            (walker.inGraveyard to opponent.life) shouldBe (true to 18)
+        }
         rule("701.14a", "each creature fighting a different one") {
             val mine = List(2) { you.controls(creature(1, 9)) }
             val theirs = List(2) { opponent.controls(creature(1, 9)) }
