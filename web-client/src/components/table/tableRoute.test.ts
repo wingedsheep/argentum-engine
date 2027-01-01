@@ -13,9 +13,9 @@ describe('table addresses', () => {
     expect(tableIdFromPath('/table/')).toBeNull()
     expect(tableIdFromPath('/table/%E0')).toBe('%E0')
     expect(tableIdFromPath('/tournament/abc')).toBeNull()
-    expect(tablePath('abc', '')).toBe('/table/abc')
-    expect(tablePath('abc', '?token=t1')).toBe('/table/abc?token=t1')
-    expect(tablePath(null, '?token=t1&x=1')).toBe('/?token=t1')
+    expect(tablePath('abc', null)).toBe('/table/abc')
+    expect(tablePath('abc', 't1')).toBe('/table/abc?token=t1')
+    expect(tablePath(null, 't1')).toBe('/?token=t1')
   })
 })
 

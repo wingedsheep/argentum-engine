@@ -1,3 +1,4 @@
+import { forgetScenario } from '@/store/playerToken'
 import { useState, useEffect, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router'
 import { useGameStore } from '@/store/gameStore.ts'
@@ -53,6 +54,8 @@ export function TournamentEntryPage() {
     if (sessionReplaced) return
     if (connectName && connectionStatus === 'disconnected' && !hasConnectedRef.current) {
       hasConnectedRef.current = true
+      // An invitation is for the player, not for a scenario this tab was in before.
+      forgetScenario()
       connect(connectName)
     }
   }, [connectionStatus, connect, connectName, sessionReplaced])
@@ -85,6 +88,7 @@ export function TournamentEntryPage() {
     if (playerName.trim() && lobbyId) {
       localStorage.setItem('argentum-player-name', playerName.trim())
       setPendingTournamentId(lobbyId)
+      forgetScenario()
       connect(playerName.trim())
     }
   }
