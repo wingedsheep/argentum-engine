@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.handlers.effects.permanent.abilities
 
 import com.wingedsheep.engine.core.EffectResult
+import com.wingedsheep.engine.mechanics.layers.isSourceKeyed
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.engine.event.GrantedActivatedAbility
 import com.wingedsheep.engine.handlers.EffectContext
@@ -41,6 +42,8 @@ class GrantActivatedAbilityExecutor : EffectExecutor<GrantActivatedAbilityEffect
         effect: GrantActivatedAbilityEffect,
         context: EffectContext
     ): EffectResult {
+        // A "for as long as …" that is over before it begins does nothing (CR 611.2b).
+        if (context.sourceReferenceLost && effect.duration.isSourceKeyed()) return EffectResult.success(state)
         val targetId = context.resolveTarget(effect.target, state)
             ?: return EffectResult.error(state, "No valid target for activated ability grant")
 

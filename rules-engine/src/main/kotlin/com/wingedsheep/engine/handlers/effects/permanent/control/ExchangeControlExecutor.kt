@@ -4,16 +4,11 @@ import com.wingedsheep.engine.core.ControlChangedEvent
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
-import com.wingedsheep.engine.mechanics.layers.Layer
-import com.wingedsheep.engine.mechanics.layers.SerializableModification
-import com.wingedsheep.engine.mechanics.layers.addFloatingEffect
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.battlefield.SummoningSicknessComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.sdk.model.EntityId
-import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.effects.ExchangeControlEffect
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -84,9 +79,7 @@ class ExchangeControlExecutor : EffectExecutor<ExchangeControlEffect> {
         // "Other players can't gain control of it" (Guardian Beast): an exchange would hand each
         // permanent to a different player, so if either side can't be gained control of, the whole
         // exchange fails to happen.
-        if (state.projectedState.hasKeyword(target1Id, AbilityFlag.CANT_GAIN_CONTROL) ||
-            state.projectedState.hasKeyword(target2Id, AbilityFlag.CANT_GAIN_CONTROL)
-        ) {
+        if (!canGainControl(state, target1Id, controller2) || !canGainControl(state, target2Id, controller1)) {
             return EffectResult.success(state)
         }
 
@@ -137,9 +130,7 @@ class ExchangeControlExecutor : EffectExecutor<ExchangeControlEffect> {
         val events = mutableListOf<ControlChangedEvent>()
         fun prepare(ids: List<EntityId>, from: EntityId, to: EntityId): Boolean {
             for (id in ids) {
-                if (!available.remove(id) || projected.getController(id) != from ||
-                    projected.hasKeyword(id, AbilityFlag.CANT_GAIN_CONTROL)
-                ) return false
+                if (!available.remove(id) || projected.getController(id) != from || !canGainControl(state, id, to)) return false
                 val card = state.getEntity(id)?.get<CardComponent>() ?: return false
                 events.add(ControlChangedEvent(id, card.name, from, to))
             }
@@ -161,9 +152,8 @@ class ExchangeControlExecutor : EffectExecutor<ExchangeControlEffect> {
         if (entityId in state.stack) state.getEntity(entityId)?.get<SpellOnStackComponent>() else null
 
     /**
-     * Hand one side of the exchange to [newControllerId]. A permanent gets a Layer.CONTROL floating
-     * effect and summoning sickness (Rule 302.6: it hasn't been under its new controller's control
-     * continuously since their most recent turn began). A spell's controller is not a layer
+     * Hand one side of the exchange to [newControllerId]. A permanent goes through
+     * [moveControl]. A spell's controller is not a layer
      * characteristic — continuous effects never touch objects on the stack — so it is rewritten on
      * the stack object for as long as the spell stays there, exactly as "gain control of target
      * spell" does ([GainControlExecutor.setSpellController]).
@@ -177,15 +167,6 @@ class ExchangeControlExecutor : EffectExecutor<ExchangeControlEffect> {
         timestamp: Long
     ): GameState {
         if (spell != null) return GainControlExecutor.setSpellController(state, entityId, spell, newControllerId)
-        return state.addFloatingEffect(
-            layer = Layer.CONTROL,
-            modification = SerializableModification.ChangeController(newControllerId),
-            affectedEntities = setOf(entityId),
-            duration = Duration.Permanent,
-            context = context,
-            timestamp = timestamp
-        )
-            .updateEntity(entityId) { it.with(SummoningSicknessComponent) }
-            .let { afterControlChange(it, entityId, newControllerId) }
+        return moveControl(state, entityId, newControllerId, Duration.Permanent, context, timestamp)
     }
 }

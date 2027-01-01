@@ -59,6 +59,7 @@ class DurationTest : RulesTest({
         scene.bear.power shouldBe 1
     }
 
+    val blink = targeting(TargetFilter.Permanent) { Effects.Move(it, Zone.EXILE) then Effects.Move(it, Zone.BATTLEFIELD) }
     fun Game.untap(obj: Obj) = you.does(obj) { Effects.Untap(it) }
     fun Game.givesAway(obj: Obj) = you.does(obj, opponent) { it, player -> Effects.GiveControl(it, player) }
 
@@ -109,6 +110,18 @@ class DurationTest : RulesTest({
             givesAway(bear)
             bear.power shouldBe 1
         }
+        rule("611.2b", "stays under the control of the player you gave it to, goaded by you") {
+            val bear = you.controls(creature(1, 1))
+            fun goaded() = count(DynamicAmounts.battlefield(Player.Each, Filter.Creature.goaded()).count())
+            you.does(bear, opponent) { it, player ->
+                Effects.GiveControl(it, player) then
+                    Effects.GrantStaticAbility(Goaded(Group.source()), it, Duration.WhileControlledByController, gainsAbility = false)
+            }
+            advanceTo(Step.UPKEEP, opponent)
+            goaded() shouldBe 1
+            you.does(bear) { Effects.GainControl(it) }
+            goaded() shouldBe 0
+        }
         rule("611.2b", "stays attached to the permanent that affected it") {
             val bear = you.controls(creature(1, 1) {
                 activatedAbility {
@@ -139,7 +152,6 @@ class DurationTest : RulesTest({
                 val it = target(TargetFilter.Creature)
                 effect = Effects.GrantKeyword(Keyword.FLYING, it, Duration.WhileSourceOnBattlefield())
             } }
-            val blink = targeting(TargetFilter.Creature) { Effects.Move(it, Zone.EXILE) then Effects.Move(it, Zone.BATTLEFIELD) }
             val (first, second) = List(2) { you.controls(creature(2, 2)) }
             val source = you.casts(guard)
             resolveTop()
@@ -160,6 +172,81 @@ class DurationTest : RulesTest({
         bonus("is under your control", Duration.WhileYouControlSource(), "611.2b",
             holds = { advanceTo(Step.UPKEEP, opponent) },
             ends = { givesAway(it.source) })
+        listOf<Pair<String, Game.(Obj) -> Unit>>(
+            "changes hands" to { givesAway(it) },
+            "is destroyed" to { giver -> you.does(giver) { Effects.Destroy(it) } },
+            "leaves and returns at once" to { giver -> you.does(giver) { Effects.Move(it, Zone.EXILE) then Effects.Move(it, Zone.BATTLEFIELD) } },
+        ).forEach { (words, ends) ->
+            rule("611.2b", "is under your control: what it made another creature have or be stops as it $words") {
+                val whileControlled = Duration.WhileYouControlSource()
+                val giver = you.controls(artifact {
+                    activatedAbility {
+                        cost = Costs.Free
+                        val creature = target(TargetFilter.Creature)
+                        effect = Effects.Composite(listOf(
+                            Effects.GrantStaticAbility(ModifyStats(1, 1, Group.source()), creature, whileControlled),
+                            Effects.GrantStaticAbility(Goaded(Group.source()), creature, whileControlled, gainsAbility = false),
+                            Effects.GrantTriggeredAbility(
+                                grantedTriggeredAbility { trigger = Triggers.self.becomesTapped(); effect = gainLife() }, creature, whileControlled
+                            ),
+                        ))
+                    }
+                })
+                val bear = opponent.controls(creature(1, 1))
+                fun goaded() = count(DynamicAmounts.battlefield(Player.Each, Filter.Creature.goaded()).count())
+                fun taps() { you.does(bear) { Effects.Tap(it) }; untap(bear) }
+                you.activates(giver, bear)
+                resolve()
+                taps()
+                Triple(bear.power, goaded(), opponent.life) shouldBe Triple(2, 1, 21)
+                ends(giver)
+                taps()
+                Triple(bear.power, goaded(), opponent.life) shouldBe Triple(1, 0, 21)
+            }
+        }
+        /** An artifact of yours that does [effect] to a target creature, in response to which it is blinked if [blinked]. */
+        fun Game.uses(creature: Obj, blinked: Boolean = false, effect: (EffectTarget) -> Effect): Obj {
+            val source = you.controls(artifact { activatedAbility { cost = Costs.Free; this.effect = effect(target(TargetFilter.Creature)) } })
+            you.activates(source, creature)
+            if (blinked) you.casts(blink, source)
+            resolve()
+            return source
+        }
+        rule("611.2b", "is under your control: nothing begins once it has left, even if it is back") {
+            val bear = opponent.controls(creature(1, 1))
+            uses(bear, blinked = true) { Effects.GrantStaticAbility(ModifyStats(1, 1, Group.source()), it, Duration.WhileYouControlSource()) }
+            bear.power shouldBe 1
+            uses(bear, blinked = true) { Effects.GainControl(it, Duration.WhileYouControlSource()) }
+            bear.controller shouldBe opponent
+        }
+        rule("611.2b", "is under your control: what it took goes back though it returns at once") {
+            val bear = opponent.controls(creature(1, 1))
+            val thief = uses(bear) { Effects.GainControl(it, Duration.WhileYouControlSource()) }
+            bear.controller shouldBe you
+            you.resolves(blink, thief)
+            bear.controller shouldBe opponent
+        }
+        rule("611.2b", "is under your control: a bonus it gave a group is gone for the rest of the spell that gives it away") {
+            val bears = List(2) { opponent.controls(creature(1, 1)) }
+            val giver = uses(bears[0]) {
+                Effects.GrantStaticAbility(ModifyStats(1, 1, Group(Filter.Creature.youControl())), it, Duration.WhileYouControlSource())
+            }
+            bears.map { it.power } shouldBe listOf(2, 2)
+            you.does(giver, opponent) { it, player ->
+                Effects.GiveControl(it, player) then Effects.GainLife(DynamicAmounts.battlefield(Player.Each, Filter.Creature).sumPower())
+            }
+            you.life shouldBe 22
+        }
+        rule("611.2b", "is under your control: a creature that only has an ability until then isn't one with no abilities") {
+            val bear = opponent.controls(creature(1, 1))
+            you.controls(static(GrantKeyword(Keyword.HASTE, Group(Filters.CreatureWithNoAbilities))))
+            val giver = uses(bear) { Effects.GrantTriggeredAbility(
+                grantedTriggeredAbility { trigger = Triggers.self.becomesTapped(); effect = gainLife() }, it, Duration.WhileYouControlSource()
+            ) }
+            (bear has Keyword.HASTE) shouldBe false
+            givesAway(giver)
+            (bear has Keyword.HASTE) shouldBe true
+        }
         bonus("remains tapped", Duration.WhileSourceTapped(), "611.2b",
             before = { scene -> you.does(scene.source) { Effects.Tap(it) } },
             holds = { givesAway(it.source) },

@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.handlers.effects.permanent.abilities
 
 import com.wingedsheep.engine.core.EffectResult
+import com.wingedsheep.engine.mechanics.layers.isSourceKeyed
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.engine.event.GrantedTriggeredAbility
 import com.wingedsheep.engine.handlers.EffectContext
@@ -28,6 +29,8 @@ class GrantTriggeredAbilityExecutor : EffectExecutor<GrantTriggeredAbilityEffect
         effect: GrantTriggeredAbilityEffect,
         context: EffectContext
     ): EffectResult {
+        // A "for as long as …" that is over before it begins does nothing (CR 611.2b).
+        if (context.sourceReferenceLost && effect.duration.isSourceKeyed()) return EffectResult.success(state)
         val targetId = context.resolveTarget(effect.target, state)
             ?: return EffectResult.error(state, "No valid target for triggered ability grant")
 
@@ -81,7 +84,8 @@ class GrantTriggeredAbilityExecutor : EffectExecutor<GrantTriggeredAbilityEffect
             // (WhileAffectedHasCounter — Makeshift Mannequin) and by EndOfTurn/Permanent.
             sourceId = context.sourceId,
             // Stamp, then tick, so an effect created later sorts after this one (CR 613.7).
-            timestamp = state.timestamp
+            timestamp = state.timestamp,
+            controllerId = context.effectControllerId ?: context.controllerId
         )
 
         val newState = state.copy(
