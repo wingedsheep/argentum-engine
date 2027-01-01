@@ -21,7 +21,7 @@ import com.wingedsheep.engine.core.Outcome
  *  - Training puts a +1/+1 counter when the Savior (power 1) attacks alongside a greater-power
  *    creature. That counter placement emits the parameterless `TrainedEvent` — the Savior "trains".
  *  - "Whenever this creature trains, exile up to one other target creature from the battlefield or
- *    creature card from a graveyard." ([Effects.ExileUntilLeaves] links the exiled card to the
+ *    creature card from a graveyard." ([Effects.ExileLinkedToSource] links the exiled card to the
  *    Savior.) "Up to one" means it can also exile nothing.
  *  - "When this creature leaves the battlefield, put the exiled cards onto the battlefield under
  *    their owners' control." ([Effects.ReturnLinkedExileUnderOwnersControl] — back to the

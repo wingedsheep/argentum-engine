@@ -16,7 +16,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * When this creature leaves the battlefield, return the exiled card to the battlefield
  * under its owner's control.
  *
- * Fiend Hunter's two-trigger shape: [Effects.ExileUntilLeaves] only exiles and links, and the
+ * Fiend Hunter's two-trigger shape: [Effects.ExileLinkedToSource] only exiles and links, and the
  * separate leaves trigger returns the linked card. If the Warder leaves before the enter
  * trigger resolves, the leaves trigger finds nothing linked and the card is exiled for good,
  * matching the ruling. "You may" is an optional target.
@@ -33,7 +33,7 @@ val LeoninRelicWarder = card("Leonin Relic-Warder") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val relic = target(TargetFilter.ArtifactOrEnchantment, optional = true)
-        effect = Effects.ExileUntilLeaves(relic)
+        effect = Effects.ExileLinkedToSource(relic)
     }
 
     triggeredAbility {

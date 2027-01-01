@@ -848,7 +848,7 @@ data class RecordChosenLinkedExileEffect(
  * cards exiled with it" — `CardSource.FromLinkedExile` from a leaves-the-battlefield trigger.
  * Only cards still in exile are linked; nothing moves.
  *
- * Every other linker (`MoveCollection(linkToSource = true)`, `ExileUntilLeaves`, an exile cost
+ * Every other linker (`MoveCollection(linkToSource = true)`, `ExileLinkedToSource`, an exile cost
  * with `linkToSource`) files the cards under the *resolving ability's* source. This one is for
  * a pile that belongs to another object: Mechtitan Core exiles itself and four other permanents
  * as a cost, and the Mechtitan token it creates returns those four when *it* leaves —

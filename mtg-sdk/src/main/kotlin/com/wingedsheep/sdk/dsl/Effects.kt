@@ -164,7 +164,6 @@ import com.wingedsheep.sdk.scripting.effects.PutOnLibraryPositionOfChoiceEffect
 import com.wingedsheep.sdk.scripting.effects.ExileFromTopRepeatingEffect
 import com.wingedsheep.sdk.scripting.effects.ExileLibraryUntilManaValueEffect
 import com.wingedsheep.sdk.scripting.effects.ExileOpponentsGraveyardsEffect
-import com.wingedsheep.sdk.scripting.effects.ExileUntilLeavesEffect
 import com.wingedsheep.sdk.scripting.effects.ExileAndGrantOwnerPlayPermissionEffect
 import com.wingedsheep.sdk.scripting.effects.CreateGlobalTriggeredAbilityEffect
 import com.wingedsheep.sdk.scripting.effects.ReturnCreaturesPutInGraveyardThisTurnEffect
@@ -1347,15 +1346,6 @@ object Effects {
         com.wingedsheep.sdk.scripting.effects.MoveUntilSourceLeavesEffect(target, destination, untilOpponentIsMonarch = true)
 
     /**
-     * Exile and link to this source; a separate **printed** return ability must retrieve the card
-     * ("When this leaves the battlefield, return the exiled card…", Journey to Nowhere). For "exile
-     * … **until** this leaves the battlefield" use [MoveUntilSourceLeaves]: a return trigger is lost
-     * when its controller leaves the game, a duration isn't.
-     */
-    fun ExileUntilLeaves(target: EffectTarget): Effect =
-        ExileUntilLeavesEffect(target)
-
-    /**
      * Exile target creature and all Auras attached to it (linked to the source), noting the
      * number and kind of counters that were on the creature. The exile half of a state-preserving
      * blink — pair with [ReturnNotedExileTappedWithAuras] on the source's leaves-the-battlefield
@@ -1375,11 +1365,14 @@ object Effects {
         com.wingedsheep.sdk.scripting.effects.ReturnNotedExileTappedWithAurasEffect
 
     /**
-     * Exile a target permanently and link it to the source permanent via
-     * `LinkedExileComponent` (the source's linked-exile pile). Unlike [MoveUntilSourceLeaves]
-     * there is no automatic return — the link only records which card the source exiled, so
-     * later abilities can reference it (e.g. Territory Forge's "this permanent has all
-     * activated abilities of the exiled card").
+     * Exile a target and add it to the source's linked-exile pile (`LinkedExileComponent`), for a
+     * separately **printed** ability to refer to: one that returns the card ("When this leaves the
+     * battlefield, return the exiled card…", Journey to Nowhere), or one that reads it (Territory
+     * Forge). The card is exiled even when the source has already left, and then nothing returns it.
+     *
+     * For "exile … **until** this leaves the battlefield" use [MoveUntilSourceLeaves]: that exiles
+     * nothing once the source has left, and its return isn't lost with a trigger when its controller
+     * leaves the game.
      */
     fun ExileLinkedToSource(target: EffectTarget): Effect =
         MoveToZoneEffect(target, Zone.EXILE, linkToSource = true)

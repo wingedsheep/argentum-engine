@@ -334,10 +334,13 @@ class MoveToZoneEffectExecutor(
             }
         }
 
-        // Link exiled card to source permanent via LinkedExileComponent
+        // Link what reached exile to the source: both cards of a melded permanent.
         if (effect.linkToSource && effect.destination == Zone.EXILE) {
+            val exiled = transitionResult.transitions
+                .filter { it.cause == com.wingedsheep.engine.core.ZoneTransitionCause.PRIMARY && it.toZone == Zone.EXILE }
+                .mapNotNull { it.newObject?.entityId }
             resultState = com.wingedsheep.engine.handlers.effects.linkedexile.LinkedExileLookup
-                .link(resultState, context, listOf(targetId))
+                .link(resultState, context, exiled)
         }
 
         // Auto-reveal: when a card moves from a publicly visible zone (graveyard/exile)

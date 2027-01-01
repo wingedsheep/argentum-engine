@@ -672,7 +672,7 @@ object TargetResolutionUtils {
     /**
      * Distinct owners of the cards still in the effect source's linked-exile pile
      * ([com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent], populated by
-     * `Effects.ExileUntilLeaves`). Backs [Player.OwnersOfLinkedExile]. The component persists across
+     * `Effects.ExileLinkedToSource`). Backs [Player.OwnersOfLinkedExile]. The component persists across
      * the source's own zone change, so this resolves correctly from a leaves-the-battlefield
      * trigger. Only cards still in an exile zone count (a token that ceased to exist, or a card that
      * has since left exile, drops out); owners are deduplicated so a player owning several exiled

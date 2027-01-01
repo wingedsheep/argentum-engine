@@ -75,7 +75,10 @@ val LagrellaTheMagpie = card("Lagrella, the Magpie") {
         effect = Effects.ForEachTarget(
             Effects.If(
                 condition = Conditions.TargetMatchesFilter(GameObjectFilter.Any.ownedByYou()),
-                then = Effects.ExileUntilLeaves(EffectTarget.ContextTarget(0)),
+                then = Effects.If(
+                    condition = Conditions.SourceInZone(Zone.BATTLEFIELD),
+                    then = Effects.ExileLinkedToSource(EffectTarget.ContextTarget(0)),
+                ),
                 otherwise = Effects.MoveUntilSourceLeaves(EffectTarget.ContextTarget(0), Zone.EXILE),
             )
         )

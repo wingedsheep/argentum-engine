@@ -18,7 +18,7 @@ import io.kotest.matchers.shouldBe
  *  cards to their owners' hands."
  *
  * Exercises:
- *  - the two-independent-optional-target ETB linked exile (`ExileUntilLeaves` twice into one
+ *  - the two-independent-optional-target ETB linked exile (`ExileLinkedToSource` twice into one
  *    `LinkedExileComponent`): a battlefield nonland permanent AND a nonland permanent card in a
  *    graveyard, and
  *  - the dies clause: `IfYouDo(PutOnBottomOfLibrary(Self), ReturnLinkedExileToHand())` — The Spot

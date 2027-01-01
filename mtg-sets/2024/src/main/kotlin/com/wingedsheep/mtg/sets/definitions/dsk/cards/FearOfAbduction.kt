@@ -46,11 +46,11 @@ val FearOfAbduction = card("Fear of Abduction") {
         )
     )
 
-    // ETB: exile target creature an opponent controls until this creature leaves the battlefield.
+    // ETB: exile target creature an opponent controls, even if this creature has already left.
     triggeredAbility {
         trigger = Triggers.self.enters()
         val creature = target(TargetFilter(GameObjectFilter.Creature.opponentControls()))
-        effect = Effects.ExileUntilLeaves(creature)
+        effect = Effects.ExileLinkedToSource(creature)
     }
 
     // LTB: return each linked-exiled card to its owner's hand.

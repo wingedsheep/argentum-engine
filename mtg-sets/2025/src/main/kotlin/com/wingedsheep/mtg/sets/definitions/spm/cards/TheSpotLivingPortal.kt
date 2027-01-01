@@ -25,8 +25,8 @@ import com.wingedsheep.sdk.scripting.targets.TargetObject
  * bottom-of-library dies clause):
  *  - The ETB has two **independent optional** targets (CR 115.1) — a nonland permanent on the
  *    battlefield and a nonland permanent card in any graveyard — each modeled as an `optional`
- *    [TargetObject]. [Effects.ExileUntilLeaves] exiles each and records it in The Spot's
- *    `LinkedExileComponent`; the executor exiles a graveyard card just as well as a battlefield
+ *    [TargetObject]. [Effects.ExileLinkedToSource] exiles each and records it in The Spot's
+ *    `LinkedExileComponent`; it exiles a graveyard card just as well as a battlefield
  *    permanent (same primitive Savior of Ollenbock uses). Both exiled cards accumulate on the one
  *    source pile. There is deliberately **no** LeavesBattlefield return trigger: if The Spot leaves
  *    the battlefield any way other than dying-and-bottoming (exiled, bounced), the cards stay
@@ -53,7 +53,7 @@ val TheSpotLivingPortal = card("The Spot, Living Portal") {
         trigger = Triggers.self.enters()
         val permanent = target(TargetFilter.NonlandPermanent, optional = true)
         val graveyardCard = target(TargetFilter(GameObjectFilter.NonlandPermanent, zone = Zone.GRAVEYARD), optional = true)
-        effect = Effects.ExileUntilLeaves(permanent) then Effects.ExileUntilLeaves(graveyardCard)
+        effect = Effects.ExileLinkedToSource(permanent) then Effects.ExileLinkedToSource(graveyardCard)
         description = "When The Spot enters, exile up to one target nonland permanent and up to " +
             "one target nonland permanent card from a graveyard."
     }

@@ -129,8 +129,8 @@ export function describePileZones(pileCards: readonly ClientCard[]): string {
 }
 
 /**
- * Boilerplate that hangs off the *exile* verb in O-Ring style effects — `ExileUntilLeavesEffect`
- * renders "Exile … until this permanent leaves the battlefield". It names the battlefield without
+ * Boilerplate that hangs off the *exile* verb in O-Ring style effects, whose
+ * text reads "Exile … until this permanent leaves the battlefield". It names the battlefield without
  * the effect ever putting anything there, so it must not read as reanimation (The Spot, Living
  * Portal composes two of them and would otherwise offer "Put onto Battlefield" for a card it exiles).
  */
@@ -176,7 +176,7 @@ export interface PileAction {
  *    not a destination.
  *  - **battlefield before exile** — a blink ("exile target creature, then return it to the
  *    battlefield") ends with the card on the battlefield, so the destination wins over the means.
- *    [LEAVES_BATTLEFIELD_BOILERPLATE] is discounted first so `ExileUntilLeavesEffect`'s "…until this
+ *    [LEAVES_BATTLEFIELD_BOILERPLATE] is discounted first so "…until this
  *    permanent leaves the battlefield" (The Spot, Living Portal) isn't mistaken for that.
  *  - **exile before hand** — "Exile … permanents you control or cards from your hand or graveyard"
  *    mentions the hand as a *source*.

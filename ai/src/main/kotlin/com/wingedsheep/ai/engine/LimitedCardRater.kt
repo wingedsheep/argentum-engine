@@ -1033,7 +1033,6 @@ object LimitedCardRater {
                 effect.destination == Zone.LIBRARY -> 1.0
                 else -> 0.3
             }
-            is ExileUntilLeavesEffect -> 1.4               // O-Ring removal
             // Detain's second half — "its activated abilities can't be activated" granted to the
             // permanent its can't-attack half already benches. The tapper's worth is priced once,
             // on the can't-attack leaf; the lock is a rider on it, not a second tapper.

@@ -20,7 +20,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  * When this Vehicle leaves the battlefield, the exiled card's owner manifests dread.
  * Crew 1
  *
- * The ETB exiles the target via [Effects.ExileUntilLeaves], which links it to this source's
+ * The ETB exiles the target via [Effects.ExileLinkedToSource], which links it to this source's
  * [com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent]. Unlike a typical
  * "exile until ~ leaves" card, the exiled card is *not* returned — it stays exiled. The link
  * exists only so the leaves-the-battlefield trigger can find the exiled card's owner.
@@ -48,7 +48,7 @@ val UnidentifiedHovership = card("Unidentified Hovership") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val creature = target(TargetFilter.Creature.toughnessAtMost(5), optional = true)
-        effect = Effects.ExileUntilLeaves(creature)
+        effect = Effects.ExileLinkedToSource(creature)
     }
 
     // LTB: each owner of a card exiled with this Vehicle manifests dread.

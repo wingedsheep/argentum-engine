@@ -301,27 +301,6 @@ data class ForceSacrificeEffect(
 }
 
 /**
- * Exile [target], linking the exiled card to the source so a separately printed ability can return
- * it (pair with [com.wingedsheep.sdk.dsl.Effects.ReturnLinkedExileUnderOwnersControl] or a
- * [ReturnLinkedExileEffect] on the source's leaves trigger). For "exile … **until** this leaves the
- * battlefield" use [MoveUntilSourceLeavesEffect], whose return isn't a trigger (CR 610.3).
- *
- * The target is normally a battlefield permanent — O-Ring style (Journey to Nowhere, Fiend Hunter).
- * A **graveyard card** is also a legal target: Savior of Ollenbock exiles "up to one other target
- * creature from the battlefield or creature card from a graveyard", and the executor moves the
- * target to exile from whichever of those two zones it is in. Any other zone is not a legal
- * exile-until-leaves source and is ignored.
- */
-@SerialName("ExileUntilLeaves")
-@Serializable
-data class ExileUntilLeavesEffect(
-    val target: EffectTarget
-) : Effect {
-    override val description: String =
-        "Exile ${target.description} until this permanent leaves the battlefield"
-}
-
-/**
  * Exile [target] creature and all Auras attached to it, linking every exiled card to the source
  * permanent ([com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent]) and
  * noting the number and kind of counters that were on the creature

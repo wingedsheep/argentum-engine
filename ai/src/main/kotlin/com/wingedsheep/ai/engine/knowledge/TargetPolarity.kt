@@ -206,7 +206,6 @@ import com.wingedsheep.sdk.scripting.effects.SkipUntapEffect
 import com.wingedsheep.sdk.scripting.effects.EachPermanentBecomesCopyOfTargetEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.ExileTargetSpellEffect
-import com.wingedsheep.sdk.scripting.effects.ExileUntilLeavesEffect
 import com.wingedsheep.sdk.scripting.effects.ExploreEffect
 import com.wingedsheep.sdk.scripting.effects.ExchangeControlEffect
 import com.wingedsheep.sdk.scripting.effects.GainControlEffect
@@ -3791,7 +3790,6 @@ object TargetPolarityAnalyzer {
             // Downdraft, Aether Gust, Plan for All Outcomes): the owner picks the position, so at
             // best they draw it again in place of a fresh card — the tuck above, a worse bounce.
             is PutOnLibraryPositionOfChoiceEffect -> leaf.target to TargetPolarity.HARMFUL
-            is ExileUntilLeavesEffect -> leaf.target to TargetPolarity.HARMFUL
             is DealDamageEffect -> leaf.target to TargetPolarity.HARMFUL
             is GainControlEffect -> leaf.target to TargetPolarity.HARMFUL
             is CantBlockEffect -> leaf.target to TargetPolarity.HARMFUL

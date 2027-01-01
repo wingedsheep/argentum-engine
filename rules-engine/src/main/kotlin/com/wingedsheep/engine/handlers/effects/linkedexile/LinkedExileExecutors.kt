@@ -15,7 +15,6 @@ class LinkedExileExecutors(
 ) : ExecutorModule {
     override fun executors(): List<EffectExecutor<*>> = listOf(
         EmitChampionedEventExecutor(),
-        ExileUntilLeavesExecutor(zones),
         MoveUntilSourceLeavesExecutor(zones),
         ExileWithAurasNotingCountersExecutor(zones),
         MarkExileOnDeathExecutor(),
