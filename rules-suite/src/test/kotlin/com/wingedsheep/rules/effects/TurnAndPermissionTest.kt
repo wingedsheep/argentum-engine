@@ -350,6 +350,13 @@ class TurnAndPermissionTest : RulesTest({
             you.does(Effects.IncreaseSpellCosts(Amount.Fixed(1)))
             you.casts(hidden, paying = "{2}") { copy(castFaceDown = true) }
         }
+        rule("708.4", "the next face-down one costs less, and a face-up one leaves that waiting") {
+            val hidden = creature(5, 5, cost = "{9}") { morph = "{1}" }
+            you.does(Effects.ReduceNextSpellCost(Amount.Fixed(2), Filter.Any.faceDown()))
+            you.resolves(hidden, paying = "{9}")
+            you.resolves(hidden, paying = "{1}") { copy(castFaceDown = true) }
+            you.resolves(hidden, paying = "{3}") { copy(castFaceDown = true) }
+        }
         fact("cost nothing this turn") {
             you.does(Effects.GrantFreeCastThisTurn())
             you.casts(bear, paying = "") { copy(useWithoutPayingManaCost = true) }

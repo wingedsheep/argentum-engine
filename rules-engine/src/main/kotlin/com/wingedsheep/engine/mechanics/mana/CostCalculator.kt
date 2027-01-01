@@ -70,6 +70,8 @@ import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils.toEntityId
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
+import com.wingedsheep.sdk.scripting.predicates.StatePredicate
+import com.wingedsheep.engine.mechanics.FaceDownSpell
 import com.wingedsheep.sdk.scripting.references.Player
 
 /**
@@ -219,7 +221,7 @@ class CostCalculator(
         zonePermissionModification: CostModification? = null,
     ): ManaCost {
         val manaValue = spellManaValue(cardDef, announcedX)
-        val spell = spellTraitsFor(state, cardDef, casterId, spellId)
+        val spell = spellTraitsFor(state, cardDef, casterId, spellId, fromZone)
         var totalReduction = 0
         var totalIncrease = 0
         var minimumMana = 0
@@ -685,10 +687,8 @@ class CostCalculator(
                 if (sourceController != casterId) return false
                 matchesCardDefinition(cardDef, target.filter, sourceId, state, state.projectedState, manaValue, spell)
             }
-            // FaceDown / Morph targets are spell-cast modifiers only when applied to a face-down cast.
-            // calculateEffectiveCost is only called for face-up casts; face-down handling is in
-            // calculateFaceDownCost / calculateMorphCostIncrease.
-            SpellCostTarget.FaceDownYouCast -> false
+            SpellCostTarget.FaceDownYouCast -> spell.faceDown && modifierController(state, sourceId) == casterId
+            // Turning a permanent face up is not casting a spell: see [calculateMorphCostIncrease].
             SpellCostTarget.MorphActivation -> false
         }
     }
@@ -1053,8 +1053,7 @@ class CostCalculator(
      * The number of cards in [playerId]'s graveyard with the same name as the spell being cast —
      * Locket of Yesterdays. CR 201.2a: one name in common is enough, so a split card in the
      * graveyard (both names, CR 709.4a) counts toward either half; [spellCard] carries only the cast
-     * face's name. A face-down spell is nameless (CR 708.2a) and never reaches here —
-     * [calculateFaceDownCost] prices no particular card — and a null or blank [spellCard]
+     * face's name. A face-down spell is nameless (CR 708.2a), and a null or blank [spellCard]
      * reduces by 0. Graveyard cards have no projection, so the printed name is authoritative.
      */
     private fun countGraveyardCardsSharingName(
@@ -2270,6 +2269,10 @@ class CostCalculator(
         /** The card being cast, when the caller has it. */
         val id: EntityId? = null,
         val casterId: EntityId? = null,
+        /** Where it is cast from, when the caller knows. */
+        val fromZone: Zone? = null,
+        /** Cast face down, as [FaceDownSpell.definition]. */
+        val faceDown: Boolean = false,
     )
 
     private fun printedTraits(cardDef: CardDefinition) = SpellTraits(
@@ -2284,6 +2287,7 @@ class CostCalculator(
         cardDef: CardDefinition,
         casterId: EntityId,
         spellId: EntityId? = null,
+        fromZone: Zone? = null,
     ): SpellTraits = SpellTraits(
         spellColorsFor(state, cardDef, casterId),
         grantedKeywordsFor(state, cardDef, casterId, spellId),
@@ -2295,6 +2299,8 @@ class CostCalculator(
         spellStat(state, cardDef.creatureStats?.toughness, casterId, spellId, power = false),
         spellId,
         casterId,
+        fromZone,
+        faceDown = cardDef === FaceDownSpell.definition,
     )
 
     /**
@@ -2343,9 +2349,9 @@ class CostCalculator(
     }
 
     /**
-     * Match a CardDefinition against a GameObjectFilter's card predicates.
-     * Only evaluates card predicates (type, subtype, color, mana value, etc.)
-     * since state and controller predicates don't apply to spells being cast.
+     * Match a CardDefinition against a GameObjectFilter's card predicates (type, subtype, color,
+     * mana value, etc.) and the state ones a spell being cast can answer ([matchesSpellState]).
+     * Controller predicates are the caller's: who casts the spell is part of a [SpellCostTarget].
      *
      * @param sourceEntityId The entity providing the cost reduction (for source-relative predicates)
      * @param state The current game state (for source-relative predicates)
@@ -2365,8 +2371,35 @@ class CostCalculator(
         return filter.matchesFilterTree { node ->
             node.cardPredicates.all {
                 matchesCardPredicate(cardDef, it, sourceEntityId, state, projectedState, manaValue, spell)
-            }
+            } && node.statePredicates.all { matchesSpellState(it, sourceEntityId, state, projectedState, spell) }
         }
+    }
+
+    /**
+     * Whether the spell being cast is in the state [predicate] asks for. How it is cast and where
+     * from are read off [spell], because it is priced before it is on the stack. Anything else is
+     * asked of the card itself, and is false when the caller hasn't said which card that is.
+     */
+    private fun matchesSpellState(
+        predicate: StatePredicate,
+        sourceEntityId: EntityId?,
+        state: GameState?,
+        projectedState: com.wingedsheep.engine.mechanics.layers.ProjectedState?,
+        spell: SpellTraits,
+    ): Boolean = when (predicate) {
+        StatePredicate.IsFaceDown -> spell.faceDown
+        StatePredicate.IsFaceUp -> !spell.faceDown
+        is StatePredicate.WasCast -> (predicate.fromZone == null || predicate.fromZone == spell.fromZone) &&
+            (predicate.nthSpellThisTurn == null || state != null && predicate.nthSpellThisTurn == state.spellsCastThisTurn + 1)
+        is StatePredicate.Not -> !matchesSpellState(predicate.predicate, sourceEntityId, state, projectedState, spell)
+        is StatePredicate.And ->
+            predicate.predicates.all { matchesSpellState(it, sourceEntityId, state, projectedState, spell) }
+        is StatePredicate.Or ->
+            predicate.predicates.any { matchesSpellState(it, sourceEntityId, state, projectedState, spell) }
+        else -> spell.id != null && spell.casterId != null && state != null && predicateEvaluator.matches(
+            state, projectedState ?: state.projectedState, spell.id, GameObjectFilter(statePredicates = listOf(predicate)),
+            PredicateContext(controllerId = spell.casterId, sourceId = sourceEntityId),
+        )
     }
 
     /**
@@ -2607,7 +2640,8 @@ class CostCalculator(
             is CardPredicate.NameEqualsChosen,
             is CardPredicate.CardTypeEqualsChosen ->
                 spell.id != null && spell.casterId != null && state != null && predicateEvaluator.matchesCardPredicate(
-                    state, projectedState ?: state.projectedState, spell.id, predicate,
+                    if (spell.faceDown) FaceDownSpell.proposed(state, spell.id) else state,
+                    projectedState ?: state.projectedState, spell.id, predicate,
                     PredicateContext(controllerId = spell.casterId, sourceId = sourceEntityId),
                 )
 
@@ -2631,53 +2665,27 @@ class CostCalculator(
     }
 
     /**
-     * Calculate the effective cost of casting a face-down creature spell (morph).
-     * The base cost is {3}, reduced by any [ModifySpellCost] of the caster's with target
-     * [SpellCostTarget.FaceDownYouCast], or [SpellCostTarget.YouCast] for creature spells or any
-     * spell: a face-down spell is a creature spell (CR 708.4).
+     * What [casterId] pays to cast [spellId] face down: {3} (CR 702.37c, 702.168b), or {0} when the
+     * effect letting them cast it waives the cost ([free]), with every increase and reduction that
+     * applies to a 2/2 colorless creature spell with no name and no mana cost (CR 708.4). [card] is
+     * the card itself, which owes its commander tax whatever it is cast as.
      */
-    fun calculateFaceDownCost(state: GameState, casterId: EntityId): ManaCost {
-        val baseMorphCost = ManaCost.parse("{3}").increaseGeneric(stickerKicks)
-        var totalReduction = 0
-        var minimumMana = 0
-
-        for ((sourceId, ability) in scanModifySpellCost(state)) {
-            val minimum = ability.modification as? CostModification.MinimumMana
-            if (minimum != null && ability.castUsing == null &&
-                (ability.target == SpellCostTarget.AnyCaster(GameObjectFilter.Any) ||
-                    (ability.target == SpellCostTarget.FaceDownYouCast && modifierController(state, sourceId) == casterId)) &&
-                gatingApplies(state, casterId, ability, declaredCostSlot = null, sourceId)
-            ) minimumMana = maxOf(minimumMana, minimum.amount)
-            val target = ability.target
-            val covered = target == SpellCostTarget.FaceDownYouCast || target is SpellCostTarget.YouCast &&
-                (target.filter == GameObjectFilter.Creature || target.filter == GameObjectFilter.Any) &&
-                ability.optionalLifePayment == null && modifiesCastCost(ability, castUsing = null)
-            if (!covered) continue
-            if (!gatingApplies(state, casterId, ability, declaredCostSlot = null, sourceId)) continue
-            if (modifierController(state, sourceId) != casterId) continue
-            when (val mod = ability.modification) {
-                is CostModification.ReduceGeneric -> totalReduction += mod.amount
-                is CostModification.ReduceGenericBy ->
-                    totalReduction += evaluateReduction(
-                        state, mod.source, casterId, abilitySourceId = sourceId
-                    )
-                else -> { /* face-down only supports generic reduction */ }
-            }
-        }
-
-        // Duration-bounded modifiers that cover every spell the caster casts ("spells they cast
-        // this turn cost {2} more" — Academy Loremaster). A face-down spell has no name, colour or
-        // mana cost of its own, so only an unfiltered modifier can be said to match it.
-        var totalIncrease = 0
-        for (modifier in state.spellCostModifiers) {
-            if (modifier.controllerId != casterId) continue
-            if (modifier.spellFilter != GameObjectFilter.Any && modifier.spellFilter != GameObjectFilter.Creature.faceDown()) continue
-            if (modifier.increase) totalIncrease += modifier.amount else totalReduction += modifier.amount
-        }
-
-        val price = reduceGenericCost(increaseGenericCost(baseMorphCost, totalIncrease), totalReduction)
-        return applyMinimum(state, casterId, null, price, minimumMana)
-    }
+    fun calculateFaceDownCost(
+        state: GameState,
+        casterId: EntityId,
+        spellId: EntityId? = null,
+        fromZone: Zone? = null,
+        card: CardDefinition? = null,
+        free: Boolean = false,
+        zonePermissionModification: CostModification? = null,
+    ): ManaCost = calculateEffectiveCost(
+        state, FaceDownSpell.definition, casterId,
+        fromZone = fromZone,
+        baseCost = if (free) ManaCost.ZERO else FaceDownSpell.COST,
+        card = card ?: FaceDownSpell.definition,
+        spellId = spellId,
+        zonePermissionModification = zonePermissionModification,
+    )
 
     /**
      * Calculate the total morph cost increase from all [ModifySpellCost] abilities
@@ -2913,7 +2921,7 @@ class CostCalculator(
                 // hand (a generic "does any free-cast source exist?" probe) a filtered source still
                 // counts, since some castable spell may match.
                 if (spellCardDef != null && ability.spellFilter != GameObjectFilter.Any &&
-                    !matchesCardDefinition(spellCardDef, ability.spellFilter, entityId, state, state.projectedState, spell = spellTraitsFor(state, spellCardDef, casterId))
+                    !matchesCardDefinition(spellCardDef, ability.spellFilter, entityId, state, state.projectedState, spell = spellTraitsFor(state, spellCardDef, casterId, fromZone = castFromZone))
                 ) continue
                 return true
             }
@@ -2963,7 +2971,7 @@ class CostCalculator(
                         rider.sourceId,
                         state,
                         state.projectedState,
-                        spell = spellTraitsFor(state, spellCardDef, casterId)
+                        spell = spellTraitsFor(state, spellCardDef, casterId, fromZone = castFromZone)
                     )
             )
     }
@@ -3000,7 +3008,7 @@ class CostCalculator(
                 if (!ability.allowsCastFrom(castFromZone)) continue
                 if (ability.controllerOnly && emblemController != casterId) continue
                 if (spellCardDef != null && ability.spellFilter != GameObjectFilter.Any &&
-                    !matchesCardDefinition(spellCardDef, ability.spellFilter, entityId, state, state.projectedState, spell = spellTraitsFor(state, spellCardDef, casterId))
+                    !matchesCardDefinition(spellCardDef, ability.spellFilter, entityId, state, state.projectedState, spell = spellTraitsFor(state, spellCardDef, casterId, fromZone = castFromZone))
                 ) continue
                 return true
             }
@@ -3043,7 +3051,7 @@ class CostCalculator(
                     if (controllerId != casterId) continue
                 }
                 if (spellCardDef != null && ability.spellFilter != GameObjectFilter.Any &&
-                    !matchesCardDefinition(spellCardDef, ability.spellFilter, entityId, state, state.projectedState, spell = spellTraitsFor(state, spellCardDef, casterId))
+                    !matchesCardDefinition(spellCardDef, ability.spellFilter, entityId, state, state.projectedState, spell = spellTraitsFor(state, spellCardDef, casterId, fromZone = castFromZone))
                 ) continue
                 if (ability.duringYourTurnOnly && !state.isActiveTurnFor(casterId)) continue
                 if (ability.oncePerTurn) {

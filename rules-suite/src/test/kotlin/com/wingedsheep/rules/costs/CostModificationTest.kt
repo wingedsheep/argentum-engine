@@ -491,6 +491,40 @@ class CostModificationTest : RulesTest({
             you.takes("{2}") { TurnFaceUp(it, spy.id, PaymentStrategy.FromPool) }
             spy.stats shouldBe (5 to 5)
         }
+        val hidden = creature(5, 5, cost = "{6}{R}", type = "Creature — Bear") { morph = "{1}" }
+        val faceDown: CastSpell.() -> CastSpell = { copy(castFaceDown = true) }
+        rule("708.4", "a face-down spell as the colorless 2/2 creature spell it is") {
+            opponent.controls(static(ModifySpellCost(SpellCostTarget.AnyCaster(anything), tax)))
+            you.resolves(hidden, paying = "{4}", with = faceDown)
+            opponent.controls(static(ModifySpellCost(SpellCostTarget.OpponentsCast(creatures), tax)))
+            you.resolves(hidden, paying = "{5}", with = faceDown)
+            for (faceUpOnly in listOf(creatures.withColor(Color.RED), creatures.withSubtype(Subtype.BEAR), Filter.Instant, creatures.faceUp())) {
+                opponent.controls(static(ModifySpellCost(SpellCostTarget.AnyCaster(faceUpOnly), CostModification.IncreaseGeneric(4))))
+            }
+            you.resolves(hidden, paying = "{5}", with = faceDown)
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            opponent.resolves(hidden, paying = "{4}", with = faceDown)
+        }
+        rule("708.4", "a face-down spell, by {1} for each of something, and never below nothing") {
+            you.controls(static(ModifySpellCost(SpellCostTarget.YouCast(creatures), CostModification.ReduceGenericBy(Per.ArtifactsYouControl))))
+            you.resolves(hidden, paying = "{3}", with = faceDown)
+            you.controls(artifact())
+            you.resolves(hidden, paying = "{2}", with = faceDown)
+            repeat(4) { you.controls(artifact()) }
+            you.resolves(hidden, paying = "", with = faceDown)
+        }
+        rule("708.4", "face-down spells only, when that is what the discount names") {
+            you.controls(static(ModifySpellCost(SpellCostTarget.YouCast(Filter.Any.faceDown()), CostModification.ReduceGeneric(1))))
+            you.resolves(hidden, paying = "{2}", with = faceDown)
+            you.resolves(hidden, paying = "{6}{R}")
+        }
+        fact("those cast from exile, and not from hand") {
+            you.controls(static(ModifySpellCost(SpellCostTarget.YouCast(Filter.Any.cast(Zone.EXILE)), CostModification.ReduceGeneric(1))))
+            you.resolves(artifact("{3}"), paying = "{3}")
+            val exiled = you.hasInExile(artifact("{3}"))
+            you.does(exiled) { Effects.Pipeline { run(Effects.GrantMayPlayFromExile(gather(CardSource.ChosenTargets))) } }
+            you.resolves(exiled, paying = "{2}")
+        }
         fact("only the first each turn, or only while something is true") {
             you.controls(static(ModifySpellCost(SpellCostTarget.YouCast(creatures), CostModification.ReduceGeneric(1), CostGating.NthOfTypePerTurn(1))))
             you.resolves(creature(1, 1, cost = "{3}"), paying = "{2}")
