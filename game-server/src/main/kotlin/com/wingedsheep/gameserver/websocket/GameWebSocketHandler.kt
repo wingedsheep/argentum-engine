@@ -53,6 +53,7 @@ class GameWebSocketHandler(
         connectionHandler.handleAbandonCallback = { lobbyId, playerId -> lobbyHandler.handleAbandon(lobbyId, playerId) }
         connectionHandler.vacateDraftSeatCallback = { lobby, playerId -> lobbyHandler.vacateDraftSeat(lobby, playerId) }
         connectionHandler.sendActiveMatchesToPlayerCallback = { identity, wsSession -> lobbyHandler.sendActiveMatchesToPlayer(identity, wsSession) }
+        connectionHandler.stopSpectatingCallback = lobbyHandler::stopSpectating
         connectionHandler.restoreSpectatingCallback = { identity, playerSession, wsSession, gameSessionId ->
             lobbyHandler.restoreSpectating(identity, playerSession, wsSession, gameSessionId)
         }

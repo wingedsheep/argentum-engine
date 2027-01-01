@@ -240,6 +240,8 @@ class LobbyHandler(
     fun broadcastActiveMatchesToWaitingPlayers(lobbyId: String) =
         spectatingHandler.broadcastActiveMatchesToWaitingPlayers(lobbyId)
 
+    fun stopSpectating(identity: PlayerIdentity) = ctx.cleanUpSpectatingState(identity)
+
     fun restoreSpectating(identity: PlayerIdentity, playerSession: PlayerSession, session: WebSocketSession, gameSessionId: String) =
         spectatingHandler.restoreSpectating(identity, playerSession, session, gameSessionId)
 
@@ -1037,6 +1039,8 @@ class LobbyHandler(
 
     /** Put a returning player back at the table they were watching, or send them the live matches. */
     private fun sendOtherTables(session: WebSocketSession, identity: PlayerIdentity, playerSession: PlayerSession?) {
+        // A tab can't watch a table over a game it is already showing.
+        if (gamePlayHandler.seats.gameShownOn(session, identity) != null) ctx.cleanUpSpectatingState(identity)
         val spectatingGameId = identity.currentSpectatingGameId
         if (spectatingGameId != null && playerSession != null) {
             spectatingHandler.restoreSpectating(identity, playerSession, session, spectatingGameId)

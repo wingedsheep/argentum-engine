@@ -295,6 +295,8 @@ class ConnectionHandler(
         }
         if (lobbyContext != null) {
             sendReconnected(session, identity, lobbyContext, lobbyId)
+            // A tab about to show a game isn't watching another table, whatever the last home tab did.
+            if (game != null) stopSpectatingCallback?.invoke(identity)
             lobbyReconnectCallback?.invoke(session, identity, playerSession, lobbyId!!)
             if (game != null && seats.gameShownOn(session, identity) == null) openHere(session, identity, playerSession, game)
             return
@@ -640,7 +642,7 @@ class ConnectionHandler(
             if (lobby.isSeatVacant(playerId)) return@forEach
             val ws = playerState.identity.webSocketSession
             if (ws != null && ws.isOpen) {
-                sender.send(ws, lobby.buildLobbyUpdate(playerId))
+                sender.sendLatest(ws) { lobby.buildLobbyUpdate(playerId) }
             }
         }
     }
@@ -650,6 +652,7 @@ class ConnectionHandler(
     var handleAbandonCallback: ((String, EntityId) -> Unit)? = null
     /** Returns false when the lobby has no draft seat to keep, so the player is removed the usual way. */
     var vacateDraftSeatCallback: ((com.wingedsheep.gameserver.lobby.TournamentLobby, EntityId) -> Boolean)? = null
+    var stopSpectatingCallback: ((PlayerIdentity) -> Unit)? = null
     var restoreSpectatingCallback: ((PlayerIdentity, PlayerSession, WebSocketSession, String) -> Unit)? = null
     var lobbyReconnectCallback: ((WebSocketSession, PlayerIdentity, PlayerSession, String) -> Unit)? = null
     var quickGameLobbyReconnectCallback: ((WebSocketSession, EntityId, String) -> Unit)? = null

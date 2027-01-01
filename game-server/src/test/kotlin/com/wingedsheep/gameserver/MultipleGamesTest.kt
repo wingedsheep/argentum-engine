@@ -120,14 +120,14 @@ class MultipleGamesTest : GameServerTestBase() {
         return clients
     }
 
-    /** A bracket for [names] with everyone ready for round 1. Returns the two seats of its first match. */
+    /** A bracket for [names] with everyone ready for round 1. Returns the seats of its matches. */
     private suspend fun startBracket(vararg names: String): List<Pair<TestWebSocketClient, ServerMessage.TournamentMatchStarting>> {
         val clients = startLobby(names.toList(), "TOURNAMENT", tabs = true)
         clients.forEach { c -> eventually(setupTimeout) { c.all<ServerMessage.TournamentStarted>().isNotEmpty() shouldBe true } }
         clients.forEach { it.send(ClientMessage.ReadyForNextRound) }
         return eventually(setupTimeout) {
             clients.mapNotNull { c -> c.all<ServerMessage.TournamentMatchStarting>().singleOrNull()?.let { c to it } }
-                .also { it.size shouldBe 2 }
+                .also { it.size shouldBe names.size / 2 * 2 }
         }
     }
 
@@ -393,12 +393,40 @@ class MultipleGamesTest : GameServerTestBase() {
             clients[0].close()
             eventually(5.seconds) { identity.isConnected shouldBe false }
             // What a restored game looks like: the seat is known, but no session holds it.
-            games.findById(pod)!!.removePlayer(identity.playerId)
+            val game = games.findById(pod)!!
+            game.getPlayers().forEach { game.removePlayer(it.playerId) }
 
             val back = openTab(token, "tab-2")
             eventually(5.seconds) { back.all<ServerMessage.FreeForAllGameStarting>().single().gameSessionId shouldBe pod }
             eventually(5.seconds) { identity.awayTimers.isEmpty() shouldBe true }
-            games.findById(pod)!!.getPlayerSession(identity.playerId)!!.isConnected shouldBe true
+            game.getPlayerSession(identity.playerId)!!.isConnected shouldBe true
+            // The others aren't back yet, but are still known by name.
+            game.seatInfos(identity.playerId).map { it.name }.toSet() shouldBe setOf("Alice", "Bob", "Carol")
+        }
+
+        test("refreshing a match's tab doesn't bring back the table that was being watched") {
+            val (mine, other) = startBracket("Alice", "Bob", "Carol", "Dave").groupBy { it.second.gameSessionId }.values.toList()
+            val (home, match) = mine.first()
+            val watched = other.first().second.gameSessionId
+            for ((client, _) in other) {
+                client.send(ClientMessage.ViewGame(watched))
+                eventually(5.seconds) { (client.latestMulliganDecision() != null) shouldBe true }
+            }
+            home.send(ClientMessage.SpectateGame(watched))
+            eventually(5.seconds) { home.all<ServerMessage.SpectatingStarted>().size shouldBe 1 }
+
+            val token = home.all<ServerMessage.Connected>().single().token
+            val identity = registry.getIdentityByToken(token)!!
+            val homeSocket = identity.webSocketSession!!.id
+            openTab(token, "match", match.gameSessionId)
+            home.close()
+            eventually(5.seconds) { registry.getPlayerSession(homeSocket) shouldBe null }
+
+            // With no other tab left the refreshed one is the home tab too, but it shows the match.
+            val refreshed = openTab(token, "match", match.gameSessionId)
+            eventually(5.seconds) { (refreshed.latestMulliganDecision() != null) shouldBe true }
+            refreshed.all<ServerMessage.SpectatingStarted>().shouldBeEmpty()
+            identity.currentSpectatingGameId shouldBe null
         }
 
         test("a tournament match waits on the standings until each player opens it") {

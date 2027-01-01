@@ -732,21 +732,24 @@ class GameSession(
         // out anyone already out of the main game, but nobody changes chairs.
         val state = gameState?.outermostGame
         val turnOrder = state?.turnOrder
-        val seated = getPlayers()
-        return seated.mapIndexed { joinIndex, player ->
-            val seatIndex = turnOrder?.indexOf(player.playerId)?.takeIf { it >= 0 } ?: joinIndex
+        val seated = getPlayers().map { it.playerId to it.playerName }
+        // A game restored after a restart holds only the seats that came back, but knows every name.
+        val notBackYet = turnOrder.orEmpty().filter { id -> seated.none { it.first == id } }
+            .mapNotNull { id -> playerPersistenceInfo[id]?.let { id to it.playerName } }
+        return (seated + notBackYet).mapIndexed { joinIndex, (playerId, playerName) ->
+            val seatIndex = turnOrder?.indexOf(playerId)?.takeIf { it >= 0 } ?: joinIndex
             ServerMessage.PlayerSeatInfo(
-                playerId = player.playerId.value,
-                name = player.playerName,
-                avatar = seatAvatars[player.playerId],
+                playerId = playerId.value,
+                name = playerName,
+                avatar = seatAvatars[playerId],
                 seatIndex = seatIndex,
-                isYou = viewerId != null && player.playerId == viewerId,
-                isAi = playerPersistenceInfo[player.playerId]?.isAi == true,
+                isYou = viewerId != null && playerId == viewerId,
+                isAi = playerPersistenceInfo[playerId]?.isAi == true,
                 // Team membership for Two-Headed Giant (CR 810); null in non-team games. Prefer the
                 // engine's stamped TeamComponent, but fall back to the configured [teams] partition
                 // (join-order indices) so the roster carries teamIndex even before startGame() runs
                 // (the pod sends the seat roster before the game state is initialized).
-                teamIndex = state?.getEntity(player.playerId)
+                teamIndex = state?.getEntity(playerId)
                     ?.get<com.wingedsheep.engine.state.components.identity.TeamComponent>()
                     ?.teamIndex
                     ?: teams?.indexOfFirst { joinIndex in it }?.takeIf { it >= 0 },
