@@ -121,6 +121,18 @@ class LethalDamageCheck(private val zones: ZoneTransitionService) : StateBasedAc
             }
         }
 
-        return ExecutionResult.success(newState, events)
+        return ExecutionResult.success(deathtouchChecked(newState), events)
+    }
+
+    /**
+     * Deathtouch damage destroys a creature only at the first check after it was dealt (CR 704.5h:
+     * "since the last time state-based actions were checked"). One that survived it, by being
+     * indestructible, is safe from it when it stops being that. Marked damage stays (CR 704.5g).
+     */
+    private fun deathtouchChecked(state: GameState): GameState = state.getBattlefield().fold(state) { checked, id ->
+        val damage = checked.getEntity(id)?.get<DamageComponent>()?.takeIf { it.deathtouchDamageReceived } ?: return@fold checked
+        checked.updateEntity(id) {
+            if (damage.amount == 0) it.without<DamageComponent>() else it.with(damage.copy(deathtouchDamageReceived = false))
+        }
     }
 }

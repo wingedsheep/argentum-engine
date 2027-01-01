@@ -151,6 +151,23 @@ class StateBasedActionsTest : RulesTest({
             you.resolves(damageSpell(2), giant)
             giant.inGraveyard shouldBe true
         }
+        rule("704.5h", "dealt damage with deathtouch are destroyed at the next check, or not for that at all") {
+            val biter = you.controls(creature(1, 1, Keyword.DEATHTOUCH))
+            val god = opponent.controls(creature(0, 4, Keyword.INDESTRUCTIBLE))
+            attack(biter)
+            block(god to biter)
+            combatDamage()
+            you.does(god) { Effects.RemoveKeyword(Keyword.INDESTRUCTIBLE, it) }
+            (god.onBattlefield to god.damage) shouldBe (true to 1)
+            you.does(biter, god) { from, to -> Effects.DealDamage(1, to, damageSource = from) }
+            god.inGraveyard shouldBe true
+        }
+        rule("704.5g", "that survived lethal damage by being indestructible are destroyed once they aren't") {
+            val god = opponent.controls(creature(0, 4, Keyword.INDESTRUCTIBLE))
+            you.resolves(damageSpell(4), god)
+            you.does(god) { Effects.RemoveKeyword(Keyword.INDESTRUCTIBLE, it) }
+            god.inGraveyard shouldBe true
+        }
         rule("704.3", "all at once, so creatures that die together see each other die") {
             repeat(2) { you.controls(creature(1, 1) { triggeredAbility { trigger = Triggers.a(Filter.Creature).dies(); effect = gainLife() } }) }
             you.resolves(spell(Effects.DestroyAll(Filter.Creature)))

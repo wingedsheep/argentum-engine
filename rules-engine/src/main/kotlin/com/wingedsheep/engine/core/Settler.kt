@@ -165,11 +165,7 @@ class Settler(
         // Nor have the first tokens of an instruction that stopped at a later one: they enter together.
         val (parked, events) = com.wingedsheep.engine.handlers.effects.token.TokenEntryGroups.holdEntries(asked, unasked)
 
-        // Once the triggers are queued, a Siege's defeat trigger spares it on its own (CR 704.5v);
-        // the pre-detection marker combat damage armed is spent.
-        val detected = com.wingedsheep.engine.mechanics.battle.Battles.disarmDefeatTriggers(
-            detect(parked, triggeringEvents(events))
-        )
+        val detected = detect(parked, triggeringEvents(events))
         if (detected.pendingDecision != null) {
             return ExecutionResult.propagatePause(detected, events)
         }

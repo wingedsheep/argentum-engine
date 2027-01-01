@@ -2,28 +2,19 @@ package com.wingedsheep.engine.mechanics.combat
 
 import com.wingedsheep.engine.state.components.identity.hasHiddenText
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
-import com.wingedsheep.engine.core.GameLimits
 import com.wingedsheep.engine.core.*
-import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
 import com.wingedsheep.engine.handlers.effects.DamageUtils
-import com.wingedsheep.engine.handlers.effects.ReplacementEffectUtils
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.handlers.effects.damage.DamageReplacementChain
 import com.wingedsheep.engine.handlers.effects.damage.SimultaneousDamage
-import com.wingedsheep.engine.mechanics.battle.Battles
 import com.wingedsheep.engine.mechanics.combat.CombatDamageUtils.UnblockedAssignment
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.replacement.ReplacementRiders
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.stack.attachmentIdsOf
-import com.wingedsheep.engine.state.components.stack.captureLastKnown
-import com.wingedsheep.engine.state.components.stack.damagedBySourcesOf
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.DamageComponent
 import com.wingedsheep.engine.state.components.battlefield.DealtCombatDamageToPlayersThisTurnComponent
-import com.wingedsheep.sdk.scripting.predicates.DamageRecipientKind
-import com.wingedsheep.engine.state.components.battlefield.WasDealtDamageThisTurnComponent
 import com.wingedsheep.engine.state.components.player.CombatDamageReceivedThisTurnComponent
 import com.wingedsheep.engine.state.components.player.WasDealtCombatDamageThisTurnComponent
 import com.wingedsheep.engine.state.components.combat.AttackerOrderComponent
@@ -64,12 +55,6 @@ internal class CombatDamageManager(
     private val damageCalculator: DamageCalculator
 ) {
     private val predicateEvaluator = zones.predicateEvaluator
-
-    /** [captureLastKnown] plus whether the source was goaded, which takes the card registry to answer. */
-    private fun captureDamageSource(state: GameState, sourceId: EntityId) = captureLastKnown(state, sourceId).copy(
-        wasGoaded = state.projectedState.isCreature(sourceId) &&
-            GoadRules(state, cardRegistry, predicateEvaluator).isGoaded(sourceId)
-    )
 
     /**
      * Calculate and apply combat damage.
@@ -456,7 +441,7 @@ internal class CombatDamageManager(
         // so poison given by an earlier assignment can't switch on a later source's conditional
         // infect (Viridian Betrayers' ruling).
         for (assignment in finalAssignments) {
-            newState = dealFinalDamage(newState, assignment.sourceId, assignment.targetId, assignment.amount, events, damagedAsThoughInfect, modifierProjected)
+            newState = dealFinalDamage(newState, assignment, events, damagedAsThoughInfect, modifierProjected)
         }
         newState = SimultaneousDamage.undoReplacedLifeReductions(newState, lifeBeforeStep, ridersBeforeStep, events, eventsBeforeStep)
         SimultaneousDamage.markOneInstruction(events, eventsBeforeStep)
@@ -471,11 +456,6 @@ internal class CombatDamageManager(
         val lifelinkResult = applyLifelinkFromDamageEvents(newState, events, modifierProjected)
         newState = lifelinkResult.first
         events.addAll(lifelinkResult.second)
-
-        // Check for lethal damage
-        val (postDamageState, deathEvents) = checkLethalDamage(newState)
-        newState = postDamageState
-        events.addAll(deathEvents)
 
         return ExecutionResult.success(newState, events)
     }
@@ -1112,88 +1092,67 @@ internal class CombatDamageManager(
     // Phase 3: Apply Damage Assignments
     // =========================================================================
 
-    private fun applyFinalDamageToPlayer(
+    /**
+     * Deal one assignment's damage, every replacement already applied. Combat damage has the same
+     * results as any other ([DamageUtils.applyReplacedDamage]); what only combat damage to a player
+     * is remembered for is added here.
+     */
+    private fun dealFinalDamage(
         state: GameState,
-        sourceId: EntityId,
-        targetId: EntityId,
-        effectiveAmount: Int,
+        assignment: CombatDamageAssignment,
         events: MutableList<GameEvent>,
-        /** The player's Phyrexian Unlife gate, read once before the step's damage. */
-        damagedAsThoughInfect: Boolean,
+        damagedAsThoughInfect: Set<EntityId>,
         /** Projection before the step's damage; source characteristics are read from it. */
         sourceProjected: ProjectedState
     ): GameState {
-        var newState = state
-        // Reduce life. Per CR 120.3a, damage to a player without infect causes that
-        // player to lose that much life, so life-loss replacements (Bloodletter of
-        // Aclazotz) modify the life total reduction here. Lifelink and tracking still
-        // see the unmodified `effectiveAmount`.
-        if (newState.getEntity(targetId)?.get<LifeTotalComponent>() == null) return newState
-        // CR 810.9 — combat damage applies to the team's shared life total.
-        val currentLife = newState.lifeTotal(targetId)
-        // Read before trackDamageReceivedByPlayer marks the loss ("for the first time each turn").
-        val firstLoss = DamageUtils.isFirstLifeLossThisTurn(newState, targetId)
-        // CR 702.90b — damage from a source with infect gives poison counters (below) instead of
-        // causing life loss, so the life-loss replacements never see it. Phyrexian Unlife deals
-        // every source's damage to its controller as though it had infect.
-        val hasInfect = damagedAsThoughInfect || DamageUtils.sourceHasInfect(newState, sourceProjected, sourceId)
-        val (written, newLife) = if (hasInfect) newState to currentLife else {
-            var lifeLossAmount = DamageUtils.applyStaticLifeLossModification(newState, targetId, effectiveAmount, predicateEvaluator = predicateEvaluator)
-            lifeLossAmount = DamageUtils.applyLifeLossFloors(newState, targetId, currentLife, lifeLossAmount, predicateEvaluator = predicateEvaluator)
-            DamageUtils.writeLifeReduction(newState, targetId, currentLife, GameLimits.subClamped(currentLife, lifeLossAmount), predicateEvaluator)
+        val (sourceId, targetId, amount) = assignment
+        val isPlayer = targetId in state.turnOrder
+        if (!isPlayer && targetId !in state.getBattlefield()) return state
+        val dealt = DamageUtils.applyReplacedDamage(
+            zones, state, targetId, amount, sourceId, isCombatDamage = true,
+            damagedAsThoughInfect = damagedAsThoughInfect, sourceProjection = sourceProjected
+        )
+        // The damage comes before its results, and remembers whether its source was goaded.
+        val (damage, results) = dealt.events.partition { it is DamageDealtEvent }
+        val goaded = state.projectedState.isCreature(sourceId) &&
+            GoadRules(state, cardRegistry, predicateEvaluator).isGoaded(sourceId)
+        damage.mapTo(events) {
+            it as DamageDealtEvent
+            it.copy(sourceLastKnown = it.sourceLastKnown?.copy(wasGoaded = goaded))
         }
-        newState = written
-        newState = DamageUtils.trackDamageReceivedByPlayer(
-            newState, targetId, effectiveAmount, sourceId, isCombatDamage = true, causedLifeLoss = !hasInfect && newLife < currentLife
-        )
+        events += results
+        return if (isPlayer && amount > 0) trackCombatDamageToPlayer(dealt.state, sourceId, targetId, amount, sourceProjected)
+        else dealt.state
+    }
 
-        // Track combat damage: source dealt damage + dealt combat damage to player
-        newState = DamageUtils.trackDamageDealt(
-            newState, sourceId, effectiveAmount, isCombatDamage = true, recipient = DamageRecipientKind.Player
-        )
+    private fun trackCombatDamageToPlayer(
+        state: GameState,
+        sourceId: EntityId,
+        playerId: EntityId,
+        amount: Int,
+        sourceProjected: ProjectedState
+    ): GameState {
+        var newState = state
         if (sourceId in newState.getBattlefield()) {
             newState = newState.updateEntity(sourceId) { container ->
                 val priorRecipients = container.get<DealtCombatDamageToPlayersThisTurnComponent>()
                     ?.playerIds ?: emptySet()
-                container.with(DealtCombatDamageToPlayersThisTurnComponent(priorRecipients + targetId))
+                container.with(DealtCombatDamageToPlayersThisTurnComponent(priorRecipients + playerId))
             }
         }
-        // Combat damage counts toward "sources you controlled dealt damage this turn" too.
-        newState = DamageUtils.trackDamageSourceForController(
-            newState, sourceId, amount = effectiveAmount,
-            creatureHitPlayerInCombat = newState.projectedState.isCreature(sourceId)
-        )
-        newState = trackProwlDamageTypes(newState, sourceId, effectiveAmount, sourceProjected)
+        newState = trackProwlDamageTypes(newState, sourceId, amount, sourceProjected)
         // "Since your last turn" (Marchesa, Resolute Monarch) outlives this turn's marker.
         newState = newState.copy(
-            playersDealtCombatDamageSinceTheirLastTurn = newState.playersDealtCombatDamageSinceTheirLastTurn + targetId
+            playersDealtCombatDamageSinceTheirLastTurn = newState.playersDealtCombatDamageSinceTheirLastTurn + playerId
         )
         // Track that player was dealt combat damage this turn (boolean marker + running total).
-        newState = newState.updateEntity(targetId) { container ->
+        newState = newState.updateEntity(playerId) { container ->
             val priorCombat = container.get<CombatDamageReceivedThisTurnComponent>()?.amount ?: 0
             container.with(WasDealtCombatDamageThisTurnComponent)
-                .with(CombatDamageReceivedThisTurnComponent(priorCombat + effectiveAmount))
+                .with(CombatDamageReceivedThisTurnComponent(priorCombat + amount))
         }
-
-        val sourceName = state.getEntity(sourceId)?.get<CardComponent>()?.name ?: "Creature"
-        events.add(DamageDealtEvent(sourceId, targetId, effectiveAmount, true,
-            sourceName = sourceName, targetName = "Player", targetIsPlayer = true,
-            sourcesFirstToPlayersThisTurn = DamageUtils.isFirstDamageToPlayersThisTurn(state, sourceId),
-            sourceAttachmentIds = attachmentIdsOf(state, sourceId),
-            sourceLastKnown = captureDamageSource(state, sourceId)))
-        if (!hasInfect) events.add(LifeChangedEvent(targetId, currentLife, newLife, LifeChangeReason.DAMAGE, firstLoss))
-
         // Commander damage (CR 903.10a)
-        newState = accumulateCommanderDamage(newState, sourceId, targetId, effectiveAmount)
-
-        // Infect's poison (CR 120.3b) and toxic's (CR 120.3g) are separate results of the same
-        // damage, so a creature with both gives the sum.
-        val poisonAmount = (if (hasInfect) effectiveAmount else 0) +
-            getToxicAmount(newState, sourceProjected, sourceId)
-        newState = DamageUtils.givePoisonCounters(newState, targetId, poisonAmount,
-            sourceProjected.getController(sourceId), events, predicateEvaluator)
-
-        return newState
+        return accumulateCommanderDamage(newState, sourceId, playerId, amount)
     }
 
     /**
@@ -1221,248 +1180,6 @@ internal class CombatDamageManager(
         return state.updateEntity(controllerId) { container ->
             container.with(com.wingedsheep.engine.state.components.player.ProwlDamageTypesThisTurnComponent(prior + types))
         }
-    }
-
-    private fun removeCountersForDamage(
-        state: GameState,
-        sourceId: EntityId,
-        targetId: EntityId,
-        amount: Int,
-        counterType: com.wingedsheep.sdk.core.CounterType,
-        events: MutableList<GameEvent>
-    ): GameState {
-        var newState = state
-        val counters = newState.getEntity(targetId)?.get<CountersComponent>() ?: CountersComponent()
-        val currentCount = counters.getCount(counterType)
-        // A loyalty floor (Deification) keeps counters on without changing the damage dealt.
-        val removed = if (counterType == com.wingedsheep.sdk.core.CounterType.LOYALTY) {
-            DamageUtils.loyaltyRemovedByDamage(
-                state, targetId, currentCount, amount, sourceId, isCombatDamage = true, predicateEvaluator = predicateEvaluator
-            )
-        } else amount.coerceAtMost(currentCount)
-        newState = newState.updateEntity(targetId) { container ->
-            WasDealtDamageThisTurnComponent.markedOn(container, isCombatDamage = true)
-                .with(counters.withRemoved(counterType, removed))
-        }
-
-        // Combat damage that takes a Siege's last defense counter defeats it (CR 310.12b). Arm the
-        // marker so the state-based action that runs before this turn's trigger-detection pass
-        // leaves the battle alone long enough for its defeat trigger to be put on the stack — see
-        // DefeatTriggerArmedComponent.
-        if (counterType == com.wingedsheep.sdk.core.CounterType.DEFENSE &&
-            currentCount in 1..amount &&
-            Battles.isSiege(newState, targetId)
-        ) {
-            newState = newState.updateEntity(targetId) { container ->
-                container.with(com.wingedsheep.engine.state.components.battlefield.DefeatTriggerArmedComponent)
-            }
-        }
-
-        // CR 120.4a — excess damage to a planeswalker / battle is the amount above its loyalty /
-        // defense, measured before the counters come off.
-        val excess = (amount - currentCount).coerceAtLeast(0)
-        newState = DamageUtils.trackExcessDamageToPermanent(newState, state.projectedState, targetId, excess)
-
-        newState = DamageUtils.trackDamageDealt(
-            newState, sourceId, amount, isCombatDamage = true,
-            // A planeswalker or battle; a creature planeswalker is also a creature.
-            recipient = if (newState.projectedState.isCreature(targetId)) DamageRecipientKind.Creature else null
-        )
-        // Combat damage counts toward "sources you controlled dealt damage this turn" too.
-        newState = DamageUtils.trackDamageSourceForController(newState, sourceId, amount = amount)
-        // Planeswalkers (not battles) join the source's "dealt damage to this game" memory, the
-        // player half of which is recorded in DamageUtils.trackDamageReceivedByPlayer (The Fallen).
-        if (counterType == com.wingedsheep.sdk.core.CounterType.LOYALTY) {
-            newState = DamageUtils.markDealtDamageToThisGame(newState, sourceId, targetId, amount, isCombatDamage = true)
-            newState = DamageUtils.trackDamageSourceLki(newState, sourceId, targetId, amount)
-        }
-
-        val sourceName = newState.getEntity(sourceId)?.get<CardComponent>()?.name ?: "Creature"
-        val defaultName = if (counterType == com.wingedsheep.sdk.core.CounterType.LOYALTY) "Planeswalker" else "Battle"
-        val targetName = newState.getEntity(targetId)?.get<CardComponent>()?.name ?: defaultName
-        events.add(DamageDealtEvent(sourceId, targetId, amount, true,
-            sourceName = sourceName, targetName = targetName, targetIsPlayer = false,
-            targetLastKnown = captureLastKnown(state, targetId)
-                .copy(damageSources = damagedBySourcesOf(newState, targetId)),
-            excessAmount = excess,
-            sourceAttachmentIds = attachmentIdsOf(state, sourceId),
-            sourceLastKnown = captureDamageSource(state, sourceId)))
-        // Loyalty and defense alike: damage *removes* counters (CR 120.3c / 120.3h), so the ordinary
-        // counters-removed event is emitted and "whenever one or more loyalty counters are removed"
-        // (Chandra, Fire Artisan) sees it. [SimultaneousDamage.coalesceCounterRemovals] merges one recipient's removals
-        // across the step into one event.
-        if (removed > 0) {
-            events.add(
-                com.wingedsheep.engine.core.CountersRemovedEvent(
-                    targetId, counterType, removed, targetName,
-                    remainingCount = currentCount - removed
-                )
-            )
-        }
-
-        return newState
-    }
-
-    /**
-     * Final damage dealing — no more modification. Marks damage on creature or reduces player life.
-     * Handles both player and creature targets (needed for damage redirection to players).
-     */
-    private fun dealFinalDamage(
-        state: GameState,
-        sourceId: EntityId,
-        targetId: EntityId,
-        incomingAmount: Int,
-        events: MutableList<GameEvent>,
-        damagedAsThoughInfect: Set<EntityId>,
-        /** Projection before the step's damage; source characteristics are read from it. */
-        sourceProjected: ProjectedState
-    ): GameState {
-        if (incomingAmount <= 0) return state
-        var newState = state
-
-        val amount = incomingAmount
-
-        val targetContainer = newState.getEntity(targetId) ?: return newState
-        val isPlayer = targetContainer.get<LifeTotalComponent>() != null &&
-                       targetContainer.get<CardComponent>() == null
-        val projected = newState.projectedState
-        val isPlaneswalker = !isPlayer && projected.isPlaneswalker(targetId)
-        val isBattle = !isPlayer && !isPlaneswalker && projected.isBattle(targetId)
-
-        if (isPlayer) {
-            return applyFinalDamageToPlayer(newState, sourceId, targetId, amount, events, targetId in damagedAsThoughInfect, sourceProjected)
-        } else if (isPlaneswalker || isBattle) {
-            if (targetId !in newState.getBattlefield()) return newState
-            val counterType = if (isPlaneswalker) com.wingedsheep.sdk.core.CounterType.LOYALTY
-            else com.wingedsheep.sdk.core.CounterType.DEFENSE
-            newState = removeCountersForDamage(newState, sourceId, targetId, amount, counterType, events)
-        } else {
-            if (targetId !in newState.getBattlefield()) return newState
-            val projected = newState.projectedState
-            // Wither (CR 702.80) and infect (CR 702.90c) both deal damage to creatures as -1/-1
-            // counters (CR 120.3d).
-            val hasWither = sourceProjected.hasKeyword(sourceId, Keyword.WITHER) ||
-                DamageUtils.sourceHasInfect(newState, sourceProjected, sourceId) ||
-                DamageUtils.dealtDamageAsThoughWither(newState, targetId, predicateEvaluator)
-            // Excess damage (CR 120.4a): damage past lethal, whether it is marked or dealt as
-            // wither's -1/-1 counters (CR 702.80a). With deathtouch any damage greater than 1 is
-            // excess — lethal collapses to a flat 1 regardless of marked damage (CR 120.4a refs
-            // 702.2). Trample is already removed by combat damage assignment, so any damage that
-            // reaches this creature was assigned to it — the leftover above lethal is excess.
-            val lethalNeeded = if (sourceProjected.hasKeyword(sourceId, Keyword.DEATHTOUCH)) 1
-            else (projected.lethalDamageThreshold(targetId) -
-                (newState.getEntity(targetId)?.get<DamageComponent>()?.amount ?: 0)).coerceAtLeast(0)
-            val excess = (amount - lethalNeeded).coerceAtLeast(0)
-            if (hasWither) {
-                // Wither (CR 702.80): damage to creatures is dealt in the form of -1/-1 counters,
-                // a counter placement the placement replacements see like any other.
-                val witherCounters = ReplacementEffectUtils.applyCounterPlacementModifiers(
-                    newState, targetId, CounterType.MINUS_ONE_MINUS_ONE, amount,
-                    placerId = sourceProjected.getController(sourceId), predicateEvaluator = predicateEvaluator, byEffect = true
-                )
-                if (witherCounters > 0) {
-                    val counters = newState.getEntity(targetId)?.get<CountersComponent>() ?: CountersComponent()
-                    newState = newState.updateEntity(targetId) { container ->
-                        container.with(counters.withAdded(CounterType.MINUS_ONE_MINUS_ONE, witherCounters))
-                    }
-                    // The wither source's controller is the player putting the -1/-1 counters on, so
-                    // record both axes; on the usual "opponent's creature withers yours" board that
-                    // resolves to a placement *not* made by the target's controller.
-                    val (afterMark, firstThisTurn, firstOfTypeThisTurn) =
-                        com.wingedsheep.engine.handlers.effects.DamageUtils.recordCounterPlacement(
-                            newState,
-                            targetId,
-                            CounterType.MINUS_ONE_MINUS_ONE,
-                            placerId = sourceProjected.getController(sourceId),
-                        )
-                    newState = afterMark
-                    events.add(CountersAddedEvent(targetId, CounterType.MINUS_ONE_MINUS_ONE, witherCounters,
-                        newState.getEntity(targetId)?.get<CardComponent>()?.name ?: "Creature", firstThisTurn, firstOfTypeThisTurn = firstOfTypeThisTurn,
-                        placedBy = sourceProjected.getController(sourceId)))
-                }
-                // Wither only changes the FORM of the damage (CR 702.80a); the creature was still
-                // dealt damage by this source, so a deathtouch source still marks it for
-                // destruction as an SBA (CR 702.2b / 704.5h) even though nothing is marked as
-                // normal damage. Record the deathtouch flag without marking damage.
-                if (sourceProjected.hasKeyword(sourceId, Keyword.DEATHTOUCH)) {
-                    newState = newState.updateEntity(targetId) { container ->
-                        val existing = container.get<DamageComponent>()
-                        container.with((existing ?: DamageComponent(0)).copy(deathtouchDamageReceived = true))
-                    }
-                }
-            } else {
-                val existingDamage = newState.getEntity(targetId)?.get<DamageComponent>()
-                val hasDeathtouch = sourceProjected.hasKeyword(sourceId, Keyword.DEATHTOUCH)
-                newState = newState.updateEntity(targetId) { container ->
-                    val source = state.objectRef(sourceId)
-                    container.with(existingDamage?.mark(source, amount, hasDeathtouch)
-                        ?: DamageComponent(amount, hasDeathtouch, source))
-                }
-            }
-            newState = DamageUtils.trackExcessDamageToPermanent(newState, projected, targetId, excess)
-            // Mark creature as having been dealt damage this turn
-            newState = newState.updateEntity(targetId) { container ->
-                WasDealtDamageThisTurnComponent.markedOn(container, isCombatDamage = true)
-            }
-            // Track that source dealt damage
-            newState = DamageUtils.trackDamageDealt(
-                newState, sourceId, amount, isCombatDamage = true, recipient = DamageRecipientKind.Creature
-            )
-            // Combat damage counts toward "sources you controlled dealt damage this turn" too.
-            newState = DamageUtils.trackDamageSourceForController(newState, sourceId, amount = amount)
-            newState = DamageUtils.trackDamageDealtToCreature(newState, sourceId, targetId)
-            // Snapshot the source's last-known controller / subtypes onto the recipient so observer
-            // death triggers ("a creature dealt damage this turn by a Spider you controlled dies",
-            // Shelob) can match the source even after it dies in the same combat (CR 608.2h).
-            newState = DamageUtils.trackDamageSourceLki(newState, sourceId, targetId, amount)
-            // Per-player tally too (Grothama's "damage dealt to it this turn by sources they
-            // controlled") — combat damage counts as much as fight or burn damage does.
-            newState = DamageUtils.trackDamageDealtByPlayer(newState, sourceId, targetId, amount)
-            newState = DamageUtils.applyDoomedRidersToDamagedCreature(newState, sourceId, targetId)
-            val sourceName = newState.getEntity(sourceId)?.get<CardComponent>()?.name ?: "Creature"
-            val targetName = newState.getEntity(targetId)?.get<CardComponent>()?.name ?: "Creature"
-            val targetIsFaceDown = newState.getEntity(targetId)?.has<FaceDownComponent>() == true
-            // Capture the recipient as it is now, while it's still on the battlefield. Combat-damage
-            // SBAs move a dead creature (and sweep a dead token) before trigger detection, so
-            // recipient-based triggers ("a creature you control / an opponent controls is dealt
-            // damage") rely on this last-known information to still match (CR 603.10). The source
-            // gets the same: a token that traded with this creature is gone by detection, and
-            // "a source you control deals damage" observers read it from here.
-            events.add(DamageDealtEvent(sourceId, targetId, amount, true,
-                sourceName = sourceName, targetName = targetName, targetIsPlayer = false, targetWasFaceDown = targetIsFaceDown,
-                targetLastKnown = captureLastKnown(newState, targetId), excessAmount = excess,
-                sourceAttachmentIds = attachmentIdsOf(newState, sourceId),
-                sourceLastKnown = captureDamageSource(newState, sourceId)))
-        }
-
-        return newState
-    }
-
-    /**
-     * Toxic (CR 702.164c): combat damage to a player also gives them that many poison counters.
-     * The creature's controller gives them, so that controller is the placer a "whenever you put
-     * counters" trigger reads. The counters go through the same placement replacements as any other
-     * counter placement — a poison cap (Melira, the Living Cure) cuts them and locks the player out.
-     */
-    /**
-     * Toxic N total — printed and granted flow through the same projected `TOXIC_<n>`
-     * keyword form (see [com.wingedsheep.engine.state.components.identity.ToxicComponent]
-     * + [com.wingedsheep.engine.mechanics.layers.StateProjector]). Sums per-instance counts
-     * across all `TOXIC_<n>` strings. A bare `TOXIC` keyword without a count contributes
-     * zero, by design — only `KeywordAbility.Numeric(Keyword.TOXIC, n)` (or a granted toxic effect) grants
-     * combat poison.
-     */
-    private fun getToxicAmount(state: GameState, projected: ProjectedState, sourceId: EntityId): Int {
-        if (sourceId !in state.getBattlefield()) return 0
-        val sourceContainer = state.getEntity(sourceId) ?: return 0
-        if (sourceContainer.hasHiddenText) return 0
-
-        return projected.getKeywords(sourceId).sumOf { parseToxic(it) }
-    }
-
-    private fun parseToxic(keyword: String): Int {
-        if (!keyword.startsWith("TOXIC_")) return 0
-        return keyword.removePrefix("TOXIC_").toIntOrNull() ?: 0
     }
 
     // =========================================================================
@@ -1499,30 +1216,6 @@ internal class CombatDamageManager(
         }
 
         return newState to lifelinkEvents
-    }
-
-    // =========================================================================
-    // Lethal Damage Check
-    // =========================================================================
-
-    private fun checkLethalDamage(state: GameState): Pair<GameState, List<GameEvent>> {
-        val newState = state
-        val events = mutableListOf<GameEvent>()
-
-        val projected = state.projectedState
-
-        for ((entityId, container) in state.entities) {
-            container.get<CardComponent>() ?: continue
-            if (!projected.isCreature(entityId)) continue
-
-            val damageComponent = container.get<DamageComponent>() ?: continue
-            val damage = damageComponent.amount
-            if (damage <= 0) continue
-
-            projected.getToughness(entityId) ?: continue
-        }
-
-        return newState to events
     }
 
     /**

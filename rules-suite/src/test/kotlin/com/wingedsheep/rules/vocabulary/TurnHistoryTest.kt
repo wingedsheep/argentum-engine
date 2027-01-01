@@ -45,6 +45,17 @@ class TurnHistoryTest : RulesTest({
             repeat(2) { you.does(Effects.LoseLife(1, EffectTarget.Controller)) }
             opponent.resolves(damageSpell(3), you)
         }
+        rule("120.3a", "life lost to damage is what was lost, not what was dealt") {
+            you.controls(replacing(ModifyLifeLoss(2)))
+            you.does(Effects.LoseLife(1, EffectTarget.Controller))
+            opponent.resolves(damageSpell(2), you)
+            count(DynamicAmounts.lifeLostThisTurn()) shouldBe 6
+            opponent.controls(replacing(LifeLossFloor()))
+            attack(you.controls(creature(25, 25)))
+            combatDamage()
+            count(DynamicAmounts.lifeLostThisTurn(Player.EachOpponent)) shouldBe 20 - opponent.life
+            count(DynamicAmounts.damageReceivedThisTurn(Player.EachOpponent)) shouldBe 25
+        }
         tallies("opponents who lost life", TurnTracker.OPPONENTS_WHO_LOST_LIFE to 1, players = 3) { repeat(2) { you.resolves(damageSpell(1), opponent) } }
         tallies("damage a player was dealt", TurnTracker.DAMAGE_RECEIVED to 5, TurnTracker.NONCOMBAT_DAMAGE_RECEIVED to 3,
             TurnTracker.DAMAGE_RECEIVED_FROM_ARTIFACTS to 2, TurnTracker.DEALT_NONCOMBAT_DAMAGE to 1,
