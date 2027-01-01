@@ -223,5 +223,21 @@ describe('describeAutoAnswer', () => {
     const withKavu = { ...position, cards: { [KAVU]: { name: 'Flametongue Kavu' } } } as unknown as ClientGameState
     const response = { type: 'TargetsResponse', decisionId: target.id, selectedTargets: { 0: [KAVU] } } as DecisionResponse
     expect(describeAutoAnswer(target, response, withKavu)).toBe('Targeted Flametongue Kavu')
+
+    const ward: PendingDecision = {
+      type: 'SelectManaSourcesDecision',
+      id: `${EPOCH}:ward`,
+      playerId: ME,
+      prompt: 'Pay {1} for ward or your spell will be countered',
+      context: { phase: 'RESOLUTION' },
+      availableSources: [],
+      requiredCost: '{1}',
+      autoPaySuggestion: [],
+      canDecline: true,
+      payAvailable: false,
+    }
+    const refusal = { type: 'ManaSourcesSelectedResponse', decisionId: ward.id, declined: true } as unknown as DecisionResponse
+    expect(describeAutoAnswer(ward, refusal, position))
+      .toBe('Pay {1} for ward or your spell will be countered — Declined')
   })
 })
