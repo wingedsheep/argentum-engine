@@ -11,7 +11,7 @@ import com.wingedsheep.engine.core.SubmitDecision
 fun GameSession.passEmptyOpeningHands() {
     while (true) {
         val question = getStateForTesting()?.pendingDecision as? SelectCardsDecision ?: return
-        if (question.prompt != "Use a card from your opening hand?") return
+        if (!question.openingHand || question.options.isNotEmpty()) return
         val answer = SubmitDecision(question.playerId, CardsSelectedResponse(question.id, emptyList()))
         val result = executeAction(question.playerId, answer)
         check(result !is GameSession.ActionResult.Failure) { "Empty opening hand refused: $result" }

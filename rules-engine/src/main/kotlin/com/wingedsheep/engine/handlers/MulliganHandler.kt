@@ -503,6 +503,7 @@ class MulliganHandler(
                     else -> "Keep in hand"
                 },
                 optionHints = cards.associate { (id, card) -> id to openingHandText(card) }.ifEmpty { null },
+                openingHand = true,
             ) },
             answer = OpeningHandDecisionContinuation(playerId)
         )

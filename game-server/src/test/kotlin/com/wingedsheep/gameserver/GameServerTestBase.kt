@@ -182,7 +182,7 @@ abstract class GameServerTestBase : FunSpec() {
             autoAnswer: com.wingedsheep.engine.core.DecisionResponse?,
             interactionEpoch: String?,
         ) {
-            if (autoAnswer == null || decision?.prompt != "Use a card from your opening hand?") return
+            if (autoAnswer == null || (decision as? com.wingedsheep.engine.core.SelectCardsDecision)?.openingHand != true) return
             val answer = com.wingedsheep.engine.core.SubmitDecision(decision.playerId, autoAnswer)
             send(ClientMessage.SubmitAction(answer, interactionEpoch = interactionEpoch))
         }

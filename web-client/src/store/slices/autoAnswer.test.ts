@@ -145,6 +145,33 @@ describe('forced questions', () => {
   })
 })
 
+describe('an opening hand with no card to use', () => {
+  const openingHand: PendingDecision = { ...reveal, prompt: 'Use a card from your opening hand?', context: { phase: 'CASTING' }, maxSelections: 0, openingHand: true }
+  const askWhenEmpty = (emptyOpeningHandPrompt: boolean) =>
+    usePreferences.getState().update('gameplay', { emptyOpeningHandPrompt })
+  afterEach(() => askWhenEmpty(false))
+
+  it.each(['delayed', 'ask'] as const)('is answered after the pause without a question or a notice (%s)', (mode) => {
+    setAutoAnswer(mode)
+    receive(openingHand, forced)
+    expect(useGameStore.getState().pendingDecision).toBeNull()
+    vi.advanceTimersByTime(1400 - 1)
+    expect(send).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1)
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(useGameStore.getState().autoAnswerNotice).toBeNull()
+  })
+
+  it.each(['instant', 'delayed', 'ask'] as const)('is shown when the player wants it (%s)', (mode) => {
+    setAutoAnswer(mode)
+    askWhenEmpty(true)
+    receive(openingHand, forced)
+    expect(useGameStore.getState().pendingDecision).toEqual(openingHand)
+    vi.advanceTimersByTime(AUTO_ANSWER_MAX_DELAY_MS * 2)
+    expect(send).not.toHaveBeenCalled()
+  })
+})
+
 describe('answering without the pause', () => {
   it('answers at once in the instant mode', () => {
     setAutoAnswer('instant')

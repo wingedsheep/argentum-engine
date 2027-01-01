@@ -42,9 +42,9 @@ class StatsEligibilityTest : FunSpec({
     }
 
     test("having nothing to use from an opening hand is not a play; using a card is") {
-        fun answer(vararg cards: EntityId) = SubmitDecision(alice, CardsSelectedResponse("opening-hand", cards.toList()))
-        StatsEligibility.isOwnPlay(answer()) shouldBe false
-        StatsEligibility.isOwnPlay(answer(card)) shouldBe true
+        fun answer(cards: List<EntityId>) = SubmitDecision(alice, CardsSelectedResponse("opening-hand", cards))
+        StatsEligibility.isOwnPlay(answer(emptyList())) shouldBe false
+        StatsEligibility.isOwnPlay(answer(listOf(card))) shouldBe true
     }
 
     test("a no-show's loss and the win it hands over both drop out of a two-player game") {

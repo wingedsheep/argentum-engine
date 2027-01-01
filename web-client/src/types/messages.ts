@@ -498,6 +498,8 @@ export interface SelectCardsDecision extends PendingDecisionBase {
   readonly librarySearch?: boolean
   /** What picking each option does, when it differs by card: shown under the card. */
   readonly optionHints?: Readonly<Record<EntityId, string>> | null
+  /** The question every player is asked about their opening hand, with or without a card to use. */
+  readonly openingHand?: boolean
 }
 
 export interface ConditionalSelectionMinimum {

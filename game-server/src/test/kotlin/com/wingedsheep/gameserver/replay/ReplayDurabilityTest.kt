@@ -331,8 +331,8 @@ class ReplayDurabilityTest : ScenarioTestBase() {
         }
 
         test("a replay from before every player was asked about their opening hand asks as its game did") {
-            val (forests, leylines) = mapOf("Forest" to 40) to mapOf("Leyline of Sanctity" to 40)
-            val current = setupWithDeck(forests).let { setup ->
+            val leylines = Deck(List(40) { "Leyline of Sanctity" })
+            val current = setupWithDeck(mapOf("Forest" to 40)).let { setup ->
                 setup.copy(
                     players = setup.players.take(1) + setup.players.last().copy(playerId = "leylines", deck = leylines),
                     openingHandQuestionPerCard = false,

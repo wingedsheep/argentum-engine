@@ -64,10 +64,10 @@ class OpeningHandQuestionMaskingTest : FunSpec({
                 val decision = d.pendingDecision ?: break
                 val asked = if (decision.playerId == d.player1) "player 1" else "player 2"
                 val status = enricher.opponentDecisionStatus(decision, d.state, d.player2)
-                seen += listOf(asked, status.decisionType, status.displayText, status.sourceName, status.sourceId, status.sourceImageUri)
+                seen.add(listOf(asked, status.decisionType, status.displayText, status.sourceName, status.sourceId, status.sourceImageUri))
                 val result = d.submitCardSelection(decision.playerId, emptyList())
                 result.error shouldBe null
-                seen += logFor(result.events, d.player2)
+                seen.add(logFor(result.events, d.player2))
             }
             d.state.step shouldBe Step.UPKEEP
             return seen

@@ -855,6 +855,10 @@ unchanged as an ordinary `SubmitDecision`: at once under *Answer instantly* (`'i
 other seats still see the decision status while it waits. AI seats get no `autoAnswer`; they answer
 through `TrivialDecisions` directly.
 
+`SelectCardsDecision.openingHand` marks the question every player gets once all hands are kept. With
+no options, the client submits its `autoAnswer` after the same delay and shows no notice, whatever
+`gameplay.forcedChoices` says; `gameplay.emptyOpeningHandPrompt = true` shows the question instead.
+
 `autoAnswerPublic: true` travels with an `autoAnswer` whose forcedness everyone can already see, and
 the client then sends it at once in both answering modes. `ForcedDecisionAutoAnswer.isPublic`
 decides it and fails closed: only a target or card-selection question qualifies, and only when the

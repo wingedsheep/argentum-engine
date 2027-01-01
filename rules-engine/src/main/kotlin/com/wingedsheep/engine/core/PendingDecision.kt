@@ -414,6 +414,13 @@ data class SelectCardsDecision(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val optionHints: Map<EntityId, String>? = null,
+    /**
+     * This is the question every player is asked about their opening hand (CR 103.6). Set whether or
+     * not it offers a card, so that a client can leave it off screen for a player with none.
+     */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val openingHand: Boolean = false,
 ) : PendingDecision {
     /**
      * This decision with [options] narrowed to its first group that can supply [minSelections],
