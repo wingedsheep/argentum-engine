@@ -57,7 +57,8 @@ val TeferiHeroOfDominaria = card("Teferi, Hero of Dominaria") {
                 val permanentOpponentControls = target(TargetFilter.PermanentOpponentControls)
                 effect = Effects.Exile(permanentOpponentControls)
             },
-            descriptionOverride = "Whenever you draw a card, exile target permanent an opponent controls."
+            descriptionOverride = "Whenever you draw a card, exile target permanent an opponent controls.",
+            emblem = true
         )
     }
 

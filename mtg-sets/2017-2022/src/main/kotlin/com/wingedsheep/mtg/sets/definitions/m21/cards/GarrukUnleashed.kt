@@ -76,7 +76,8 @@ val GarrukUnleashed = card("Garruk, Unleashed") {
                 )
             },
             descriptionOverride = "At the beginning of your end step, you may search your library " +
-                "for a creature card, put it onto the battlefield, then shuffle."
+                "for a creature card, put it onto the battlefield, then shuffle.",
+            emblem = true
         )
     }
 

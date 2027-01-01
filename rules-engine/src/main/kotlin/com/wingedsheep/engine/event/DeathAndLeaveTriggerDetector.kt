@@ -7,7 +7,6 @@ import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.battlefield.DamageDealtToCreaturesThisTurnComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
-import com.wingedsheep.engine.state.components.identity.TokenComponent
 import com.wingedsheep.engine.state.components.stack.captureLastKnown
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
@@ -174,7 +173,7 @@ class DeathAndLeaveTriggerDetector(
                     if (otherEvent.entityId == departedId) continue // Skip self
                     // The source saw the other leave only if it was still there: the other left
                     // first, or in the same event. One a later instruction removed left after it.
-                    if (otherIndex > departedIndex && !sameEvent(departedEvent, otherEvent)) continue
+                    if (otherIndex > departedIndex && !leftTogether(departedEvent, otherEvent)) continue
 
                     if (matcher.matchesTrigger(
                             ability.trigger, ability.binding, otherEvent, departedId, controllerId, state,
@@ -189,23 +188,17 @@ class DeathAndLeaveTriggerDetector(
                                 sourceId = departedId,
                                 sourceName = info.name,
                                 controllerId = controllerId,
-                                triggerContext = destructionContext(ability.trigger, otherEvent, TriggerContext.fromEvent(otherEvent))
+                                triggerContext = destructionContext(ability.trigger, otherEvent, TriggerContext.fromEvent(otherEvent)),
+                                firedAtom = matcher.firedAtom(
+                                    ability.trigger, ability.binding, otherEvent, departedId, controllerId, state,
+                                    departedSource = departedEvent.oldObject,
+                                ),
                             )
                         )
                     }
                 }
             }
         }
-    }
-
-    /**
-     * Whether two battlefield departures were one simultaneous event ([LookBackGrants.event]). A
-     * departure that doesn't say which event it was part of is taken as simultaneous with the batch.
-     */
-    private fun sameEvent(a: ZoneChangeEvent, b: ZoneChangeEvent): Boolean {
-        val event = a.lastKnown?.lookBackGrants?.event ?: return true
-        val other = b.lastKnown?.lookBackGrants?.event ?: return true
-        return event == other
     }
 
     /**
@@ -325,7 +318,7 @@ class DeathAndLeaveTriggerDetector(
     ): ZoneChangeEvent? {
         val attachment = event.lastKnown ?: return null
         val departure = battlefieldDepartures[attachment.attachedTo ?: return null] ?: return null
-        if (attachment.attachedHost == null && !sameEvent(event, departure)) return null
+        if (attachment.attachedHost == null && !leftTogether(event, departure)) return null
         val sameObject = attachment.attachedToRef == null || departure.oldObject == null ||
             attachment.attachedToRef == departure.oldObject
         return departure.takeIf { sameObject }
@@ -734,4 +727,15 @@ internal fun destructionContext(trigger: EventPattern, event: ZoneChangeEvent, c
     val destroyer = event.destroyedBy ?: return context
     if ((trigger as? EventPattern.ZoneChangeEvent)?.destroyedByOpponent != true) return context
     return context.copy(triggeringPlayerId = destroyer)
+}
+
+/**
+ * Whether two battlefield departures were one simultaneous event
+ * ([LookBackGrants.event]). A departure that doesn't say
+ * which event it was part of is taken as simultaneous with the batch.
+ */
+internal fun leftTogether(a: ZoneChangeEvent, b: ZoneChangeEvent): Boolean {
+    val event = a.lastKnown?.lookBackGrants?.event ?: return true
+    val other = b.lastKnown?.lookBackGrants?.event ?: return true
+    return event == other
 }

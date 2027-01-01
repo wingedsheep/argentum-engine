@@ -12351,7 +12351,8 @@
                             "id": "t1"
                         }
                     },
-                    "descriptionOverride": "Whenever you gain life, target opponent loses that much life."
+                    "descriptionOverride": "Whenever you gain life, target opponent loses that much life.",
+                    "emblem": true
                 },
                 "timing": "SorcerySpeed",
                 "isPlaneswalkerAbility": true

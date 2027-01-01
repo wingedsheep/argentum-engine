@@ -83,7 +83,8 @@ val DomriChaosBringer = card("Domri, Chaos Bringer") {
                     imageUri = "https://cards.scryfall.io/normal/front/8/7/87ec9ade-1e06-43c9-97df-55465cabdf32.jpg?1783933602"
                 )
             ),
-            descriptionOverride = "At the beginning of each end step, create a 4/4 red and green Beast creature token with trample."
+            descriptionOverride = "At the beginning of each end step, create a 4/4 red and green Beast creature token with trample.",
+            emblem = true
         )
     }
 

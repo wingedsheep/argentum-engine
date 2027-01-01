@@ -90,7 +90,8 @@ val ZarielArchdukeOfAvernus = card("Zariel, Archduke of Avernus") {
                     "creature you control. After this phase, there is an additional combat phase."
             },
             descriptionOverride = "At the end of the first combat phase on your turn, untap target " +
-                "creature you control. After this phase, there is an additional combat phase."
+                "creature you control. After this phase, there is an additional combat phase.",
+            emblem = true
         )
     }
 

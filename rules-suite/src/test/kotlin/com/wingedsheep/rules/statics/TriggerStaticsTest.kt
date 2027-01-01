@@ -54,6 +54,104 @@ class TriggerStaticsTest : RulesTest({
             resolve()
             you.hand.size shouldBe 2
         }
+        val entering = AdditionalETBOrLTBTriggers(creatures)
+        val dying = AdditionalDeathTriggers(permanentsYouControl = Filter.Any)
+        fun Section.itsOwn(words: String, doubler: StaticAbility, trigger: TriggerSpec, event: Game.(Obj) -> Unit) = rule("603.2d", words) {
+            val it = you.controls(creature(2, 2) { countsEach(trigger) })
+            you.controls(static(doubler))
+            event(it)
+            resolve()
+            you.counters(CounterType.ENERGY) shouldBe 2
+        }
+        val entersOrDies = Triggers.or(Triggers.self.enters(), Triggers.self.dies())
+        itsOwn("for the half of an \"or\" that happened: dying", dying, entersOrDies) { you.does(it) { t -> Effects.Destroy(t) } }
+        itsOwn("for the half of an \"or\" that happened: attacking", AdditionalAttackTriggers(), Triggers.or(Triggers.self.enters(), Triggers.self.attacks())) { attack(it) }
+        rule("603.2d", "for the half of an \"or\" that happened: entering, and not for the other half") {
+            you.controls(static(entering))
+            val it = you.resolves(creature(1, 1) { countsEach(entersOrDies) })
+            resolve()
+            you.counters(CounterType.ENERGY) shouldBe 2
+            you.does(it) { t -> Effects.Destroy(t) }
+            resolve()
+            you.counters(CounterType.ENERGY) shouldBe 3
+        }
+        rule("603.2d", "once for \"one or more\", however many entered") {
+            you.controls(whenever(Triggers.oneOrMore(creatures).enter()))
+            you.controls(static(entering))
+            val two = List(2) { you.hasInGraveyard(creature(1, 1)) }
+            you.does(two[0], two[1]) { a, b -> Effects.Composite(listOf(Effects.Move(a, Zone.BATTLEFIELD), Effects.Move(b, Zone.BATTLEFIELD))) }
+            resolve()
+            you.life shouldBe 22
+        }
+        rule("603.2d", "once for \"one or more\" leaving") {
+            you.controls(whenever(Triggers.oneOrMore(creatures).leave()))
+            you.controls(static(AdditionalETBOrLTBTriggers(creatures, directions = setOf(BattlefieldDirection.LEAVING))))
+            repeat(2) { you.controls(creature(1, 1)) }
+            you.does(Effects.DestroyAll(creatures))
+            resolve()
+            you.life shouldBe 22
+        }
+        rule("603.2d", "for creatures attacking you, whoever they belong to") {
+            you.controls(whenever(Triggers.you.isAttacked()))
+            you.controls(static(AdditionalAttackTriggers()))
+            val two = List(2) { opponent.controls(creature(1, 1)) }
+            advanceTo(Step.DECLARE_ATTACKERS, whose = opponent)
+            attack(two[0], two[1])
+            resolve()
+            you.life shouldBe 22
+        }
+        rule("603.10a", "though the doubler leaves with what it doubles") {
+            you.controls(whenever(Triggers.a(creatures).leaves()))
+            you.controls(creature(1, 1) {
+                staticAbility { ability = AdditionalETBOrLTBTriggers(creatures, directions = setOf(BattlefieldDirection.LEAVING)) }
+            })
+            you.does(Effects.DestroyAll(creatures))
+            resolve()
+            you.life shouldBe 22
+        }
+        rule("603.2d", "each time over: two doublers make three, of different kinds too") {
+            you.controls(whenever(Triggers.a(creatures).enters()))
+            you.controls(static(entering))
+            you.controls(static(AdditionalSourceTriggers(Filter.Enchantment)))
+            you.resolves(creature(1, 1))
+            resolve()
+            you.life shouldBe 23
+        }
+        rule("603.10a", "for its own death, when its ability triggers from the graveyard") {
+            val it = you.controls(creature(1, 1) {
+                triggeredAbility { trigger = Triggers.self.dies(); triggerZone = Zone.GRAVEYARD; effect = gainLife() }
+            })
+            you.controls(static(dying))
+            you.does(it) { t -> Effects.Destroy(t) }
+            resolve()
+            you.life shouldBe 22
+        }
+        rule("603.2d", "but not for a delayed ability, though what made it is a permanent") {
+            you.resolves(creature(1, 1) {
+                triggeredAbility {
+                    trigger = Triggers.self.enters()
+                    effect = Effects.CreateGlobalTriggeredAbility(grantedTriggeredAbility { trigger = Triggers.a(creatures).enters(); effect = gainLife() }, Duration.EndOfTurn)
+                }
+            })
+            you.controls(static(entering))
+            you.resolves(creature(1, 1))
+            resolve()
+            you.life shouldBe 21
+        }
+        rule("111.13", "but not for creating tokens, which is not their entering") {
+            you.controls(whenever(Triggers.you.createOneOrMoreTokens()))
+            you.controls(static(entering))
+            you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Elf")))
+            resolve()
+            you.life shouldBe 21
+        }
+        rule("114.5", "but not for an emblem, which is no permanent") {
+            you.resolves(instant { effect = Effects.CreateGlobalTriggeredAbility(grantedTriggeredAbility { trigger = Triggers.a(creatures).enters(); effect = gainLife() }, emblem = true) })
+            you.controls(static(entering))
+            you.resolves(creature(1, 1))
+            resolve()
+            you.life shouldBe 21
+        }
         fact("for a creature turned face up, and nothing else") {
             you.controls(whenever(Triggers.a().turnedFaceUp()))
             you.controls(whenever(Triggers.a(creatures).enters()))
