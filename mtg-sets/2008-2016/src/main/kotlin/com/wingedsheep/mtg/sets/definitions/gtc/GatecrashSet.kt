@@ -29,7 +29,8 @@ object GatecrashSet : MtgSet {
      * common in 9 packs in 40 is cosmetic and not modelled, nor is the common sheet's colour
      * balancing. Figures from mtg.wtf/pack/gtc (taw/magic-search-engine).
      */
-    override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 10, mythicChance = 15.0 / 121)
+    override val boosterStrategy: BoosterStrategy =
+        StandardBooster(commons = 10, mythicChance = 15.0 / 121, commonOfEachColorChance = 0.3)
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

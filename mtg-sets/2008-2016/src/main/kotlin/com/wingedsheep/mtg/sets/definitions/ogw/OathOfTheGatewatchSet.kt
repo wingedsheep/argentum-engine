@@ -41,7 +41,8 @@ object OathOfTheGatewatchSet : MtgSet {
      * cosmetic and not modelled. Figures from taw/magic-search-engine `data/boosters/ogw/draft.yaml`
      * and MTGGoldfish's OGW Limited expected numbers.
      */
-    override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 10)
+    override val boosterStrategy: BoosterStrategy =
+        StandardBooster(commons = 10, commonOfEachColorChance = 0.25)
 
     override val tokenArt: List<TokenPrinting> =
         TokenArtData.borrowedFrom("BFZ", code, "Knight Ally", "Octopus")

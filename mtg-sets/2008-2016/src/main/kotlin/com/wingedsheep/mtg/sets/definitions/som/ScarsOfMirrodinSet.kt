@@ -1,6 +1,8 @@
 package com.wingedsheep.mtg.sets.definitions.som
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.sdk.limited.BoosterStrategy
+import com.wingedsheep.sdk.limited.StandardBooster
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
@@ -29,6 +31,14 @@ object ScarsOfMirrodinSet : MtgSet {
     override val printings: List<Printing> by lazy {
         CardDiscovery.findPrintingsIn(CARDS_PACKAGE)
     }
+
+    /**
+     * 10 commons, 3 uncommons and a rare slot that prints rares twice to mythics' once (53 rares, 15 mythics), plus a
+     * basic land supplied at deck building. The color chance matches the set's print runs
+     * (https://www.lethe.xyz/mtg/collation/som.html).
+     */
+    override val boosterStrategy: BoosterStrategy =
+        StandardBooster(commons = 10, mythicChance = 15.0 / 121, commonOfEachColorChance = 0.15)
 
     private const val CARDS_PACKAGE = "com.wingedsheep.mtg.sets.definitions.som.cards"
 }

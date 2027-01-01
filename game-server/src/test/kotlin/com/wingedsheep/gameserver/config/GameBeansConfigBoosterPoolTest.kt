@@ -13,6 +13,7 @@ import com.wingedsheep.sdk.limited.LandSlotBooster
 import com.wingedsheep.sdk.limited.PlayBooster
 import com.wingedsheep.sdk.limited.PrintSheetBooster
 import com.wingedsheep.sdk.limited.StandardBooster
+import com.wingedsheep.sdk.limited.StripedSheet
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.Rarity
 import io.kotest.assertions.withClue
@@ -56,7 +57,8 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
     test("The Brothers' War draft pack is 10 commons, 3 uncommons and one rare or mythic from its booster pool") {
         val bro = boosterGenerator.availableSets["BRO"].shouldNotBeNull()
         bro.fullyImplemented shouldBe true
-        bro.boosterStrategy shouldBe StandardBooster(commons = 10)
+        bro.boosterStrategy shouldBe
+            StandardBooster(commons = 10, mythicChance = 23.0 / 149, commonOfEachColorChance = 0.6)
         val eligible = bro.cards.filter { it.metadata.inBooster && !it.typeLine.isBasicLand && !it.meldResult }
         // Scryfall booster pool minus the three meld backs, which never open on their own.
         eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
@@ -76,8 +78,8 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
             pack.count { it.metadata.rarity == Rarity.UNCOMMON } shouldBe 3
             mythics += pack.count { it.metadata.rarity == Rarity.MYTHIC }
         }
-        // 1 in 8 rare slots upgrades to a mythic.
-        (mythics.toDouble() / packs) shouldBe (0.125 plusOrMinus 0.03)
+        // The rare sheet prints each rare twice and each mythic once.
+        (mythics.toDouble() / packs) shouldBe (0.154 plusOrMinus 0.03)
     }
 
     test("Streets of New Capenna draft pack is 10 commons, 3 uncommons and one rare or mythic from its booster pool") {
@@ -86,7 +88,7 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         // replacing a common in a third of packs (cosmetic, not modelled).
         val snc = boosterGenerator.availableSets["SNC"].shouldNotBeNull()
         snc.fullyImplemented shouldBe true
-        snc.boosterStrategy shouldBe StandardBooster(commons = 10)
+        snc.boosterStrategy shouldBe StandardBooster(commons = 10, mythicChance = 20.0 / 140)
         val eligible = snc.cards.filter { it.metadata.inBooster && !it.typeLine.isBasicLand }
         // Scryfall `set:snc is:booster -t:basic`.
         eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
@@ -106,8 +108,8 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
             pack.count { it.metadata.rarity == Rarity.UNCOMMON } shouldBe 3
             mythics += pack.count { it.metadata.rarity == Rarity.MYTHIC }
         }
-        // 1 in 8 rare slots upgrades to a mythic.
-        (mythics.toDouble() / packs) shouldBe (0.125 plusOrMinus 0.03)
+        // The rare sheet prints each rare twice and each mythic once.
+        (mythics.toDouble() / packs) shouldBe (0.143 plusOrMinus 0.03)
     }
 
     test("Scars of Mirrodin draft pack is 10 commons, 3 uncommons and one rare or mythic from its booster pool") {
@@ -117,7 +119,8 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         // 15 / (2 * 53 + 15) ≈ 1 in 8 rare slots is a mythic.
         val som = boosterGenerator.availableSets["SOM"].shouldNotBeNull()
         som.fullyImplemented shouldBe true
-        som.boosterStrategy shouldBe StandardBooster(commons = 10)
+        som.boosterStrategy shouldBe
+            StandardBooster(commons = 10, mythicChance = 15.0 / 121, commonOfEachColorChance = 0.15)
         val eligible = som.cards.filter { it.metadata.inBooster && !it.typeLine.isBasicLand }
         // Scryfall `set:som is:booster -t:basic`.
         eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
@@ -148,7 +151,8 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         // 1 in 8 rare slots is a mythic.
         val mbs = boosterGenerator.availableSets["MBS"].shouldNotBeNull()
         mbs.fullyImplemented shouldBe true
-        mbs.boosterStrategy shouldBe StandardBooster(commons = 10)
+        mbs.boosterStrategy shouldBe
+            StandardBooster(commons = 10, mythicChance = 10.0 / 80, commonOfEachColorChance = 0.4)
         val eligible = mbs.cards.filter { it.metadata.inBooster && !it.typeLine.isBasicLand }
         // Scryfall `set:mbs is:booster -t:basic`.
         eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
@@ -179,7 +183,8 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         // twice and each mythic once: 10 / (2 * 35 + 10) = 1 in 8 rare slots is a mythic.
         val nph = boosterGenerator.availableSets["NPH"].shouldNotBeNull()
         nph.fullyImplemented shouldBe true
-        nph.boosterStrategy shouldBe StandardBooster(commons = 10)
+        nph.boosterStrategy shouldBe
+            StandardBooster(commons = 10, mythicChance = 10.0 / 80, commonOfEachColorChance = 0.65)
         val eligible = nph.cards.filter { it.metadata.inBooster && !it.typeLine.isBasicLand }
         // Scryfall `set:nph is:booster -t:basic`.
         eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
@@ -594,7 +599,8 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         // 1/121) and a full-art basic (supplied at deck building). The foil replacing a common is cosmetic.
         val bfz = boosterGenerator.availableSets["BFZ"].shouldNotBeNull()
         bfz.fullyImplemented shouldBe true
-        bfz.boosterStrategy shouldBe StandardBooster(commons = 10, mythicChance = 15.0 / 121)
+        bfz.boosterStrategy shouldBe
+            StandardBooster(commons = 10, mythicChance = 15.0 / 121, commonOfEachColorChance = 0.3)
         val eligible = bfz.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
         // Scryfall `set:bfz is:booster -t:basic` (101 / 80 / 53 / 15): every nonbasic card opens.
         eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
@@ -816,7 +822,8 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         // and a basic land (supplied at deck building). The foil replacing a common in 9 packs of 40 is cosmetic.
         val ths = boosterGenerator.availableSets["THS"].shouldNotBeNull()
         ths.fullyImplemented shouldBe true
-        ths.boosterStrategy shouldBe StandardBooster(commons = 10, mythicChance = 15.0 / 121)
+        ths.boosterStrategy shouldBe
+            StandardBooster(commons = 10, mythicChance = 15.0 / 121, commonOfEachColorChance = 0.55)
         val eligible = ths.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
         // Scryfall `set:ths is:booster -t:basic` (101 / 60 / 53 / 15): every card opens.
         eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
@@ -858,7 +865,8 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         // shocklands on the rare sheet. The foil replacing a common in 9 packs of 40 is cosmetic.
         val rtr = boosterGenerator.availableSets["RTR"].shouldNotBeNull()
         rtr.fullyImplemented shouldBe true
-        rtr.boosterStrategy shouldBe StandardBooster(commons = 10, mythicChance = 15.0 / 121)
+        rtr.boosterStrategy shouldBe
+            StandardBooster(commons = 10, mythicChance = 15.0 / 121, commonOfEachColorChance = 0.5)
         val eligible = rtr.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
         // Scryfall `set:rtr is:booster -t:basic` (101 / 80 / 53 / 15): every card opens.
         eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
@@ -905,7 +913,8 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         // sheet and the five shocklands on the rare sheet. The foil replacing a common in 9 packs of 40 is cosmetic.
         val gtc = boosterGenerator.availableSets["GTC"].shouldNotBeNull()
         gtc.fullyImplemented shouldBe true
-        gtc.boosterStrategy shouldBe StandardBooster(commons = 10, mythicChance = 15.0 / 121)
+        gtc.boosterStrategy shouldBe
+            StandardBooster(commons = 10, mythicChance = 15.0 / 121, commonOfEachColorChance = 0.3)
         val eligible = gtc.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
         // Scryfall `set:gtc is:booster -t:basic` (101 / 80 / 53 / 15): every card opens.
         eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
@@ -950,7 +959,8 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         // and a basic land (supplied at deck building). The foil replacing a common in 9 packs of 40 is cosmetic.
         val avr = boosterGenerator.availableSets["AVR"].shouldNotBeNull()
         avr.fullyImplemented shouldBe true
-        avr.boosterStrategy shouldBe StandardBooster(commons = 10, mythicChance = 15.0 / 121)
+        avr.boosterStrategy shouldBe
+            StandardBooster(commons = 10, mythicChance = 15.0 / 121, commonOfEachColorChance = 0.4)
         val eligible = avr.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
         // Scryfall `set:avr is:booster -t:basic` (101 / 60 / 53 / 15): every card opens.
         eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
@@ -991,7 +1001,8 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         // and a basic land (supplied at deck building). The foil replacing a common in 9 packs of 40 is cosmetic.
         val ala = boosterGenerator.availableSets["ALA"].shouldNotBeNull()
         ala.fullyImplemented shouldBe true
-        ala.boosterStrategy shouldBe StandardBooster(commons = 10, mythicChance = 15.0 / 121)
+        ala.boosterStrategy shouldBe
+            StandardBooster(commons = 10, mythicChance = 15.0 / 121, commonOfEachColorChance = 0.35)
         val eligible = ala.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
         // Scryfall `set:ala is:booster -t:basic` (101 / 60 / 53 / 15): every card opens.
         eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
@@ -1022,7 +1033,7 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         // common in 9 packs of 40 is cosmetic.
         val con = boosterGenerator.availableSets["CON"].shouldNotBeNull()
         con.fullyImplemented shouldBe true
-        con.boosterStrategy shouldBe StandardBooster(commons = 10, mythicChance = 0.125)
+        con.boosterStrategy shouldBe StandardBooster(commons = 10, mythicChance = 0.125, commonOfEachColorChance = 0.5)
         val eligible = con.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
         // Scryfall `set:con is:booster` (60 / 40 / 35 / 10): every card opens.
         eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
@@ -1053,7 +1064,7 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         // common in 9 packs of 40 is cosmetic.
         val arb = boosterGenerator.availableSets["ARB"].shouldNotBeNull()
         arb.fullyImplemented shouldBe true
-        arb.boosterStrategy shouldBe StandardBooster(commons = 10, mythicChance = 0.125)
+        arb.boosterStrategy shouldBe StandardBooster(commons = 10, mythicChance = 0.125, commonOfEachColorChance = 0.0)
         val eligible = arb.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
         // Scryfall `set:arb is:booster` (60 / 40 / 35 / 10): every card opens, Terminate and Meddling Mage too.
         eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
@@ -1083,7 +1094,7 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         // land slot (basics are supplied at deck building). The foil replacing a common in 9 packs of 40 is cosmetic.
         val shm = boosterGenerator.availableSets["SHM"].shouldNotBeNull()
         shm.fullyImplemented shouldBe true
-        shm.boosterStrategy shouldBe StandardBooster(commons = 11, mythicChance = 0.0)
+        shm.boosterStrategy shouldBe StandardBooster(commons = 11, mythicChance = 0.0, commonOfEachColorChance = 0.25)
         val eligible = shm.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
         // Scryfall `set:shm is:booster -t:basic` (121 / 80 / 80): every non-basic card opens.
         eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
@@ -1254,7 +1265,7 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         // mtg.wtf/pack/pls: Foil variants replace a card of the same rarity. The pack always has 11/3/1 slots.
         val pls = boosterGenerator.availableSets["PLS"].shouldNotBeNull()
         pls.fullyImplemented shouldBe true
-        pls.boosterStrategy shouldBe StandardBooster(commons = 11, mythicChance = 0.0)
+        pls.boosterStrategy shouldBe StandardBooster(commons = 11, mythicChance = 0.0, commonOfEachColorChance = 0.7)
         val eligible = pls.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
         eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
             Rarity.COMMON to 55, Rarity.UNCOMMON to 44, Rarity.RARE to 44,
@@ -1503,7 +1514,7 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         // mtg.wtf/pack/dis: 60 / 60 / 60 cards, and its foil variants replace a card of the same rarity.
         val dis = boosterGenerator.availableSets["DIS"].shouldNotBeNull()
         dis.fullyImplemented shouldBe true
-        dis.boosterStrategy shouldBe StandardBooster(commons = 11, mythicChance = 0.0)
+        dis.boosterStrategy shouldBe StandardBooster(commons = 11, mythicChance = 0.0, commonOfEachColorChance = 0.0)
         val eligible = dis.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
         eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
             Rarity.COMMON to 60, Rarity.UNCOMMON to 60, Rarity.RARE to 60,
@@ -1528,7 +1539,7 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         // mtg.wtf/pack/usg has one configuration. The 20 basic land printings have no dedicated slot.
         val usg = boosterGenerator.availableSets["USG"].shouldNotBeNull()
         usg.fullyImplemented shouldBe true
-        usg.boosterStrategy shouldBe StandardBooster(commons = 11, mythicChance = 0.0)
+        usg.boosterStrategy shouldBe StandardBooster(commons = 11, mythicChance = 0.0, commonOfEachColorChance = 0.45)
         val eligible = usg.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
         eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
             Rarity.COMMON to 110, Rarity.UNCOMMON to 110, Rarity.RARE to 110,
@@ -1624,7 +1635,7 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         // All eight configurations at mtg.wtf/pack/jud have the same slots once foil finishes are ignored.
         val jud = boosterGenerator.availableSets["JUD"].shouldNotBeNull()
         jud.fullyImplemented shouldBe true
-        jud.boosterStrategy shouldBe StandardBooster(commons = 11, mythicChance = 0.0)
+        jud.boosterStrategy shouldBe StandardBooster(commons = 11, mythicChance = 0.0, commonOfEachColorChance = 0.3)
         val eligible = jud.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
         eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
             Rarity.COMMON to 55, Rarity.UNCOMMON to 44, Rarity.RARE to 44,
@@ -1650,7 +1661,7 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         // All eight configurations at mtg.wtf/pack/tor have the same slots once foil finishes are ignored.
         val tor = boosterGenerator.availableSets["TOR"].shouldNotBeNull()
         tor.fullyImplemented shouldBe true
-        tor.boosterStrategy shouldBe StandardBooster(commons = 11, mythicChance = 0.0, commonOfEachColor = true)
+        tor.boosterStrategy shouldBe StandardBooster(commons = 11, mythicChance = 0.0)
         val eligible = tor.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
         eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
             Rarity.COMMON to 55, Rarity.UNCOMMON to 44, Rarity.RARE to 44,
@@ -1694,7 +1705,7 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         // mtg.wtf/pack/tmp has one configuration. The 20 basic land printings have no dedicated slot.
         val tmp = boosterGenerator.availableSets["TMP"].shouldNotBeNull()
         tmp.fullyImplemented shouldBe true
-        tmp.boosterStrategy shouldBe StandardBooster(commons = 11, mythicChance = 0.0)
+        tmp.boosterStrategy shouldBe StandardBooster(commons = 11, mythicChance = 0.0, commonOfEachColorChance = 0.45)
         val eligible = tmp.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
         eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
             Rarity.COMMON to 110, Rarity.UNCOMMON to 110, Rarity.RARE to 110,
@@ -1742,7 +1753,7 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         // mtg.wtf/pack/mir has one configuration. The five basic lands have no dedicated slot.
         val mir = boosterGenerator.availableSets["MIR"].shouldNotBeNull()
         mir.fullyImplemented shouldBe true
-        mir.boosterStrategy shouldBe StandardBooster(commons = 11, mythicChance = 0.0)
+        mir.boosterStrategy shouldBe StandardBooster(commons = 11, mythicChance = 0.0, commonOfEachColorChance = 0.55)
         val eligible = mir.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
         eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
             Rarity.COMMON to 110, Rarity.UNCOMMON to 110, Rarity.RARE to 110,
@@ -1863,7 +1874,7 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         // common in 9 packs of 40 is cosmetic.
         val eve = boosterGenerator.availableSets["EVE"].shouldNotBeNull()
         eve.fullyImplemented shouldBe true
-        eve.boosterStrategy shouldBe StandardBooster(commons = 11, mythicChance = 0.0)
+        eve.boosterStrategy shouldBe StandardBooster(commons = 11, mythicChance = 0.0, commonOfEachColorChance = 0.0)
         val eligible = eve.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
         // Scryfall `set:eve is:booster` (60 / 60 / 60): every card opens.
         eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
@@ -1946,7 +1957,8 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         // and a basic land (supplied at deck building). The foil replacing a common in 9 packs of 40 is cosmetic.
         val m10 = boosterGenerator.availableSets["M10"].shouldNotBeNull()
         m10.fullyImplemented shouldBe true
-        m10.boosterStrategy shouldBe StandardBooster(commons = 10, mythicChance = 15.0 / 121)
+        m10.boosterStrategy shouldBe
+            StandardBooster(commons = 10, mythicChance = 15.0 / 121, commonOfEachColorChance = 0.5)
         val eligible = m10.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
         // Scryfall `set:m10 is:booster -t:basic` (101 / 60 / 53 / 15): every card opens.
         eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
@@ -1987,7 +1999,8 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         // and a basic land (supplied at deck building). The foil replacing a common in 9 packs of 40 is cosmetic.
         val m11 = boosterGenerator.availableSets["M11"].shouldNotBeNull()
         m11.fullyImplemented shouldBe true
-        m11.boosterStrategy shouldBe StandardBooster(commons = 10, mythicChance = 15.0 / 121)
+        m11.boosterStrategy shouldBe
+            StandardBooster(commons = 10, mythicChance = 15.0 / 121, commonOfEachColorChance = 0.5)
         val eligible = m11.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
         // Scryfall `set:m11 is:booster -t:basic` (101 / 60 / 53 / 15): every card opens.
         eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
@@ -2028,7 +2041,8 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         // and a basic land (supplied at deck building). The foil replacing a common in 9 packs of 40 is cosmetic.
         val roe = boosterGenerator.availableSets["ROE"].shouldNotBeNull()
         roe.fullyImplemented shouldBe true
-        roe.boosterStrategy shouldBe StandardBooster(commons = 10, mythicChance = 15.0 / 121)
+        roe.boosterStrategy shouldBe
+            StandardBooster(commons = 10, mythicChance = 15.0 / 121, commonOfEachColorChance = 0.5)
         val eligible = roe.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
         // Scryfall `set:roe is:booster -t:basic` (100 / 60 / 53 / 15): every card opens.
         eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
@@ -2069,7 +2083,8 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         // and a basic land (supplied at deck building). The foil replacing a common in 9 packs of 40 is cosmetic.
         val m12 = boosterGenerator.availableSets["M12"].shouldNotBeNull()
         m12.fullyImplemented shouldBe true
-        m12.boosterStrategy shouldBe StandardBooster(commons = 10, mythicChance = 15.0 / 121)
+        m12.boosterStrategy shouldBe
+            StandardBooster(commons = 10, mythicChance = 15.0 / 121, commonOfEachColorChance = 0.5)
         val eligible = m12.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
         // Scryfall `set:m12 is:booster -t:basic` (101 / 60 / 53 / 15): every card opens.
         eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
@@ -2110,7 +2125,8 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         // and a basic land (supplied at deck building). The foil replacing a common in 9 packs of 40 is cosmetic.
         val m13 = boosterGenerator.availableSets["M13"].shouldNotBeNull()
         m13.fullyImplemented shouldBe true
-        m13.boosterStrategy shouldBe StandardBooster(commons = 10, mythicChance = 15.0 / 121)
+        m13.boosterStrategy shouldBe
+            StandardBooster(commons = 10, mythicChance = 15.0 / 121, commonOfEachColorChance = 0.6)
         val eligible = m13.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
         // Scryfall `set:m13 is:booster -t:basic` (101 / 60 / 53 / 15): every card opens.
         eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
@@ -2151,7 +2167,8 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         // and a basic land (supplied at deck building). The foil replacing a common in 9 packs of 40 is cosmetic.
         val m14 = boosterGenerator.availableSets["M14"].shouldNotBeNull()
         m14.fullyImplemented shouldBe true
-        m14.boosterStrategy shouldBe StandardBooster(commons = 10, mythicChance = 15.0 / 121)
+        m14.boosterStrategy shouldBe
+            StandardBooster(commons = 10, mythicChance = 15.0 / 121, commonOfEachColorChance = 0.6)
         val eligible = m14.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
         // Scryfall `set:m14 is:booster -t:basic` (101 / 60 / 53 / 15): every card opens.
         eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
@@ -2343,7 +2360,7 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         // building). The foil/Expedition replacing a common in 9 packs of 40 is cosmetic and not modelled.
         val ogw = boosterGenerator.availableSets["OGW"].shouldNotBeNull()
         ogw.fullyImplemented shouldBe true
-        ogw.boosterStrategy shouldBe StandardBooster(commons = 10)
+        ogw.boosterStrategy shouldBe StandardBooster(commons = 10, commonOfEachColorChance = 0.25)
         val eligible = ogw.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
         // Scryfall `set:ogw is:booster -t:basic` (68 / 60 / 42 / 12) plus the two full-art Wastes at common.
         eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
@@ -2511,7 +2528,7 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         val rna = boosterGenerator.availableSets["RNA"].shouldNotBeNull()
         rna.fullyImplemented shouldBe true
         val strategy = rna.boosterStrategy.shouldBeInstanceOf<LandSlotBooster>()
-        strategy.base shouldBe StandardBooster(commons = 10, mythicChance = 15.0 / 121)
+        strategy.base shouldBe StandardBooster(commons = 10, mythicChance = 15.0 / 121, commonOfEachColorChance = 0.65)
         strategy.nonbasicChance shouldBe 1.0
         val gates = strategy.nonbasicLandNames
         gates shouldBe setOf("Azorius Guildgate", "Gruul Guildgate", "Orzhov Guildgate", "Rakdos Guildgate", "Simic Guildgate")
@@ -2560,7 +2577,7 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         val grn = boosterGenerator.availableSets["GRN"].shouldNotBeNull()
         grn.fullyImplemented shouldBe true
         val strategy = grn.boosterStrategy.shouldBeInstanceOf<LandSlotBooster>()
-        strategy.base shouldBe StandardBooster(commons = 10, mythicChance = 15.0 / 121)
+        strategy.base shouldBe StandardBooster(commons = 10, mythicChance = 15.0 / 121, commonOfEachColorChance = 0.8)
         strategy.nonbasicChance shouldBe 1.0
         val gates = strategy.nonbasicLandNames
         gates shouldBe setOf("Boros Guildgate", "Dimir Guildgate", "Golgari Guildgate", "Izzet Guildgate", "Selesnya Guildgate")
@@ -2688,7 +2705,7 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         // third of packs (cosmetic, not modelled). Dungeons are tokens, not booster cards.
         val afr = boosterGenerator.availableSets["AFR"].shouldNotBeNull()
         afr.fullyImplemented shouldBe true
-        afr.boosterStrategy shouldBe StandardBooster(commons = 10)
+        afr.boosterStrategy shouldBe StandardBooster(commons = 10, mythicChance = 20.0 / 140)
         val eligible = afr.cards.filter { it.metadata.inBooster && !it.typeLine.isBasicLand }
         // Scryfall `set:afr is:booster -t:basic`.
         eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
@@ -2708,8 +2725,8 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
             pack.count { it.metadata.rarity == Rarity.UNCOMMON } shouldBe 3
             mythics += pack.count { it.metadata.rarity == Rarity.MYTHIC }
         }
-        // 1 in 8 rare slots upgrades to a mythic.
-        (mythics.toDouble() / packs) shouldBe (0.125 plusOrMinus 0.03)
+        // The rare sheet prints each rare twice and each mythic once.
+        (mythics.toDouble() / packs) shouldBe (0.143 plusOrMinus 0.03)
     }
 
     test("Kamigawa: Neon Dynasty draft pack opens one double-faced common or uncommon beside 9 commons, 3 uncommons and a rare") {
@@ -3140,7 +3157,7 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
 
     test("Legends draft pack is the classic 11 commons, 3 uncommons and a rare from its full pool") {
         // 15-card booster, 11C / 3U / 1R from the three print sheets; the set is 75 commons, 114
-        // uncommons and 121 rares, with the C2/U2 doubling (46 commons, 9 uncommons) as print-run weights.
+        // uncommons and 121 rares, with 46 commons and 7 uncommons printed twice on their sheets.
         val leg = boosterGenerator.availableSets["LEG"].shouldNotBeNull()
         leg.fullyImplemented shouldBe true
         leg.boosterStrategy.shouldBeInstanceOf<PrintSheetBooster>()
@@ -3152,13 +3169,14 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         repeat(500) {
             val pack = boosterGenerator.generateBooster("LEG")
             pack.size shouldBe 15
-            pack.map { it.name }.toSet().size shouldBe 15
             withClue("pack ${pack.map { it.name }} holds an off-sheet card") {
                 pack.all { it.name in eligibleNames } shouldBe true
             }
             pack.count { it.metadata.rarity == Rarity.COMMON } shouldBe 11
             pack.count { it.metadata.rarity == Rarity.UNCOMMON } shouldBe 3
             pack.count { it.metadata.rarity == Rarity.RARE } shouldBe 1
+            // The uncommon sheet was cut in two: Mana Drain and Karakas are never in the same pack.
+            pack.map { it.name }.containsAll(listOf("Mana Drain", "Karakas")) shouldBe false
         }
         leg.basicLands.map { it.name }.toSet() shouldBe
             setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
@@ -3405,7 +3423,7 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         // mtg.wtf gpt-draft has 55 names per sheet. Foils replace the same rarity.
         val gpt = boosterGenerator.availableSets["GPT"].shouldNotBeNull()
         gpt.fullyImplemented shouldBe true
-        gpt.boosterStrategy shouldBe StandardBooster()
+        gpt.boosterStrategy shouldBe StandardBooster(commons = 11, mythicChance = 0.0, commonOfEachColorChance = 0.0)
         val eligible = gpt.cards.filter { it.metadata.inBooster && !it.typeLine.isBasicLand }
         eligible.map { it.metadata.collectorNumber }.toSet() shouldBe (1..165).map { it.toString() }.toSet()
         eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
@@ -3423,12 +3441,12 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         basics.values.all { it.setCode == "RAV" } shouldBe true
     }
 
-    test("complete sets open their paper pack size, never repeating a name") {
+    test("complete sets open their paper pack size, repeating a name only where the print sheet does") {
         // Paper pack minus what the engine doesn't model (basic-land slots outside a land-slot set,
         // foil/List/Special Guest/bonus-sheet cards).
         val expected = mapOf(
             "ARN" to 8, "ATQ" to 8, "DRK" to 8, "FEM" to 8, "LEG" to 15, "PTK" to 8,
-            "POR" to 13, "P02" to 13, "S99" to 13, "VOW" to 14, "SOI" to 14, "EMN" to 14, "OGW" to 14, "ORI" to 14, "M15" to 14, "THS" to 14, "GTC" to 14, "RTR" to 14, "FRF" to 15, "DTK" to 14, "KHM" to 15, "IKO" to 15, "M20" to 15, "RNA" to 15, "GRN" to 15, "LCI" to 15, "MOM" to 14,
+            "POR" to 13, "P02" to 13, "S99" to 13, "VOW" to 14, "SOI" to 14, "EMN" to 14, "OGW" to 14, "ORI" to 14, "M15" to 14, "THS" to 14, "GTC" to 14, "RTR" to 14, "FRF" to 15, "DTK" to 14, "KHM" to 15, "IKO" to 15, "M20" to 15, "M21" to 15, "LEA" to 15, "LEB" to 15, "WOE" to 13, "LTR" to 14, "ONE" to 14, "RNA" to 15, "GRN" to 15, "LCI" to 15, "MOM" to 14,
             "MKM" to 13, "OTJ" to 13, "MH3" to 13, "BLB" to 13, "DSK" to 14, "FDN" to 14, "INR" to 13,
             "DFT" to 14, "TDM" to 14, "FIN" to 14, "EOE" to 13, "SPM" to 14, "TLA" to 14, "ECL" to 13,
             "TMT" to 14, "SOS" to 13, "MSH" to 14, "HOB" to 14, "ZNR" to 14, "STX" to 15,
@@ -3441,7 +3459,8 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
                 val pack = boosterGenerator.generateBooster(code)
                 withClue("$code pack ${pack.map { it.name }}") {
                     pack.size shouldBe size
-                    pack.map { it.name }.toSet().size shouldBe size
+                    // Neighbors on an early sheet can be the same card.
+                    if (code !in STRIPED_SETS) pack.map { it.name }.toSet().size shouldBe size
                 }
             }
         }
@@ -3479,8 +3498,61 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
             .map { it.name }.filterNot { it in sheetNames } shouldBe emptyList<String>()
         repeat(200) {
             val pack = boosterGenerator.generateBooster("ARN")
-            pack.take(6).all { it.metadata.rarity == Rarity.COMMON } shouldBe true
+            pack.take(6).all { it.metadata.rarity == Rarity.COMMON || it.name == "Mountain" } shouldBe true
             pack.drop(6).none { it.metadata.rarity == Rarity.COMMON } shouldBe true
+        }
+    }
+
+    test("the early sets' print sheets hold exactly their set's cards, on full 11 by 11 sheets") {
+        for (code in STRIPED_SETS) {
+            val set = boosterGenerator.availableSets[code].shouldNotBeNull()
+            val sheets = set.boosterStrategy.shouldBeInstanceOf<PrintSheetBooster>().sheets
+            withClue(code) {
+                sheets.map { (it as StripedSheet).rows.map { row -> row.size } }.distinct() shouldBe listOf(List(11) { 11 })
+                // A misspelled name would silently never open, and a card left off its sheet couldn't.
+                val onSheets = sheets.flatMapTo(hashSetOf()) { it.cardCounts.keys } - BASICS
+                val eligible = set.cards.filter { it.metadata.inBooster && !it.typeLine.isBasicLand }.map { it.name }.toSet()
+                (onSheets - eligible) shouldBe emptySet()
+                (eligible - onSheets) shouldBe emptySet()
+            }
+        }
+    }
+
+    test("Alpha and Beta packs hold the basic lands printed among the spells, in the set's own art") {
+        for (code in listOf("LEA", "LEB")) {
+            val packs = List(4_000) { boosterGenerator.generateBooster(code) }
+            val (commons, uncommons, rares) = Triple(
+                packs.flatMap { it.take(11) }, packs.flatMap { it.subList(11, 14) }, packs.map { it.last() },
+            )
+            withClue(code) {
+                // Both common sheets hold 46 or 47 basics, the uncommon sheet 26, and the rare sheet 5 Islands or 4.
+                fun List<CardDefinition>.basicShare() = count { it.typeLine.isBasicLand }.toDouble() / size
+                commons.basicShare() shouldBe ((if (code == "LEA") 47.0 else 46.0) / 121 plusOrMinus 0.02)
+                uncommons.basicShare() shouldBe (26.0 / 121 plusOrMinus 0.02)
+                rares.basicShare() shouldBe ((if (code == "LEA") 5.0 else 4.0) / 121 plusOrMinus 0.015)
+                rares.filter { it.typeLine.isBasicLand }.map { it.name }.toSet() shouldBe setOf("Island")
+                packs.flatten().filter { it.typeLine.isBasicLand }.map { it.setCode }.toSet() shouldBe setOf(code)
+            }
+        }
+    }
+
+    test("Core Set 2021 opens its gain lands only in the land slot, half of the time") {
+        val strategy = boosterGenerator.availableSets["M21"].shouldNotBeNull().boosterStrategy.shouldBeInstanceOf<LandSlotBooster>()
+        val packs = List(2_000) { boosterGenerator.generateBooster("M21") }
+        packs.none { pack -> pack.dropLast(1).any { it.name in strategy.nonbasicLandNames } } shouldBe true
+        packs.count { it.last().name in strategy.nonbasicLandNames } / 2_000.0 shouldBe (0.5 plusOrMinus 0.05)
+    }
+
+    test("packs hold all five colors of common as often as their print runs give them") {
+        // Shares of packs cut from the runs published at https://www.lethe.xyz/mtg/collation/. Independent draws give
+        // 60%, 36%, 52%, 20% and 30%.
+        val paper = mapOf("ONS" to 1.0, "KTK" to 1.0, "INV" to 0.71, "SOM" to 0.33, "RTR" to 0.66)
+        for ((code, share) in paper) {
+            val packs = List(3_000) { boosterGenerator.generateBooster(code) }
+            val fiveColors = packs.count { pack ->
+                pack.filter { it.metadata.rarity == Rarity.COMMON }.mapNotNull { it.colors.singleOrNull() }.toSet().size == 5
+            }
+            withClue(code) { fiveColors / 3_000.0 shouldBe (share plusOrMinus 0.05) }
         }
     }
 
@@ -3506,5 +3578,10 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         }
     }
 })
+
+/** The sets whose packs are cut from known print sheets, neighbor by neighbor. */
+private val STRIPED_SETS = setOf("LEA", "LEB", "ARN", "ATQ", "LEG", "DRK", "FEM")
+
+private val BASICS = setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
 
 private fun CardDefinition.isPlaneswalker() = CardType.PLANESWALKER in typeLine.cardTypes

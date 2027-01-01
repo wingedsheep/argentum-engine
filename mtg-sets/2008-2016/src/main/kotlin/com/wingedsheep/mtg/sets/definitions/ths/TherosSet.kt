@@ -25,7 +25,8 @@ object TherosSet : MtgSet {
      * twice on the sheet, 15 mythics once: the upgrade is 15 in 121) and a basic land, supplied at
      * deck building. The foil replacing a common in 9 packs of 40 is cosmetic and not modelled.
      */
-    override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 10, mythicChance = 15.0 / 121)
+    override val boosterStrategy: BoosterStrategy =
+        StandardBooster(commons = 10, mythicChance = 15.0 / 121, commonOfEachColorChance = 0.55)
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

@@ -56,6 +56,8 @@ class FecundGreenshellScenarioTest : FunSpec({
         driver.resolveStack()
 
         // Trigger fired: the nonland top card was put into hand.
+        // No land to put: asked with nothing to pick, so that the opponent can't tell what the card is.
+        driver.submitCardSelection(you, emptyList()).error shouldBe null
         driver.state.pendingDecision shouldBe null
         driver.getHand(you) shouldContain topCard
     }
@@ -108,6 +110,8 @@ class FecundGreenshellScenarioTest : FunSpec({
         driver.castSpell(you, greenshell)
         driver.resolveStack()
 
+        // No land to put: asked with nothing to pick, so that the opponent can't tell what the card is.
+        driver.submitCardSelection(you, emptyList()).error shouldBe null
         driver.state.pendingDecision shouldBe null
         driver.getHand(you) shouldContain topCard
     }

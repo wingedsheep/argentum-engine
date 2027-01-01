@@ -31,7 +31,8 @@ object BattleForZendikarSet : MtgSet {
      * Expeditions are their own set (EXP), never part of this pool. Figures from mtg.wtf/pack/bfz
      * (taw/magic-search-engine `data/boosters/bfz`).
      */
-    override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 10, mythicChance = 15.0 / 121)
+    override val boosterStrategy: BoosterStrategy =
+        StandardBooster(commons = 10, mythicChance = 15.0 / 121, commonOfEachColorChance = 0.3)
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

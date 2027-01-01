@@ -1,6 +1,8 @@
 package com.wingedsheep.mtg.sets.definitions.ltr
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.sdk.limited.BoosterStrategy
+import com.wingedsheep.sdk.limited.StandardBooster
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
@@ -35,6 +37,13 @@ object LordOfTheRingsSet : MtgSet {
     override val printings: List<Printing> by lazy {
         CardDiscovery.findPrintingsIn(CARDS_PACKAGE)
     }
+
+    /**
+     * Draft Booster: 10 commons, 3 uncommons and a rare or mythic. The rare slot weights rares twice to mythics' once
+     * (60 rares, 20 mythics -> 20/140). Source: the LTR draft booster sheets as kept in
+     * taw/magic-search-engine (mtg.wtf/pack/ltr).
+     */
+    override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 10, mythicChance = 20.0 / 140)
 
     private const val CARDS_PACKAGE = "com.wingedsheep.mtg.sets.definitions.ltr.cards"
 }

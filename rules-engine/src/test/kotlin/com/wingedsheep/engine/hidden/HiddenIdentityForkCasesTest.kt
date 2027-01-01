@@ -195,8 +195,20 @@ class HiddenIdentityForkCasesTest : ScenarioTestBase() {
         }
     }
 
+    /** "Reveal the top card of your library. If it's a land card, you may put it into your hand." */
+    private val showcase = card("Hidden Test Showcase") {
+        manaCost = "{U}"
+        typeLine = "Sorcery"
+        spell {
+            effect = Effects.Pipeline {
+                val shown = gather(CardSource.TopOfLibrary(1), revealed = true)
+                toHand(chooseUpTo(1, from = filter(shown, GameObjectFilter.Land)))
+            }
+        }
+    }
+
     init {
-        cardRegistry.register(listOf(herald, signal, glimpse, tell, peekCard, offering, ultimatum, tribute, sift))
+        cardRegistry.register(listOf(herald, signal, glimpse, tell, peekCard, offering, ultimatum, tribute, sift, showcase))
     }
 
     private fun cardIn(state: GameState, owner: EntityId, name: String, inHand: Boolean = true): EntityId =
@@ -544,6 +556,38 @@ class HiddenIdentityForkCasesTest : ScenarioTestBase() {
             forked = "Swamp", into = "Hill Giant", inHand = false, cast = "Hidden Test Sift",
             expected = { state, _ -> state.pendingDecision.shouldBeInstanceOf<ReorderLibraryDecision>().cards.size shouldBe 2 },
         )
+
+        // #5535: the same when a separate step filters the hidden cards before the selection.
+        groupA("a selection over a hand filtered in a separate step is asked whether or not anything passed",
+            hand = listOf("Sram's Expertise", "Ornithopter"), library = emptyList(), lands = "Plains" to 4,
+            forked = "Ornithopter", into = "Forest", inHand = true, cast = "Sram's Expertise",
+            expected = { state, _ -> state.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>().options.size shouldBe 1 },
+        )
+
+        test("a selection over a looked-at card filtered in a separate step is asked whether or not it passed") {
+            val game = scenario().withPlayers()
+                .withCardOnBattlefield(2, "Dryad Greenseeker").withCardInLibrary(2, "Forest")
+                .withActivePlayer(2).inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN).build()
+            val start = game.state
+            val ability = cardRegistry.requireCard("Dryad Greenseeker").activatedAbilities.single().id
+            val actions = mutableListOf<GameAction>().apply {
+                play(game, ActivateAbility(game.player2Id, game.findPermanent("Dryad Greenseeker")!!, ability))
+            }
+            game.state.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>().options.size shouldBe 1
+
+            val outcome = checker.checkZoneFork(start, start.getLibrary(game.player2Id).single(), cardRegistry.requireCard("Grizzly Bears"), game.player1Id, actions)
+
+            outcome.leak.shouldBeNull()
+            outcome.end shouldBe End.Completed
+            outcome.checked shouldBe actions.size
+        }
+
+        test("a selection over a revealed card filtered in a separate step still skips when it didn't pass") {
+            val game = p2Turn(listOf("Hidden Test Showcase"), library = listOf("Grizzly Bears"), islands = 1)
+            mutableListOf<GameAction>().play(game, CastSpell(game.player2Id, cardIn(game.state, game.player2Id, "Hidden Test Showcase")))
+            game.state.pendingDecision.shouldBeNull()
+            game.state.getLibrary(game.player2Id).size shouldBe 1
+        }
 
         test("a search with nothing to find offers only fail to find") {
             val game = scenario().withPlayers()

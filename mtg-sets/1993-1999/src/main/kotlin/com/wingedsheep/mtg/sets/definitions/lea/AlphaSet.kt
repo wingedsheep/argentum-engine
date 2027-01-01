@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.lea
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.sdk.limited.BoosterStrategy
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 
@@ -28,6 +29,11 @@ object AlphaSet : MtgSet {
 
     override val basicLands: List<CardDefinition> by lazy {
         CardDiscovery.findBasicLandsIn(CARDS_PACKAGE, code)
+    }
+
+    /** Collated from the print sheets, basics included: see [LimitedEditionSheets]. */
+    override val boosterStrategy: BoosterStrategy by lazy {
+        LimitedEditionSheets.booster(LimitedEditionSheets.ALPHA_COMMON, LimitedEditionSheets.ALPHA_RARE, basicLands)
     }
 
     private const val CARDS_PACKAGE = "com.wingedsheep.mtg.sets.definitions.lea.cards"

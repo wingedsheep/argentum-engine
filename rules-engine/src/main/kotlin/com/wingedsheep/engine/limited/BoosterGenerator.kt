@@ -443,10 +443,10 @@ class BoosterGenerator(
     /**
      * Strategy for the combined-pool (chaos / incomplete-set) path: a single set keeps its own
      * configured pack shape; a genuine multi-set mix falls back to the classic 15-card booster,
-     * since the merged pool has no one era to honor.
+     * since the merged pool has no one era to honor and no print sheet to spread its colors.
      */
     private fun combinedPoolStrategy(setConfigs: List<SetConfig>): BoosterStrategy =
-        setConfigs.singleOrNull()?.boosterStrategy ?: StandardBooster()
+        setConfigs.singleOrNull()?.boosterStrategy ?: StandardBooster(commonOfEachColorChance = 0.0)
 
     /**
      * Strip basic lands, meld results, and non-booster cards (Special Guests / The List / promos),

@@ -43,7 +43,7 @@ object PlanarChaosSet : MtgSet {
         val colourShifted = SheetSelector.Named(COLOUR_SHIFTED)
         val colourShiftedCommon = DedicatedSlot(colourShifted, mapOf(Rarity.COMMON to 1.0))
         DedicatedSlotBooster(
-            base = StandardBooster(commons = 8, uncommons = 2, mythicChance = 0.0),
+            base = StandardBooster(commons = 8, uncommons = 2, mythicChance = 0.0, commonOfEachColorChance = 0.0),
             slots = listOf(
                 colourShiftedCommon,
                 colourShiftedCommon,

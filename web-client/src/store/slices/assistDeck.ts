@@ -15,6 +15,19 @@ export interface AssistUndo {
   readonly applied: DeckSnapshot
 }
 
+/**
+ * The decklist the server takes: name → count. Early sets open basic lands in their packs, so a basic can be among the
+ * deck's cards and in the land counts at once; its copies add up.
+ */
+export function toDeckList(snapshot: DeckSnapshot): Record<string, number> {
+  const deckList: Record<string, number> = {}
+  for (const name of snapshot.deck) deckList[name] = (deckList[name] ?? 0) + 1
+  for (const [land, count] of Object.entries(snapshot.landCounts)) {
+    if (count > 0) deckList[land] = (deckList[land] ?? 0) + count
+  }
+  return deckList
+}
+
 /** Order-insensitive key for a deck; zero land counts don't count. */
 export function deckKey(snapshot: DeckSnapshot): string {
   const cards = [...snapshot.deck].sort().join('\u0000')

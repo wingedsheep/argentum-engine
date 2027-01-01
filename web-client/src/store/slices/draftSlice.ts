@@ -19,7 +19,7 @@ import {
   autoBuildDeck as apiAutoBuildDeck,
 } from '@/api/aiAssist'
 import { getWebSocket, saveDeckState, saveDraftSelections } from './shared'
-import { sameDeck, type AssistUndo, type DeckSnapshot } from './assistDeck'
+import { sameDeck, toDeckList, type AssistUndo, type DeckSnapshot } from './assistDeck'
 import { rulesFromLobbySettings } from '@/components/lobby/axes'
 
 export type { PickScore }
@@ -301,19 +301,7 @@ export const createDraftSlice: SliceCreator<DraftSlice> = (set, get) => ({
     const { deckBuildingState } = get()
     if (!deckBuildingState) return
 
-    const deckList: Record<string, number> = {}
-
-    // Count non-land cards
-    for (const cardName of deckBuildingState.deck) {
-      deckList[cardName] = (deckList[cardName] || 0) + 1
-    }
-
-    // Add basic lands
-    for (const [landType, count] of Object.entries(deckBuildingState.landCounts)) {
-      if (count > 0) {
-        deckList[landType] = count
-      }
-    }
+    const deckList = toDeckList(deckBuildingState)
 
     // Commander is sent both as the dedicated field and merged into deckList — the server's
     // stripCommanderFromCards subtracts the merged copy when building Deck.cards. The
@@ -422,11 +410,7 @@ export const createDraftSlice: SliceCreator<DraftSlice> = (set, get) => ({
     try {
       // Treat the player's current deck (non-land picks + basic lands) as locked, so an empty deck
       // builds fresh and a partial deck is completed without dropping their existing cards.
-      const lockedDeck: Record<string, number> = {}
-      for (const name of deckBuildingState.deck) lockedDeck[name] = (lockedDeck[name] ?? 0) + 1
-      for (const [land, count] of Object.entries(deckBuildingState.landCounts)) {
-        if (count > 0) lockedDeck[land] = (lockedDeck[land] ?? 0) + count
-      }
+      const lockedDeck = toDeckList(deckBuildingState)
 
       // Auto-build targets the deck size the lobby will actually validate against, so it follows the
       // Rules axis rather than the pack format — a Commander game over ordinary draft packs still

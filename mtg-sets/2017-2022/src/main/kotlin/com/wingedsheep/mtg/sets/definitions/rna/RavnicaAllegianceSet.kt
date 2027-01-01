@@ -45,7 +45,7 @@ object RavnicaAllegianceSet : MtgSet {
      */
     override val boosterStrategy: BoosterStrategy by lazy {
         LandSlotBooster(
-            base = StandardBooster(commons = 10, mythicChance = 15.0 / 121),
+            base = StandardBooster(commons = 10, mythicChance = 15.0 / 121, commonOfEachColorChance = 0.65),
             nonbasicLandNames = LAND_SLOT_GUILDGATES,
             basicLands = basicLands.filter { it.metadata.inBooster },
             nonbasicChance = 1.0,

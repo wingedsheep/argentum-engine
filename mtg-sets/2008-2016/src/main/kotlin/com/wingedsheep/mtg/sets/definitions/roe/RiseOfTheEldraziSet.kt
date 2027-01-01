@@ -36,7 +36,8 @@ object RiseOfTheEldraziSet : MtgSet {
      * `set:roe is:booster -t:basic` is 100 / 60 / 53 / 15). Figures from mtg.wtf/pack/roe
      * (taw/magic-search-engine) and Scryfall.
      */
-    override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 10, mythicChance = 15.0 / 121)
+    override val boosterStrategy: BoosterStrategy =
+        StandardBooster(commons = 10, mythicChance = 15.0 / 121, commonOfEachColorChance = 0.5)
 
     override val tokenArt: List<TokenPrinting> =
         TokenArtData.borrowedFrom("C14", code, "Elephant") +

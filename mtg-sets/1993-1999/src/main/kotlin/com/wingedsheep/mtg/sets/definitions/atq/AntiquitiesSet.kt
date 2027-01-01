@@ -2,8 +2,8 @@ package com.wingedsheep.mtg.sets.definitions.atq
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
 import com.wingedsheep.sdk.limited.BoosterStrategy
-import com.wingedsheep.sdk.limited.PrintSheet
 import com.wingedsheep.sdk.limited.PrintSheetBooster
+import com.wingedsheep.sdk.limited.StripedSheet
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
@@ -36,105 +36,125 @@ object AntiquitiesSet : MtgSet {
     }
 
     /**
-     * Antiquities boosters held 8 cards: 6 from the common print sheet and 2 from the uncommon sheet, each card as
-     * often as it was printed on its sheet — Scryfall's rares are the U1 cards; Mishra's Factory and Strip Mine have
-     * arts on both sheets. Counts are from WotC's checklist as kept in taw/magic-search-engine `data/print_sheets`.
+     * Antiquities boosters held 8 cards: 6 neighbors from the common print sheet and 2 from the uncommon sheet, each
+     * card as often as it was printed on its sheet — Scryfall's rares are the U1 cards; Mishra's Factory and Strip Mine
+     * have arts on both sheets. The common sheet prints copies of a card close together, so packs often repeat one.
+     * Sheet layouts are from The Collation Project (https://www.lethe.xyz/mtg/collation/atq.html), stripe heights from
+     * Tavis King's work on striped collation.
      */
     override val boosterStrategy: BoosterStrategy by lazy {
-        PrintSheetBooster(listOf(PrintSheet(slots = 6, COMMON_SHEET), PrintSheet(slots = 2, UNCOMMON_SHEET)))
+        PrintSheetBooster(
+            sheets = listOf(
+                StripedSheet(slots = 6, COMMON_SHEET, STRIPE_HEIGHTS),
+                StripedSheet(slots = 2, UNCOMMON_SHEET, STRIPE_HEIGHTS),
+            ),
+        )
     }
 
-    private val COMMON_SHEET: Map<String, Int> = mapOf(
-        "Amulet of Kroog" to 4,
-        "Argivian Blacksmith" to 4,
-        "Argothian Pixies" to 4,
-        "Argothian Treefolk" to 4,
-        "Artifact Blast" to 4,
-        "Artifact Possession" to 4,
-        "Artifact Ward" to 4,
-        "Atog" to 4,
-        "Battering Ram" to 4,
-        "Clay Statue" to 4,
-        "Crumble" to 4,
-        "Cursed Rack" to 1,
-        "Drafna's Restoration" to 4,
-        "Dragon Engine" to 4,
-        "Feldon's Cane" to 1,
-        "Grapeshot Catapult" to 4,
-        "Mishra's Factory" to 1,
-        "Orcish Mechanics" to 4,
-        "Ornithopter" to 4,
-        "Phyrexian Gremlins" to 4,
-        "Priest of Yawgmoth" to 4,
-        "Reconstruction" to 4,
-        "Reverse Polarity" to 4,
-        "Sage of Lat-Nam" to 4,
-        "Staff of Zegon" to 4,
-        "Strip Mine" to 1,
-        "Tablet of Epityr" to 4,
-        "Urza's Chalice" to 4,
-        "Urza's Mine" to 6,
-        "Urza's Power Plant" to 6,
-        "Urza's Tower" to 5,
-        "Yotian Soldier" to 4,
+    private val STRIPE_HEIGHTS = listOf(3, 3, 4, 2, 5, 4)
+
+    private val COMMON_SHEET: List<List<String>> = listOf(
+        listOf(
+            "Drafna's Restoration", "Urza's Mine", "Ornithopter", "Argivian Blacksmith", "Orcish Mechanics",
+            "Battering Ram", "Artifact Possession", "Cursed Rack", "Yotian Soldier", "Reverse Polarity", "Strip Mine",
+        ),
+        listOf(
+            "Clay Statue", "Phyrexian Gremlins", "Urza's Mine", "Ornithopter", "Argivian Blacksmith",
+            "Orcish Mechanics", "Battering Ram", "Artifact Possession", "Mishra's Factory", "Staff of Zegon",
+            "Reverse Polarity",
+        ),
+        listOf(
+            "Atog", "Yotian Soldier", "Phyrexian Gremlins", "Urza's Mine", "Ornithopter", "Argivian Blacksmith",
+            "Orcish Mechanics", "Battering Ram", "Artifact Possession", "Urza's Power Plant", "Staff of Zegon",
+        ),
+        listOf(
+            "Crumble", "Artifact Blast", "Yotian Soldier", "Phyrexian Gremlins", "Urza's Mine", "Ornithopter",
+            "Argivian Blacksmith", "Orcish Mechanics", "Clay Statue", "Artifact Possession", "Feldon's Cane",
+        ),
+        listOf(
+            "Tablet of Epityr", "Crumble", "Artifact Blast", "Yotian Soldier", "Reconstruction", "Urza's Mine",
+            "Grapeshot Catapult", "Artifact Ward", "Atog", "Clay Statue", "Phyrexian Gremlins",
+        ),
+        listOf(
+            "Urza's Power Plant", "Tablet of Epityr", "Crumble", "Artifact Blast", "Urza's Chalice", "Reconstruction",
+            "Urza's Mine", "Grapeshot Catapult", "Reverse Polarity", "Atog", "Clay Statue",
+        ),
+        listOf(
+            "Sage of Lat-Nam", "Urza's Tower", "Tablet of Epityr", "Crumble", "Priest of Yawgmoth", "Urza's Chalice",
+            "Reconstruction", "Urza's Power Plant", "Grapeshot Catapult", "Argothian Pixies", "Atog",
+        ),
+        listOf(
+            "Dragon Engine", "Sage of Lat-Nam", "Urza's Tower", "Tablet of Epityr", "Argothian Treefolk",
+            "Priest of Yawgmoth", "Urza's Chalice", "Reconstruction", "Urza's Power Plant", "Grapeshot Catapult",
+            "Argothian Pixies",
+        ),
+        listOf(
+            "Artifact Ward", "Dragon Engine", "Drafna's Restoration", "Urza's Tower", "Amulet of Kroog",
+            "Argothian Treefolk", "Priest of Yawgmoth", "Urza's Chalice", "Sage of Lat-Nam", "Urza's Power Plant",
+            "Battering Ram",
+        ),
+        listOf(
+            "Argothian Pixies", "Artifact Ward", "Dragon Engine", "Drafna's Restoration", "Urza's Tower",
+            "Amulet of Kroog", "Argothian Treefolk", "Priest of Yawgmoth", "Staff of Zegon", "Reverse Polarity",
+            "Urza's Power Plant",
+        ),
+        listOf(
+            "Amulet of Kroog", "Argothian Pixies", "Artifact Ward", "Dragon Engine", "Drafna's Restoration",
+            "Urza's Tower", "Amulet of Kroog", "Argothian Treefolk", "Artifact Blast", "Staff of Zegon",
+            "Sage of Lat-Nam",
+        ),
     )
 
-    private val UNCOMMON_SHEET: Map<String, Int> = mapOf(
-        "Argivian Archaeologist" to 1,
-        "Armageddon Clock" to 2,
-        "Ashnod's Altar" to 2,
-        "Ashnod's Battle Gear" to 2,
-        "Ashnod's Transmogrant" to 3,
-        "Bronze Tablet" to 1,
-        "Candelabra of Tawnos" to 1,
-        "Circle of Protection: Artifacts" to 3,
-        "Citanul Druid" to 3,
-        "Clockwork Avian" to 1,
-        "Colossus of Sardia" to 1,
-        "Coral Helm" to 1,
-        "Damping Field" to 3,
-        "Detonate" to 3,
-        "Dwarven Weaponsmith" to 3,
-        "Energy Flux" to 3,
-        "Gaea's Avenger" to 1,
-        "Gate to Phyrexia" to 3,
-        "Goblin Artisans" to 3,
-        "Golgothian Sylex" to 1,
-        "Haunting Wind" to 3,
-        "Hurkyl's Recall" to 1,
-        "Ivory Tower" to 3,
-        "Jalum Tome" to 2,
-        "Martyrs of Korlis" to 3,
-        "Mightstone" to 3,
-        "Millstone" to 3,
-        "Mishra's Factory" to 3,
-        "Mishra's War Machine" to 1,
-        "Mishra's Workshop" to 1,
-        "Obelisk of Undoing" to 1,
-        "Onulet" to 3,
-        "Power Artifact" to 3,
-        "Powerleech" to 3,
-        "Primal Clay" to 3,
-        "Rakalite" to 3,
-        "Rocket Launcher" to 3,
-        "Shapeshifter" to 1,
-        "Shatterstorm" to 1,
-        "Strip Mine" to 3,
-        "Su-Chi" to 3,
-        "Tawnos's Coffin" to 1,
-        "Tawnos's Wand" to 3,
-        "Tawnos's Weaponry" to 3,
-        "Tetravus" to 1,
-        "The Rack" to 3,
-        "Titania's Song" to 3,
-        "Transmute Artifact" to 3,
-        "Triskelion" to 1,
-        "Urza's Avenger" to 1,
-        "Urza's Miter" to 1,
-        "Wall of Spears" to 3,
-        "Weakstone" to 3,
-        "Xenic Poltergeist" to 3,
-        "Yawgmoth Demon" to 1,
+    private val UNCOMMON_SHEET: List<List<String>> = listOf(
+        listOf(
+            "Rakalite", "Damping Field", "Rocket Launcher", "Dwarven Weaponsmith", "Armageddon Clock", "Powerleech",
+            "Onulet", "Energy Flux", "Ashnod's Transmogrant", "Power Artifact", "Millstone",
+        ),
+        listOf(
+            "Gate to Phyrexia", "Mishra's War Machine", "Damping Field", "Wall of Spears", "Shatterstorm",
+            "Weakstone", "Powerleech", "Armageddon Clock", "Strip Mine", "Jalum Tome", "Power Artifact",
+        ),
+        listOf(
+            "Primal Clay", "Gate to Phyrexia", "Su-Chi", "Damping Field", "Jalum Tome", "Dwarven Weaponsmith",
+            "Golgothian Sylex", "Mishra's Factory", "Urza's Miter", "Strip Mine", "Ashnod's Transmogrant",
+        ),
+        listOf(
+            "Goblin Artisans", "Rakalite", "Yawgmoth Demon", "Su-Chi", "Martyrs of Korlis", "Ashnod's Altar",
+            "Dwarven Weaponsmith", "Obelisk of Undoing", "Mishra's Factory", "Candelabra of Tawnos",
+            "Transmute Artifact",
+        ),
+        listOf(
+            "Tetravus", "Detonate", "Rakalite", "Xenic Poltergeist", "Su-Chi", "Gaea's Avenger", "Ashnod's Altar",
+            "Goblin Artisans", "Colossus of Sardia", "Titania's Song", "Onulet",
+        ),
+        listOf(
+            "Martyrs of Korlis", "Mightstone", "Detonate", "Primal Clay", "Xenic Poltergeist", "Millstone",
+            "Strip Mine", "Urza's Avenger", "Goblin Artisans", "Onulet", "Titania's Song",
+        ),
+        listOf(
+            "Ashnod's Battle Gear", "Argivian Archaeologist", "Mightstone", "Detonate", "Coral Helm",
+            "Xenic Poltergeist", "Millstone", "Citanul Druid", "Triskelion", "Ashnod's Battle Gear",
+            "Rocket Launcher",
+        ),
+        listOf(
+            "Haunting Wind", "Tawnos's Weaponry", "Martyrs of Korlis", "Bronze Tablet", "Power Artifact",
+            "Tawnos's Wand", "Mishra's Workshop", "Ashnod's Transmogrant", "Citanul Druid", "Weakstone",
+            "Wall of Spears",
+        ),
+        listOf(
+            "Ivory Tower", "Haunting Wind", "Shapeshifter", "Circle of Protection: Artifacts", "The Rack",
+            "Energy Flux", "Tawnos's Wand", "Citanul Druid", "Tawnos's Coffin", "Titania's Song", "Rocket Launcher",
+        ),
+        listOf(
+            "Transmute Artifact", "Ivory Tower", "Haunting Wind", "The Rack", "Circle of Protection: Artifacts",
+            "Tawnos's Weaponry", "Hurkyl's Recall", "Tawnos's Wand", "Mishra's Factory", "Clockwork Avian",
+            "Powerleech",
+        ),
+        listOf(
+            "Mightstone", "Transmute Artifact", "The Rack", "Gate to Phyrexia", "Ivory Tower",
+            "Circle of Protection: Artifacts", "Tawnos's Weaponry", "Energy Flux", "Primal Clay", "Wall of Spears",
+            "Weakstone",
+        ),
     )
 
     private const val CARDS_PACKAGE = "com.wingedsheep.mtg.sets.definitions.atq.cards"

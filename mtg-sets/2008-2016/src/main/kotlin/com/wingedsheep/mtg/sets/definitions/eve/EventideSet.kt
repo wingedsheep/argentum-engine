@@ -32,9 +32,10 @@ object EventideSet : MtgSet {
      * Draft Booster: 11 commons, 3 uncommons and a rare — no mythic rarity yet, and no basic land
      * slot (see [basicLandsFallbackCode]). The foil that replaced a common in 9 packs of 40 is
      * cosmetic and not modelled. Every card opens (Scryfall `set:eve is:booster` is 60 / 60 / 60).
-     * Figures from mtg.wtf/pack/eve.
+     * Figures from mtg.wtf/pack/eve, which doesn't balance these mostly hybrid commons by color.
      */
-    override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 11, mythicChance = 0.0)
+    override val boosterStrategy: BoosterStrategy =
+        StandardBooster(commons = 11, mythicChance = 0.0, commonOfEachColorChance = 0.0)
 
     override val tokenArt: List<TokenPrinting> =
         TokenArtData.borrowedFrom("SHM", code, "Wolf")

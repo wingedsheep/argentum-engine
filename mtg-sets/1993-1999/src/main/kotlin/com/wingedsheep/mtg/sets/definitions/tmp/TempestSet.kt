@@ -28,7 +28,8 @@ object TempestSet : MtgSet {
     override val block = "Tempest"
 
     // The original packs have no mythic or basic land slot (mtg.wtf/pack/tmp).
-    override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 11, mythicChance = 0.0)
+    override val boosterStrategy: BoosterStrategy =
+        StandardBooster(commons = 11, mythicChance = 0.0, commonOfEachColorChance = 0.45)
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

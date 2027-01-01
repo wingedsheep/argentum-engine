@@ -46,7 +46,8 @@ titled `Finish <set name>: archetypes + draftable`.
    when the archetype is tribal. No signposts (a core or supplemental set) → model the colour pairs its
    mechanics support. Add a `SetArchetypesTest` case pinning the names and colour pairs.
 6. **Booster collation**, verified against the official collecting/product article (or `mtg.wtf/pack/<code>`):
-   slot counts, eligible cards per slot, rarity weights, land/bonus slots, guaranteed pairings. Fix
+   slot counts, eligible cards per slot, rarity weights, land/bonus slots, guaranteed pairings, and how often a pack
+   holds a common of each color (`commonOfEachColorChance`, from the print runs at lethe.xyz/mtg/collation). Fix
    mismatches with existing or composable strategies (a land slot holding another set's cards goes
    through `MtgSet.boosterGuestCards`); printings that never open in boosters (Sample Deck, Planeswalker
    Deck, Buy-a-Box) are `inBooster = false`. Add a real-pool case to

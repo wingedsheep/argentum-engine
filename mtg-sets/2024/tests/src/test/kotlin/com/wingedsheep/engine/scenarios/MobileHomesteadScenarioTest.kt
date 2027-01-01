@@ -112,8 +112,10 @@ class MobileHomesteadScenarioTest : FunSpec({
 
         driver.passPriorityUntil(Step.DECLARE_ATTACKERS)
         driver.declareAttackers(me, listOf(homestead), driver.player2)
-        // No land → no decision; trigger resolves with nothing to do.
         driver.bothPass()
+        // No land → asked with nothing to pick, so that the opponent can't tell what the card is.
+        (driver.pendingDecision as SelectCardsDecision).options shouldBe emptyList()
+        driver.submitCardSelection(me, emptyList()).error shouldBe null
 
         // The non-land stayed put: not on the battlefield, not drawn to hand.
         driver.getPermanents(me).count { driver.getCardName(it) == "Centaur Courser" } shouldBe courserPermsBefore

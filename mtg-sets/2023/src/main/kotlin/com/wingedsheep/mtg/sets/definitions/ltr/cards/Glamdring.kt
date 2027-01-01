@@ -34,7 +34,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  *      ([TriggerBinding.ATTACHED]). "That damage" is read from the triggering damage event via
  *      [ContextPropertyKey.TRIGGER_DAMAGE_AMOUNT] and stored as the free-cast mana-value cap, then
  *      the same Press-the-Enemy free-cast pipeline (gather hand instants/sorceries → keep MV ≤ cap
- *      → optional [Effects.CastFromCollectionWithoutPayingCost]) offers the optional free cast.
+ *      → choose up to one → [Effects.CastFromCollectionWithoutPayingCost]) offers the free cast.
  */
 val Glamdring = card("Glamdring") {
     manaCost = "{2}"
@@ -82,9 +82,8 @@ val Glamdring = card("Glamdring") {
             )
             val castable = filter(handSpells, GameObjectFilter.Any.manaValueAtMostDynamic(combatDamage.amount))
             // You may cast one of them without paying its mana cost.
-            ifNotEmpty(castable) {
-                run(Effects.May(Effects.CastFromCollectionWithoutPayingCost(castable)))
-            }
+            val chosen = chooseUpTo(1, from = castable, selectedLabel = "Cast without paying its mana cost")
+            run(Effects.CastFromCollectionWithoutPayingCost(chosen))
         }
     }
 

@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.ActivateAbility
+import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.core.SelectManaSourcesDecision
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
@@ -38,6 +39,9 @@ class SkyclaveAerialistScenarioTest : ScenarioTestBase() {
                     .build()
 
                 transform(game)
+                // No land to put: asked with nothing to pick, so that the opponent can't tell what the card is.
+                (game.getPendingDecision() as SelectCardsDecision).options.size shouldBe 0
+                game.skipSelection()
 
                 val id = game.findPermanent("Skyclave Invader")!!
                 game.state.getEntity(id)!!.get<CardComponent>()!!.name shouldBe "Skyclave Invader"

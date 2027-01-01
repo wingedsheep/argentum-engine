@@ -105,7 +105,9 @@ class HeraldsHornScenarioTest : FunSpec({
         d.passPriorityUntil(Step.UPKEEP, you)
         d.bothPass()
 
-        (d.pendingDecision is SelectCardsDecision) shouldBe false
+        // Asked with nothing to pick, so that the opponent can't tell what the card is.
+        d.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>().options shouldBe emptyList()
+        d.submitCardSelection(you, emptyList()).error shouldBe null
         d.getHand(you).contains(courser) shouldBe false
         d.state.getLibrary(you).first() shouldBe courser
     }

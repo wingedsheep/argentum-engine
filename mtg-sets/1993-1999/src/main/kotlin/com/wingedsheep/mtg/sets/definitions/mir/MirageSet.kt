@@ -28,7 +28,8 @@ object MirageSet : MtgSet {
     override val block = "Mirage"
 
     // The original packs have no mythic or basic land slot (mtg.wtf/pack/mir).
-    override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 11, mythicChance = 0.0)
+    override val boosterStrategy: BoosterStrategy =
+        StandardBooster(commons = 11, mythicChance = 0.0, commonOfEachColorChance = 0.55)
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

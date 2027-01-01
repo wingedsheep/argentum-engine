@@ -1,6 +1,8 @@
 package com.wingedsheep.mtg.sets.definitions.inv
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.sdk.limited.BoosterStrategy
+import com.wingedsheep.sdk.limited.StandardBooster
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
@@ -56,6 +58,13 @@ object InvasionSet : MtgSet {
             colors = setOf(Color.WHITE),
         ),
     )
+
+    /**
+     * 11 commons, 3 uncommons and a rare. The color chance matches Invasion's print runs, whose packs miss a color of
+     * common about three times in ten (https://www.lethe.xyz/mtg/collation/inv.html).
+     */
+    override val boosterStrategy: BoosterStrategy =
+        StandardBooster(commons = 11, mythicChance = 0.0, commonOfEachColorChance = 0.4)
 
     private const val CARDS_PACKAGE = "com.wingedsheep.mtg.sets.definitions.inv.cards"
 }

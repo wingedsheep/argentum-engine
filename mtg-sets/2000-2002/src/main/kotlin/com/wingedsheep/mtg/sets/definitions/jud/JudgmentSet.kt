@@ -25,8 +25,10 @@ object JudgmentSet : MtgSet {
     override val block = "Odyssey"
     override val basicLandsFallbackCode = "ODY"
 
-    // Each foil takes a slot of its own rarity (mtg.wtf/pack/jud).
-    override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 11, mythicChance = 0.0)
+    // Each foil takes a slot of its own rarity (mtg.wtf/pack/jud). The color chance matches the print runs, whose
+    // packs miss a color of common a third of the time (https://www.lethe.xyz/mtg/collation/jud.html).
+    override val boosterStrategy: BoosterStrategy =
+        StandardBooster(commons = 11, mythicChance = 0.0, commonOfEachColorChance = 0.3)
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

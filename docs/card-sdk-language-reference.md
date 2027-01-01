@@ -593,9 +593,12 @@ layout and odds from WotC's "Collecting …" articles and print-sheet checklists
 aren't in the engine, and the basic-land slot of a set whose land slot holds only basics (basics are supplied at deck
 building). The strategies compose:
 
-**A common of each color** — `StandardBooster(commonOfEachColor = true)` puts at least one common of each color in
-every pack, as the sheets of sets like Torment do, and still opens every common equally often: the other common slots
-favor the colors with more commons.
+**A common of each color** — print sheets lay commons out in repeating color orders and a pack takes neighbors, so
+paper packs miss a color far less often than independent draws do. `StandardBooster(commonOfEachColorChance = …)` is how
+often a pack is sure to hold a common of each color; the rest draw independently, and every common still opens equally
+often. The default of 1 fits most sets. A set whose published print runs
+(<https://www.lethe.xyz/mtg/collation/>) give a lower share passes `(paper - independent) / (1 - independent)`: Scars of
+Mirrodin 0.15, Return to Ravnica 0.5. Pass 0 for sets of gold or hybrid commons and for packs of fewer than five commons.
 
 **Dedicated-slot boosters** — `DedicatedSlotBooster(base, slots)` adds slots that each draw from their own print
 sheet to a `StandardBooster` or `PlayBooster` base. A `DedicatedSlot(sheet, rarityWeights, rareChance, sharedRarities,
@@ -627,11 +630,20 @@ usually an ordinary common and only sometimes a sheet card. In use:
 - Strixhaven: School of Mages — base `StandardBooster(10, 3)` (its Mystical Archive slot opens a common) and a
   `HasSubtype(Subtype.LESSON)` slot weighted 1233 C / 90 R / 9 M; uncommon Lessons stay in the uncommon slots.
 
-**Print-sheet boosters** — `PrintSheetBooster(sheets)` collates straight from paper print sheets for the sets that
-predate rarity slots: each `PrintSheet(slots, cardCounts)` opens `slots` names with probability proportional to how
-many times each was printed on the sheet (art variants summed). Arabian Nights, Antiquities, The Dark and Fallen
-Empires open 8-card packs (6 from the common sheet, 2 from the uncommon sheet — Scryfall's "rare" there is a scarcer
-uncommon-sheet card); Legends opens 11 / 3 / 1 from its three sheets with the C2/U2 doubling.
+**Print-sheet boosters** — `PrintSheetBooster(sheets, basicLands)` collates straight from paper print sheets for the
+sets that predate rarity slots. Each `BoosterSheet` fills its `slots`:
+
+- `StripedSheet(slots, rows, stripeHeights, splitAfterRow)` is a sheet whose layout is known. A pack takes neighbors off
+  it the way the printer did: a stripe a few rows high, column by column, then the stripe above. Cards open as often as
+  they are printed, the layout decides which ones share a pack, and a card printed twice close together can repeat in
+  one. `splitAfterRow` cuts the sheet into halves that never share a pack (Legends' uncommons). Used by Alpha, Beta,
+  Arabian Nights, Antiquities, Legends, The Dark and Fallen Empires.
+- `PrintSheet(slots, cardCounts)` is a sheet of which only the print runs are known: independent draws weighted by count,
+  never repeating a name. Used by Homelands and Alliances.
+
+`basicLands` supplies the basics printed among the spells, which the generator strips from the pool: about four of an
+Alpha or Beta pack's "commons" are basics, and the rare can be an Island. Scryfall's "rare" in the 8-card sets is a
+scarcer card of the uncommon sheet.
 
 **Play Booster wildcard odds** — `PlayBooster(commons, uncommons, raresOrMythics, mythicChance, wildcardSlots)` rolls
 each wildcard from its own rarity mix in `wildcardSlots` (relative odds per `Rarity`). The default pair is the
@@ -25089,8 +25101,8 @@ and power/toughness stickers in layer 7b. Copies do not inherit these markers.
   its own snapshot can't-attack floating effect (Fight or Flight / Stand or Fall; creatures entering after the
   split are unaffected).
 - `SelectFromCollectionEffect(from, into, selectCount?, allowZero?, alwaysPrompt?, restrictions?)` *(SDK-internal step; cards use `Effects.Pipeline { chooseExactly/chooseUpTo/chooseAnyNumber/chooseRandom/chooseSpell/selectAll }` — §5.5.)* — let a player pick
-  from a collection. Over cards some player can't see — a pool a filter built from a hand or library (a search), or a
-  filter reading looked-at library cards — the engine asks as if `alwaysPrompt` were set, never skipping the
+  from a collection. Over cards some player can't see — a pool a filter built from a hand or library (a search, or a
+  separate `filter` step over a look or a hand), or a filter reading looked-at library cards — the engine asks as if `alwaysPrompt` were set, never skipping the
   question or picking for the player: nothing eligible is offered as a forced empty pick ("Fail to find" for a search,
   CR 701.23b) and exactly-enough as a forced pick-all, both of which auto-answer. Whether a question is asked never
   depends on hidden cards (#3340). `restrictions` (`List<SelectionRestriction>`) cap and trim the picks server-side: `OnePerCardType` ("for each card type": each pick
