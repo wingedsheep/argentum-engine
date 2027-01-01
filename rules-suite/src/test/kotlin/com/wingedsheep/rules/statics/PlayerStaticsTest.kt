@@ -527,6 +527,13 @@ class PlayerStaticsTest : RulesTest({
             }
             you.life shouldBe 18
         }
+        rule("112.2", "give keywords to the spells you cast, not to those cast from a card you own") {
+            val bolt = opponent.hasInExile(damageSpell(3))
+            listOf(you, opponent).forEach { it.controls(static(GrantKeywordToOwnSpells(Keyword.LIFELINK, Filter.InstantOrSorcery))) }
+            you.does(bolt) { Effects.Pipeline { run(Effects.GrantMayPlayFromExile(gather(CardSource.ChosenTargets))) } }
+            you.resolves(bolt, opponent, paying = "")
+            (you.life to opponent.life) shouldBe (23 to 17)
+        }
         rule("609.4b", "spend mana as any color only on someone else's spell or a borrowed permanent") {
             you.controls(static(SpendManaAsColor(null, null, unownedOnly = true)))
             val rock = artifact("{G}") {

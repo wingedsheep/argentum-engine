@@ -378,9 +378,10 @@ internal class CastRecords(
             }
         }
         if (action.useWithoutPayingManaCost) {
-            costCalculator.oncePerTurnFreeCastSourceToConsume(newState, action.playerId, cardDef, castFromZone)?.let { source ->
-                newState = newState.updateEntity(source) { c -> c.with(MayCastWithoutPayingCostUsedThisTurnComponent) }
-            }
+            costCalculator.oncePerTurnFreeCastSourceToConsume(originState, action.playerId, cardDef, castFromZone)
+                // The source may have been sacrificed to pay the spell's other costs.
+                ?.takeIf { it in newState.getBattlefield() }
+                ?.let { source -> newState = newState.updateEntity(source) { it.with(MayCastWithoutPayingCostUsedThisTurnComponent) } }
         }
 
         if (authorization.graveyardRoute == CastSourceRoute.GRAVEYARD_PERMISSION) {

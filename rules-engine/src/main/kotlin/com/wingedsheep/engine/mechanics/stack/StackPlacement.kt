@@ -279,7 +279,7 @@ internal object StackPlacement {
         val events = mutableListOf<GameEvent>(
             SpellCopiedEvent(
                 copyEntityId = copyId,
-                cardName = copiedCardComp.name,
+                cardName = if (copiedSpellComp.castFaceDown) com.wingedsheep.engine.state.FACE_DOWN_DISPLAY_NAME else copiedCardComp.name,
                 controllerId = copyController,
                 originalSpellId = sourceSpellId,
                 copyIndex = copyIndex,
@@ -365,11 +365,11 @@ internal object StackPlacement {
                     sourceZone = sourceZone,
                 )
             )
-        }
-
-        if (CrimeDetector.isCrime(newState, ability.controllerId, targets)) {
-            events.add(CommitCrimeEvent(ability.controllerId, abilityId, ability.sourceName))
-            newState = recordCrime(newState, ability.controllerId)
+            // Activating it is what commits the crime (CR 700.13), so a copy commits none.
+            if (CrimeDetector.isCrime(newState, ability.controllerId, targets)) {
+                events.add(CommitCrimeEvent(ability.controllerId, abilityId, ability.sourceName))
+                newState = recordCrime(newState, ability.controllerId)
+            }
         }
 
         if (targets.isNotEmpty()) {

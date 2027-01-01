@@ -942,7 +942,7 @@ class CastZoneResolver(
         if (dealt.isNullOrEmpty()) return false
         val spellTypes = state.projectedState
             .withCrossZoneSubtypes(state, cardId, com.wingedsheep.engine.mechanics.mana.paymentSubtypesOf(cardComponent))
-            .filter { CardType.CREATURE in Subtype.correlatedCardTypes(it) }
+            .filter(Subtype::isCreatureType)
         return spellTypes.any { type -> dealt.any { it.equals(type, ignoreCase = true) } }
     }
 

@@ -990,10 +990,9 @@ object DamageUtils {
         // permanent spell is popped from it as it resolves) — so gate on the component, not stack
         // membership.
         val spellOnStack = container.get<SpellOnStackComponent>() ?: return false
-        val controllerId = container.get<ControllerComponent>()?.playerId ?: spellOnStack.casterId
         val cardDef = container.get<CardComponent>()
             ?.let { cardRegistry.getCard(it.cardDefinitionId) } ?: return false
-        return GrantedKeywordResolver(cardRegistry).hasKeyword(state, controllerId, cardDef, keyword, sourceId)
+        return GrantedKeywordResolver(cardRegistry).hasKeyword(state, spellOnStack.casterId, cardDef, keyword, sourceId)
     }
 
     /**

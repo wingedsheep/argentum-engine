@@ -833,10 +833,7 @@ class StateProjector {
             val candidates = buildList {
                 if (reach.includeControlledSpells) {
                     state.stack.filterTo(this) { id ->
-                        val container = state.getEntity(id)
-                        container?.has<SpellOnStackComponent>() == true &&
-                            (container.get<ControllerComponent>()?.playerId
-                                ?: container.get<SpellOnStackComponent>()?.casterId) == controllerId
+                        state.getEntity(id)?.get<SpellOnStackComponent>()?.casterId == controllerId
                     }
                 }
                 if (reach.includeOwnedCardsOutsideBattlefield) {

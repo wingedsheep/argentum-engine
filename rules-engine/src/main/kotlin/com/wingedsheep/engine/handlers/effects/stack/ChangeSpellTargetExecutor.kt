@@ -5,9 +5,9 @@ import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.handlers.DecisionHandler
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
+import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
 import com.wingedsheep.engine.handlers.TargetFinder
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.state.components.stack.TargetsComponent
@@ -78,8 +78,7 @@ class ChangeSpellTargetExecutor(
         // 5. Find all other creatures on the battlefield as legal new targets
         val currentTargetId = singleTarget.entityId
         val requirement = targetsComponent?.requirementsAsRead(state, targetSpell.spellEntityId)?.singleOrNull()
-        val spellController = spellEntity.get<ControllerComponent>()
-            ?.playerId ?: context.controllerId
+        val spellController = TargetResolutionUtils.stackObjectController(state, targetSpell.spellEntityId) ?: context.controllerId
         val candidates = requirement?.let {
             targetFinder.findLegalTargets(state, it, spellController, targetSpell.spellEntityId)
         } ?: state.getBattlefield()

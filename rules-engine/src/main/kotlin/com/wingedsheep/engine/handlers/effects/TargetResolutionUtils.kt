@@ -418,6 +418,7 @@ object TargetResolutionUtils {
         val triggerId = context.triggeringEntityId ?: return null
         val entity = state.getEntity(triggerId) ?: return null
         state.projectedState.getController(triggerId)?.let { return it }
+        entity.get<SpellOnStackComponent>()?.let { return it.casterId }
         entity.get<ControllerComponent>()?.playerId?.let { return it }
         // An activated ability's stack entity is a bare container with no
         // ControllerComponent. "That artifact's controller" (Haunting Wind, Artifact
