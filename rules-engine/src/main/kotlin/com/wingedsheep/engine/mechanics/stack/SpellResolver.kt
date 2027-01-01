@@ -223,10 +223,8 @@ internal class SpellResolver(
         newState = restoreDfcFrontFace(newState, cardRegistry, spellId)
         newState = com.wingedsheep.engine.mechanics.PrototypeCasts.end(newState, spellId)
         newState = com.wingedsheep.engine.mechanics.SplitSpellCasts.end(newState, spellId)
-        if (destZone == Zone.GRAVEYARD) {
-            newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
-                .recordSpellGraveyardArrival(newState, spellId, ownerId)
-        }
+        newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
+            .recordSpellArrival(newState, spellId, ownerId, destZone, cardRegistry)
         val destinationObject = newState.objectRef(spellId)
         // A card-intrinsic redirect into the library shuffles the card in (Progenitus).
         val shuffledIn = fizzleRedirect.libraryPlacementFor(destZone) ==

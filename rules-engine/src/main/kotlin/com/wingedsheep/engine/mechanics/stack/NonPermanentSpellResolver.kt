@@ -402,7 +402,7 @@ internal class NonPermanentSpellResolver(
         // move before PhantomCardCopiesCheck removes it (CR 707.10a). It leaves no card for
         // permissions, links or recasts. Use the state with the spell still on the stack.
         if (isCopy) {
-            val (moved, event) = StackExitRider.moveOffStack(state, spellId, ownerId, destinationZone)
+            val (moved, event) = StackExitRider.moveOffStack(state, spellId, ownerId, destinationZone, cardRegistry)
                 ?: return ExecutionResult.success(state)
             return ExecutionResult.success(moved, listOf(event))
         }
@@ -425,10 +425,8 @@ internal class NonPermanentSpellResolver(
         // here, so it turns back to its front face here.
         newState = restoreDfcFrontFace(newState, cardRegistry, spellId)
         newState = com.wingedsheep.engine.mechanics.SplitSpellCasts.end(newState, spellId)
-        if (destinationZone == Zone.GRAVEYARD) {
-            newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
-                .recordSpellGraveyardArrival(newState, spellId, ownerId)
-        }
+        newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
+            .recordSpellArrival(newState, spellId, ownerId, destinationZone, cardRegistry)
         val destinationObject = newState.objectRef(spellId)
         newState = applyOwnDestinationRiders(
             state, newState, spellId, spellComponent, cardComponent, ownerId, resolvedScript, destinationZone,
@@ -1006,6 +1004,8 @@ internal class NonPermanentSpellResolver(
         // popped off the stack (it is in no zone), so place it in its owner's exile — the source
         // zone [returnDfcFace] is built to flip-and-return from.
         working = working.addToZone(ZoneKey(ownerId, Zone.EXILE), spellId)
+        working = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
+            .recordSpellArrival(working, spellId, ownerId, Zone.EXILE, cardRegistry)
 
         // A DFC spell on the stack carries no DoubleFacedComponent yet (it's stamped on ETB); add
         // one on its front face so returnDfcFace can flip it to the back face.

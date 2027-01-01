@@ -571,6 +571,14 @@ class SpellCostsTest : RulesTest({
             cast(AdditionalCost.BeholdAndExile(creatures), costs(beholding = listOf(card)))
             card.zone shouldBe Zone.EXILE
         }
+        rule("400.7", "beholding a creature and exiling it, which leaves the battlefield like any other") {
+            val beheld = you.controls(creature(2, 2)).withCounters(CounterType.PLUS_ONE_PLUS_ONE, 2)
+            val printed = beheld.name
+            you.does(beheld, you.controls(creature(1, 1))) { it, other -> Effects.EachPermanentBecomesCopyOfTarget(other, affected = it) }
+            cast(AdditionalCost.BeholdAndExile(creatures), costs(beholding = listOf(beheld)))
+            Triple(beheld.zone, beheld.counters(), beheld.name) shouldBe Triple(Zone.EXILE, 0, printed)
+            state.nonlandPermanentLeftBattlefieldThisTurn shouldBe true
+        }
         fact("an opponent gaining life") {
             you.resolves(costing(Costs.additional.OthersGainLife(3)))
             (you.life to opponent.life) shouldBe (21 to 23)

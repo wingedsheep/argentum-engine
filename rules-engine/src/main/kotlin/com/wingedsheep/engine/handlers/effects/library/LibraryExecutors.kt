@@ -102,7 +102,7 @@ class LibraryExecutors(
         MoveCollectionExecutor(zones, cardRegistry = cardRegistry, targetFinder = targetFinder),
         FilterCollectionExecutor(predicateEvaluator = zones.predicateEvaluator, cardRegistry = cardRegistry),
         ChooseOnePerCategoryExecutor(predicateEvaluator = zones.predicateEvaluator),
-        PutOnTopOrBottomOfLibraryExecutor(),
+        PutOnTopOrBottomOfLibraryExecutor(cardRegistry),
         StoreNumberExecutor(amountEvaluator = zones.predicateEvaluator.amounts),
         StorePlayerExecutor(zones.predicateEvaluator),
         StoreCardNameExecutor(),

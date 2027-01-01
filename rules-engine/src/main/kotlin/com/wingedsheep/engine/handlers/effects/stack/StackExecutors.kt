@@ -55,7 +55,7 @@ class StackExecutors(
         MarkSpellExileWithCountersExecutor(),
         MarkSpellExileOnResolveExecutor(),
         EncodeOnCreatureExecutor(),
-        ReturnSpellToOwnersHandExecutor(),
+        ReturnSpellToOwnersHandExecutor(cardRegistry),
         ReturnSpellOrPermanentToOwnersHandExecutor(zones, cardRegistry, targetFinder = targetFinder)
     )
 }

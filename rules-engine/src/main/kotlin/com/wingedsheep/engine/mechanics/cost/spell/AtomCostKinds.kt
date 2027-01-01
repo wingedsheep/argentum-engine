@@ -12,7 +12,6 @@ import com.wingedsheep.engine.core.CardsRevealedEvent
 import com.wingedsheep.engine.core.CountersAddedEvent
 import com.wingedsheep.engine.core.CountersRemovedEvent
 import com.wingedsheep.engine.core.PlayerActionTakenEvent
-import com.wingedsheep.engine.core.ZoneChangeEvent
 import com.wingedsheep.engine.core.tap
 import com.wingedsheep.engine.handlers.CostHandler
 import com.wingedsheep.engine.handlers.PredicateContext
@@ -31,7 +30,6 @@ import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.ExiledFromZoneComponent
 import com.wingedsheep.engine.state.components.stack.captureCardSnapshots
 import com.wingedsheep.engine.state.components.stack.captureEntitySnapshots
 import com.wingedsheep.sdk.core.CounterType
@@ -77,38 +75,15 @@ internal fun handCandidates(
 }
 
 /**
- * Moves each of [cardIds] from the payer's [fromZone] to their exile, stamping the origin zone the
- * way `ZoneTransitionService` does so a later "return it to its previous zone" knows where it was.
+ * Exiles each of [cardIds] as part of the cost. A full zone transition wherever it comes from (CR 400.7):
+ * a permanent loses its counters and Auras and a copy reverts, and a card leaving a graveyard counts as
+ * one that did.
  */
-internal fun exileFromOwnZone(ledger: SpellCostLedger, cardIds: List<EntityId>, fromZone: Zone) {
+internal fun exileForCost(ledger: SpellCostLedger, cardIds: List<EntityId>) {
     for (cardId in cardIds) {
-        val card = ledger.state.getEntity(cardId)?.get<CardComponent>() ?: continue
-        if (fromZone == Zone.BATTLEFIELD) {
-            // Leaving the battlefield is a full zone transition (CR 400.7): counters and Auras
-            // fall off and a copy reverts, exactly as for any other exile of a permanent.
-            val transition = ledger.zones.moveToZone(ledger.state, cardId, Zone.EXILE)
-            ledger.state = transition.state
-            ledger.events.addAll(transition.events)
-            continue
-        }
-        val sourceZone = ZoneKey(ledger.playerId, fromZone)
-        val exileZone = ZoneKey(ledger.playerId, Zone.EXILE)
-
-        var state = ledger.state.removeFromZone(sourceZone, cardId)
-        val oldObjectRef = state.objectRef(cardId)
-        state = state.addToZone(exileZone, cardId)
-        state = state.updateEntity(cardId) { c -> c.with(ExiledFromZoneComponent(fromZone)) }
-        ledger.state = state
-
-        ledger.events.add(ZoneChangeEvent(
-            entityId = cardId,
-            entityName = card.name,
-            fromZone = fromZone,
-            toZone = Zone.EXILE,
-            ownerId = ledger.playerId,
-            oldObject = oldObjectRef,
-            newObject = state.objectRef(cardId)
-        ))
+        val transition = ledger.zones.moveToZone(ledger.state, cardId, Zone.EXILE)
+        ledger.state = transition.state
+        ledger.events.addAll(transition.events)
     }
 }
 
@@ -520,7 +495,7 @@ internal object ExileFromCostKind : SpellCostKind<CostAtom.ExileFrom> {
         if (cost.zone == Zone.BATTLEFIELD) {
             ledger.exiledAsCostSnapshots.addAll(captureEntitySnapshots(exiledCards, ledger.state))
         }
-        exileFromOwnZone(ledger, exiledCards, cost.zone)
+        exileForCost(ledger, exiledCards)
         if (cost.linkToSource && exiledCards.isNotEmpty()) {
             ledger.state = ledger.state.updateEntity(ledger.action.cardId) { c ->
                 val existing = c.get<LinkedExileComponent>()?.exiledIds.orEmpty()

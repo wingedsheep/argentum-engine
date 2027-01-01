@@ -14,7 +14,6 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.stack.*
-import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.EntersAsCopy
@@ -169,10 +168,8 @@ internal class PermanentSpellResolver(
             spellId, name, Zone.STACK, destZone, ownerId,
             oldObject = state.objectRef(spellId), newObject = newState.objectRef(spellId)
         )
-        if (destZone == Zone.GRAVEYARD) {
-            newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
-                .recordSpellGraveyardArrival(newState, spellId, ownerId)
-        }
+        newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
+            .recordSpellArrival(newState, spellId, ownerId, destZone, cardRegistry)
         if (destZone == Zone.EXILE && redirect.linkSourceId != null) {
             newState = com.wingedsheep.engine.handlers.effects.ZoneMovementUtils
                 .linkExiledToSource(newState, spellId, redirect.linkSourceId)

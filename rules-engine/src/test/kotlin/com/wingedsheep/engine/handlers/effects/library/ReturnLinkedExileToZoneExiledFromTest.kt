@@ -284,9 +284,8 @@ class ReturnLinkedExileToZoneExiledFromTest : FunSpec({
     }
 
     test("cards swept into exile by an opponents'-graveyards effect still remember the graveyard") {
-        // ExileOpponentsGraveyardsExecutor moves cards with a bare addToZone rather than through
-        // ZoneTransitionService. Without its own origin stamp these would take the BATTLEFIELD
-        // fallback — i.e. a return would *reanimate* a graveyard card.
+        // Without an origin stamp these would take the BATTLEFIELD fallback:
+        // a return would *reanimate* a graveyard card.
         var state = baseState()
         val cardId = EntityId.generate()
         state = state.withEntity(
@@ -295,7 +294,7 @@ class ReturnLinkedExileToZoneExiledFromTest : FunSpec({
         )
         state = state.addToZone(ZoneKey(ownerId, Zone.GRAVEYARD), cardId)
 
-        val swept = ExileOpponentsGraveyardsExecutor()
+        val swept = ExileOpponentsGraveyardsExecutor(zones)
             .execute(state, ExileOpponentsGraveyardsEffect, context())
         swept.outcome shouldBe Outcome.Done
         swept.state.getEntity(cardId)?.get<ExiledFromZoneComponent>()?.zone shouldBe Zone.GRAVEYARD

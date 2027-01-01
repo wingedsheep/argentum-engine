@@ -9,7 +9,6 @@ import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.core.ManaSpentEvent
 import com.wingedsheep.engine.core.PaymentStrategy
 import com.wingedsheep.engine.core.PlotCard
-import com.wingedsheep.engine.core.ZoneChangeEvent
 import com.wingedsheep.engine.core.EngineServices
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
@@ -49,6 +48,7 @@ import kotlin.reflect.KClass
  * on the resulting battlefield permanent (only read sites in exile look at it).
  */
 class PlotCardHandler(
+    private val zones: com.wingedsheep.engine.handlers.effects.ZoneTransitionService,
     private val cardRegistry: CardRegistry,
     private val manaSolver: ManaSolver,
     private val manaAbilitySideEffectExecutor: com.wingedsheep.engine.mechanics.mana.ManaAbilitySideEffectExecutor,
@@ -237,22 +237,9 @@ class PlotCardHandler(
         // Move card from its source zone (hand, or the top of the library for Fblthp) → owner's
         // exile (face-up; plotted cards are public). The source zone is keyed under the acting
         // player, who is the owner of their own hand/library.
-        val fromZoneKey = ZoneKey(action.playerId, source.zone)
-        val exileZone = ZoneKey(ownerId, Zone.EXILE)
-        currentState = currentState.removeFromZone(fromZoneKey, action.cardId)
-        val oldObjectRef = currentState.objectRef(action.cardId)
-        currentState = currentState.addToZone(exileZone, action.cardId)
-        events.add(
-            ZoneChangeEvent(
-                entityId = action.cardId,
-                entityName = cardComponent.name,
-                fromZone = source.zone,
-                toZone = Zone.EXILE,
-                ownerId = ownerId,
-                oldObject = oldObjectRef,
-                newObject = currentState.objectRef(action.cardId)
-            )
-        )
+        val moved = zones.moveToZone(currentState, action.cardId, Zone.EXILE)
+        currentState = moved.state
+        events.addAll(moved.events)
 
         // Stamp plotted-state components and grant the free-cast permission.
         currentState = currentState.updateEntity(action.cardId) { c ->
@@ -284,6 +271,7 @@ class PlotCardHandler(
     companion object {
         fun create(services: EngineServices): PlotCardHandler {
             return PlotCardHandler(
+                services.zones,
                 services.cardRegistry,
                 services.manaSolver,
                 services.manaAbilitySideEffectExecutor,

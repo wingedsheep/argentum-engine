@@ -13,7 +13,6 @@ import com.wingedsheep.engine.core.PaymentStrategy
 import com.wingedsheep.engine.core.SuspendCardChooseXContinuation
 import com.wingedsheep.engine.core.SuspendCardFromHand
 import com.wingedsheep.engine.core.TurnManager
-import com.wingedsheep.engine.core.ZoneChangeEvent
 import com.wingedsheep.engine.core.suspendForDecision
 import com.wingedsheep.engine.handlers.effects.library.markSuspended
 import com.wingedsheep.engine.handlers.actions.ActionHandler
@@ -102,6 +101,7 @@ internal fun maxAffordableSuspendX(
  * when the last is removed (by whatever), let its owner play the card for free.
  */
 class SuspendCardFromHandHandler(
+    private val zones: com.wingedsheep.engine.handlers.effects.ZoneTransitionService,
     private val cardRegistry: CardRegistry,
     private val manaSolver: ManaSolver,
     private val manaAbilitySideEffectExecutor: ManaAbilitySideEffectExecutor,
@@ -321,22 +321,9 @@ class SuspendCardFromHandHandler(
         )
 
         // Move the card from hand → owner's exile (face up — a suspended card is public).
-        val fromZoneKey = ZoneKey(action.playerId, Zone.HAND)
-        val exileZone = ZoneKey(ownerId, Zone.EXILE)
-        currentState = currentState.removeFromZone(fromZoneKey, action.cardId)
-        val oldObjectRef = currentState.objectRef(action.cardId)
-        currentState = currentState.addToZone(exileZone, action.cardId)
-        events.add(
-            ZoneChangeEvent(
-                entityId = action.cardId,
-                entityName = cardComponent.name,
-                fromZone = Zone.HAND,
-                toZone = Zone.EXILE,
-                ownerId = ownerId,
-                oldObject = oldObjectRef,
-                newObject = currentState.objectRef(action.cardId)
-            )
-        )
+        val moved = zones.moveToZone(currentState, action.cardId, Zone.EXILE)
+        currentState = moved.state
+        events.addAll(moved.events)
 
         // Put N time counters on it (CR 702.62a). Never the "first counter this turn" for a
         // Stalwart Successor-style trigger — the card isn't a creature while sitting in exile.
@@ -369,6 +356,7 @@ class SuspendCardFromHandHandler(
     companion object {
         fun create(services: EngineServices): SuspendCardFromHandHandler {
             return SuspendCardFromHandHandler(
+                services.zones,
                 services.cardRegistry,
                 services.manaSolver,
                 services.manaAbilitySideEffectExecutor,

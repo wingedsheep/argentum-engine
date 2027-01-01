@@ -29,7 +29,6 @@ import com.wingedsheep.engine.state.permissions.activeMayPlayFor
 import com.wingedsheep.engine.state.permissions.matchingExileGrantsFor
 import com.wingedsheep.engine.state.permissions.spendCappedMayPlayFor
 import com.wingedsheep.engine.state.permissions.oncePerTurnGranterToSpend
-import com.wingedsheep.engine.state.permissions.hasMayPlayFor
 import com.wingedsheep.engine.state.permissions.matchesEntersTappedRiders
 import com.wingedsheep.engine.state.permissions.mayPlayEntersTappedRiders
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
@@ -43,7 +42,6 @@ import com.wingedsheep.engine.state.components.battlefield.GraveyardPlayPermissi
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.scripting.EntersAsCopy
 import com.wingedsheep.sdk.scripting.EntersTapped
-import com.wingedsheep.sdk.scripting.ChoiceType
 import com.wingedsheep.sdk.scripting.EntersWithChoice
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.engine.legalactions.utils.LandDropUtils
@@ -259,6 +257,10 @@ class PlayLandHandler(
             ZoneKey(action.playerId, fromZone)
         }
         newState = newState.removeFromZone(sourceZoneKey, action.cardId)
+        if (fromZone == Zone.GRAVEYARD) {
+            newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
+                .recordLeftGraveyard(newState, action.cardId, sourceZoneKey.ownerId, printedCardComponent)
+        }
 
         // A land played from a face-down exile enters face up as the real land, never as a face-down
         // 2/2. Black Cat, Cunning Thief exiles cards face down (HIDDEN) and lets you play them; lands

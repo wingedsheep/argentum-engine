@@ -1870,7 +1870,6 @@ class CostHandler(
 
         val lookBack = if (fromZone == Zone.BATTLEFIELD) zones.freezeLookBack(state, toExile) else emptyMap()
         for (cardId in toExile) {
-            val owner = ownerOf.getValue(cardId)
             if (fromZone == Zone.STACK) {
                 // Exiled the way "exile target spell" exiles one: off the stack, not countered,
                 // so it never resolves; a spell's cast-time rider (bestow, prototype) ends with it.
@@ -1880,32 +1879,14 @@ class CostHandler(
                 events.addAll(exiled.events)
                 continue
             }
-            if (fromZone == Zone.BATTLEFIELD || !atom.exiles) {
-                // A permanent leaving the battlefield is a full zone transition (CR 400.7): its
-                // counters and Auras fall off, a copy reverts, and the departure carries the
-                // last-known snapshot the resolving ability reads "the exiled creature" from.
-                // A processor cost's card goes to its owner's graveyard the same way, so a
-                // graveyard replacement (Rest in Peace) still applies to it.
-                val transition = zones.moveToZone(newState, cardId, atom.destination, ZoneEntryOptions(lookBackGrants = lookBack[cardId]))
-                newState = transition.state
-                events.addAll(transition.events)
-                continue
-            }
-            val cardName = newState.getEntity(cardId)?.get<CardComponent>()?.name ?: "Card"
-            newState = newState.removeFromZone(ZoneKey(owner, fromZone), cardId)
-            val oldObjectRef = newState.objectRef(cardId)
-            newState = newState.addToZone(ZoneKey(owner, Zone.EXILE), cardId)
-            events.add(
-                ZoneChangeEvent(
-                    entityId = cardId,
-                    entityName = cardName,
-                    fromZone = fromZone,
-                    toZone = Zone.EXILE,
-                    ownerId = owner,
-                    oldObject = oldObjectRef,
-                    newObject = newState.objectRef(cardId)
-                )
-            )
+            // A full zone transition wherever it comes from (CR 400.7): a permanent's counters and
+            // Auras fall off, a copy reverts, and the departure carries the last-known snapshot the
+            // resolving ability reads "the exiled creature" from. A processor cost's card goes to its
+            // owner's graveyard the same way, so a graveyard replacement (Rest in Peace) applies.
+            val destination = if (atom.exiles) Zone.EXILE else atom.destination
+            val transition = zones.moveToZone(newState, cardId, destination, ZoneEntryOptions(lookBackGrants = lookBack[cardId]))
+            newState = transition.state
+            events.addAll(transition.events)
         }
 
         return CostPaymentResult.success(newState, manaPool, events)

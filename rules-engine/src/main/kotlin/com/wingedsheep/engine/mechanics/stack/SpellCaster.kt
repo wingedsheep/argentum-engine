@@ -850,11 +850,14 @@ internal class SpellCaster(
             // exit in ZoneTransitionService covers the spell that does resolve. Every read of the
             // grant (CastSpellHandler's rider freeze, the once-per-turn source) happens against the
             // pre-cast state, so this prune can't strip a permission out from under its own cast.
-            return state.removeFromZone(graveyardZone, cardId)
+            val removed = state.removeFromZone(graveyardZone, cardId)
                 .copy(
                     grantedStaticAbilities = state.grantedStaticAbilities
                         .filter { it.entityId != cardId }
                 )
+            val card = state.getEntity(cardId)?.get<CardComponent>() ?: return removed
+            return com.wingedsheep.engine.handlers.effects.ZoneTransitionService
+                .recordLeftGraveyard(removed, cardId, graveyardZone.ownerId, card)
         }
 
         // Check all players' exile zones (cards may be in another player's exile,

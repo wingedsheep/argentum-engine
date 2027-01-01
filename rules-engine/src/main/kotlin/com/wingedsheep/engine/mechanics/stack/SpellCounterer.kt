@@ -22,7 +22,6 @@ import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.components.identity.AfterResolveDestinationComponent
 import com.wingedsheep.engine.state.components.identity.CantBeCounteredComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.battlefield.ReplacementEffectSourceComponent
 import com.wingedsheep.engine.state.components.identity.CopyOfComponent
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.ExileCounteredSpellInstead
@@ -146,10 +145,8 @@ class SpellCounterer(
         newState = com.wingedsheep.engine.mechanics.PrototypeCasts.end(newState, spellId)
         newState = com.wingedsheep.engine.mechanics.SplitSpellCasts.end(newState, spellId)
         newState = restoreDfcFrontFace(newState, cardRegistry, spellId)
-        if (destZone == Zone.GRAVEYARD) {
-            newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
-                .recordSpellGraveyardArrival(newState, spellId, ownerId)
-        }
+        newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
+            .recordSpellArrival(newState, spellId, ownerId, destZone, cardRegistry)
         newState = newState.updateEntity(spellId) { c ->
             c.without<SpellOnStackComponent>()
                 .without<TextReplacementComponent>()
@@ -361,10 +358,8 @@ class SpellCounterer(
         newState = com.wingedsheep.engine.mechanics.PrototypeCasts.end(newState, spellId)
         newState = com.wingedsheep.engine.mechanics.SplitSpellCasts.end(newState, spellId)
         newState = restoreDfcFrontFace(newState, cardRegistry, spellId)
-        if (destZone == Zone.GRAVEYARD) {
-            newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
-                .recordSpellGraveyardArrival(newState, spellId, ownerId)
-        }
+        newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
+            .recordSpellArrival(newState, spellId, ownerId, destZone, cardRegistry)
         newState = newState.updateEntity(spellId) { c ->
             c.without<SpellOnStackComponent>()
                 .without<TextReplacementComponent>()
@@ -440,6 +435,8 @@ class SpellCounterer(
         newState = com.wingedsheep.engine.mechanics.PrototypeCasts.end(newState, spellId)
         newState = com.wingedsheep.engine.mechanics.SplitSpellCasts.end(newState, spellId)
         newState = restoreDfcFrontFace(newState, cardRegistry, spellId)
+        newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
+            .recordSpellArrival(newState, spellId, ownerId, Zone.EXILE, cardRegistry)
 
         // Remove stack components and optionally grant the counter's controller a free recast
         // (Kheru Spellsnatcher).
@@ -530,6 +527,8 @@ class SpellCounterer(
         newState = com.wingedsheep.engine.mechanics.PrototypeCasts.end(newState, spellId)
         newState = com.wingedsheep.engine.mechanics.SplitSpellCasts.end(newState, spellId)
         newState = restoreDfcFrontFace(newState, cardRegistry, spellId)
+        newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
+            .recordSpellArrival(newState, spellId, ownerId, Zone.EXILE, cardRegistry)
         newState = newState.updateEntity(spellId) { c ->
             c.without<SpellOnStackComponent>()
                 .without<TextReplacementComponent>()
@@ -695,6 +694,8 @@ class SpellCounterer(
         newState = com.wingedsheep.engine.mechanics.PrototypeCasts.end(newState, spellId)
         newState = com.wingedsheep.engine.mechanics.SplitSpellCasts.end(newState, spellId)
         newState = restoreDfcFrontFace(newState, cardRegistry, spellId)
+        newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
+            .recordSpellArrival(newState, spellId, ownerId, Zone.EXILE, cardRegistry)
         newState = newState.updateEntity(spellId) { c ->
             c.without<SpellOnStackComponent>()
                 .without<TextReplacementComponent>()

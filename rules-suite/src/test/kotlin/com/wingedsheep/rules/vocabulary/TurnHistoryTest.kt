@@ -198,6 +198,43 @@ class TurnHistoryTest : RulesTest({
         tallies("leaving a graveyard, for exile", TurnTracker.CARDS_LEFT_GRAVEYARD to 1, TurnTracker.CARDS_PUT_INTO_EXILE to 1) {
             you.does(you.hasInGraveyard(bear)) { Effects.Exile(it) }
         }
+        val leftForExile = { cards: Int -> arrayOf(TurnTracker.CARDS_LEFT_GRAVEYARD to cards, TurnTracker.CARDS_PUT_INTO_EXILE to cards) }
+        tallies("a spell cast from the graveyard and exiled as it resolves", *leftForExile(1), TurnTracker.CARDS_PUT_INTO_GRAVEYARD to 0) {
+            val card = you.hasInGraveyard(instant("{1}", text = { keywordAbility(KeywordAbility.flashback("{2}")) }) { effect = Effects.Nothing })
+            you.casts(card, paying = "{2}", with = via(AlternativeCostType.FLASHBACK))
+        }
+        tallies("cards delved", *leftForExile(2)) {
+            val cards = List(2) { you.hasInGraveyard(land()) }
+            you.casts(creature(1, 1, Keyword.DELVE, cost = "{2}"), paying = "") {
+                copy(alternativePayment = AlternativePaymentChoice(delvedCards = cards.map { it.id }))
+            }
+        }
+        tallies("cards exiled to activate an ability", *leftForExile(2)) {
+            val cards = List(2) { you.hasInGraveyard(bear) }
+            you.activates(you.controls(artifact { activatedAbility { cost = Costs.ExileFromGraveyard(2); effect = Effects.Nothing } })) {
+                copy(costPayment = costs(exiling = cards))
+            }
+        }
+        tallies("cards exiled to cast a spell", *leftForExile(1)) {
+            val card = you.hasInGraveyard(bear)
+            you.casts(creature(1, 1) { additionalCost(Costs.additional.ExileCards()) }) { copy(additionalCostPayment = costs(exiling = listOf(card))) }
+        }
+        tallies("a graveyard swept into exile", *leftForExile(2)) {
+            repeat(2) { you.hasInGraveyard(bear) }
+            opponent.does(Effects.ExileOpponentsGraveyards())
+        }
+        tallies("a land played from the graveyard", TurnTracker.CARDS_LEFT_GRAVEYARD to 1, TurnTracker.CARDS_PUT_INTO_EXILE to 0) {
+            you.controls(static(MayPlayLandsFromGraveyard))
+            you.plays(you.hasInGraveyard(land()))
+        }
+        tallies("cards plotted, foretold and suspended, and a spell exiled from the stack", TurnTracker.CARDS_PUT_INTO_EXILE to 4, TurnTracker.CARDS_LEFT_GRAVEYARD to 0) {
+            fun holding(ability: KeywordAbility) = you.holds(creature(2, 2, cost = "{4}") { keywordAbility(ability) })
+            val (plotted, foretold, suspended) = Triple(holding(KeywordAbility.plot("{1}")), holding(KeywordAbility.foretell("{1}")), holding(KeywordAbility.suspend("{1}", 3)))
+            you.takes("{1}") { PlotCard(it, plotted.id, PaymentStrategy.FromPool) }
+            you.takes("{2}") { ForetellCard(it, foretold.id, PaymentStrategy.FromPool) }
+            you.takes("{1}") { SuspendCardFromHand(it, suspended.id, PaymentStrategy.FromPool) }
+            you.casts(targeting(TargetFilter.SpellOnStack) { Effects.ExileTargetSpell() }, you.casts(bear))
+        }
         tallies("whether you scried or surveiled", TurnTracker.SCRIED_OR_SURVEILED to 1, TurnTracker.SURVEILED to 1) {
             you.does(Effects.Scry(1)); choose(); resolve()
             you.does(Effects.Surveil(1)); choose()
