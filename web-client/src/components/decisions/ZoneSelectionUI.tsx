@@ -47,8 +47,6 @@ interface ZoneSelectionUIProps {
   responsive: ResponsiveSizes
   /** Called when selection is confirmed */
   onConfirm: (selectedCards: EntityId[]) => void
-  /** Optional filter description (e.g., "Basic land card") */
-  filterDescription?: string
   /** Whether to show "Fail to Find" button (when minSelections is 0) */
   showFailToFind?: boolean
   /** Text for the confirm button */
@@ -100,7 +98,6 @@ export function ZoneSelectionUI({
   initialSelection = [],
   responsive,
   onConfirm,
-  filterDescription,
   showFailToFind = false,
   confirmText = 'Confirm Selection',
   failToFindText = 'Fail to Find',
@@ -323,14 +320,6 @@ export function ZoneSelectionUI({
             {c.cap}
           </span>
         ))}
-        {filterDescription && (
-          <>
-            <span style={{ color: '#666' }}>|</span>
-            <span style={{ color: '#666' }}>
-              {filterDescription}
-            </span>
-          </>
-        )}
       </div>
 
       {/* Card ribbon */}

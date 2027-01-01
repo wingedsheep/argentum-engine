@@ -587,10 +587,10 @@ data class DistributeDecision(
 ) : PendingDecision
 
 /**
- * Player must order objects (e.g., damage assignment order, scry).
+ * Player must order objects (e.g., cards put into a graveyard or on top of a library).
  *
  * @property objects The entity IDs that need to be ordered
- * @property cardInfo Optional card info for UI display (used for blocker ordering in combat)
+ * @property cardInfo Optional card info for UI display
  */
 @Serializable
 @SerialName("OrderObjectsDecision")

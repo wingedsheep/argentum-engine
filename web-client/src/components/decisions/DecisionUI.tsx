@@ -83,7 +83,7 @@ export function DecisionUI() {
     return <OrderTriggersUI key={pendingDecision.id} decision={pendingDecision} />
   }
 
-  // Handle OrderObjectsDecision (a graveyard, library or trigger order the server titles)
+  // Handle OrderObjectsDecision (the order of cards in a graveyard or library, planar cards or spell copies, titled by the server)
   if (pendingDecision.type === 'OrderObjectsDecision') {
     // The server supplies labels for other ordered zones, including graveyards.
     if (pendingDecision.context.phase === 'COMBAT' || pendingDecision.orderingTitle) {

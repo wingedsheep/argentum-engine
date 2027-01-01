@@ -9,8 +9,7 @@ package com.wingedsheep.ai.engine.advisor
  * **One advisor per card.** Lookup is a single map read, so a card claimed by two
  * advisors silently loses whichever registered first — including its `evaluateCast`
  * even when the winner only overrides `respondToDecision`. [register] therefore
- * throws on collision; combine the two advisors into one instead (see
- * `GiftCombatTrickAdvisor`, which delegates `evaluateCast` to `CombatTrickAdvisor`).
+ * throws on collision; combine the two advisors into one instead.
  */
 class CardAdvisorRegistry {
     private val advisors = mutableMapOf<String, CardAdvisor>()

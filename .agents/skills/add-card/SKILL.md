@@ -220,7 +220,7 @@ text read clearly)? What decisions follow (targeting, selecting, choosing, order
 decision type there?
 
 The components: `BattlefieldSelectionUI` / `BattlefieldTargetingUI` (permanents in play),
-`GraveyardTargetingUI`, hand-click flow, `LibrarySearchUI`, `MultiZoneSelectionUI`,
+`GraveyardTargetingUI`, hand-click flow, `ZoneSelectionUI`, `MultiZoneSelectionUI`,
 `BudgetModalDecisionUI`, `YesNoDecisionUI`, and the choose-color/number/option UIs.
 
 UX failures to catch:
