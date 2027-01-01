@@ -278,7 +278,8 @@ internal class ActivatedManaAbilityResolver(
 
         // Check for Damping Sphere-style mana dampening on lands
         val dampening = manaPipeline.applyLandManaDampening(
-            stateBeforeActivation, currentState, cardComponent, action.playerId
+            stateBeforeActivation, currentState, action.playerId,
+            landTapped = costsTap && stateBeforeActivation.projectedState.hasType(action.sourceId, "LAND")
         )
         currentState = ManaProvenanceTracker.markSnowProduction(stateBeforeEffect, dampening.state, action.sourceId, action.playerId)
 

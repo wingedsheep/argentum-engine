@@ -407,6 +407,20 @@ class CounterTest : RulesTest({
             distribute(taker to 2)
             listOf(giver.counters(plusOne), taker.counters(plusOne)) shouldBe listOf(0, 2)
         }
+        rule("122.5", "from the source itself, never onto one that can't have them") {
+            val giver = you.controls(creature(1, 1) {
+                activatedAbility { cost = Costs.Free; effect = Effects.DistributeCountersFromSelf() }
+            }).withCounters(plusOne, 2)
+            you.controls(creature(1, 1) { flags(AbilityFlag.CANT_RECEIVE_COUNTERS) })
+            you.activates(giver)
+            resolve()
+            decision shouldBe null
+            giver.counters(plusOne) shouldBe 2
+            val taker = you.controls(creature(1, 1))
+            you.activates(giver)
+            resolve()
+            pending<DistributeDecision>().targets shouldBe listOf(taker.id)
+        }
         fact("those a creature died with") {
             val heir = you.controls(creature(1, 1))
             val martyr = you.controls(creature(1, 1) {
