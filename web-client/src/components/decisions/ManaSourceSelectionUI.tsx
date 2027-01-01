@@ -159,7 +159,9 @@ export function ManaSourceSelectionUI({
     [manaSymbols, manaPool, selectedManaSources, selectedWaterbend, decision.availableSources, acceptedColors],
   )
   const lifePayments = phyrexianLifePaymentColors(decision.requiredCost, lifePips)
-  const isCostCovered = coverage.every(isCovered)
+  // Nothing can pay the cost: declining is the only answer (the server refuses a payment).
+  const payAvailable = decision.payAvailable !== false
+  const isCostCovered = payAvailable && coverage.every(isCovered)
   const floatingCoversAll = coverage.every((pip) => pip.floating || pip.symbol === 'X')
 
   const handleAutoPay = () => {
@@ -240,13 +242,19 @@ export function ManaSourceSelectionUI({
         </div>
       )}
 
-      <div className={styles.hint}>
-        {isCostCovered ? 'Cost covered — press Pay.' : 'Click a highlighted source to tap it.'}
-      </div>
-      {/* Always visible: the escape hatch for costs the highlighted menu can't cover. */}
-      <div className={styles.hint} style={{ opacity: 0.7, fontSize: 11 }}>
-        You can also click any permanent to use its mana ability.
-      </div>
+      {payAvailable ? (
+        <>
+          <div className={styles.hint}>
+            {isCostCovered ? 'Cost covered — press Pay.' : 'Click a highlighted source to tap it.'}
+          </div>
+          {/* The escape hatch for costs the highlighted menu can't cover. */}
+          <div className={styles.hint} style={{ opacity: 0.7, fontSize: 11 }}>
+            You can also click any permanent to use its mana ability.
+          </div>
+        </>
+      ) : (
+        <div className={styles.hint}>You have no way to pay this. Decline to continue.</div>
+      )}
       {waterbendPermanents.length > 0 && (
         <div className={styles.hint}>
           <AbilityText
@@ -276,6 +284,7 @@ export function ManaSourceSelectionUI({
         <button
           onClick={handleConfirm}
           disabled={!isCostCovered}
+          title={payAvailable ? undefined : 'Not possible right now'}
           className={`${styles.confirmButton} ${styles.confirmButtonSmall}`}
         >
           {payLabel}

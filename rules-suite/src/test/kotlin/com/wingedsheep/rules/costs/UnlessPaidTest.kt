@@ -19,6 +19,7 @@ import io.kotest.matchers.*
 import io.kotest.matchers.collections.*
 import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
 
 /** "Unless you pay": each kind of cost an effect can ask for as it resolves, from its controller or from anyone. */
@@ -317,6 +318,89 @@ class UnlessPaidTest : RulesTest({
             resolve()
             (mine.all { it.onBattlefield } to you.floatingMana) shouldBe (true to 1)
             (rock.inGraveyard to theirs.inGraveyard) shouldBe (true to true)
+        }
+    }
+
+    // Every player sees whether a question is pending, and a card in hand might make mana (one that is exiled from
+    // there for {R}). So a player who can't pay is asked as long as they hold any card, and can only refuse.
+    section("With no mana to be seen, asked as long as a card in hand might make some") {
+        val one = ManaCost.parse("{1}")
+        /** Whether you are asked when [effect] wants mana you don't have. If so, refusing must be the only answer. */
+        fun Game.asked(effect: Effect): Boolean {
+            you.does(effect)
+            when (val question = decision ?: return false) {
+                is YesNoDecision -> { question.yesAvailable shouldBe false; illegal { yes() }; no() }
+                is SelectManaSourcesDecision -> { question.payAvailable shouldBe false; illegal { pay() }; declineToPay() }
+                is ChooseOptionDecision -> { question.options.size shouldBe 1; chooseOption(0) }
+                is SelectCardsDecision -> { question.maxSelections shouldBe 0; choose() }
+                else -> throw AssertionError("Unexpected $question")
+            }
+            resolve()
+            decision shouldBe null
+            return true
+        }
+        val payments = mapOf(
+            "you may pay" to Effects.MayPay(one, gainLife()),
+            "you may pay a computed amount" to Effects.MayPay(Effects.PayDynamicMana(Amount.Fixed(1)), gainLife()),
+            "you may pay {X}{R}" to Effects.MayPayX(gainLife(), additionalManaCost = ManaCost.parse("{R}")),
+            "you may pay, and when you do" to Effects.ReflexiveTrigger(Effects.PayMana("{1}"), optional = true) { effect = gainLife() },
+            "unless you pay" to Effects.PayOrSuffer(Costs.pay.Mana("{1}"), Effects.LoseLife(1, EffectTarget.Controller)),
+            "unless you pay one of two costs" to Effects.PayOrSuffer(
+                Costs.pay.Choice(listOf(Costs.pay.Mana("{1}"), Costs.pay.Sacrifice(Filter.Artifact))), Effects.LoseLife(1, EffectTarget.Controller)
+            ),
+            "unless you waterbend" to Effects.UnlessYouWaterbend(1, otherwise = Effects.LoseLife(1, EffectTarget.Controller)),
+            "as many as you can pay for" to Effects.Pipeline {
+                chooseAnyNumber(gather(Filter.Creature), restrictions = listOf(SelectionRestriction.MaxAffordablePayment(manaPerSelected = 1)))
+            },
+        )
+        for ((words, effect) in payments) fact(words) {
+            opponent.controls(creature(1, 1))
+            asked(effect) shouldBe false
+            you.holds(creature(1, 1))
+            asked(effect) shouldBe true
+            you.life shouldBe if (words.startsWith("unless")) 18 else 20
+        }
+        fact("the number for {X}, which can only be 0") {
+            val offer = Effects.MayPayX(Effects.GainLife(DynamicAmounts.xValue()))
+            you.does(offer)
+            yes()
+            decision shouldBe null
+            you.holds(creature(1, 1))
+            you.does(offer)
+            yes()
+            pending<ChooseNumberDecision>().maxValue shouldBe 0
+            chooseNumber(0)
+            decision shouldBe null
+        }
+        for ((words, source) in listOf("one spell" to CounterTargetSource.Chosen, "every spell" to CounterTargetSource.EachOnStack())) {
+            fact("$words countered unless its controller pays") {
+                fun tax() {
+                    val spell = opponent.casts(instant { effect = gainLife() })
+                    if (source == CounterTargetSource.Chosen) you.casts(targeting(TargetFilter.SpellOnStack) { Effects.CounterUnlessPays("{1}") }, spell)
+                    else you.casts(instant { effect = Effects.CounterUnlessPays("{1}", targetSource = source) })
+                    resolveTop()
+                }
+                tax()
+                decision shouldBe null
+                opponent.holds(creature(1, 1))
+                tax()
+                pending<YesNoDecision>().yesAvailable shouldBe false
+                no()
+                stackSize shouldBe 0
+                opponent.life shouldBe 20
+            }
+        }
+        fact("ward") {
+            val warded = you.controls(creature(2, 2) { keywordAbility(KeywordAbility.Ward(WardCost.Mana("{1}"))) })
+            opponent.casts(damageSpell(2), warded)
+            resolve()
+            opponent.holds(creature(1, 1))
+            opponent.casts(damageSpell(2), warded)
+            resolve()
+            pending<SelectManaSourcesDecision>().payAvailable shouldBe false
+            declineToPay()
+            resolve()
+            warded.onBattlefield shouldBe true
         }
     }
 

@@ -71,7 +71,7 @@ internal fun counteredThisWay(events: List<GameEvent>, entityId: EntityId): List
 
 /**
  * Drives a [CounterEachUnlessPaysContinuation]: asks each remaining object's controller whether to
- * pay (skipping, as unpaid, any object whose controller can't), and once every object has been
+ * pay (skipping, as unpaid, any object whose controller everyone can see can't, #3340), and once every object has been
  * decided counters all the unpaid ones in one step — Whirlwind Denial's "then all spells and
  * abilities that weren't paid for are countered at the same time".
  */
@@ -89,7 +89,7 @@ internal class CounterEachUnlessPays(
             remaining = remaining.drop(1)
             if (objectId !in state.stack) continue
             val payer = TargetResolutionUtils.stackObjectController(state, objectId) ?: continue
-            if (!manaSolver.canPay(state, payer, frame.manaCost)) {
+            if (!manaSolver.couldPossiblyPay(state, payer, frame.manaCost)) {
                 unpaid += objectId
                 continue
             }
@@ -104,6 +104,7 @@ internal class CounterEachUnlessPays(
                 prompt = "Pay ${frame.manaCost} to prevent your $kind${objectName?.let { " ($it)" } ?: ""} from being countered?",
                 yesText = "Pay ${frame.manaCost}",
                 noText = "Don't pay",
+                yesAvailable = manaSolver.canPay(state, payer, frame.manaCost),
                 answer = CounterUnlessPaysContinuation(
                     payingPlayerId = payer,
                     spellEntityId = objectId,

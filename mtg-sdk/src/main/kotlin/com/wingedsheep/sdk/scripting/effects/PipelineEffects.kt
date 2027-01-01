@@ -957,7 +957,8 @@ sealed interface SelectionRestriction : TextReplaceable<SelectionRestriction> {
      * cards, pay 4 life or put the card on top of your library" — Sylvan Library). When both rates
      * are set, the smaller cap wins.
      *
-     * A cap of zero suppresses the selection prompt entirely (nothing is selected).
+     * A cap every player can see is zero suppresses the selection prompt (nothing is selected). A payer
+     * holding any card might have a mana ability in hand, so they are asked, with nothing to pick.
      * Unlike the per-card restrictions above, this one needs no response-order
      * trimming: the cap is folded into the decision's `maxSelections` at
      * decision-build time and enforced by response validation, and game state can't

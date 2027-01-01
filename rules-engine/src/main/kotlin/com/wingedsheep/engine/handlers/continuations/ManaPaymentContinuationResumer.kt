@@ -1336,7 +1336,11 @@ class ManaPaymentContinuationResumer(
                 return checkForMore(handedOn, result.events.toList())
             }
             val maxX = maxAffordableX(state, continuation.playerId, continuation.additionalManaCost)
-            if (maxX <= 0) return payMayPayX(state, continuation, 0, checkForMore)
+            // Everyone can see X is 0. A hand that could hold a Spirit Guide is asked for the number
+            // even when 0 is the only one it can pay, so the question doesn't show the hand (#3340).
+            if (maxX <= 0 && !services.manaSolver.mayHoldHiddenManaAbilities(state, continuation.playerId)) {
+                return payMayPayX(state, continuation, 0, checkForMore)
+            }
             val question = { decisionId: String -> ChooseNumberDecision(
                 id = decisionId,
                 playerId = continuation.playerId,

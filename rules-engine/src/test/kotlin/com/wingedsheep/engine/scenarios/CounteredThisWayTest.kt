@@ -7,6 +7,7 @@ import com.wingedsheep.engine.core.YesNoDecision
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
+import com.wingedsheep.engine.support.answerForcedPayments
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Step
@@ -123,6 +124,7 @@ class CounteredThisWayTest : FunSpec({
         d.boltThenAnswer("Lightning Bolt", "Recording Tax")
         val hand = d.getHandSize(opponent)
         d.bothPass()
+        d.answerForcedPayments()
         d.state.pendingDecision shouldBe null
         d.getHandSize(opponent) shouldBe hand + 1
     }

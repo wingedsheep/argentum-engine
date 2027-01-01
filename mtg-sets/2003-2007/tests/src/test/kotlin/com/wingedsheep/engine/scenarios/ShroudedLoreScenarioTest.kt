@@ -4,6 +4,7 @@ import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.core.YesNoDecision
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
+import com.wingedsheep.engine.support.answerForcedPayments
 import com.wingedsheep.mtg.sets.definitions.plc.cards.ShroudedLore
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Step
@@ -96,7 +97,8 @@ class ShroudedLoreScenarioTest : FunSpec({
         // Nothing is left to choose: this pass skips the choice but asks about {B} again.
         b.pay(subject = null, yes = true)
 
-        withClue("the third payment used up the mana, so no further pass is offered") {
+        withClue("the third payment used up the mana, so the next question can only be refused") {
+            b.d.answerForcedPayments()
             b.d.state.pendingDecision shouldBe null
         }
         b.returned() shouldBe listOf(bolt)
@@ -106,6 +108,7 @@ class ShroudedLoreScenarioTest : FunSpec({
         val b = Board(0, "Grizzly Bears", "Lightning Bolt")
         val (bears, bolt) = b.cards
         b.choose(bolt, offered = listOf(bears, bolt))
+        b.d.answerForcedPayments()
 
         b.d.state.pendingDecision shouldBe null
         b.returned() shouldBe listOf(bolt)
@@ -113,6 +116,7 @@ class ShroudedLoreScenarioTest : FunSpec({
 
     test("an empty graveyard returns nothing") {
         val b = Board(0)
+        b.d.answerForcedPayments()
 
         b.d.state.pendingDecision shouldBe null
         b.returned().shouldBeEmpty()

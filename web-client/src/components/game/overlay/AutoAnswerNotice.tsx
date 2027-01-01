@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useGameStore } from '@/store/gameStore'
+import { AbilityText } from '@/components/ui/ManaSymbols'
 
 /** How long the notice stays up: long enough to read a short line, short enough never to queue. */
 const NOTICE_MS = 4000
@@ -59,7 +60,7 @@ export function AutoAnswerNotice() {
     >
       <span style={{ color: '#94a3b8', fontWeight: 700, whiteSpace: 'nowrap' }}>Answered for you</span>
       {notice.sourceName && <span style={{ fontWeight: 800 }}>{notice.sourceName}</span>}
-      <span style={{ overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical' }}>{notice.text}</span>
+      <span style={{ overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical' }}><AbilityText text={notice.text} size={12} /></span>
       <style>{`
         @keyframes autoAnswerNoticeIn {
           from { opacity: 0; transform: translateY(-6px); }

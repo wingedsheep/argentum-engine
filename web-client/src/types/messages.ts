@@ -809,6 +809,11 @@ export interface SelectManaSourcesDecision extends PendingDecisionBase {
   readonly suggestedPhyrexianLifePayments?: readonly string[]
   /** Whether this payment accepts 2 life for each Phyrexian pip (only combat taxes today). */
   readonly phyrexianLifePayable?: boolean
+  /**
+   * False when nothing can pay the cost, so declining is the only legal answer. The question is
+   * still asked so that whether it is asked doesn't reveal hidden cards.
+   */
+  readonly payAvailable?: boolean
 }
 
 /**
