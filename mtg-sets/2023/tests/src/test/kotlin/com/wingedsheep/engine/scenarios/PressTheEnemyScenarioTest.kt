@@ -108,9 +108,11 @@ class PressTheEnemyScenarioTest : ScenarioTestBase() {
                 withClue("Opponent's creature still returned to hand") {
                     game.isInHand(2, "Test Ogre") shouldBe true
                 }
-                withClue("No free-cast decision was offered (MV 5 > 3)") {
-                    game.state.pendingDecision shouldBe null
+                withClue("Nothing is offered (MV 5 > 3), but the question is asked so the hand stays hidden") {
+                    (game.state.pendingDecision as SelectCardsDecision).options shouldBe emptyList()
                 }
+                game.skipSelection().error shouldBe null
+                game.state.pendingDecision shouldBe null
                 withClue("Expensive Draw stays in hand, uncast") {
                     game.isInHand(1, "Expensive Draw") shouldBe true
                     game.isOnBattlefield("Expensive Draw") shouldBe false

@@ -90,8 +90,10 @@ class TravelingBotanistScenarioTest : ScenarioTestBase() {
                 game.declareAttackers(mapOf("Traveling Botanist" to 2))
                 game.resolveStack()
 
-                // No land to take, so the hand step is a silent no-op; the first prompt is the
-                // put-into-graveyard choice for the non-land top card.
+                // No land to take: the hand step is asked with nothing to pick, so that the opponent
+                // can't tell what the card is. The put-into-graveyard choice follows.
+                (game.getPendingDecision() as SelectCardsDecision).options.size shouldBe 0
+                game.skipSelection()
                 withClue("A non-land top card should still prompt the put-into-graveyard choice") {
                     game.hasPendingDecision() shouldBe true
                 }
@@ -122,6 +124,7 @@ class TravelingBotanistScenarioTest : ScenarioTestBase() {
                 game.declareAttackers(mapOf("Traveling Botanist" to 2))
                 game.resolveStack()
 
+                game.skipSelection() // the hand step, with nothing to pick
                 withClue("The non-land top card should prompt the put-into-graveyard choice") {
                     game.hasPendingDecision() shouldBe true
                 }

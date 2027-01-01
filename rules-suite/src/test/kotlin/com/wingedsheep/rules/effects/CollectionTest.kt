@@ -418,6 +418,32 @@ class CollectionTest : RulesTest({
             gains("Artifact") shouldBe 1
             gains() shouldBe 0
         }
+        // Every player sees whether a question is pending, so skipping one may not tell what a hidden card is.
+        fact("hidden cards down to none still asks, and public ones don't") {
+            /** Whether you are asked to pick from what [pool] leaves of your cards. */
+            fun Game.asked(pool: PipelineBuilder.() -> CollectionSlot): Boolean {
+                you.does(Effects.Pipeline { toHand(chooseUpTo(1, from = pool())) })
+                if (decision == null) return false
+                pending<SelectCardsDecision>().options shouldBe emptyList()
+                choose()
+                return true
+            }
+            you.hasOnTopOfLibrary(creature(1, 1))
+            you.holds(creature(1, 1))
+            you.hasInGraveyard(creature(1, 1))
+            val planeswalkers = Filter.Planeswalker
+            val top = CardSource.TopOfLibrary(1)
+
+            asked { filter(gather(top), planeswalkers) } shouldBe true
+            asked { filter(gather(Zone.HAND), planeswalkers) } shouldBe true
+            asked { filterSplit(gather(top), Filter.Creature).rest } shouldBe true
+            asked { filter(filter(gather(top), planeswalkers), Filter.Any) } shouldBe true
+            asked { gather(top).let { exclude(it, filter(it, Filter.Creature)) } } shouldBe true
+
+            asked { filter(gather(Zone.GRAVEYARD), planeswalkers) } shouldBe false
+            asked { filter(gather(Zone.HAND), Filter.Any.currentlyIn(Zone.GRAVEYARD)) } shouldBe false
+            asked { filter(gather(top, revealed = true), planeswalkers) } shouldBe false
+        }
         fact("only what this very permanent exiled can be its target") {
             val sage = you.controls(artifact {
                 activatedAbility { cost = Costs.Free; val it = target(TargetFilter.CardInGraveyard); effect = Effects.ExileLinkedToSource(it) }
