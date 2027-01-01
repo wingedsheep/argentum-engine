@@ -1204,12 +1204,7 @@ class LobbyHandler(
                         roundComplete = currentRound.isComplete
                     ))
                     // Send active matches so player can watch live games while waiting
-                    val spectatingGameId = identity.currentSpectatingGameId
-                    if (spectatingGameId != null && playerSession != null) {
-                        spectatingHandler.restoreSpectating(identity, playerSession, session, spectatingGameId)
-                    } else {
-                        spectatingHandler.sendActiveMatchesToPlayer(identity, session)
-                    }
+                    sendOtherTables(session, identity, playerSession)
                 } else if (tournament.isComplete) {
                     // Tournament is done
                     sender.send(session, ServerMessage.RoundComplete(
@@ -1221,12 +1216,7 @@ class LobbyHandler(
                     ))
                 } else {
                     // Waiting for others or spectating
-                    val spectatingGameId = identity.currentSpectatingGameId
-                    if (spectatingGameId != null && playerSession != null) {
-                        spectatingHandler.restoreSpectating(identity, playerSession, session, spectatingGameId)
-                    } else {
-                        spectatingHandler.sendActiveMatchesToPlayer(identity, session)
-                    }
+                    sendOtherTables(session, identity, playerSession)
                 }
 
                 // Send ready status
