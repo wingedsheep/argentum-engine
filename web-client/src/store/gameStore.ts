@@ -50,6 +50,8 @@ export type {
   DamageAnimation,
   RevealAnimation,
   CoinFlipAnimation,
+  DiceRoll,
+  RolledDie,
   FlipShow,
   TargetReselectedAnimation,
   MatchIntro,

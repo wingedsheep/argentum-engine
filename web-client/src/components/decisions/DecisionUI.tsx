@@ -52,13 +52,22 @@ export function DecisionUI() {
   const flipShow = useGameStore((state) => state.flipShow)
   const responsive = useResponsive()
   const [decisionMinimized, setDecisionMinimized] = useState(false)
+  // A prompt that follows a dice roll would give the result away and sit under the dice, so it
+  // opens once they are gone. One the player already has open stays put.
+  const diceRolling = useGameStore((state) => state.diceRolls.length > 0)
+  const [openedId, setOpenedId] = useState<string | null>(null)
+  const decisionId = pendingDecision?.id ?? null
+  const awaitingDice = diceRolling && decisionId !== openedId
+  useEffect(() => {
+    if (!diceRolling) setOpenedId(decisionId)
+  }, [diceRolling, decisionId])
 
   // Reset minimized state when decision changes
   useEffect(() => {
     setDecisionMinimized(false)
   }, [pendingDecision?.id])
 
-  if (!pendingDecision) return null
+  if (awaitingDice || !pendingDecision) return null
   if (pendingDecision.type === 'PlayCardDecision') return <PlayCardDecisionUI />
 
   // A prompt raised once per object names its subject on the minimized button too, so a player

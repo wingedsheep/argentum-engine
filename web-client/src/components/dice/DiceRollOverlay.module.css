@@ -1,0 +1,99 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-animation) + 2);
+  pointer-events: none;
+  overflow: hidden;
+  transition: opacity 0.28s ease-in;
+}
+
+.leaving {
+  opacity: 0;
+}
+
+/* Quietens the cards behind the dice without hiding them. */
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse var(--scrim-w) var(--scrim-h) at 50% var(--scrim-y),
+    rgba(5, 6, 12, 0.78) 0%,
+    rgba(5, 6, 12, 0.62) 45%,
+    rgba(5, 6, 12, 0) 100%
+  );
+  animation: appear 0.3s ease-out;
+}
+
+.stage,
+.stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.note {
+  position: absolute;
+  transform: translate(-50%, 0);
+  max-width: var(--lane);
+  box-sizing: border-box;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(8, 9, 16, 0.82);
+  color: var(--text-secondary);
+  font: 600 12px/1.45 var(--font-sans);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: appear 0.25s ease-out;
+}
+
+.noteIgnored {
+  color: var(--text-tertiary);
+}
+
+.caption {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  text-align: center;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 18px rgba(0, 0, 0, 0.8);
+  animation: rise 0.32s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.results {
+  font: 700 46px/1.05 var(--font-display);
+  font-variant-numeric: lining-nums;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+}
+
+.many {
+  font-size: 30px;
+}
+
+.best {
+  color: #ffd98a;
+}
+
+.line {
+  margin-top: 3px;
+  font: 500 15px/1.4 var(--font-sans);
+  color: var(--text-secondary);
+}
+
+@keyframes appear {
+  from { opacity: 0; }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateX(-50%) translateY(8px) scale(0.94); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caption {
+    animation-name: appear;
+  }
+}
