@@ -96,6 +96,11 @@ export type ServerMessage =
   | PongMessage
   // Session takeover
   | SessionReplacedMessage
+  // Several games at once
+  | ActiveGamesMessage
+  | GameOpenedMessage
+  | GameOpenedElsewhereMessage
+  | GameUnavailableMessage
   // Server lifecycle
   | ServerRestartingMessage
 
@@ -2596,6 +2601,8 @@ export interface TournamentPlayerReconnectedMessage {
 export type ClientMessage =
   | { readonly type: 'pickJumpstartPacks'; readonly firstPackId: string; readonly secondPackId: string }
   | ConnectMessage
+  | { readonly type: 'viewGame'; readonly gameSessionId: string }
+  | { readonly type: 'viewHome' }
   | CreateGameMessage
   | JoinGameMessage
   | SubmitActionMessage
@@ -2686,6 +2693,10 @@ export interface ConnectMessage {
   readonly token?: string
   /** Durable account auth token (magic-link login). When valid, links this session to the account. */
   readonly authToken?: string
+  /** Tells this browser tab from the player's others. */
+  readonly connectionId?: string
+  /** The game this tab is for; without one it is the player's home tab. */
+  readonly gameSessionId?: string
 }
 
 /**
@@ -2931,12 +2942,14 @@ export function createConnectMessage(
   playerName: string,
   token?: string,
   authToken?: string,
+  tab?: { readonly connectionId: string; readonly gameSessionId?: string },
 ): ConnectMessage {
   return {
     type: 'connect',
     playerName,
     ...(token ? { token } : {}),
     ...(authToken ? { authToken } : {}),
+    ...tab,
   }
 }
 
@@ -3811,7 +3824,8 @@ export interface RemoveQuickGameAiMessage {
 
 export interface QuickGameLobbyClosedMessage {
   readonly type: 'quickGameLobbyClosed'
-  readonly reason: string
+  /** Null when the lobby closed because its game started. */
+  readonly reason: string | null
 }
 
 export interface OnlinePlayersCountMessage {
@@ -3964,6 +3978,39 @@ export interface PongMessage {
  */
 export interface SessionReplacedMessage {
   readonly type: 'sessionReplaced'
+}
+
+/** The player's unfinished games, whole, on every change. Goes to each of their tabs. */
+export interface ActiveGamesMessage {
+  readonly type: 'activeGames'
+  readonly games: readonly {
+    readonly gameSessionId: string
+    readonly opponentNames: readonly string[]
+    readonly lobbyId?: string | null
+    /** Seconds left to open a game no tab is showing before it is conceded. */
+    readonly secondsToOpen?: number | null
+  }[]
+  /** Whether this tab is the one the player's lobby and tournament go to. */
+  readonly isHome: boolean
+}
+
+/** Answers `viewGame`: this tab shows the game now, and its state follows. */
+export interface GameOpenedMessage {
+  readonly type: 'gameOpened'
+  readonly gameSessionId: string
+  readonly players: readonly PlayerSeatInfo[]
+}
+
+/** Another of the player's tabs took this game over. */
+export interface GameOpenedElsewhereMessage {
+  readonly type: 'gameOpenedElsewhere'
+  readonly gameSessionId: string
+}
+
+/** The game this tab asked for is over, or isn't this player's. */
+export interface GameUnavailableMessage {
+  readonly type: 'gameUnavailable'
+  readonly gameSessionId: string
 }
 
 /**

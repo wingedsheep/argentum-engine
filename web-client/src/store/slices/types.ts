@@ -5,6 +5,8 @@ import type { SupplementaryDecks } from '@/types/supplementaryDecks'
 import type { DraftSelections } from '@/types'
 import type { StateCreator } from 'zustand'
 import type { ServerRestartState } from './serverRestart'
+import type { ActiveGame } from '@/components/table/activeGames'
+import type { TableStatus } from '@/components/table/tableRoute'
 import type {
   EntityId,
   ClientGameState,
@@ -1098,6 +1100,12 @@ export type GameStore = {
   onlinePlayers: number | null
   /** True when another tab/device took over this identity; auto-reconnect is stopped. */
   sessionReplaced: boolean
+  /** The player's unfinished games, in whichever tab each one is. */
+  activeGames: readonly ActiveGame[]
+  /** Whether the player's lobby and tournament come to this tab. */
+  isHomeTab: boolean
+  /** Why this tab's address names a game it isn't showing. */
+  tableStatus: TableStatus | null
   /** Set while the server is restarting (see `serverRestart.ts`). */
   serverRestart: ServerRestartState | null
   /** Epoch ms the server came back after a restart; drives the brief "back online" notice. */
@@ -1107,6 +1115,8 @@ export type GameStore = {
   connect: (playerName: string, options?: { spectator?: boolean }) => void
   disconnect: () => void
   retryConnection: () => void
+  /** Show one of the player's own games in this tab, in place of any it was showing. */
+  openTable: (gameSessionId: string) => void
   setPendingTournamentId: (lobbyId: string | null) => void
   setPendingSpectateGameId: (gameSessionId: string | null) => void
 

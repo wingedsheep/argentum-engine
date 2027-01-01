@@ -16,6 +16,7 @@ import { useLocation } from 'react-router'
 import { isAppRoute } from '@/hooks/useHomeVisible'
 import { useGameStore } from '@/store/gameStore.ts'
 import { hasLiveTable } from '@/store/slices/shared'
+import { hasOwnGame, tableIdFromPath } from '@/components/table/tableRoute'
 import styles from './ConnectionStatusLayer.module.css'
 
 /** A blip shorter than this (a socket swap, a tab waking up) doesn't deserve a takeover. */
@@ -33,7 +34,9 @@ export default function ConnectionStatusLayer() {
   const sessionReplaced = useGameStore((s) => s.sessionReplaced)
   const retryConnection = useGameStore((s) => s.retryConnection)
   const liveTable = useGameStore(hasLiveTable)
-  const blocking = liveTable && isAppRoute(pathname)
+  // On the home screen a game in progress is in the background, so nothing there is blocked by it.
+  const background = useGameStore(hasOwnGame) && tableIdFromPath(pathname) == null
+  const blocking = liveTable && isAppRoute(pathname) && !background
 
   const ticking = serverRestart != null || connectionLostAt != null ||
     (serverBackAt != null && Date.now() - serverBackAt < BACK_NOTICE_MS + 1_000)

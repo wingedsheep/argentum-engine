@@ -107,15 +107,6 @@
   box-sizing: border-box;
 }
 
-.error {
-  margin: 0;
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: rgba(127, 29, 29, 0.7);
-  border: 1px solid rgba(248, 113, 113, 0.5);
-  color: #fecaca;
-  font-size: 14px;
-}
 
 /* ── Jump back in ──────────────────────────────────────────────────────── */
 

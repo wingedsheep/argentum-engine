@@ -6,6 +6,7 @@ import { LobbyScreen } from '../lobby/LobbyScreen'
 import { TournamentOverlay } from '../tournament/TournamentOverlay'
 import { FreeForAllOverlay } from '../tournament/FreeForAllOverlay'
 import { HomeScreen } from './HomeScreen'
+import { hasOwnGame } from '../table/tableRoute'
 
 /**
  * Connection/lobby UI - shown when not in a game.
@@ -25,7 +26,9 @@ import { HomeScreen } from './HomeScreen'
  */
 export function GameUI() {
   const connectionStatus = useGameStore((state) => state.connectionStatus)
-  const sessionId = useGameStore((state) => state.sessionId)
+  // A game in the background, reached through the home screen's list, isn't this screen's business:
+  // only one still waiting for an opponent is.
+  const sessionId = useGameStore((state) => (hasOwnGame(state) ? null : state.sessionId))
   const lastError = useGameStore((state) => state.lastError)
   const deckBuildingState = useGameStore((state) => state.deckBuildingState)
   const tournamentState = useGameStore((state) => state.tournamentState)

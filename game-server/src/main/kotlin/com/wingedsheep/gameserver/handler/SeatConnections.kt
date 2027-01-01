@@ -159,18 +159,17 @@ class SeatConnections(
         // Held across the sends, so two changes at once can't arrive in the wrong order.
         synchronized(identity.activeGamesLock) {
             val now = System.currentTimeMillis()
-            val message = ServerMessage.ActiveGames(
-                liveGames(identity).filter { it.isStarted }.map { game ->
-                    ServerMessage.ActiveGame(
-                        gameSessionId = game.sessionId,
-                        opponentNames = game.getOpponentIds(identity.playerId).mapNotNull { playerName(game, it) },
-                        lobbyId = gameRepository.getLobbyForGame(game.sessionId),
-                        secondsToOpen = identity.awayTimers[game.sessionId]
-                            ?.let { ((it.expiresAt - now) / 1000).coerceAtLeast(0).toInt() },
-                    )
-                }
-            )
-            identity.openSockets().forEach { sender.send(it, message) }
+            val games = liveGames(identity).filter { it.isStarted }.map { game ->
+                ServerMessage.ActiveGame(
+                    gameSessionId = game.sessionId,
+                    opponentNames = game.getOpponentIds(identity.playerId).mapNotNull { playerName(game, it) },
+                    lobbyId = gameRepository.getLobbyForGame(game.sessionId),
+                    secondsToOpen = identity.awayTimers[game.sessionId]
+                        ?.let { ((it.expiresAt - now) / 1000).coerceAtLeast(0).toInt() },
+                )
+            }
+            val home = identity.webSocketSession?.id
+            identity.openSockets().forEach { sender.send(it, ServerMessage.ActiveGames(games, isHome = it.id == home)) }
         }
     }
 

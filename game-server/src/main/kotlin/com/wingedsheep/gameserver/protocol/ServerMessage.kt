@@ -116,7 +116,11 @@ sealed interface ServerMessage {
      */
     @Serializable
     @SerialName("activeGames")
-    data class ActiveGames(val games: List<ActiveGame>) : ServerMessage
+    data class ActiveGames(
+        val games: List<ActiveGame>,
+        /** Whether the receiving tab is the player's home tab, the one their lobby and tournament go to. */
+        val isHome: Boolean,
+    ) : ServerMessage
 
     @Serializable
     data class ActiveGame(
@@ -1476,10 +1480,13 @@ sealed interface ServerMessage {
         val teamIndex: Int? = null,
     )
 
-    /** The lobby has been closed (host left, AI failed to spin up, etc.). */
+    /**
+     * The lobby has been closed (host left, AI failed to spin up, etc.), for [reason] — or null when it
+     * closed because its game started, sent to a home tab the game didn't open in.
+     */
     @Serializable
     @SerialName("quickGameLobbyClosed")
-    data class QuickGameLobbyClosed(val reason: String) : ServerMessage
+    data class QuickGameLobbyClosed(val reason: String?) : ServerMessage
 
     /**
      * This player's matchmaking state: searching in [mode]/[format]/[ranked], or idle when [searching]

@@ -30,6 +30,13 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'several-games',
+    date: '2027-01-01',
+    kind: 'feature',
+    title: 'Play several games at once',
+    body: 'Every game now has its own address, so you can keep up to three going in separate browser tabs, or browse cards and build a deck while one runs. Your home screen lists the games in progress and takes you back to any of them.',
+  },
+  {
     id: 'mobile-install',
     date: '2026-12-30',
     kind: 'feature',

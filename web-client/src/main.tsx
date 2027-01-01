@@ -86,6 +86,8 @@ const MatchmakingLayer = lazy(() => import('./components/matchmaking/Matchmaking
 const ActivityReporter = lazy(() => import('./components/shared/ActivityReporter'))
 // Same reason: direct messages from any screen, a conversation staying open across a navigation.
 const ChatDock = lazy(() => import('./components/messages/ChatDock'))
+// Same reason: a game in another tab, or in no tab, needs its player whatever screen they're on.
+const ActiveGamesLayer = lazy(() => import('./components/table/ActiveGamesLayer'))
 // Same reason: a server restart is explained on whatever screen the player is on.
 const ConnectionStatusLayer = lazy(() => import('./components/shared/ConnectionStatusLayer'))
 
@@ -140,6 +142,7 @@ createRoot(rootElement).render(
         <MatchmakingLayer />
         <ActivityReporter />
         <ChatDock />
+        <ActiveGamesLayer />
         <ConnectionStatusLayer />
       </Suspense>
     </BrowserRouter>

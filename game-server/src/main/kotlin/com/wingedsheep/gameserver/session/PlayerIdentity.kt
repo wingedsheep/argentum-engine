@@ -65,6 +65,9 @@ class PlayerIdentity(
     /** Guards moves of sockets between seats and the home role, and the timers that go with them. */
     val seatLock = Any()
 
+    /** Keeps the lists of this player's games in order on the wire. Never taken inside [seatLock]. */
+    val activeGamesLock = Any()
+
     fun addTab(socket: WebSocketSession, connectionId: String?) {
         tabs[socket.id] = Tab(socket, connectionId)
     }

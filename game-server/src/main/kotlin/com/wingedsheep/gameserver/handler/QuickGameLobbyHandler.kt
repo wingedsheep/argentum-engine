@@ -1124,8 +1124,12 @@ class QuickGameLobbyHandler(
 
         // Tell players the game has been created (so the client can switch overlays) before mulligan kicks in.
         for (lobbyPlayer in humanPlayers) {
-            val seat = gameSession.getPlayerSession(lobbyPlayer.playerId)?.takeIf { it.isConnected } ?: continue
-            sender.send(seat.webSocketSession, ServerMessage.GameCreated(gameSession.sessionId))
+            val seat = gameSession.getPlayerSession(lobbyPlayer.playerId)?.takeIf { it.isConnected }
+            if (seat != null) sender.send(seat.webSocketSession, ServerMessage.GameCreated(gameSession.sessionId))
+            // The lobby was on the home tab; when the game isn't, that tab has to leave it all the same.
+            sessionRegistry.getIdentityByPlayerId(lobbyPlayer.playerId)?.webSocketSession
+                ?.takeIf { it.isOpen && it.id != seat?.webSocketSession?.id }
+                ?.let { sender.send(it, ServerMessage.QuickGameLobbyClosed(reason = null)) }
         }
 
         gamePlayHandler.startGame(gameSession)

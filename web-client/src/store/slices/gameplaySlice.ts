@@ -25,6 +25,7 @@ import {
 import type { Step, PriorityModeValue, YieldKind } from '@/types'
 import { trackEvent } from '@/utils/analytics.ts'
 import { getWebSocket } from './shared'
+import { CLEARED_GAME } from './clearedGame'
 import { getPreferences, usePreferences } from '@/store/preferencesStore'
 import type { AutoAnswerNotice } from './handlers/autoAnswer'
 
@@ -663,44 +664,8 @@ export const createGameplaySlice: SliceCreator<GameplaySlice> = (set, get) => ({
     // eliminated) overlay drops back to the pod's standings screen, not the main menu.
     const isInTournament = state.tournamentState != null || state.ffaState != null
     set({
-      sessionId: null,
-      opponentName: null,
-      gameState: null,
-      interactionEpoch: null,
-      legalActions: [],
-      pendingDecision: null,
-      mulliganState: null,
-      waitingForOpponentMulligan: false,
-      selectedCardId: null,
-      targetingState: null,
-      combatState: null,
-      xSelectionState: null,
-      convokeSelectionState: null,
-      tapForGenericSelectionState: null,
-      decisionSelectionState: null,
-      damageDistributionState: null,
-      distributeState: null,
-      counterDistributionState: null,
-      manaSelectionState: null,
-      hoveredCardId: null,
-      isCardHeld: false,
-      draggingBlockerId: null,
-      draggingCardId: null,
-      revealedHandCardIds: null,
-      revealedCardsInfo: null,
-      fullControl: false,
-      priorityMode: 'auto' as PriorityModeValue,
-      nextResponseArmed: false,
-      stopsPending: false,
-      undoAvailable: false,
-      stopOverrides: { myTurnStops: [], opponentTurnStops: [] },
-      nextStopPoint: null,
-      opponentDisconnectCountdown: null,
-      eventLog: [],
-      gameOverState: null,
-      lastError: null,
-      spectatorCount: 0,
-      spectatorNames: [],
+      ...CLEARED_GAME,
+      tableStatus: null,
       // Preserve the drafted deck in tournament mode — the user may still want to
       // view it or save it to My Decks from the standings screen, including after
       // the final round has ended.

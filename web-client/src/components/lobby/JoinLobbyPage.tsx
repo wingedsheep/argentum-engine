@@ -74,7 +74,7 @@ export function JoinLobbyPage() {
   const errorMessage = lastError?.message?.toLowerCase().includes('lobby')
     || lastError?.message?.toLowerCase().includes('not found')
     ? lastError?.message
-    : null
+    : joining ? lastError?.message ?? null : null
 
   // Only a visitor with no name at all is asked for one; everyone else is mid-connect above.
   const showNameEntry = !errorMessage && connectionStatus === 'disconnected' && !connectName && !nameResolving

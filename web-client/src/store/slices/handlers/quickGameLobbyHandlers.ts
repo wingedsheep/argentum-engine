@@ -47,7 +47,8 @@ export function createQuickGameLobbyHandlers(
       // leaves and immediately recreates), where the new lobby is already on screen.
       const alreadyLeft = get().quickGameLobbyState === null
       set({ quickGameLobbyState: null })
-      if (alreadyLeft) return
+      // No reason means it did its job: the game started, in another tab or waiting to be opened.
+      if (alreadyLeft || msg.reason == null) return
       // Otherwise surface the reason via the existing global error channel, so the home screen
       // renders it like any other connection-time error message.
       get().setError({ message: msg.reason, code: ErrorCode.INVALID_ACTION, timestamp: Date.now() })

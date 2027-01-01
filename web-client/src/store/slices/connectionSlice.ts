@@ -16,6 +16,10 @@ import {
   clearDeckState,
 } from './shared'
 import { createMessageHandlers } from './handlers'
+import { CLEARED_GAME } from './clearedGame'
+import { useTableTalkStore } from '@/store/tableTalkStore'
+import type { ActiveGame } from '@/components/table/activeGames'
+import { hasOwnGame, tableIdFromPath, type TableStatus } from '@/components/table/tableRoute'
 import { useAuthStore } from '@/store/authStore'
 import { CLOSE_SERVICE_RESTART } from '@/network/websocket.ts'
 import {
@@ -25,6 +29,12 @@ import {
   DEFAULT_RESTART_SECONDS,
   RESTART_RETRY_MS,
 } from './serverRestart'
+
+/**
+ * Tells this tab from the player's others. Made anew on every page load and kept nowhere: session
+ * storage would be copied into a duplicated tab, and the two would then replace each other.
+ */
+const CONNECTION_ID = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
 
 export interface ConnectionSliceState {
   connectionStatus: ConnectionStatus
@@ -40,6 +50,12 @@ export interface ConnectionSliceState {
    * tab/device. Auto-reconnect is stopped; the user reclaims via the takeover overlay.
    */
   sessionReplaced: boolean
+  /** The player's unfinished games, in whichever tab each one is. */
+  activeGames: readonly ActiveGame[]
+  /** Whether the player's lobby and tournament come to this tab. */
+  isHomeTab: boolean
+  /** Why this tab's address names a game it isn't showing. */
+  tableStatus: TableStatus | null
   /** Set while the server is restarting (see `serverRestart.ts`). */
   serverRestart: ServerRestartState | null
   /** Epoch ms the server came back after a restart; drives the brief "back online" notice. */
@@ -59,6 +75,8 @@ export interface ConnectionSliceActions {
   disconnect: () => void
   /** Skip the pending reconnect wait and try now. */
   retryConnection: () => void
+  /** Show one of the player's own games in this tab, in place of any it was showing. */
+  openTable: (gameSessionId: string) => void
   setPendingTournamentId: (lobbyId: string | null) => void
   setPendingSpectateGameId: (gameSessionId: string | null) => void
 }
@@ -76,6 +94,9 @@ export const createConnectionSlice: SliceCreator<ConnectionSlice> = (set, get) =
   availableSets: [],
   onlinePlayers: null,
   sessionReplaced: false,
+  activeGames: [],
+  isHomeTab: true,
+  tableStatus: null,
   serverRestart: loadServerRestart(),
   serverBackAt: null,
   connectionLostAt: null,
@@ -128,7 +149,23 @@ export const createConnectionSlice: SliceCreator<ConnectionSlice> = (set, get) =
         : (accountName ?? localStorage.getItem('argentum-player-name') ?? playerName)
       // Durable account token (magic-link login) links this session to the account for stats.
       const authToken = spectator ? undefined : (localStorage.getItem('argentum-auth') ?? undefined)
-      getWebSocket()?.send(createConnectMessage(connectName, token, authToken))
+      if (spectator) {
+        getWebSocket()?.send(createConnectMessage(connectName))
+        return
+      }
+      // A game's own address says which game this tab is for. A tab playing one while the player looks
+      // at another page keeps it too.
+      const state = get()
+      const gameSessionId = tableIdFromPath(window.location.pathname) ??
+        (hasOwnGame(state) && !state.gameOverState ? state.sessionId : null)
+      if (gameSessionId && gameSessionId !== state.sessionId) {
+        set({ tableStatus: { gameId: gameSessionId, state: 'opening' } })
+      }
+      // A dev scenario link (`/?token=`) names a player but no game. Without a tab id the server puts
+      // the connection straight into that player's game.
+      const scenarioLink = urlToken != null && !gameSessionId
+      getWebSocket()?.send(createConnectMessage(connectName, token, authToken,
+        scenarioLink ? undefined : { connectionId: CONNECTION_ID, ...(gameSessionId ? { gameSessionId } : {}) }))
     }
 
     const ws = new GameWebSocket({
@@ -176,6 +213,12 @@ export const createConnectionSlice: SliceCreator<ConnectionSlice> = (set, get) =
     ws.connect()
   },
 
+  openTable: (gameSessionId) => {
+    useTableTalkStore.getState().leavePostGame()
+    set({ ...CLEARED_GAME, tableStatus: { gameId: gameSessionId, state: 'opening' } })
+    getWebSocket()?.send({ type: 'viewGame', gameSessionId })
+  },
+
   disconnect: () => {
     const ws = getWebSocket()
     ws?.disconnect()
@@ -187,6 +230,9 @@ export const createConnectionSlice: SliceCreator<ConnectionSlice> = (set, get) =
     clearDeckState()
     set({
       sessionReplaced: false,
+      activeGames: [],
+      isHomeTab: true,
+      tableStatus: null,
       connectionStatus: 'disconnected',
       connectionLostAt: null,
       playerId: null,
