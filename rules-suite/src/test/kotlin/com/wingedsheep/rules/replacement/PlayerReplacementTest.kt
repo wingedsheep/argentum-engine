@@ -673,7 +673,7 @@ class PlayerReplacementTest : RulesTest({
             you.does(opponent) { Effects.ExchangeLifeTotals(target = it) }
             listOf(you.life, opponent.life) shouldBe listOf(10, 10)
         }
-        fun Game.exchangesWithToughness(toughness: Int): Pair<Int, Int> {
+        fun Game.exchangesWithToughness(toughness: Int): Pair<Int, Int?> {
             val tree = you.controls(creature(0, toughness) {
                 activatedAbility { cost = Costs.Free; effect = Effects.ExchangeLifeAndStat(stat = CreatureStat.TOUGHNESS) }
             })
