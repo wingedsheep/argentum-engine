@@ -187,7 +187,9 @@ data class LifeChangedEvent(
     val reason: LifeChangeReason,
     val firstThisTurn: Boolean = false,
     val causeControllerId: EntityId? = null,
-    val causingSpell: com.wingedsheep.engine.state.components.stack.EntitySnapshot? = null
+    val causingSpell: com.wingedsheep.engine.state.components.stack.EntitySnapshot? = null,
+    /** For a [LifeChangeReason.PAYMENT], the life paid. A replacement can make the life lost for it differ. */
+    val paid: Int? = null
 ) : GameEvent
 
 @Serializable
