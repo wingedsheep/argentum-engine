@@ -10,6 +10,7 @@ import com.wingedsheep.mtg.sets.tokens.PredefinedTokens
 import com.wingedsheep.search.ParseError
 import com.wingedsheep.search.SearchCard
 import com.wingedsheep.search.SearchService
+import com.wingedsheep.search.SearchView
 import com.wingedsheep.search.Span
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.CommanderEligibility
@@ -225,6 +226,10 @@ class CardsController(
     ) : SearchCard {
         @get:JsonIgnore
         override val printedNames: List<String> get() = printedNamePrintings.map { it.name }
+
+        /** The matchers' working copy of the fields above; the browser builds its own. */
+        @get:JsonIgnore
+        override val view: SearchView get() = SearchView(this)
     }
 
     data class PrintedNamePrintingDTO(
