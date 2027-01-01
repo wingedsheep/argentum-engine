@@ -1,13 +1,14 @@
 /**
  * "What's new" — the landing top bar's notification bell and its feed of milestones.
  *
- * The feed itself is static data ({@link ANNOUNCEMENTS}); only the read state is per-viewer, kept in
+ * The feed itself is static data (`announcements.ts`, loaded after the page paints); only the read state is per-viewer, kept in
  * this browser's localStorage. It is a convenience, not a record: a private window or cleared site
  * data simply starts again from the first-visit baseline in `readState.ts`.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { SetIcon } from '@/components/ui/SetIcon'
-import { ANNOUNCEMENTS, type Announcement, type AnnouncementKind } from './announcements'
+import { deferredModule } from '@/utils/deferredModule'
+import type { Announcement, AnnouncementKind } from './announcements'
 import {
   initialReadState,
   isRead,
@@ -17,6 +18,8 @@ import {
   type ReadState,
 } from './readState'
 import styles from './WhatsNew.module.css'
+
+const announcements = deferredModule(() => import('./announcements'))
 
 const STORAGE_KEY = 'argentum-whats-new'
 
@@ -34,7 +37,7 @@ const KIND_LABEL: Record<AnnouncementKind, string> = {
   feature: 'Feature',
 }
 
-function loadReadState(): ReadState {
+function loadReadState(entries: readonly Announcement[]): ReadState {
   let stored: ReadState | null = null
   try {
     stored = parseReadState(localStorage.getItem(STORAGE_KEY))
@@ -44,7 +47,7 @@ function loadReadState(): ReadState {
   if (stored) return stored
   // Pinned on first sight, so the window doesn't slide forward a day at a time and quietly mark
   // things read that the visitor never opened.
-  const initial = initialReadState(new Date(), ANNOUNCEMENTS)
+  const initial = initialReadState(new Date(), entries)
   saveReadState(initial)
   return initial
 }
@@ -63,7 +66,22 @@ function saveReadState(state: ReadState) {
  * everything else in the bar; the headline is the first entry the panel shows.
  */
 export function WhatsNew({ compact = false }: { compact?: boolean } = {}) {
-  const [readState, setReadState] = useState<ReadState>(loadReadState)
+  const feed = announcements.useModule()
+  if (feed) return <WhatsNewFeed entries={feed.ANNOUNCEMENTS} compact={compact} />
+  // The bell alone, holding its place. Read state waits for the feed: a first visit's baseline is
+  // computed from the entries and then stored.
+  return (
+    <div className={`${styles.root} ${compact ? styles.compact : ''}`}>
+      <button type="button" className={styles.bell} aria-label="What's new" disabled>
+        <BellIcon className={styles.bellIcon} />
+        <span className={styles.bellLabel}>What&rsquo;s new</span>
+      </button>
+    </div>
+  )
+}
+
+function WhatsNewFeed({ entries, compact }: { entries: readonly Announcement[]; compact: boolean }) {
+  const [readState, setReadState] = useState<ReadState>(() => loadReadState(entries))
   const [open, setOpen] = useState(false)
   const [filter, setFilter] = useState<Filter>('all')
   const rootRef = useRef<HTMLDivElement>(null)
@@ -77,12 +95,12 @@ export function WhatsNew({ compact = false }: { compact?: boolean } = {}) {
     })
   }, [])
 
-  const unread = useMemo(() => ANNOUNCEMENTS.filter((a) => !isRead(readState, a)), [readState])
+  const unread = useMemo(() => entries.filter((a) => !isRead(readState, a)), [entries, readState])
   const latestUnread = unread[0]
 
   const visible = useMemo(
-    () => ANNOUNCEMENTS.filter((a) => filter === 'all' || (filter === 'set') === (a.kind === 'set')),
-    [filter],
+    () => entries.filter((a) => filter === 'all' || (filter === 'set') === (a.kind === 'set')),
+    [entries, filter],
   )
   const groups = useMemo(() => groupByMonth(visible), [visible])
 
@@ -150,7 +168,7 @@ export function WhatsNew({ compact = false }: { compact?: boolean } = {}) {
             <button
               type="button"
               className={styles.markAll}
-              onClick={() => update((s) => markAllRead(s, ANNOUNCEMENTS))}
+              onClick={() => update((s) => markAllRead(s, entries))}
               disabled={unread.length === 0}
             >
               <CheckIcon className={styles.markAllIcon} />
@@ -180,11 +198,11 @@ export function WhatsNew({ compact = false }: { compact?: boolean } = {}) {
           </div>
 
           <div className={styles.list}>
-            {groups.map(({ month, entries }) => (
+            {groups.map(({ month, entries: monthEntries }) => (
               <section key={month} className={styles.group}>
                 <h3 className={styles.month}>{month}</h3>
                 <ul className={styles.entries}>
-                  {entries.map((entry) => {
+                  {monthEntries.map((entry) => {
                     const read = isRead(readState, entry)
                     return (
                       <li key={entry.id}>

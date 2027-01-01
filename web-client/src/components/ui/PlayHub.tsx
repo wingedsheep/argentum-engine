@@ -55,7 +55,7 @@ import { defaultSetCode } from '../lobby/useApplyRecipe'
 import { JUMPSTART_SETS } from '../lobby/jumpstartSets'
 import { SetPickerModal } from './SetPickerModal'
 import { RANDOM_SET_CODE, isRandomSetCode } from './SetSelector'
-import { setProfile } from '@/components/setGuide/setProfiles'
+import { deferredSetProfiles } from '@/components/setGuide/deferredSetProfiles'
 import { SetIcon } from './SetIcon'
 import { LaunchDeckChoice } from './LaunchDeckChoice'
 import { useStarterDecks, type StarterDeck } from '@/store/useStarterDecks'
@@ -220,6 +220,7 @@ function LaunchPanel({
   const deck = resolveDeck(options.deck, deckChoices, starterChoices, canRollDeck(resolved))
   const effective: PlayOptions = { ...resolved, deck }
 
+  const profiles = deferredSetProfiles.useModule()
   const range = opponentRange(effective)
   const opponents = effectiveOpponents(effective)
   const stages = stagesFor(effective)
@@ -227,7 +228,7 @@ function LaunchPanel({
   const setIsRandom = setCode !== null && isRandomSetCode(setCode)
   const setTagline = setIsRandom
     ? 'A set is rolled when the event starts, and revealed then.'
-    : setCode ? setProfile(setCode)?.tagline : undefined
+    : setCode ? profiles?.setProfile(setCode)?.tagline : undefined
   const randomSet = availableSets.find((s) => s.code === randomSetCode)
   const isAi = effective.playWith === 'AI'
   // Only the Jumpstart sets this server offers; before the set list arrives, all of them.
@@ -347,7 +348,7 @@ function LaunchPanel({
               })}
             />
             <p className={styles.setTagline}>
-              {[jumpstartSet?.name, setProfile(jumpstartSetCode)?.tagline].filter(Boolean).join(' — ')}
+              {[jumpstartSet?.name, profiles?.setProfile(jumpstartSetCode)?.tagline].filter(Boolean).join(' — ')}
             </p>
           </Field>
         )}

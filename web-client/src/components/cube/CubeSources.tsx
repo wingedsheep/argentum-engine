@@ -12,10 +12,10 @@ import { useEffect, useMemo, useState } from 'react'
 import type { SharedCubeEntry } from '@/api/account'
 import { type CatalogSet, getSetCubeCards, listCatalogSets } from '@/api/cubeSets'
 import type { CardSummary } from '@/components/deckbuilder/cardFilter'
-import { parseQuery } from '@/components/deckbuilder/cardFilter'
 import { parseArenaDeckList, resolveAgainstCatalog } from '@/components/deckbuilder/parseArenaDeck'
 import { ManaCost } from '@/components/ui/ManaSymbols'
 import { SetIcon } from '@/components/ui/SetIcon'
+import { deferredModule } from '@/utils/deferredModule'
 import {
   CUBE_RARITIES,
   RARITY_LETTER,
@@ -30,6 +30,8 @@ import { RARITY_CLASS } from './RarityChip'
 import type { CardHoverHandler } from './useCardHover'
 import styles from './CubeEditor.module.css'
 
+const cardQuery = deferredModule(() => import('@/components/deckbuilder/cardFilter'))
+
 export type SourceTab = 'SEARCH' | 'SET' | 'PASTE'
 
 export const SOURCE_TAB_LABEL: Record<SourceTab, string> = {
@@ -42,7 +44,7 @@ export const SOURCE_TAB_LABEL: Record<SourceTab, string> = {
 
 export function SearchPane({
   catalog,
-  catalogReady,
+  catalogReady: catalogLoaded,
   inCube,
   onAdd,
   onHover,
@@ -53,17 +55,19 @@ export function SearchPane({
   onAdd: (name: string) => void
   onHover: CardHoverHandler
 }) {
+  const search = cardQuery.useModule()
+  const catalogReady = catalogLoaded && search !== null
   const [query, setQuery] = useState('')
 
   const results = useMemo(() => {
     const trimmed = query.trim()
-    if (!trimmed || !catalogReady) return []
-    const { predicate } = parseQuery(trimmed)
+    if (!trimmed || !catalogLoaded || !search) return []
+    const { predicate } = search.parseQuery(trimmed)
     return catalog
       .filter((c) => !c.basicLand && !inCube.has(c.name.toLowerCase()) && predicate(c))
       .sort((a, b) => a.name.localeCompare(b.name))
       .slice(0, 80)
-  }, [query, catalog, inCube, catalogReady])
+  }, [query, catalog, inCube, catalogLoaded, search])
 
   return (
     <>

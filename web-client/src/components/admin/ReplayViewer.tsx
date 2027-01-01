@@ -12,9 +12,21 @@ import {
   type SpectatorStateUpdate,
 } from '@/replay/reconstructSnapshots.ts'
 import { uploadReplayFile } from '@/replay/replayFile.ts'
-import { ReplayPlayer, type ReplayMetadata } from '../replay/ReplayPlayer'
+import { deferredModule } from '@/utils/deferredModule'
+import type { ReplayMetadata } from '../replay/ReplayPlayer'
 import { PageShell, pageStyles } from '../ui/PageShell'
 import styles from '../replay/Replay.module.css'
+
+// The player brings the whole game board with it; the list, which the home screen can open, doesn't
+// need it.
+const replayPlayer = deferredModule(() => import('../replay/ReplayPlayer'))
+
+/** Wait for a replay's frames and the player that shows them; throws if either can't be loaded. */
+async function withPlayer<T>(data: Promise<T>): Promise<T> {
+  const [loaded] = await Promise.all([data, replayPlayer.ensure()])
+  if (!replayPlayer.get()) throw new Error('Failed to load the replay player')
+  return loaded
+}
 
 // ============================================================================
 // Types
@@ -46,6 +58,7 @@ interface ReplayViewerProps {
 type View = 'list' | 'replay'
 
 export function ReplayViewer({ fetchGames, fetchReplay, onBack }: ReplayViewerProps) {
+  const player = replayPlayer.useModule()
   const [view, setView] = useState<View>('list')
   const [games, setGames] = useState<GameSummary[]>([])
   const [loading, setLoading] = useState(false)
@@ -74,7 +87,7 @@ export function ReplayViewer({ fetchGames, fetchReplay, onBack }: ReplayViewerPr
     setLoading(true)
     setError(null)
     try {
-      const data = await fetchReplay(gameId)
+      const data = await withPlayer(fetchReplay(gameId))
       setSnapshots(reconstructSnapshots(data.initialSnapshot, data.deltas))
       setReplayGameId(gameId)
       setFileMetadata(null)
@@ -89,7 +102,7 @@ export function ReplayViewer({ fetchGames, fetchReplay, onBack }: ReplayViewerPr
     setLoading(true)
     setError(null)
     try {
-      const data = await uploadReplayFile(file)
+      const data = await withPlayer(uploadReplayFile(file))
       setSnapshots(reconstructSnapshots(data.initialSnapshot, data.deltas))
       setReplayGameId(data.metadata.gameId)
       setFileMetadata(data.metadata)
@@ -105,7 +118,7 @@ export function ReplayViewer({ fetchGames, fetchReplay, onBack }: ReplayViewerPr
     setSnapshots([])
   }, [])
 
-  if (view === 'list') {
+  if (view === 'list' || !player) {
     return (
       <GameListView
         games={games}
@@ -122,7 +135,7 @@ export function ReplayViewer({ fetchGames, fetchReplay, onBack }: ReplayViewerPr
   // The admin/tournament replay endpoints return frames only — no metadata block — so the player
   // falls back to the frame's own seat names and hides the winner line. Everything else is shared.
   return (
-    <ReplayPlayer
+    <player.ReplayPlayer
       snapshots={snapshots}
       gameId={replayGameId}
       metadata={fileMetadata}

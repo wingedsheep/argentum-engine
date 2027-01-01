@@ -1,30 +1,16 @@
-import { Suspense, lazy, memo, useEffect, useMemo, useRef } from 'react'
-import { GameBoard } from './components/game/GameBoard'
+import { Suspense, lazy, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { GameUI } from './components/ui/GameUI'
-import { MulliganUI } from './components/mulligan/MulliganUI'
-import { DecisionUI } from './components/decisions/DecisionUI'
-import { RevealedCardsUI } from './components/decisions/RevealedCardsUI'
-import { XCostSelector } from './components/ui/XCostSelector'
-import { ModalModeSelector } from './components/ui/ModalModeSelector'
-import { BlightVariableSelector } from './components/ui/BlightVariableSelector'
-import { PayXLifeSelector } from './components/ui/PayXLifeSelector'
-import { ConvokeSelector } from './components/ui/ConvokeSelector'
-import { TapForGenericSelector } from './components/ui/TapForGenericSelector'
-import { HarmonizeSelector } from './components/ui/HarmonizeSelector'
-import { TapForPowerSelector } from './components/ui/TapForPowerSelector'
-import { DelveSelector } from './components/ui/DelveSelector'
-import { DamageDistributionModal } from './components/decisions/DamageDistributionModal'
 import { OpponentDecisionIndicator } from './components/ui/OpponentDecisionIndicator'
 import { DisconnectCountdown } from './components/ui/DisconnectCountdown'
 import { SessionReplacedOverlay } from './components/ui/SessionReplacedOverlay'
 import { MatchIntroAnimation } from './components/animations/MatchIntroAnimation'
 import { SubgameTransition } from './components/animations/SubgameTransition'
-import { StandaloneConcedeButton } from './components/game/overlay'
 import { NextGameActions } from './components/tournament/NextGameActions'
 import overlay from './components/game/overlay/GameOverlays.module.css'
 import { AnteResultPanel } from './components/ante/AnteResultPanel'
 import { trackPageView } from './utils/analytics'
 import { randomBackground } from './utils/background'
+import { deferredModule } from './utils/deferredModule'
 import { useLocation, useNavigate } from 'react-router'
 import { hasOwnGame, tableIdFromPath } from './components/table/tableRoute'
 import { TableStatusCard } from './components/table/TableStatusCard'
@@ -55,6 +41,8 @@ const WinstonDraftOverlay = lazy(() => importWinstonDraftOverlay().then((m) => (
 const GridDraftOverlay = lazy(() => importGridDraftOverlay().then((m) => ({ default: m.GridDraftOverlay })))
 const SpectatorGameBoard = lazy(() => importSpectatorGameBoard().then((m) => ({ default: m.SpectatorGameBoard })))
 
+const inGameScreens = deferredModule(() => import('./components/game/inGameScreens'))
+
 function preloadSecondaryScreens() {
   const load = () => {
     void importDeckBuilderOverlay()
@@ -67,54 +55,8 @@ function preloadSecondaryScreens() {
   else setTimeout(load, 2000)
 }
 
-/**
- * The in-game interaction overlays. None takes props beyond the epoch key — each reads its own
- * store slice — so memoizing the group keeps App's own re-render on every server message (it
- * watches gameState and legalActions to drive combat mode) from re-rendering all of them.
- * Each key is `<overlay>:<epoch>`: the epoch remounts the overlay when the interaction changes, and
- * the prefix keeps the siblings' keys distinct, which React requires within one fragment.
- */
-const InGameOverlays = memo(function InGameOverlays({ interactionEpoch }: { interactionEpoch: string | null }) {
-  return (
-    <>
-      {/* X cost selection overlay (when casting spells with X in cost) */}
-      <XCostSelector key={`XCostSelector:${interactionEpoch}`} />
-
-      {/* Blight X variable additional cost overlay (e.g., Soul Immolation) */}
-      <BlightVariableSelector key={`BlightVariableSelector:${interactionEpoch}`} />
-      <PayXLifeSelector key={`PayXLifeSelector:${interactionEpoch}`} />
-
-      {/* Choose-N modal (Spree / "choose one or more") mode-selection panel */}
-      <ModalModeSelector key={`ModalModeSelector:${interactionEpoch}`} />
-
-      {/* Convoke selection overlay (when casting spells with Convoke) */}
-      <ConvokeSelector key={`ConvokeSelector:${interactionEpoch}`} />
-
-      {/* Tap-for-generic selection overlay (improvise CR 702.126 / waterbend costs) */}
-      <TapForGenericSelector key={`TapForGenericSelector:${interactionEpoch}`} />
-
-      {/* Harmonize creature-tap overlay (when casting from graveyard via Harmonize) */}
-      <HarmonizeSelector key={`HarmonizeSelector:${interactionEpoch}`} />
-
-      {/* Tap-for-power selection overlay (crewing Vehicles / saddling Mounts) */}
-      <TapForPowerSelector key={`TapForPowerSelector:${interactionEpoch}`} />
-
-      {/* Delve selection overlay (when casting spells with Delve) */}
-      <DelveSelector key={`DelveSelector:${interactionEpoch}`} />
-
-      {/* Damage distribution overlay (for DividedDamageEffect spells like Forked Lightning) */}
-      <DamageDistributionModal key={`DamageDistributionModal:${interactionEpoch}`} />
-
-      {/* Decision overlay (for pending decisions like discard to hand size) */}
-      <DecisionUI />
-
-      {/* Revealed cards overlay (hand reveals and library reveals) */}
-      <RevealedCardsUI />
-    </>
-  )
-})
-
 export default function App() {
+  const inGame = inGameScreens.useModule()
   const interactionEpoch = useGameStore((state) => state.interactionEpoch)
   const connectionStatus = useGameStore((state) => state.connectionStatus)
   const gameState = useGameStore((state) => state.gameState)
@@ -406,6 +348,11 @@ export default function App() {
   const showGame = !showLobby && !mulliganState
   const showMulligan = mulliganState != null && !background
   const showMulliganWait = waitingForOpponentMulligan && !background
+  // The board is fetched as soon as App mounts; ask again on entering a game in case that failed.
+  const needsInGame = showGame || showMulligan || showMulliganWait
+  useEffect(() => {
+    if (needsInGame) void inGameScreens.ensure()
+  }, [needsInGame])
   // Show deck builder during building phase, or during submitted phase if no tournament yet
   // When tournament exists and deck is submitted, TournamentOverlay (in GameUI) handles UI
   const showJumpstart = !atTable && lobbyState?.settings.jumpstartActive && lobbyState.state === 'DECK_BUILDING' && !tournamentState && !ffaState
@@ -436,7 +383,8 @@ export default function App() {
   return (
     <div style={{ width: '100%', height: '100%', position: 'relative' }}>
       {/* Main game board (2D) */}
-      {showGame && <GameBoard />}
+      {showGame && inGame && <inGame.GameBoard />}
+      {needsInGame && !inGame && <LoadingTable />}
 
       {/* Opponent decision indicator (shown during game when opponent is deciding) */}
       {showGame && <OpponentDecisionIndicator />}
@@ -480,13 +428,13 @@ export default function App() {
       <SubgameTransition />
 
       {/* Mulligan overlay */}
-      {showMulligan && !matchIntro && <MulliganUI />}
+      {showMulligan && !matchIntro && inGame && <inGame.MulliganUI />}
 
       {/* Waiting for opponent mulligan overlay */}
-      {!mulliganState && !matchIntro && showMulliganWait && <WaitingForMulliganOverlay />}
+      {!mulliganState && !matchIntro && showMulliganWait && inGame && <WaitingForMulliganOverlay concedeButton={<inGame.StandaloneConcedeButton />} />}
 
 
-      {showGame && <InGameOverlays interactionEpoch={interactionEpoch} />}
+      {showGame && inGame && <inGame.InGameOverlays interactionEpoch={interactionEpoch} />}
 
       {/* Game over overlay (rendered independently so it persists after game state clears) */}
       <GameOverlay />
@@ -692,14 +640,31 @@ function describeMatchStanding(
   return `${verdict} ${last.yourGameWins}–${last.opponentGameWins}`
 }
 
-function WaitingForMulliganOverlay() {
+function WaitingForMulliganOverlay({ concedeButton }: { concedeButton: ReactNode }) {
   return (
     <div className={`${overlay.scrim} ${overlay.scrimFixed}`}>
-      <StandaloneConcedeButton />
+      {concedeButton}
       <div className={overlay.card}>
         <div className={overlay.spinner} aria-hidden />
         <h2 className={overlay.waitTitle}>Waiting for your opponent</h2>
         <p className={overlay.waitText}>They're choosing their opening hand.</p>
+      </div>
+    </div>
+  )
+}
+
+/** A game started before its board finished downloading. Reloading rejoins the same game. */
+function LoadingTable() {
+  return (
+    <div className={`${overlay.scrim} ${overlay.scrimFixed}`} role="status">
+      <div className={overlay.card}>
+        <div className={overlay.spinner} aria-hidden />
+        <h2 className={overlay.waitTitle}>Loading the table</h2>
+        <div className={overlay.actions}>
+          <button type="button" className={overlay.secondary} onClick={() => window.location.reload()}>
+            Reload
+          </button>
+        </div>
       </div>
     </div>
   )
