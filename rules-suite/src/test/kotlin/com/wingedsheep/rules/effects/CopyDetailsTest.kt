@@ -29,6 +29,34 @@ class CopyDetailsTest : RulesTest({
     val dragon = creature(6, 6, Keyword.FLYING, cost = "{R}", type = "Legendary Creature — Dragon")
     fun free(effect: Effect) = creature(1, 1) { activatedAbility { cost = Costs.Free; this.effect = effect } }
 
+    section("A copy of a back face") {
+        fun Game.transformed(): Obj {
+            val delver = you.controls(CardDefinition.doubleFacedPermanent(
+                frontFace = creature(1, 1, cost = "{2}{U}"), backFace = creature(3, 2, cost = ""),
+            ))
+            you.does(delver) { Effects.Transform(it) }
+            delver.stats shouldBe (3 to 2)
+            return delver
+        }
+        val threeOrMore = Filter.Creature.manaValueAtLeast(3)
+        rule("202.3b", "has mana value 0, though the original keeps its front face's") {
+            val delver = transformed()
+            val clone = you.casts(creature(0, 1) { replacementEffect(EntersAsCopy()) })
+            resolve()
+            choose(delver)
+            val changer = you.controls(creature(1, 1, cost = "{5}"))
+            you.does(delver) { t -> Effects.EachPermanentBecomesCopyOfTarget(t, affected = EffectTarget.SpecificEntity(changer.id)) }
+            listOf(delver, clone, changer).map { it.stats } shouldBe List(3) { 3 to 2 }
+            matching(threeOrMore) shouldBe setOf(delver)
+        }
+        rule("707.8a", "has the front face's mana value when it's a token, which has both faces") {
+            val delver = transformed()
+            you.does(delver) { Effects.CreateTokenCopyOfTarget(it) }
+            you.tokens.single().stats shouldBe (3 to 2)
+            matching(threeOrMore) shouldBe setOf(delver, you.tokens.single())
+        }
+    }
+
     section("Becoming a copy") {
         rule("707.9d", "except for its color, or its power and toughness") {
             val giant = opponent.controls(dragon)

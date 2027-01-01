@@ -348,7 +348,6 @@ data class ClientCard(
     /** State flags */
     val isTapped: Boolean,
     val hasSummoningSickness: Boolean,
-    val isTransformed: Boolean,
 
     /** Exerted (CR 701.43a) — won't untap during its controller's next untap step. */
     val isExerted: Boolean = false,

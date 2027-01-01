@@ -5,6 +5,7 @@ import com.wingedsheep.engine.core.playerChoice
 import com.wingedsheep.engine.core.playerPairs
 import com.wingedsheep.engine.mechanics.targeting.withTargetConstraints
 import com.wingedsheep.engine.mechanics.targeting.withTotalCap
+import com.wingedsheep.engine.state.components.identity.asOnlyFace
 import com.wingedsheep.engine.state.components.identity.copiableCardComponent
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.EffectContext
@@ -645,7 +646,7 @@ class ModalAndCloneContinuationResumer(
             toughnessOverride = toughnessOverride,
         ))
         val copiedCardComponent = CopyExceptionApplier.apply(
-            targetCardComponent.copy(
+            targetCardComponent.asOnlyFace().copy(
                 ownerId = newOwnerId,
                 // Which physical card this object is printed on doesn't change when it copies
                 // something: layout isn't a copiable value (CR 707.2). CR 712.9's example is exactly

@@ -267,6 +267,27 @@ class LayersTest : RulesTest({
             you.resolves(base(4, 4), bear)
             bear.stats shouldBe (4 to 4)
         }
+        val sizedByItself = SetBasePowerToughnessDynamicStatic(DynamicAmount.Fixed(5), DynamicAmount.Fixed(5))
+        fun allTwoTwo() = static(SetBasePowerToughnessStatic(2, 2, Group(Filter.Creature)))
+        rule("613.4a", "what a creature says about its own size comes first, even if it entered last") {
+            you.controls(allTwoTwo())
+            you.controls(creature(1, 1) { staticAbility { ability = sizedByItself } }).stats shouldBe (2 to 2)
+            you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Elemental"), staticAbilities = listOf(sizedByItself)))
+            you.tokens.single().stats shouldBe (2 to 2)
+        }
+        rule("604.3a", "an ability that is conditional, granted or about other creatures says nothing about its own size") {
+            you.controls(allTwoTwo())
+            you.controls(creature(1, 1) {
+                staticAbility { ability = sizedByItself; condition = Conditions.YouControl(Filter.Creature) }
+            }).stats shouldBe (5 to 5)
+            val bear = you.controls(creature(1, 1))
+            bear.stats shouldBe (2 to 2)
+            you.controls(static(GrantStaticAbility(sizedByItself, Group(Filter.Creature.named(bear.name)))))
+            bear.stats shouldBe (5 to 5)
+            val other = you.controls(creature(1, 1))
+            you.controls(static(SetBasePowerToughnessDynamicStatic(DynamicAmount.Fixed(4), DynamicAmount.Fixed(4), Group(Filter.Creature.named(other.name)))))
+            other.stats shouldBe (4 to 4)
+        }
         rule("613.4c", "every copy of a lord adds its own bonus") {
             val bear = you.controls(creature(2, 2))
             repeat(2) { you.controls(lord(Filter.Creature)) }

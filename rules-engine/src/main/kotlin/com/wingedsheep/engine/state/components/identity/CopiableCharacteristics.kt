@@ -55,6 +55,14 @@ fun ComponentContainer.copiableCardComponent(): CardComponent? {
     return ownCardUnderTextExchange() ?: get<FlippedComponent>()?.unflippedCard ?: card
 }
 
+/**
+ * These copied values on a permanent that copies only the face that is up (CR 707.8), such as a Clone:
+ * the copy of a nonmodal back face has mana value 0, not the front face's (CR 202.3b). A token or spell
+ * copy has both faces (CR 707.8a, 707.10g), so its back face keeps the front's mana value.
+ */
+fun CardComponent.asOnlyFace(): CardComponent =
+    if (manaValueOverride == null) this else copy(manaValueOverride = null)
+
 /** A face-down double-faced source still makes a double-faced token, with only public values. */
 fun ComponentContainer.copiableDoubleFacedComponent(
     copy: (CardComponent) -> CardComponent,

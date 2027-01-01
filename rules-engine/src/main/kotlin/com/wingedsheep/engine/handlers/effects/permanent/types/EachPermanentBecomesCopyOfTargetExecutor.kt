@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.handlers.effects.permanent.types
 
 import com.wingedsheep.engine.state.components.identity.ownCardUnderTextExchange
+import com.wingedsheep.engine.state.components.identity.asOnlyFace
 import com.wingedsheep.engine.state.components.identity.copiableCardComponent
 import com.wingedsheep.engine.state.components.identity.recordCopyLayer
 import com.wingedsheep.engine.handlers.effects.copy.withCopyIdentity
@@ -261,7 +262,7 @@ internal fun becomeCopyInPlace(
     val container = state.getEntity(entityId) ?: return null
     val currentCard = container.get<CardComponent>() ?: return null
     val copier = container.copiableCardComponent()!!
-    val copiedCard = CopyExceptionApplier.apply(targetCard, exceptions, resolvingTriggeredAbility,
+    val copiedCard = CopyExceptionApplier.apply(targetCard.asOnlyFace(), exceptions, resolvingTriggeredAbility,
         copier.colors, copier.baseStats)
         .copy(ownerId = currentCard.ownerId, isDoubleFaced = currentCard.isDoubleFaced)
 
