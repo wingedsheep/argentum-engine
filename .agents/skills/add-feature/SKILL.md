@@ -117,6 +117,7 @@ resolution, empty/zero input, simultaneous instances, replacement interaction):
 | **TriggerDetector** | Detected from emitted events, on the correct path — battlefield `detectTriggers` vs `detectPhaseStepTriggers` vs `detectLeavesBattlefieldTriggers`. `TriggerIndex`'s two category maps and `TriggerMatcher.matchesTrigger` are exhaustive, so a new `EventPattern` or `GameEvent` won't compile until you place it. The compiler can't tell you *which* branch is right: an event the per-event loop should see needs a real category, not the `emptyList()` group. Only the settle boundary (`Settler`) detects; a handler or resumer just emits the events, including across a pause |
 | **StateProjector** | Applied in the correct Rule 613 layer, reflected in projected state, dependency ordering holds |
 | **Continuations** | Player-input features pause with a `PendingDecision` and resume carrying targets/collections. `ContinuationResumerCoverageTest` fails on a frame with no registered resumer |
+| **Hidden information** | For anything that may pause for a decision: does a skip or auto-pick read a hand, a library or a face-down card? If so, still ask, offering only the legal answers, and add a case to `HiddenIdentityForkCasesTest`. Whether a player is asked may depend only on information every player has; what the question offers may be private (`architecture-principles.md` §3.5) |
 | **Cleanup** | Duration-bounded state removed at the right time (end of turn/combat, source leaves) |
 | **Server DTO / masking** | New `GameEvent` → branch in `ClientEvent.kt`'s exhaustive `when`; new client-visible state → `ClientStateTransformer`; private info masked by `StateMasker` |
 | **Legal actions** | New player action enumerated by an `ActionEnumerator` — never computed client-side |
@@ -337,6 +338,7 @@ ratchet").
   parameterize.
 - A type named for the card that motivated it.
 - Battlefield reads against base state instead of projected state.
+- Skipping or auto-answering a question because of what a hidden card is ("ask only if they can pay").
 - A new `GameEvent` with no `ClientEvent.kt` branch; client-visible state with no transformer.
 - Game logic creeping into `web-client`.
 - A single-use `Patterns.*` recipe with no second caller — inline it.
