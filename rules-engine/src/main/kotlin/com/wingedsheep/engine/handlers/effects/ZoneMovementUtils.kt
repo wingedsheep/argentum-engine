@@ -16,7 +16,6 @@ import com.wingedsheep.engine.core.consumeShieldCounter
 import com.wingedsheep.engine.core.tap
 import com.wingedsheep.engine.core.ReflexiveAbilityTriggeredEvent
 import com.wingedsheep.engine.core.ZoneChangeEvent
-import com.wingedsheep.engine.core.PermanentsSacrificedEvent
 import com.wingedsheep.engine.core.GameEvent as EngineGameEvent
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
@@ -29,7 +28,6 @@ import com.wingedsheep.sdk.scripting.RegenerateInsteadOfDestruction
 import com.wingedsheep.sdk.scripting.ReplaceDestructionWith
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.components.battlefield.AbilityActivatedEverComponent
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
@@ -65,7 +63,6 @@ import com.wingedsheep.engine.state.components.combat.BlockingComponent
 import com.wingedsheep.engine.state.components.combat.DamageAssignmentComponent
 import com.wingedsheep.engine.state.components.combat.DamageAssignmentOrderComponent
 import com.wingedsheep.engine.state.components.combat.FirstStrikeStepAssignerComponent
-import com.wingedsheep.engine.state.components.combat.RequiresManualDamageAssignmentComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.CommanderComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
@@ -819,7 +816,6 @@ object ZoneMovementUtils {
             .without<DamageAssignmentOrderComponent>()
             .without<AttackerOrderComponent>()
             .without<FirstStrikeStepAssignerComponent>()
-            .without<RequiresManualDamageAssignmentComponent>()
     }
 
     /**

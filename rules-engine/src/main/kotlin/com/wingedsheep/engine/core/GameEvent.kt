@@ -6,7 +6,6 @@ import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
-import com.wingedsheep.sdk.core.TypeLine
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ChoiceSlot
@@ -73,8 +72,7 @@ data class ZoneChangeEvent(
      * provenance, but [isBattlefieldDeparture] remains false and its front face supplies card types.
      *
      * This replaces what were ~16 parallel `lastKnown*` scalar fields. See [EntitySnapshot] for the
-     * per-field documentation, and its derived `plusOnePlusOneCounters` / `minusOneMinusOneCounters`
-     * / `totalCounters` accessors for the former counter-count scalars.
+     * per-field documentation.
      */
     val lastKnown: com.wingedsheep.engine.state.components.stack.EntitySnapshot? = null,
     /** Battlefield visit created by this entry; distinct from the departed visit in lastKnown. */
@@ -875,18 +873,6 @@ data class LibrarySearchedEvent(
 ) : GameEvent
 
 /**
- * A player chose a creature type (e.g., "Choose a creature type" for Walking Desecration).
- * This is a public announcement visible to all players.
- */
-@Serializable
-@SerialName("CreatureTypeChosenEvent")
-data class CreatureTypeChosenEvent(
-    val playerId: EntityId,
-    val chosenType: String,
-    val sourceName: String?
-) : GameEvent
-
-/**
  * A player cast a vote (CR 701.38) for [choice] while [sourceName]'s spell or ability resolved.
  * Votes are public and cast in turn order, so each one is announced as it happens — a later voter
  * sees every earlier vote before choosing.
@@ -909,8 +895,7 @@ data class VotingFinishedEvent(val ballots: List<VoteCastEvent>) : GameEvent
  * A creature type that had been chosen secretly is now public information — "Reveal the creature
  * type you chose" (A Killer Among Us), the reveal half of the hidden-agenda pair (CR 702.106c).
  *
- * Distinct from [CreatureTypeChosenEvent], which announces that a choice happened; this one
- * announces *what* the choice was, and fires once, when the reveal cost is paid.
+ * It announces *what* the choice was, and fires once, when the reveal cost is paid.
  */
 @Serializable
 @SerialName("CreatureTypeRevealedEvent")
@@ -1436,36 +1421,6 @@ data class BlockersDeclaredEvent(
     @kotlinx.serialization.Transient
     override val blockedCounts: Map<EntityId, Int> = blockers.mapValues { it.value.size }
 }
-
-/**
- * Player ordered blockers for damage assignment.
- */
-@Serializable
-@SerialName("BlockerOrderDeclaredEvent")
-data class BlockerOrderDeclaredEvent(
-    val attackerId: EntityId,
-    val orderedBlockers: List<EntityId>  // First in list receives damage first
-) : GameEvent
-
-/**
- * Attacking player ordered their attackers for a blocker's damage assignment.
- */
-@Serializable
-@SerialName("AttackerOrderDeclaredEvent")
-data class AttackerOrderDeclaredEvent(
-    val blockerId: EntityId,
-    val orderedAttackers: List<EntityId>  // First in list receives damage first
-) : GameEvent
-
-/**
- * Combat damage was assigned.
- */
-@Serializable
-@SerialName("DamageAssignedEvent")
-data class DamageAssignedEvent(
-    val attackerId: EntityId,
-    val assignments: Map<EntityId, Int>  // target -> damage amount
-) : GameEvent
 
 /**
  * A creature was goaded (CR 701.15). Emitted whenever a goader is newly added to

@@ -1420,13 +1420,6 @@ class GameTestDriver {
                     DistributionResponse(decision.id, distribution)
                 )
             }
-            is AssignDamageDecision -> {
-                // Auto-resolve: use the pre-computed default assignments
-                submitDecision(
-                    decision.playerId,
-                    DamageAssignmentResponse(decision.id, decision.defaultAssignments)
-                )
-            }
             is CombatResolutionDecision -> {
                 // Auto-resolve the combat damage board with the engine-computed default edge
                 // amounts (one chooser per call; passPriorityUntil loops over the rest).
@@ -1495,19 +1488,6 @@ class GameTestDriver {
         return submitDecision(
             playerId,
             YesNoResponse(decision.id, choice)
-        )
-    }
-
-    /**
-     * Submit a response to a batched may-question ([BatchYesNoDecision]). [applyToAll] resolves the
-     * whole run with [choice]; otherwise it peels one instance and the batch re-raises for the rest.
-     */
-    fun submitBatchYesNo(playerId: EntityId, choice: Boolean, applyToAll: Boolean): ExecutionResult {
-        val decision = pendingDecision as? BatchYesNoDecision
-            ?: throw IllegalStateException("No pending BatchYesNoDecision")
-        return submitDecision(
-            playerId,
-            BatchYesNoResponse(decision.id, choice = choice, applyToAll = applyToAll)
         )
     }
 

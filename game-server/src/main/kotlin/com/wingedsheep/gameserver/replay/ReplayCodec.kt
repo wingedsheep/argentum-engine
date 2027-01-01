@@ -39,40 +39,53 @@ object ReplayCodec {
 
     /** Inverse of [encodeJson], with the same legacy migrations a stored record gets. */
     fun decodeJson(json: String): CompactReplay =
-        persistenceJson.decodeFromString(CompactReplay.serializer(), migrateKickerFlag(json))
+        persistenceJson.decodeFromString(CompactReplay.serializer(), migrateActions(json))
 
     /**
-     * Rewrite the pre-Bargain `CastSpell.wasKicked: Boolean` into the `declaredCostSlot: ChoiceSlot?`
-     * that replaced it. Bargain (CR 702.166) rides the same optional-additional-cost rail as kicker,
-     * so the flag had to become *which* mechanic declared — and a rename is not something
-     * [persistenceJson] can bridge on its own.
-     *
-     * This has to happen or old records decode wrong rather than fail: `ignoreUnknownKeys` silently
-     * drops the legacy key and `declaredCostSlot` falls back to its `null` default, so every recorded
-     * kicked cast re-simulates *unkicked* — a different game from the one that was played, which is
-     * precisely the silent drift the checkpoint fingerprints exist to catch.
-     *
+     * Rewrite recorded actions whose shape has changed since into the one the engine reads today.
      * Gated on a substring test so the untouched majority of replays skip the extra parse entirely.
      */
-    private fun migrateKickerFlag(json: String): String {
-        if (!json.contains("\"wasKicked\"")) return json
+    private fun migrateActions(json: String): String {
+        if (!json.contains("\"wasKicked\"") && !json.contains(RETIRED_BATCH_ANSWER)) return json
         val root = persistenceJson.parseToJsonElement(json).jsonObject
         val actions = root["actions"] as? JsonArray ?: return json
-        val migrated = JsonArray(
-            actions.map { action ->
-                val obj = action as? JsonObject ?: return@map action
-                val kicked = (obj["wasKicked"] as? JsonPrimitive)?.booleanOrNull ?: return@map action
-                val rest = obj.filterKeys { it != "wasKicked" }
-                JsonObject(
-                    if (kicked) rest + ("declaredCostSlot" to JsonPrimitive("KICKED")) else rest
-                )
-            }
-        )
+        val migrated = JsonArray(actions.map { (it as? JsonObject)?.let(::migrateKickerFlag)?.let(::migrateBatchAnswer) ?: it })
         return persistenceJson.encodeToString(
             JsonElement.serializer(),
             JsonObject(root + ("actions" to migrated)),
         )
     }
+
+    /**
+     * The pre-Bargain `CastSpell.wasKicked: Boolean` became `declaredCostSlot: ChoiceSlot?`.
+     * Bargain (CR 702.166) rides the same optional-additional-cost rail as kicker, so the flag had to
+     * become *which* mechanic declared — and a rename is not something [persistenceJson] can bridge on
+     * its own.
+     *
+     * This has to happen or old records decode wrong rather than fail: `ignoreUnknownKeys` silently
+     * drops the legacy key and `declaredCostSlot` falls back to its `null` default, so every recorded
+     * kicked cast re-simulates *unkicked* — a different game from the one that was played, which is
+     * precisely the silent drift the checkpoint fingerprints exist to catch.
+     */
+    private fun migrateKickerFlag(action: JsonObject): JsonObject {
+        val kicked = (action["wasKicked"] as? JsonPrimitive)?.booleanOrNull ?: return action
+        val rest = action.filterKeys { it != "wasKicked" }
+        return JsonObject(if (kicked) rest + ("declaredCostSlot" to JsonPrimitive("KICKED")) else rest)
+    }
+
+    /**
+     * One answer for a run of identical "you may" triggers, which the engine no longer asks for: each
+     * asks its own yes or no as it resolves. Read as that, so that a game recorded with one still
+     * opens, rather than failing to decode as a whole.
+     */
+    private fun migrateBatchAnswer(action: JsonObject): JsonObject {
+        val response = action["response"] as? JsonObject ?: return action
+        if (response["type"] != JsonPrimitive(RETIRED_BATCH_ANSWER)) return action
+        val answer = response.filterKeys { it != "applyToAll" } + ("type" to JsonPrimitive("YesNoResponse"))
+        return JsonObject(action + ("response" to JsonObject(answer)))
+    }
+
+    private const val RETIRED_BATCH_ANSWER = "BatchYesNoResponse"
 
     /** gzip + base64 an arbitrary JSON payload (used for the archived presentation stream). */
     fun encodeText(text: String): String {

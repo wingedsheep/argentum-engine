@@ -32,53 +32,6 @@ import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 import kotlinx.serialization.Serializable
 
 /**
- * Read-only view of a permanent's characteristics. Implemented by both the *live* projected
- * board ([LiveEntityView], a thin [ProjectedState] adapter) and a *frozen* [EntitySnapshot].
- *
- * This is the single abstraction over "read this permanent's property" that lets last-known
- * information (CR 113.7a / 603.10 / 608.2h) resolve uniformly: a read site asks for an
- * [EntityView] for an entity — live if it is still on the battlefield, otherwise its captured
- * snapshot — and reads the same accessors regardless of whether the permanent is still in play.
- */
-interface EntityView {
-    val entityId: EntityId
-    val power: Int?
-    val toughness: Int?
-    val controllerId: EntityId?
-
-    /** Count of each counter kind the entity carries. */
-    val counters: Map<CounterType, Int>
-    val keywords: Set<String>
-    val subtypes: Set<String>
-    val supertypes: Set<String>
-    val lostAllAbilities: Boolean
-
-    val plusOnePlusOneCounters: Int get() = counters[CounterType.PLUS_ONE_PLUS_ONE] ?: 0
-    val minusOneMinusOneCounters: Int get() = counters[CounterType.MINUS_ONE_MINUS_ONE] ?: 0
-    val totalCounters: Int get() = counters.values.sum()
-}
-
-/**
- * Live, projection-backed [EntityView]. Reads flow straight through to [GameState.projectedState]
- * (and the entity's [CountersComponent] for counters, which projection does not surface), so the
- * values are always current. Used as the "still on the battlefield" arm of last-known resolution.
- */
-class LiveEntityView(
-    private val state: GameState,
-    override val entityId: EntityId,
-) : EntityView {
-    private val projected: ProjectedState get() = state.projectedState
-    override val power: Int? get() = projected.getPower(entityId)
-    override val toughness: Int? get() = projected.getToughness(entityId)
-    override val controllerId: EntityId? get() = projected.getController(entityId)
-    override val counters: Map<CounterType, Int> get() = countersOf(state, entityId)
-    override val keywords: Set<String> get() = projected.getKeywords(entityId)
-    override val subtypes: Set<String> get() = projected.getSubtypes(entityId)
-    override val supertypes: Set<String> get() = projected.getSupertypes(entityId)
-    override val lostAllAbilities: Boolean get() = projected.hasLostAllAbilities(entityId)
-}
-
-/**
  * Frozen projected characteristics of a permanent captured at a specific moment — typically just
  * before it leaves the battlefield (CR 113.7a / 603.10 / 608.2h, "as it last existed on the
  * battlefield"). The single last-known-information value type for the whole engine. It backs:
@@ -95,29 +48,29 @@ class LiveEntityView(
  */
 @Serializable
 data class EntitySnapshot(
-    override val entityId: EntityId,
-    override val power: Int? = null,
-    override val toughness: Int? = null,
-    override val subtypes: Set<String> = emptySet(),
+    val entityId: EntityId,
+    val power: Int? = null,
+    val toughness: Int? = null,
+    val subtypes: Set<String> = emptySet(),
     /** Projected supertypes at capture time (e.g. "LEGENDARY", "BASIC", "SNOW", "WORLD"). */
-    override val supertypes: Set<String> = emptySet(),
+    val supertypes: Set<String> = emptySet(),
     /**
      * Controller frozen at capture time, NOT at the eventual zone-leave. If control shifts after the
      * snapshot is taken (e.g. Threaten resolves while the ability is on the stack) and the permanent
      * then leaves, this reports the older controller — acceptable for current callers; revisit if a
      * card needs control-at-zone-leave fidelity.
      */
-    override val controllerId: EntityId? = null,
+    val controllerId: EntityId? = null,
     /** Owner captured independently of control, retained after a token ceases to exist. */
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val ownerId: EntityId? = null,
-    override val counters: Map<CounterType, Int> = emptyMap(),
+    val counters: Map<CounterType, Int> = emptyMap(),
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val stickers: List<com.wingedsheep.engine.state.components.identity.PlacedSticker> = emptyList(),
-    override val keywords: Set<String> = emptySet(),
-    override val lostAllAbilities: Boolean = false,
+    val keywords: Set<String> = emptySet(),
+    val lostAllAbilities: Boolean = false,
     /**
      * The layer-6 timestamp of the latest effect behind [lostAllAbilities], so a look-back keeps the
      * abilities the permanent gained after it (CR 603.10a, 613.7). Read [abilitiesStrippedAt].
@@ -508,7 +461,9 @@ data class EntitySnapshot(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val statusWords: Set<com.wingedsheep.sdk.scripting.predicates.StatePredicate>? = null,
-) : EntityView {
+) {
+    val plusOnePlusOneCounters: Int get() = counters[CounterType.PLUS_ONE_PLUS_ONE] ?: 0
+
     /** It was face down with nothing but its own, hidden, text: it had no abilities of its own (CR 708.2a). */
     val hadHiddenText: Boolean get() = wasFaceDown && !hadExchangedText
 

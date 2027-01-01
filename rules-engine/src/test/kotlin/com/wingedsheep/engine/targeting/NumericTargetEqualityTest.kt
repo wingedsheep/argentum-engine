@@ -142,7 +142,6 @@ class NumericTargetEqualityTest : FunSpec({
         d.castSpell(p, d.putCardInHand(p, source.name)).error shouldBe null
         d.bothPass()
         val mode = d.state.pendingDecision
-        if (mode is ChooseModeDecision) d.submitDecision(p, ModesChosenResponse(mode.id, listOf(0))).error shouldBe null
         if (mode is ChooseOptionDecision) d.submitDecision(p, OptionChosenResponse(mode.id, 0)).error shouldBe null
         val targets = d.state.pendingDecision as ChooseTargetsDecision
         targets.targetRequirements.single().selectionGroups shouldBe listOf(listOf(a, c))

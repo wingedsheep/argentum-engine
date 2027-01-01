@@ -1,14 +1,9 @@
 package com.wingedsheep.gym.contract
 
 import com.wingedsheep.engine.handlers.PredicateEvaluator
-import com.wingedsheep.engine.core.AssignDamageDecision
-import com.wingedsheep.engine.core.BatchYesNoDecision
-import com.wingedsheep.engine.core.BatchYesNoResponse
 import com.wingedsheep.engine.core.BudgetModalDecision
-import com.wingedsheep.engine.core.BudgetModalResponse
 import com.wingedsheep.engine.core.CardsSelectedResponse
 import com.wingedsheep.engine.core.ChooseColorDecision
-import com.wingedsheep.engine.core.ChooseModeDecision
 import com.wingedsheep.engine.core.ChooseNumberDecision
 import com.wingedsheep.engine.core.ChooseOptionDecision
 import com.wingedsheep.engine.core.ChooseReplacementDecision
@@ -18,7 +13,6 @@ import com.wingedsheep.engine.core.CrewVehicle
 import com.wingedsheep.engine.core.CombatResolutionDecision
 import com.wingedsheep.engine.core.DecisionResponse
 import com.wingedsheep.engine.core.DistributeDecision
-import com.wingedsheep.engine.core.ModesChosenResponse
 import com.wingedsheep.engine.core.NumberChosenResponse
 import com.wingedsheep.engine.core.OptionChosenResponse
 import com.wingedsheep.engine.core.OrderObjectsDecision
@@ -26,7 +20,6 @@ import com.wingedsheep.engine.core.OrderTriggersDecision
 import com.wingedsheep.engine.core.PendingDecision
 import com.wingedsheep.engine.core.ReorderLibraryDecision
 import com.wingedsheep.engine.core.SaddleMount
-import com.wingedsheep.engine.core.SearchLibraryDecision
 import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.core.SelectManaSourcesDecision
 import com.wingedsheep.engine.core.SplitPilesDecision
@@ -54,7 +47,6 @@ import com.wingedsheep.engine.state.components.identity.LifeTotalComponent
 import com.wingedsheep.engine.state.components.identity.PlayerComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.engine.state.components.player.PlayerLostComponent
-import com.wingedsheep.engine.state.components.stack.AbilityOnStackComponent
 import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
@@ -359,12 +351,11 @@ class ObservationBuilder(
         val card = container?.get<CardComponent>()
         val triggered = container?.get<TriggeredAbilityOnStackComponent>()
         val activated = container?.get<ActivatedAbilityOnStackComponent>()
-        val legacyAbility = container?.get<AbilityOnStackComponent>()
         // Abilities first: an ability's entity carries no CardComponent of its own, so the card
         // branch is the general one and must not shadow the specific ones.
         val kind = when {
             triggered != null -> StackItemKind.TRIGGERED_ABILITY
-            activated != null || legacyAbility != null -> StackItemKind.ACTIVATED_ABILITY
+            activated != null -> StackItemKind.ACTIVATED_ABILITY
             card != null -> StackItemKind.SPELL
             else -> StackItemKind.OTHER
         }
@@ -392,7 +383,6 @@ class ObservationBuilder(
             // ControllerComponent, else the caster — the fallback `ProjectedState` uses too.
             controllerId = triggered?.controllerId
                 ?: activated?.controllerId
-                ?: legacyAbility?.controllerId
                 ?: container?.get<ControllerComponent>()?.playerId
                 ?: container?.get<SpellOnStackComponent>()?.casterId,
             name = if (identityHidden) nameVisibleToAll(state, entityId, name) else name,
@@ -559,16 +549,6 @@ class ObservationBuilder(
                 val view = baseView(decision, PendingDecisionKind.YES_NO, baseShape, structured = false)
                 view to ActionRegistry.ofDecisionResponses(responses)
             }
-            is BatchYesNoDecision -> {
-                // Folded to two whole-run actions (yes-to-all / no-to-all); peel-off isn't an
-                // observation action. Reuses the YES_NO encoding kind.
-                val responses = listOf(
-                    BatchYesNoResponse(decision.id, choice = true, applyToAll = true),
-                    BatchYesNoResponse(decision.id, choice = false, applyToAll = true)
-                )
-                val view = baseView(decision, PendingDecisionKind.YES_NO, baseShape, structured = false)
-                view to ActionRegistry.ofDecisionResponses(responses)
-            }
             is ChooseNumberDecision -> {
                 val responses = decision.practicalRange.map {
                     NumberChosenResponse(decision.id, it)
@@ -579,27 +559,6 @@ class ObservationBuilder(
                 )
                 val view = baseView(decision, PendingDecisionKind.CHOOSE_NUMBER, shape, structured = false)
                 view to ActionRegistry.ofDecisionResponses(responses)
-            }
-            is ChooseModeDecision -> {
-                // Folds only single-mode choices into IDs; multi-mode uses structured response.
-                if (decision.minModes == 1 && decision.maxModes == 1) {
-                    val responses = decision.modes
-                        .filter { it.available }
-                        .map { ModesChosenResponse(decision.id, listOf(it.index)) }
-                    val shape = DecisionShape(
-                        minSelections = decision.minModes,
-                        maxSelections = decision.maxModes
-                    )
-                    val view = baseView(decision, PendingDecisionKind.CHOOSE_MODE, shape, structured = false)
-                    view to ActionRegistry.ofDecisionResponses(responses)
-                } else {
-                    val shape = DecisionShape(
-                        minSelections = decision.minModes,
-                        maxSelections = decision.maxModes
-                    )
-                    baseView(decision, PendingDecisionKind.CHOOSE_MODE, shape, structured = true) to
-                        ActionRegistry.EMPTY
-                }
             }
             is ChooseColorDecision -> {
                 val responses = decision.minimalAnswers()
@@ -668,19 +627,8 @@ class ObservationBuilder(
             is SplitPilesDecision ->
                 baseView(decision, PendingDecisionKind.SPLIT_PILES, baseShape, structured = true) to
                     ActionRegistry.EMPTY
-            is SearchLibraryDecision -> {
-                val shape = DecisionShape(
-                    minSelections = decision.minSelections,
-                    maxSelections = decision.maxSelections
-                )
-                baseView(decision, PendingDecisionKind.SEARCH_LIBRARY, shape, structured = true) to
-                    ActionRegistry.EMPTY
-            }
             is ReorderLibraryDecision ->
                 baseView(decision, PendingDecisionKind.REORDER_LIBRARY, baseShape, structured = true) to
-                    ActionRegistry.EMPTY
-            is AssignDamageDecision ->
-                baseView(decision, PendingDecisionKind.ASSIGN_DAMAGE, baseShape, structured = true) to
                     ActionRegistry.EMPTY
             is CombatResolutionDecision ->
                 baseView(decision, PendingDecisionKind.COMBAT_RESOLUTION, baseShape, structured = true) to
@@ -713,17 +661,10 @@ class ObservationBuilder(
                 candidateIds = decision.options - decision.nonSelectableOptions.toSet(),
                 candidateInfo = decision.cardInfo.orEmpty()
             )
-            is SearchLibraryDecision -> view.copy(candidateIds = decision.options, candidateInfo = decision.cards)
-            is ChooseModeDecision -> view.copy(
-                modes = decision.modes.map { DecisionModeView(it.index, it.text, it.available) }
-            )
             is DistributeDecision -> view.copy(candidateIds = decision.targets)
             is OrderObjectsDecision -> view.copy(candidateIds = decision.objects, candidateInfo = decision.cardInfo.orEmpty())
             is ReorderLibraryDecision -> view.copy(candidateIds = decision.cards, candidateInfo = decision.cardInfo)
             is SplitPilesDecision -> view.copy(candidateIds = decision.cards, candidateInfo = decision.cardInfo.orEmpty())
-            is AssignDamageDecision -> view.copy(
-                candidateIds = decision.orderedTargets + listOfNotNull(decision.defenderId.takeIf { decision.hasTrample })
-            )
             else -> view
         }
 
@@ -767,9 +708,6 @@ class ObservationBuilder(
         is YesNoResponse -> if (response.choice) (decision as? YesNoDecision)?.yesText ?: "Yes" else
             (decision as? YesNoDecision)?.noText ?: "No"
         is NumberChosenResponse -> response.number.toString()
-        is ModesChosenResponse -> response.selectedModes.joinToString(",") { idx ->
-            (decision as? ChooseModeDecision)?.modes?.getOrNull(idx)?.text ?: idx.toString()
-        }
         is ColorChosenResponse -> response.colors.ifEmpty { listOf(response.color) }.joinToString(",") { it.name }
         is OptionChosenResponse ->
             (decision as? ChooseOptionDecision)?.options?.getOrNull(response.optionIndex)

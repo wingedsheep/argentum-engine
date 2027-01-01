@@ -4,7 +4,6 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.player.CreaturesDiedThisTurnComponent
 import com.wingedsheep.sdk.scripting.conditions.CreatureDiedThisTurnCondition as CreatureDiedThisTurnSdkCondition
-import kotlin.reflect.KClass
 
 /**
  * Evaluator for CreatureDiedThisTurnCondition.
@@ -13,8 +12,6 @@ import kotlin.reflect.KClass
  * controller, so this sums across every player. CleanupPhaseManager clears at end of turn.
  */
 class CreatureDiedThisTurnConditionEvaluator {
-
-    val conditionType: KClass<CreatureDiedThisTurnSdkCondition> = CreatureDiedThisTurnSdkCondition::class
 
     fun evaluate(
         state: GameState,

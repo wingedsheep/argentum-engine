@@ -274,24 +274,6 @@ data class AttachToChosenHostContinuation(
 ) : AnswerContinuation
 
 /**
- * Resume after player reorders revealed cards to put on the bottom of their library.
- *
- * Used for effects like Erratic Explosion that reveal cards and then put them
- * on the bottom of the library in any order.
- *
- * @property playerId The player whose library is being manipulated
- * @property sourceId The spell/ability that caused this
- * @property sourceName Name of the source for event messages
- */
-@Serializable
-data class PutOnBottomOfLibraryContinuation(
-    val playerId: EntityId,
-    val sourceId: EntityId?,
-    val sourceName: String?,
-    val objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),
-) : AnswerContinuation
-
-/**
  * Resume after a card's owner chooses one of the offered library positions.
  *
  * Used by PutOnLibraryPositionOfChoiceEffect: the owner has chosen where to put

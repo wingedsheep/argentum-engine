@@ -245,7 +245,7 @@ data class PausedForDecision(
 |---------------|------------------|-------------------------------------------------------|
 | `id`          | `String`         | UUID for correlation.                                 |
 | `playerId`    | `EntityId`       | Who must answer?                                      |
-| `type`        | `DecisionType`   | `SELECT_CARDS`, `CHOOSE_MODE`, `ORDER_BLOCKERS`, etc. |
+| `type`        | `DecisionType`   | `SELECT_CARDS`, `CHOOSE_OPTION`, `ORDER_OBJECTS`, etc. |
 | `prompt`      | `String`         | Text to display (e.g., "Choose a card to discard").   |
 | `options`     | `List<EntityId>` | Valid candidates (e.g., IDs of cards in hand).        |
 | `min` / `max` | `Int`            | Constraints (e.g., "Select exactly 2").               |

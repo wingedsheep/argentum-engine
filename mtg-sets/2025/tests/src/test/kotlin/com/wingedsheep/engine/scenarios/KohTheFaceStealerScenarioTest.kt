@@ -1,7 +1,6 @@
 package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.ActivateAbility
-import com.wingedsheep.engine.core.BatchYesNoDecision
 import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.core.YesNoDecision
 import com.wingedsheep.engine.support.GameTestDriver
@@ -195,7 +194,6 @@ class KohTheFaceStealerScenarioTest : FunSpec({
             val pd = driver.pendingDecision
             when {
                 pd is YesNoDecision -> driver.submitYesNo(me, true)
-                pd is BatchYesNoDecision -> driver.submitBatchYesNo(me, choice = true, applyToAll = true)
                 driver.state.stack.isNotEmpty() -> driver.bothPass()
                 else -> break
             }

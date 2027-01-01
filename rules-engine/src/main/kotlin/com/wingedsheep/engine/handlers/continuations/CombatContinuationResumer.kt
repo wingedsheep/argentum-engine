@@ -6,15 +6,12 @@ import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.effects.DamageUtils
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.combat.installPreventAndReactShield
-import com.wingedsheep.engine.mechanics.layers.ActiveFloatingEffect
-import com.wingedsheep.engine.mechanics.layers.FloatingEffectData
 import com.wingedsheep.engine.mechanics.layers.Layer
 import com.wingedsheep.engine.mechanics.layers.SerializableModification
 import com.wingedsheep.engine.mechanics.layers.addFloatingEffect
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.mechanics.combat.CombatDefenders
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.sdk.model.EntityId
 
 class CombatContinuationResumer(
@@ -42,7 +39,6 @@ class CombatContinuationResumer(
         questionResumer(AssignUnblockedToCreatureContinuation::class) { state, continuation, question, response, _ ->
             resumeAssignUnblockedToCreature(state, continuation, question, response)
         },
-        resumer(DamagePreventionContinuation::class, ::resumeDamagePrevention),
         resumer(DistributeDamageContinuation::class, ::resumeDistributeDamage),
         resumer(DeflectDamageSourceChoiceContinuation::class, ::resumeDeflectDamageSourceChoice),
         resumer(PreventDamageFromChosenSourceContinuation::class, ::resumePreventDamageFromChosenSource),
@@ -78,17 +74,13 @@ class CombatContinuationResumer(
         continuation: DamageAssignmentContinuation,
         response: DecisionResponse
     ): ExecutionResult {
-        val assignments = when (response) {
-            is DistributionResponse -> response.distribution
-            is DamageAssignmentResponse -> response.assignments
-            else -> return ExecutionResult.error(state, "Expected distribution or damage assignment response")
+        if (response !is DistributionResponse) {
+            return ExecutionResult.error(state, "Expected a distribution of the combat damage")
         }
 
         val newState = state.updateEntity(continuation.attackerId) { container ->
             container.with(
-                com.wingedsheep.engine.state.components.combat.DamageAssignmentComponent(
-                    assignments
-                )
+                com.wingedsheep.engine.state.components.combat.DamageAssignmentComponent(response.distribution)
             )
         }
 
@@ -219,65 +211,6 @@ class CombatContinuationResumer(
                 )
             }
         }
-
-        return services.combatManager.applyCombatDamage(newState, firstStrike = continuation.firstStrike)
-    }
-
-    fun resumeDamagePrevention(
-        state: GameState,
-        continuation: DamagePreventionContinuation,
-        response: DecisionResponse,
-        checkForMore: CheckForMore
-    ): ExecutionResult {
-        if (response !is DistributionResponse) {
-            return ExecutionResult.error(state, "Expected distribution response for damage prevention")
-        }
-
-        val updatedEffects = state.floatingEffects.toMutableList()
-        val shieldIndex = updatedEffects.indexOfFirst { it.id == continuation.shieldEffectId }
-        val originalShield = if (shieldIndex >= 0) updatedEffects.removeAt(shieldIndex) else null
-
-        val timestamp = originalShield?.timestamp ?: state.timestamp
-        var workingState = state
-        val originalMod = originalShield?.effect?.modification as? SerializableModification.PreventNextDamage
-        val gainsLife = originalMod?.controllerGainsLife ?: false
-        val combatOnly = originalMod?.combatOnly ?: false
-        for ((sourceId, preventionAmount) in response.distribution) {
-            if (preventionAmount <= 0) continue
-            val (effectId, advanced) = workingState.newEntity()
-            workingState = advanced
-            val splitEffectData = FloatingEffectData(
-                layer = Layer.ABILITY,
-                modification = originalMod?.copy(remainingAmount = preventionAmount, onlyFromSource = sourceId)
-                    ?: SerializableModification.PreventNextDamage(
-                        preventionAmount,
-                        onlyFromSource = sourceId,
-                        controllerGainsLife = gainsLife,
-                        combatOnly = combatOnly
-                    ),
-                affectedEntities = setOf(continuation.recipientId)
-            )
-            updatedEffects.add(
-                // Copy the original shield so every field carries — including duration-specific
-                // bookkeeping such as `expiresAfterTurn`. Rebuilding field-by-field silently drops
-                // whatever the next duration adds. `timestamp` is restated rather than left to the
-                // copy: it is the same value either way (it is derived from the original shield
-                // above), and saying so keeps the split pieces pinned to the shield's own Rule 613
-                // ordering if that derivation ever changes.
-                originalShield?.copy(id = effectId, effect = splitEffectData, timestamp = timestamp)
-                    ?: ActiveFloatingEffect(
-                        id = effectId,
-                        effect = splitEffectData,
-                        duration = com.wingedsheep.sdk.scripting.Duration.EndOfTurn,
-                        sourceId = null,
-                        sourceName = null,
-                        controllerId = continuation.recipientId,
-                        timestamp = timestamp
-                    )
-            )
-        }
-
-        val newState = workingState.copy(floatingEffects = updatedEffects)
 
         return services.combatManager.applyCombatDamage(newState, firstStrike = continuation.firstStrike)
     }

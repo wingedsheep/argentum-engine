@@ -1,25 +1,19 @@
 package com.wingedsheep.ai.engine
 
 import com.wingedsheep.ai.engine.rollout.FastDecisionResponder
-import com.wingedsheep.engine.core.AssignDamageDecision
 import com.wingedsheep.engine.core.CancelDecisionResponse
 import com.wingedsheep.engine.core.CardsSelectedResponse
 import com.wingedsheep.engine.core.ChooseColorDecision
-import com.wingedsheep.engine.core.ChooseModeDecision
 import com.wingedsheep.engine.core.ChooseNumberDecision
 import com.wingedsheep.engine.core.ChooseOptionDecision
 import com.wingedsheep.engine.core.ChooseTargetsDecision
-import com.wingedsheep.engine.core.DamageAssignmentResponse
 import com.wingedsheep.engine.core.DecisionContext
 import com.wingedsheep.engine.core.DecisionPhase
 import com.wingedsheep.engine.core.ManaSourceOption
 import com.wingedsheep.engine.core.ManaSourcesSelectedResponse
-import com.wingedsheep.engine.core.ModeOption
-import com.wingedsheep.engine.core.ModesChosenResponse
 import com.wingedsheep.engine.core.OrderObjectsDecision
 import com.wingedsheep.engine.core.ReorderLibraryDecision
 import com.wingedsheep.engine.core.SearchCardInfo
-import com.wingedsheep.engine.core.SearchLibraryDecision
 import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.core.SelectManaSourcesDecision
 import com.wingedsheep.engine.core.TargetRequirementInfo
@@ -86,18 +80,6 @@ class TrivialDecisionsTest : FunSpec({
                 context = context,
                 availableColors = setOf(Color.BLUE),
             ),
-            ChooseModeDecision(
-                id = "mode",
-                playerId = player,
-                prompt = "Choose",
-                context = context,
-                modes = listOf(
-                    ModeOption(index = 4, text = "Only available"),
-                    ModeOption(index = 9, text = "Unavailable", available = false),
-                ),
-                minModes = 1,
-                maxModes = 1,
-            ),
             ChooseNumberDecision(
                 id = "number",
                 playerId = player,
@@ -131,7 +113,7 @@ class TrivialDecisionsTest : FunSpec({
     }
 
     test("an optional pick with nothing to pick from is forced to select nothing") {
-        val reveal = SelectCardsDecision(
+        val decision = SelectCardsDecision(
             id = "reveal",
             playerId = player,
             prompt = "You may reveal a Dragon card from your hand",
@@ -140,28 +122,14 @@ class TrivialDecisionsTest : FunSpec({
             minSelections = 0,
             maxSelections = 1,
         )
-        val search = SearchLibraryDecision(
-            id = "search",
-            playerId = player,
-            prompt = "Search for a basic land",
-            context = context,
-            options = emptyList(),
-            minSelections = 0,
-            maxSelections = 1,
-            cards = emptyMap(),
-            filterDescription = "basic land",
-        )
 
-        for (decision in listOf(reveal, search)) {
-            val response = TrivialDecisions.responseFor(decision)
-            response.shouldBeInstanceOf<CardsSelectedResponse>()
-            response.selectedCards shouldBe emptyList()
-            DecisionValidators.validate(decision, response, GameState()) shouldBe null
-        }
+        val response = TrivialDecisions.responseFor(decision)
+        response.shouldBeInstanceOf<CardsSelectedResponse>()
+        response.selectedCards shouldBe emptyList()
+        DecisionValidators.validate(decision, response, GameState()) shouldBe null
 
         // One eligible card under an "up to one" is a real choice: take it or not.
-        TrivialDecisions.responseFor(reveal.copy(options = listOf(first))).shouldBeNull()
-        TrivialDecisions.responseFor(search.copy(options = listOf(first))).shouldBeNull()
+        TrivialDecisions.responseFor(decision.copy(options = listOf(first))).shouldBeNull()
     }
 
     test("a lone target is not forced when cancellation or declining is legal") {
@@ -264,30 +232,6 @@ class TrivialDecisionsTest : FunSpec({
         TrivialDecisions.responseFor(decision).shouldBeNull()
     }
 
-    test("one visible mode is not forced when the response contract permits another answer") {
-        val optional = ChooseModeDecision(
-            id = "mode",
-            playerId = player,
-            prompt = "Choose",
-            context = context,
-            modes = listOf(ModeOption(index = 0, text = "Only available")),
-            minModes = 0,
-            maxModes = 1,
-        )
-        DecisionValidators.validate(optional, ModesChosenResponse(optional.id, emptyList())) shouldBe null
-        DecisionValidators.validate(optional, ModesChosenResponse(optional.id, listOf(0))) shouldBe null
-        TrivialDecisions.responseFor(optional).shouldBeNull()
-
-        val broaderMaximum = optional.copy(
-            id = "repeatable-mode-contract",
-            minModes = 1,
-            maxModes = 2,
-        )
-        // A wider maximum does not prove that the single available mode is repeatable,
-        // so the forced-only helper must not infer a unique response.
-        TrivialDecisions.responseFor(broaderMaximum).shouldBeNull()
-    }
-
     test("selecting every card is not forced when order is a player choice") {
         val decision = SelectCardsDecision(
             id = "ordered-cards",
@@ -359,35 +303,6 @@ class TrivialDecisionsTest : FunSpec({
         )
 
         TrivialDecisions.responseFor(decision).shouldBeNull()
-    }
-
-    test("a default damage assignment is policy when another legal assignment exists") {
-        val blockerOne = EntityId.of("blocker-one")
-        val blockerTwo = EntityId.of("blocker-two")
-        val default = mapOf(blockerOne to 3)
-        val alternative = mapOf(blockerOne to 2, blockerTwo to 1)
-        val decision = AssignDamageDecision(
-            id = "damage",
-            playerId = player,
-            prompt = "Assign damage",
-            context = context,
-            attackerId = first,
-            availablePower = 3,
-            orderedTargets = listOf(blockerOne, blockerTwo),
-            defenderId = null,
-            minimumAssignments = mapOf(blockerOne to 2, blockerTwo to 2),
-            defaultAssignments = default,
-            hasTrample = false,
-            hasDeathtouch = false,
-        )
-
-        DecisionValidators.validate(decision, DamageAssignmentResponse(decision.id, default)) shouldBe null
-        DecisionValidators.validate(decision, DamageAssignmentResponse(decision.id, alternative)) shouldBe null
-        TrivialDecisions.responseFor(decision).shouldBeNull()
-
-        val rollout = FastDecisionResponder().respond(GameState(), decision, player)
-        rollout.shouldBeInstanceOf<DamageAssignmentResponse>()
-        rollout.assignments shouldBe default
     }
 
     test("an auto-pay suggestion remains rollout policy rather than forced infrastructure") {

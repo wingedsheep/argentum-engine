@@ -109,10 +109,6 @@ internal fun Game.forgeries(action: GameAction): List<Pair<String, GameAction>> 
                     answer("a number too low", given.copy(number = it.minValue - 1))
                     answer("a number too high", given.copy(number = it.maxValue + 1))
                 }
-                is ModesChosenResponse -> {
-                    answer("a mode that isn't there", given.copy(selectedModes = given.selectedModes + -1))
-                    given.selectedModes.firstOrNull()?.let { mode -> answer("too many modes", given.copy(selectedModes = List((asked as ChooseModeDecision).maxModes + 1) { mode })) }
-                }
                 is TargetsResponse -> {
                     answer("a target that isn't there", given.copy(selectedTargets = given.selectedTargets + (0 to listOf(nobody))))
                     (asked as ChooseTargetsDecision).targetRequirements.forEach { wanted ->

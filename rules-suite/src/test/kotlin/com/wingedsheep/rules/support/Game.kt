@@ -627,7 +627,6 @@ class Game(
         when (val pending = decision) {
             is OrderObjectsDecision, is ReorderLibraryDecision -> answer(OrderedResponse(pending.id, ids))
             is ChooseTargetsDecision -> chooseTargets(*chosen)
-            is SearchLibraryDecision -> answer(CardsSelectedResponse(pending.id, ids))
             else -> answer(CardsSelectedResponse(pending<SelectCardsDecision>().id, ids))
         }
     }
@@ -636,7 +635,6 @@ class Game(
     fun chooseColors(vararg colors: Color) =
         answer(ColorChosenResponse(pending<ChooseColorDecision>().id, colors.first(), colors = colors.toList()))
     fun chooseNumber(number: Int) = answer(NumberChosenResponse(pending<ChooseNumberDecision>().id, number))
-    fun chooseMode(vararg modes: Int) = answer(ModesChosenResponse(pending<ChooseModeDecision>().id, modes.toList()))
 
     /** Picks the option whose label contains [label]. */
     fun chooseOption(label: String) {

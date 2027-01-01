@@ -1109,6 +1109,5 @@ object DamageReplacementChain {
         val source = state.getEntity(sourceId) ?: return null
         return source.get<com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent>()?.sourceId
             ?: source.get<com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent>()?.sourceId
-            ?: source.get<com.wingedsheep.engine.state.components.stack.AbilityOnStackComponent>()?.sourceId
     }
 }

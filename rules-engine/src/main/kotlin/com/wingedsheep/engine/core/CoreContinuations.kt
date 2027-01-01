@@ -152,18 +152,6 @@ data class TriggerDamageDistributionContinuation(
 ) : AnswerContinuation
 
 /**
- * Resume spell resolution after target or mode selection.
- *
- * @property spellId The spell entity on the stack
- * @property casterId The player who cast the spell
- */
-@Serializable
-data class ResolveSpellContinuation(
-    val spellId: EntityId,
-    val casterId: EntityId
-) : AnswerContinuation
-
-/**
  * Pre-pushed by [com.wingedsheep.engine.handlers.effects.composite.GatedEffectExecutor] for a
  * [com.wingedsheep.sdk.scripting.effects.Gate.DoAction] gate, before executing the gated action.
  * Auto-resumes once the action's own continuation stack has fully resolved; evaluates

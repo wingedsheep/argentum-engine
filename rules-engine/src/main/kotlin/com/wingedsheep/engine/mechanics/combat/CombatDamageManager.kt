@@ -395,9 +395,7 @@ internal class CombatDamageManager(
         }
 
         // Pre-check: bundle every attacker that needs a manual damage-assignment choice into a
-        // single CombatResolutionDecision (the bipartite combat-damage board). This replaces the
-        // old per-attacker AssignDamageDecision chain and the standalone blocker/attacker ordering
-        // pre-step. An attacker enters the board when it has a real division choice — trample, or
+        // single CombatResolutionDecision (the bipartite combat-damage board). An attacker enters the board when it has a real division choice — trample, or
         // multiple blockers with excess power (CR 510.1c) — or when banding/bipartite blockers
         // mean another player must choose part of the graph (CR 702.22j/k).
         val boardResult = checkCombatResolutionBoard(state, projected, attackers, firstStrike)

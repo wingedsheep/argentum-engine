@@ -9,7 +9,6 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.costs.PayCost
 import com.wingedsheep.sdk.scripting.effects.ChooseOnePerCategoryEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
-import com.wingedsheep.sdk.scripting.effects.SearchDestination
 import kotlinx.serialization.Serializable
 
 /**
@@ -324,26 +323,6 @@ data class UntapLimitChoice(
     val matchingPermanents: List<EntityId>,
     val max: Int
 )
-
-/**
- * Resume after player selects a card from their graveyard.
- *
- * Used for spells like Elven Cache and Déjà Vu that let the player
- * choose a card from their graveyard to return to hand/battlefield.
- *
- * @property playerId The player who is searching their graveyard
- * @property sourceId The spell/ability that caused the search
- * @property sourceName Name of the source for event messages
- * @property destination Where to put the selected card (HAND or BATTLEFIELD)
- */
-@Serializable
-data class ReturnFromGraveyardContinuation(
-    val playerId: EntityId,
-    val sourceId: EntityId?,
-    val sourceName: String?,
-    val destination: SearchDestination,
-    val objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),
-) : AnswerContinuation
 
 /**
  * Resume after the payer picks mana sources for a "pay {N} or suffer" cost they already agreed to.

@@ -18,7 +18,6 @@ class AiDecisionHandlerRegistry {
         register(ChooseTargetsHandler())
         register(SelectCardsHandler())
         register(YesNoHandler())
-        register(ChooseModeHandler())
         register(ChooseColorHandler())
         register(ChooseNumberHandler())
         register(DistributeHandler())
@@ -26,8 +25,6 @@ class AiDecisionHandlerRegistry {
         register(SplitPilesHandler())
         register(ChooseOptionHandler())
         register(BudgetModalHandler())
-        register(AssignDamageHandler())
-        register(SearchLibraryHandler())
         register(ReorderLibraryHandler())
         register(SelectManaSourcesHandler())
     }

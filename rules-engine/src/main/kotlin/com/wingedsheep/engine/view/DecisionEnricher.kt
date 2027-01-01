@@ -56,7 +56,6 @@ class DecisionEnricher(private val cardRegistry: CardRegistry) {
 
     fun enrich(decision: PendingDecision, state: GameState, viewerId: EntityId): PendingDecision {
         return when (val masked = masker.maskFor(decision, state, viewerId)) {
-            is SearchLibraryDecision -> masked.copy(cards = masked.cards.withImages(state, viewerId))
             is ReorderLibraryDecision -> masked.copy(cardInfo = masked.cardInfo.withImages(state, viewerId))
             is SelectCardsDecision -> masked.copy(cardInfo = masked.cardInfo?.withImages(state, viewerId))
             is OrderObjectsDecision -> masked.copy(cardInfo = masked.cardInfo?.withImages(state, viewerId))
@@ -80,17 +79,13 @@ class DecisionEnricher(private val cardRegistry: CardRegistry) {
             is PlayCardDecision -> "Playing a card"
             is ChooseTargetsDecision -> "Choosing targets"
             is YesNoDecision -> "Making a choice"
-            is BatchYesNoDecision -> "Making a choice"
-            is ChooseModeDecision -> "Choosing mode"
             is ChooseColorDecision -> "Choosing a color"
             is ChooseNumberDecision -> "Choosing a number"
             is DistributeDecision -> "Distributing"
             is OrderObjectsDecision -> decision.activityText
             is OrderTriggersDecision -> "Ordering triggers"
             is SplitPilesDecision -> "Splitting piles"
-            is SearchLibraryDecision -> "Searching library"
             is ReorderLibraryDecision -> "Reordering cards"
-            is AssignDamageDecision -> "Assigning damage"
             is CombatResolutionDecision -> "Assigning combat damage"
             is ChooseOptionDecision -> "Making a choice"
             is ChooseReplacementDecision -> "Changing text"

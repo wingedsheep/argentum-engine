@@ -25,11 +25,9 @@ import com.wingedsheep.engine.core.ZoneChangeEvent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.EventPattern as SdkGameEvent
-import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
 import com.wingedsheep.sdk.scripting.TriggerBinding
 import com.wingedsheep.sdk.scripting.TriggeredAbility
-import com.wingedsheep.sdk.scripting.events.DamageType
 import com.wingedsheep.engine.core.GameEvent as EngineGameEvent
 
 /**
@@ -555,10 +553,8 @@ class TriggerIndex(
             is com.wingedsheep.engine.core.TriggersOrderedAutomaticallyEvent,
             is com.wingedsheep.engine.core.AbilityCounteredEvent,
             is com.wingedsheep.engine.core.AbilityFizzledEvent,
-            is com.wingedsheep.engine.core.AttackerOrderDeclaredEvent,
             is com.wingedsheep.engine.core.RemovedFromCombatEvent,
             is com.wingedsheep.engine.core.AttackDefenderChangedEvent,
-            is com.wingedsheep.engine.core.BlockerOrderDeclaredEvent,
             is com.wingedsheep.engine.core.CardExiledWithMadnessEvent,
             is com.wingedsheep.engine.core.CardRevealedForMiracleEvent,
             is com.wingedsheep.engine.core.CardsRevealedEvent,
@@ -569,12 +565,10 @@ class TriggerIndex(
             is com.wingedsheep.engine.core.CreatureGoadedEvent,
             is com.wingedsheep.engine.core.CreatureNoLongerGoadedEvent,
             is com.wingedsheep.engine.core.CreatureTypeChangedEvent,
-            is com.wingedsheep.engine.core.CreatureTypeChosenEvent,
             is com.wingedsheep.engine.core.VoteCastEvent,
             is com.wingedsheep.engine.core.CreatureTypeRevealedEvent,
             is com.wingedsheep.engine.core.CreaturesPairedEvent,
             is com.wingedsheep.engine.core.CreaturesUnpairedEvent,
-            is com.wingedsheep.engine.core.DamageAssignedEvent,
             is com.wingedsheep.engine.core.DecisionRequestedEvent,
             is com.wingedsheep.engine.core.DecisionSubmittedEvent,
             is com.wingedsheep.engine.core.TeamBlockerChoiceEvent,

@@ -63,11 +63,4 @@ class ActionHandlerRegistry {
         return handler.execute(state, action)
     }
 
-    /**
-     * Check if a handler is registered for the given action type.
-     */
-    fun hasHandler(actionType: KClass<out GameAction>): Boolean {
-        return handlers.containsKey(actionType)
-    }
-
 }

@@ -718,7 +718,6 @@ sealed interface ClientEvent {
 
     /**
      * A creature type chosen secretly earlier is now public — "Reveal the creature type you chose".
-     * The sibling of [CreatureTypeChosen], which announces only that a choice was made.
      */
     @Serializable
     @SerialName("creatureTypeRevealed")
@@ -735,34 +734,6 @@ sealed interface ClientEvent {
     ) : ClientEvent
 
     @Serializable
-    @SerialName("creatureTypeChosen")
-    data class CreatureTypeChosen(
-        val playerId: EntityId,
-        val chosenType: String,
-        val sourceName: String?,
-        val isYours: Boolean? = null,
-        override val description: String = when (isYours) {
-            true -> "You chose $chosenType${sourceName?.let { " ($it)" } ?: ""}"
-            false -> "Opponent chose $chosenType${sourceName?.let { " ($it)" } ?: ""}"
-            null -> "Chose $chosenType${sourceName?.let { " ($it)" } ?: ""}"
-        }
-    ) : ClientEvent
-
-    @Serializable
-    @SerialName("scryCompleted")
-    data class ScryCompleted(
-        val playerId: EntityId,
-        val cardsOnTop: Int,
-        val cardsOnBottom: Int,
-        val isYours: Boolean? = null,
-        override val description: String = when (isYours) {
-            true -> "You scried: put $cardsOnTop on top, $cardsOnBottom on bottom"
-            false -> "Opponent scried: put $cardsOnTop on top, $cardsOnBottom on bottom"
-            null -> "Scried: put $cardsOnTop on top, $cardsOnBottom on bottom"
-        }
-    ) : ClientEvent
-
-    @Serializable
     @SerialName("permanentsSacrificed")
     data class PermanentsSacrificed(
         val playerId: EntityId,
@@ -773,15 +744,6 @@ sealed interface ClientEvent {
             false -> "Opponent sacrificed ${permanentNames.joinToString(", ")}"
             null -> "Sacrificed ${permanentNames.joinToString(", ")}"
         }
-    ) : ClientEvent
-
-    @Serializable
-    @SerialName("libraryReordered")
-    data class LibraryReordered(
-        val playerId: EntityId,
-        val cardCount: Int,
-        val source: String? = null,
-        override val description: String = "Reordered top $cardCount cards${source?.let { " ($it)" } ?: ""}"
     ) : ClientEvent
 
     // =========================================================================
@@ -1878,13 +1840,6 @@ is PermanentsSacrificedEvent -> {
                 )
             }
 
-            is CreatureTypeChosenEvent -> ClientEvent.CreatureTypeChosen(
-                playerId = event.playerId,
-                chosenType = event.chosenType,
-                sourceName = event.sourceName,
-                isYours = event.playerId == viewingPlayerId
-            )
-
             is CardCycledEvent -> ClientEvent.CardCycled(
                 playerId = event.playerId,
                 cardName = event.cardName,
@@ -1987,9 +1942,6 @@ is PermanentsSacrificedEvent -> {
 
             // Events that don't need client representation or are handled differently
             is DrawFailedEvent,
-            is BlockerOrderDeclaredEvent,
-            is AttackerOrderDeclaredEvent,
-            is DamageAssignedEvent,
             is PhaseChangedEvent,
             is StepChangedEvent,
             is TurnEndedByEffectEvent,

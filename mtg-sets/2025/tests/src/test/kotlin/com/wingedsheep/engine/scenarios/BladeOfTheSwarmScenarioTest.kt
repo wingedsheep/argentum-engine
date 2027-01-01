@@ -55,7 +55,7 @@ class BladeOfTheSwarmScenarioTest : ScenarioTestBase() {
                 withClue("Cast should succeed: ${cast.error}") { cast.error shouldBe null }
                 game.resolveStack()
 
-                // The ETB trigger is on the stack; resolving it surfaces a ChooseModeDecision.
+                // The ETB trigger is on the stack; resolving it asks for a mode.
                 val modeDecision = game.state.pendingDecision as? ChooseOptionDecision
                     ?: error("expected a ChooseOptionDecision for the ETB trigger; got ${game.state.pendingDecision}")
                 game.submitDecision(OptionChosenResponse(modeDecision.id, optionIndex = 1))

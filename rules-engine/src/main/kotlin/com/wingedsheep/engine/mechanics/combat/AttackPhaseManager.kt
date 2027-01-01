@@ -4,7 +4,6 @@ import com.wingedsheep.engine.state.components.identity.hasHiddenText
 import com.wingedsheep.engine.mechanics.mana.pickOptions
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
-import com.wingedsheep.engine.mechanics.mana.ManaPool
 import com.wingedsheep.engine.mechanics.mana.ManaSolver
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
@@ -24,12 +23,10 @@ import com.wingedsheep.engine.state.components.identity.LifeTotalComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.PlayerComponent
 import com.wingedsheep.engine.state.ComponentContainer
-import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.engine.mechanics.combat.rules.AttackCheckContext
 import com.wingedsheep.engine.mechanics.combat.rules.AttackDefenderRule
 import com.wingedsheep.engine.mechanics.combat.rules.AttackRestrictionRule
 import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.core.ManaSymbol
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AttackerCountLimit
 import com.wingedsheep.sdk.scripting.references.Player
@@ -41,7 +38,6 @@ import com.wingedsheep.sdk.scripting.MustAttack
 import com.wingedsheep.sdk.scripting.MustAttackDefender
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
 import com.wingedsheep.engine.mechanics.battle.Battles
-import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.sdk.scripting.TapReason
 
@@ -1616,22 +1612,6 @@ internal class AttackPhaseManager(
         return attackDefenderRules.all { it.check(ctx, defenderId) == null } &&
             CombatTaxes.attackCosts(state, cardRegistry, mapOf(attackerId to defenderId), projected, predicateEvaluator).isEmpty()
     }
-
-    // =========================================================================
-    // Attack Taxes
-    // =========================================================================
-
-    /**
-     * Compute the total attack tax owed for [attackers] without paying it — empty when untaxed.
-     * Used by [declareAttackers] to decide whether to pause for player confirmation
-     * before tapping any mana. Shared with the AI via [CombatTaxes], which prices a
-     * proposed attack before proposing it.
-     */
-    internal fun calculateTotalAttackTax(
-        state: GameState,
-        attackers: Map<EntityId, EntityId>,
-        projected: ProjectedState
-    ): com.wingedsheep.sdk.core.ManaCost = CombatTaxes.attackTax(state, cardRegistry, attackers, projected, predicateEvaluator = predicateEvaluator)
 
     /**
      * Each attacker's characteristics as declared (CR 508.1), read off the pre-declaration

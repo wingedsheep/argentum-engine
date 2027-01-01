@@ -88,8 +88,6 @@ class DecisionMasker(private val visibility: Visibility) {
             // someone decides what it shows.
             is ChooseTargetsDecision -> decision.copy(context = context)
             is YesNoDecision -> decision.copy(context = context)
-            is BatchYesNoDecision -> decision.copy(context = context)
-            is ChooseModeDecision -> decision.copy(context = context)
             is ChooseColorDecision -> decision.copy(context = context)
             is ChooseNumberDecision -> decision.copy(context = context)
             is DistributeDecision -> decision.copy(context = context)
@@ -112,8 +110,6 @@ class DecisionMasker(private val visibility: Visibility) {
                 )
             }
             is ChooseReplacementDecision -> decision.copy(context = context)
-            is AssignDamageDecision -> decision.copy(context = context)
-            is SearchLibraryDecision -> decision.copy(context = context)
             is ReorderLibraryDecision -> decision.copy(context = context)
             is SelectManaSourcesDecision -> decision.copy(context = context)
             is BudgetModalDecision -> decision.copy(context = context)

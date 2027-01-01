@@ -8,7 +8,6 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.ai.engine.anyOpponent
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
-import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
@@ -28,13 +27,7 @@ class BloomburrowAdvisorModule : CardAdvisorModule {
         registry.register(CounterspellAdvisor)
         registry.register(SpellgyreAdvisor)
         registry.register(BoardWipeAdvisor)
-        registry.register(GiftRemovalAdvisor)
-        registry.register(GiftCombatTrickAdvisor)
-        registry.register(GiftCounterspellAdvisor)
-        registry.register(GiftCardDrawAdvisor)
-        registry.register(GiftProtectionAdvisor)
-        registry.register(GiftBounceAdvisor)
-        registry.register(GiftValueAdvisor)
+        registry.register(ProtectionAdvisor)
         registry.register(GraveyardRetrievalAdvisor)
         registry.register(BiteSpellAdvisor)
         registry.register(FlashCreatureAdvisor)
@@ -68,56 +61,9 @@ private fun creatureBoardValue(state: GameState, projected: ProjectedState, play
     }
 }
 
-/** Count of creatures a player controls. */
-private fun creatureCount(projected: ProjectedState, playerId: EntityId): Int =
-    projected.getBattlefieldControlledBy(playerId).count { projected.isCreature(it) }
-
-/** Get player's life total — the team's shared pool in a team format (CR 810.9a). */
-private fun lifeTotal(state: GameState, playerId: EntityId): Int = state.lifeTotal(playerId)
-
 /** Get player's hand size. */
 private fun handSize(state: GameState, playerId: EntityId): Int =
     state.getZone(playerId, Zone.HAND).size
-
-/**
- * Context-sensitive gift penalty. Giving a card to an empty-handed opponent
- * is devastating; giving one to an opponent with 5+ cards barely matters.
- */
-private fun giftPenalty(state: GameState, playerId: EntityId): Double {
-    val opponentId = state.anyOpponent(playerId) ?: return 1.5
-    val oppHand = handSize(state, opponentId)
-    return when {
-        oppHand == 0 -> 4.0   // hellbent opponent — huge cost to give them a card
-        oppHand == 1 -> 2.5   // nearly empty — still very costly
-        oppHand <= 3 -> 1.5   // moderate hand — standard penalty
-        else -> 1.0           // full hand — still a real card
-    }
-}
-
-/** Simulate both gift modes and pick best, applying context-sensitive gift penalty. */
-private fun pickBestGiftMode(context: AdvisorDecisionContext, decision: ChooseModeDecision): DecisionResponse? {
-    if (decision.modes.size != 2) return null
-    val available = decision.modes.filter { it.available }
-    if (available.size <= 1) {
-        return ModesChosenResponse(decision.id, listOf(available.first().index))
-    }
-
-    val penalty = giftPenalty(context.state, context.playerId)
-    val scores = available.map { mode ->
-        val result = context.simulator.simulateDecision(
-            context.state,
-            ModesChosenResponse(decision.id, listOf(mode.index))
-        )
-        val score = result.scoreOrRankLast {
-            context.evaluator.evaluate(it, it.projectedState, context.playerId)
-        }
-        // Apply gift penalty to mode 2 (gift mode is always index 1)
-        val adjusted = if (mode.index == 1) score - penalty else score
-        mode to adjusted
-    }
-    val best = scores.maxBy { it.second }
-    return ModesChosenResponse(decision.id, listOf(best.first.index))
-}
 
 // ═════════════════════════════════════════════════════════════════════════════
 // Combat Tricks — hold for combat, don't waste on main phase
@@ -138,8 +84,8 @@ object CombatTrickAdvisor : CardAdvisor {
         "Scales of Shale",
         "Might of the Meek",
         "Rabbit Response",
-        // "Valley Rally" is a gift trick — owned by GiftCombatTrickAdvisor, which
-        // delegates its cast timing back here.
+        "Crumb and Get It",
+        "Valley Rally",
     )
 
     override fun evaluateCast(context: CastContext): Double? {
@@ -302,6 +248,7 @@ object ModalRemovalAdvisor : CardAdvisor {
 object CounterspellAdvisor : CardAdvisor {
     override val cardNames = setOf(
         "Dazzling Denial",
+        "Long River's Pull",
     )
 
     override fun evaluateCast(context: CastContext): Double? {
@@ -368,10 +315,6 @@ object SpellgyreAdvisor : CardAdvisor {
  * Board wipes destroy our own creatures too. Worthwhile when:
  * - Opponent's board is significantly better than ours, OR
  * - We have cards in hand to rebuild and opponent doesn't
- *
- * Both BLB wipes are also gift cards, so this advisor owns the gift-mode choice
- * too: prefer gift mode when far behind (the extra value outweighs the card),
- * base mode when the wipe alone is sufficient.
  */
 object BoardWipeAdvisor : CardAdvisor {
     override val cardNames = setOf(
@@ -404,145 +347,16 @@ object BoardWipeAdvisor : CardAdvisor {
         val deficit = oppBoardValue - myBoardValue
         return context.defaultScore + deficit * 0.3 + handEdge
     }
-
-    override fun respondToDecision(context: AdvisorDecisionContext): DecisionResponse? {
-        val decision = context.decision as? ChooseModeDecision ?: return null
-        return pickBestGiftMode(context, decision)
-    }
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
-// Gift Cards — context-sensitive penalty scaling with opponent's hand size
+// Board Protection — hold for the opponent's turn
 // ═════════════════════════════════════════════════════════════════════════════
 
 /**
- * Gift removal (Nocturnal Hunger, Parting Gust, Consumed by Greed).
+ * Protection for the whole board (Dawn's Truce). Reactive, so held for the opponent's turn.
  */
-object GiftRemovalAdvisor : CardAdvisor {
-    override val cardNames = setOf(
-        "Nocturnal Hunger",
-        "Parting Gust",
-        "Consumed by Greed",
-    )
-
-    override fun respondToDecision(context: AdvisorDecisionContext): DecisionResponse? {
-        val decision = context.decision as? ChooseModeDecision ?: return null
-        if (decision.modes.size != 2) return null
-
-        val state = context.state
-        val playerId = context.playerId
-
-        // For Parting Gust: permanent exile (gift) is almost always better
-        // than temporary exile (base), unless opponent is hellbent
-        if (context.sourceCardName == "Parting Gust") {
-            val opponentId = state.anyOpponent(playerId) ?: return null
-            val oppHand = handSize(state, opponentId)
-            if (oppHand == 0) {
-                // Don't give a hellbent opponent a card for marginal upside
-                val available = decision.modes.filter { it.available }
-                return ModesChosenResponse(decision.id, listOf(available.first().index))
-            }
-        }
-
-        // For Nocturnal Hunger: mode 1 = destroy + lose 2 life, mode 2 = gift + destroy (no life loss)
-        // Consider both life and opponent hand
-        if (context.sourceCardName == "Nocturnal Hunger") {
-            val myLife = lifeTotal(state, playerId)
-            val opponentId = state.anyOpponent(playerId) ?: return null
-            val oppHand = handSize(state, opponentId)
-
-            val preferGift = when {
-                myLife <= 5 -> true                    // low life — avoid losing 2
-                myLife <= 8 && oppHand >= 3 -> true    // medium life, opponent has cards anyway
-                oppHand == 0 -> false                  // opponent hellbent — don't gift
-                else -> false                          // healthy — take the 2 life hit
-            }
-            val modeIndex = if (preferGift) 1 else 0
-            val available = decision.modes.filter { it.available }
-            val chosen = available.getOrNull(modeIndex) ?: available.first()
-            return ModesChosenResponse(decision.id, listOf(chosen.index))
-        }
-
-        // For others: simulate both with context-sensitive gift penalty
-        return pickBestGiftMode(context, decision)
-    }
-}
-
-/**
- * Gift combat tricks (Crumb and Get It, Valley Rally).
- *
- * Hold for combat (timing), then simulate both modes for the gift decision.
- */
-object GiftCombatTrickAdvisor : CardAdvisor {
-    override val cardNames = setOf(
-        "Crumb and Get It",
-        "Valley Rally",
-    )
-
-    override fun evaluateCast(context: CastContext): Double? {
-        return CombatTrickAdvisor.evaluateCast(context)
-    }
-
-    override fun respondToDecision(context: AdvisorDecisionContext): DecisionResponse? {
-        val decision = context.decision as? ChooseModeDecision ?: return null
-        return pickBestGiftMode(context, decision)
-    }
-}
-
-/**
- * Gift counterspell (Long River's Pull).
- *
- * Mode 1: counter creature spell only. Mode 2 (gift): counter any spell.
- * For creature spells, prefer non-gift mode unless opponent has full hand.
- */
-object GiftCounterspellAdvisor : CardAdvisor {
-    override val cardNames = setOf(
-        "Long River's Pull",
-    )
-
-    override fun evaluateCast(context: CastContext): Double? {
-        return CounterspellAdvisor.evaluateCast(context)
-    }
-
-    override fun respondToDecision(context: AdvisorDecisionContext): DecisionResponse? {
-        val decision = context.decision as? ChooseModeDecision ?: return null
-        if (decision.modes.size != 2) return null
-
-        val available = decision.modes.filter { it.available }
-        if (available.size <= 1) {
-            return ModesChosenResponse(decision.id, listOf(available.first().index))
-        }
-
-        // Both modes available means target is a creature spell — prefer non-gift
-        val chosen = available.first()
-        return ModesChosenResponse(decision.id, listOf(chosen.index))
-    }
-}
-
-/**
- * Gift card draw (Mind Spiral, Sazacap's Brew).
- *
- * Simulate both modes with context-sensitive gift penalty.
- */
-object GiftCardDrawAdvisor : CardAdvisor {
-    override val cardNames = setOf(
-        "Mind Spiral",
-        "Sazacap's Brew",
-    )
-
-    override fun respondToDecision(context: AdvisorDecisionContext): DecisionResponse? {
-        val decision = context.decision as? ChooseModeDecision ?: return null
-        return pickBestGiftMode(context, decision)
-    }
-}
-
-/**
- * Gift protection spell (Dawn's Truce).
- *
- * Hold for opponent's turn (reactive). Gift mode gives indestructible
- * which is worth a card when protecting significant board presence.
- */
-object GiftProtectionAdvisor : CardAdvisor {
+object ProtectionAdvisor : CardAdvisor {
     override val cardNames = setOf(
         "Dawn's Truce",
     )
@@ -558,51 +372,6 @@ object GiftProtectionAdvisor : CardAdvisor {
         }
 
         return null
-    }
-
-    override fun respondToDecision(context: AdvisorDecisionContext): DecisionResponse? {
-        val decision = context.decision as? ChooseModeDecision ?: return null
-        return pickBestGiftMode(context, decision)
-    }
-}
-
-/**
- * Gift bounce spells (Into the Flood Maw).
- *
- * Simulate both modes with context-sensitive gift penalty.
- */
-object GiftBounceAdvisor : CardAdvisor {
-    override val cardNames = setOf(
-        "Into the Flood Maw",
-    )
-
-    override fun respondToDecision(context: AdvisorDecisionContext): DecisionResponse? {
-        val decision = context.decision as? ChooseModeDecision ?: return null
-        return pickBestGiftMode(context, decision)
-    }
-}
-
-/**
- * Gift value spells — cards where the gift mode gives strictly more value
- * (extra targets, extra cards returned) and the decision is purely about
- * whether the upgrade is worth giving the opponent a card.
- *
- * Covers: Blooming Blast, Coiling Rebirth, Dewdrop Cure, Peerless Recycling,
- * Wear Down, Cruelclaw's Heist.
- */
-object GiftValueAdvisor : CardAdvisor {
-    override val cardNames = setOf(
-        "Blooming Blast",
-        "Coiling Rebirth",
-        "Dewdrop Cure",
-        "Peerless Recycling",
-        "Wear Down",
-        "Cruelclaw's Heist",
-    )
-
-    override fun respondToDecision(context: AdvisorDecisionContext): DecisionResponse? {
-        val decision = context.decision as? ChooseModeDecision ?: return null
-        return pickBestGiftMode(context, decision)
     }
 }
 
@@ -729,11 +498,6 @@ object BiteSpellAdvisor : CardAdvisor {
     }
 
     override fun respondToDecision(context: AdvisorDecisionContext): DecisionResponse? {
-        // Handle gift mode choice for Longstalk Brawl
-        if (context.decision is ChooseModeDecision) {
-            return pickBestGiftMode(context, context.decision)
-        }
-
         val decision = context.decision as? ChooseTargetsDecision ?: return null
         if (decision.targetRequirements.size != 2) return null
 

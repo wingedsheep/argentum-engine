@@ -358,8 +358,8 @@ data class LegalActionView(
  * OrderObjectsDecision, SplitPilesDecision, ReorderLibraryDecision) the folded
  * action-ID space is not expressive enough; [legalActions] will be empty and
  * the trainer must submit a structured `DecisionResponse` via `POST /envs/{id}/decision`.
- * The deciding seat gets the legal choices in [PendingDecisionView.targetRequirements],
- * [PendingDecisionView.candidateIds] and [PendingDecisionView.modes].
+ * The deciding seat gets the legal choices in [PendingDecisionView.targetRequirements] and
+ * [PendingDecisionView.candidateIds].
  */
 @Serializable
 data class PendingDecisionView(
@@ -388,13 +388,11 @@ data class PendingDecisionView(
      */
     val candidateInfo: Map<EntityId, SearchCardInfo> = emptyMap(),
     /** Per-requirement legal targets for `CHOOSE_TARGETS`; the key of `TargetsResponse.selectedTargets` is [TargetRequirementView.index]. */
-    val targetRequirements: List<TargetRequirementView> = emptyList(),
-    /** Every mode of a multi-mode `CHOOSE_MODE`, including unavailable ones. */
-    val modes: List<DecisionModeView> = emptyList()
+    val targetRequirements: List<TargetRequirementView> = emptyList()
 ) {
     /** The same summary with every per-option field removed, for seats that must not see the choices. */
     fun withoutChoices(): PendingDecisionView =
-        copy(candidateIds = emptyList(), candidateInfo = emptyMap(), targetRequirements = emptyList(), modes = emptyList())
+        copy(candidateIds = emptyList(), candidateInfo = emptyMap(), targetRequirements = emptyList())
 }
 
 /** One target requirement of a pending `CHOOSE_TARGETS` decision. */
@@ -424,20 +422,11 @@ data class CostChoiceView(
     val minTotal: Int = 0
 )
 
-/** One mode of a pending multi-mode `CHOOSE_MODE` decision. */
-@Serializable
-data class DecisionModeView(
-    val index: Int,
-    val text: String,
-    val available: Boolean
-)
-
 @Serializable
 enum class PendingDecisionKind {
     CHOOSE_TARGETS,
     SELECT_CARDS,
     YES_NO,
-    CHOOSE_MODE,
     CHOOSE_COLOR,
     CHOOSE_NUMBER,
     DISTRIBUTE,
@@ -446,9 +435,7 @@ enum class PendingDecisionKind {
     CHOOSE_OPTION,
     PLAY_CARD,
     CHOOSE_REPLACEMENT,
-    SEARCH_LIBRARY,
     REORDER_LIBRARY,
-    ASSIGN_DAMAGE,
     COMBAT_RESOLUTION,
     SELECT_MANA_SOURCES,
     BUDGET_MODAL,

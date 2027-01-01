@@ -2,7 +2,6 @@ package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.CardsSelectedResponse
-import com.wingedsheep.engine.core.SearchLibraryDecision
 import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.core.SelectManaSourcesDecision
 import com.wingedsheep.engine.core.YesNoDecision
@@ -41,7 +40,6 @@ class UrzasSylexScenarioTest : ScenarioTestBase() {
                 null -> passPriority()
                 is YesNoDecision -> answerYesNo(pay)
                 is SelectManaSourcesDecision -> submitManaSourcesAutoPay()
-                is SearchLibraryDecision -> submitDecision(CardsSelectedResponse(d.id, searchPick(d.options)))
                 is SelectCardsDecision ->
                     // The land keep runs on the targeting UI; anything else is the library search.
                     if (d.useTargetingUI) submitDecision(CardsSelectedResponse(d.id, d.options.take(6)))

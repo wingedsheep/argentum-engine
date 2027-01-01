@@ -602,21 +602,6 @@ export interface SearchCardInfo {
 }
 
 /**
- * Player must select cards from their library.
- *
- * Unlike SelectCardsDecision, this includes embedded card info because
- * library contents are normally hidden from the client.
- */
-export interface SearchLibraryDecision extends PendingDecisionBase {
-  readonly type: 'SearchLibraryDecision'
-  readonly options: readonly EntityId[]
-  readonly minSelections: number
-  readonly maxSelections: number
-  readonly cards: Record<EntityId, SearchCardInfo>
-  readonly filterDescription: string
-}
-
-/**
  * Player must reorder cards from the top of their library.
  *
  * Used for "look at the top N cards and put them back in any order" effects
@@ -630,10 +615,7 @@ export interface ReorderLibraryDecision extends PendingDecisionBase {
 }
 
 /**
- * Player must order objects (e.g., damage assignment order for blockers).
- *
- * Used when an attacker is blocked by multiple creatures and the attacking
- * player must declare the order in which blockers receive damage.
+ * Player must put objects in an order (e.g., cards going to a graveyard or library together).
  */
 export interface OrderObjectsDecision extends PendingDecisionBase {
   readonly type: 'OrderObjectsDecision'
@@ -821,22 +803,6 @@ export interface SelectManaSourcesDecision extends PendingDecisionBase {
 }
 
 /**
- * Player must assign combat damage from an attacker to blockers (and defending player for trample).
- * Used when a creature with trample or multiple blockers needs manual damage assignment.
- */
-export interface AssignDamageDecision extends PendingDecisionBase {
-  readonly type: 'AssignDamageDecision'
-  readonly attackerId: EntityId
-  readonly availablePower: number
-  readonly orderedTargets: readonly EntityId[]
-  readonly defenderId: EntityId | null
-  readonly minimumAssignments: Record<EntityId, number>
-  readonly defaultAssignments: Record<EntityId, number>
-  readonly hasTrample: boolean
-  readonly hasDeathtouch: boolean
-}
-
-/**
  * Direction of a {@link DamageEdge} on the combat resolution board.
  */
 export type DamageEdgeDirection =
@@ -912,7 +878,7 @@ export interface ResolutionDefender {
 
 /**
  * The combat-damage resolution board (CR 510 / 702.22) — a bipartite damage graph the chooser
- * confirms or re-divides. Replaces the per-attacker AssignDamageDecision + blocker-ordering pre-step.
+ * confirms or re-divides.
  */
 export interface CombatResolutionDecision extends PendingDecisionBase {
   readonly type: 'CombatResolutionDecision'
@@ -1049,20 +1015,6 @@ export interface FlipOntoBattlefieldDecision extends PendingDecisionBase {
 }
 
 /**
- * One yes/no raised for a run of N identical optional ("you may …") triggers, answered once
- * instead of N times. The response carries both the yes/no `choice` and `applyToAll`:
- * apply-to-all resolves the whole run; otherwise it peels one instance and the batch re-raises for
- * the rest. See `backlog/archived/stack-collapse-and-batch-decisions.md` §B.
- */
-export interface BatchYesNoDecision extends PendingDecisionBase {
-  readonly type: 'BatchYesNoDecision'
-  /** How many identical instances one "to all" answer covers (≥ 2). */
-  readonly count: number
-  readonly yesText: string
-  readonly noText: string
-}
-
-/**
  * Union of all pending decision types.
  */
 export interface PlayCardDecision extends PendingDecisionBase {
@@ -1073,9 +1025,7 @@ export interface PlayCardDecision extends PendingDecisionBase {
 export type PendingDecision =
   | SelectCardsDecision
   | YesNoDecision
-  | BatchYesNoDecision
   | ChooseTargetsDecision
-  | SearchLibraryDecision
   | ReorderLibraryDecision
   | OrderObjectsDecision
   | OrderTriggersDecision
@@ -1088,7 +1038,6 @@ export type PendingDecision =
   | ChooseColorDecision
   | PlayCardDecision
   | SelectManaSourcesDecision
-  | AssignDamageDecision
   | CombatResolutionDecision
   | SplitPilesDecision
 

@@ -54,7 +54,6 @@ rules-engine/
 *   **`TriggerDetector` & `TriggerProcessor`:** Detects activated and triggered abilities based on game events and places them on the stack.
 *   **Effect Executors:** Specific classes that implement the "HOW" for each `Effect` defined in `mtg-sdk`. Located in `handlers/effects/`.
 *   **Cost/Condition Handlers:** Logic for validating and paying costs, and evaluating conditions.
-*   **`SetLoader`:** Dynamically loads card definitions from the `mtg-sets` module using Java's `ServiceLoader`.
 
 ---
 
@@ -75,7 +74,7 @@ rules-engine/
 The rules engine is typically used by the `mtg-api` module, which orchestrates the game flow and handles player interactions.
 
 1.  **Initialization:**
-    *   Use `SetLoader` to discover and load all available card sets.
+    *   Register the cards of `MtgSetCatalog` (`mtg-sets`), which discovers every set, in a `CardRegistry`.
     *   Instantiate `GameInitializer` with the `CardRegistry`.
     *   Call `initializeGame` with a `GameConfig` to create the initial `GameState`.
 

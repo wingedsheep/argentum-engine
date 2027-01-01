@@ -157,12 +157,6 @@ class SubmitDecisionHandler(
                 "${sourcePrefix}Chose $choice"
             }
 
-            pending is BatchYesNoDecision && response is BatchYesNoResponse -> {
-                val choice = if (response.choice) "Yes" else "No"
-                val scope = if (response.applyToAll) " to all ${pending.count}" else ""
-                "${sourcePrefix}Chose $choice$scope"
-            }
-
             pending is ChooseNumberDecision && response is NumberChosenResponse -> {
                 "${sourcePrefix}Chose X = ${response.number}"
             }
@@ -170,15 +164,6 @@ class SubmitDecisionHandler(
             pending is ChooseColorDecision && response is ColorChosenResponse -> {
                 val named = response.colors.ifEmpty { listOf(response.color) }
                 "${sourcePrefix}Chose ${named.joinToString(" and ") { it.name.lowercase() }}"
-            }
-
-            pending is ChooseModeDecision && response is ModesChosenResponse -> {
-                val modeTexts = response.selectedModes.mapNotNull { idx ->
-                    pending.modes.find { it.index == idx }?.text
-                }
-                if (modeTexts.isNotEmpty()) {
-                    "${sourcePrefix}Chose mode: ${modeTexts.joinToString(", ")}"
-                } else null
             }
 
             pending is ChooseOptionDecision && response is OptionChosenResponse -> {
@@ -213,8 +198,8 @@ class SubmitDecisionHandler(
                 } else null
             }
 
-            // SelectCards, OrderObjects, SearchLibrary, etc. - these produce their own
-            // events (ScryCompleted, PermanentsSacrificed, etc.) so no extra log needed
+            // SelectCards, OrderObjects, etc. - these produce their own
+            // events (PermanentsSacrificed, etc.) so no extra log needed
             else -> null
         }
     }

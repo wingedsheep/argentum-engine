@@ -37,7 +37,6 @@ import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.combat.AttackingComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.LifeTotalComponent
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.OwnerComponent
@@ -260,8 +259,6 @@ class DecisionResponder(
             is SelectCardsDecision -> respondSelectCards(state, decision, playerId)
             is YesNoDecision -> if (!decision.yesAvailable) YesNoResponse(decision.id, false)
                 else respondYesNo(state, decision, playerId)
-            is BatchYesNoDecision -> respondBatchYesNo(state, decision, playerId)
-            is ChooseModeDecision -> respondModes(state, decision, playerId)
             is ChooseColorDecision -> respondColor(state, decision, playerId)
             is ChooseNumberDecision -> respondNumber(state, decision, playerId)
             is DistributeDecision -> respondDistribute(state, decision, playerId)
@@ -274,9 +271,7 @@ class DecisionResponder(
             is ChooseReplacementDecision -> respondReplacement(state, decision, playerId)
             is BudgetModalDecision -> respondBudgetModal(state, decision, playerId)
             is FlipOntoBattlefieldDecision -> FlipAim.respond(state, decision, playerId)
-            is AssignDamageDecision -> respondDamageAssignment(state, decision)
             is CombatResolutionDecision -> respondCombatResolution(state, decision, playerId)
-            is SearchLibraryDecision -> respondSearchLibrary(state, decision, playerId)
             is ReorderLibraryDecision -> respondReorderLibrary(state, decision, playerId)
             is SelectManaSourcesDecision -> respondManaSelection(decision)
         }
@@ -1782,44 +1777,6 @@ class DecisionResponder(
     private fun energyOf(state: GameState, playerId: EntityId): Int =
         state.getEntity(playerId)?.get<CountersComponent>()?.getCount(CounterType.ENERGY) ?: 0
 
-    /**
-     * Batched "you may …" raised once for a run of identical optional triggers. The AI evaluates the
-     * two whole-run outcomes (yes-to-all vs no-to-all) and applies the better one to the entire run —
-     * the same value the AI would reach answering each instance the same way, in one decision.
-     */
-    private fun respondBatchYesNo(
-        state: GameState,
-        decision: BatchYesNoDecision,
-        playerId: EntityId
-    ): DecisionResponse {
-        val yesResult = simulator.simulateDecision(state, BatchYesNoResponse(decision.id, choice = true, applyToAll = true))
-        val noResult = simulator.simulateDecision(state, BatchYesNoResponse(decision.id, choice = false, applyToAll = true))
-        val yesScore = evaluateChoice(state, yesResult, playerId)
-        val noScore = evaluateChoice(state, noResult, playerId)
-        return BatchYesNoResponse(decision.id, choice = yesScore >= noScore, applyToAll = true)
-    }
-
-    // ── Mode selection ───────────────────────────────────────────────────
-
-    private fun respondModes(
-        state: GameState,
-        decision: ChooseModeDecision,
-        playerId: EntityId
-    ): DecisionResponse {
-        val available = decision.modes.filter { it.available }
-        if (available.size <= decision.minModes) {
-            return ModesChosenResponse(decision.id, available.map { it.index })
-        }
-
-        val best = available.maxByOrNull { mode ->
-            evaluateResult(state,
-                simulator.simulateDecision(state, ModesChosenResponse(decision.id, listOf(mode.index))),
-                playerId
-            )
-        }!!
-        return ModesChosenResponse(decision.id, listOf(best.index))
-    }
-
     // ── Color choice ─────────────────────────────────────────────────────
 
     private fun respondColor(
@@ -2510,14 +2467,6 @@ class DecisionResponder(
 
     // ── Damage assignment ────────────────────────────────────────────────
 
-    private fun respondDamageAssignment(
-        state: GameState,
-        decision: AssignDamageDecision
-    ): DecisionResponse {
-        // Use the engine's defaults — lethal to each in order, rest to player
-        return DamageAssignmentResponse(decision.id, decision.defaultAssignments)
-    }
-
     private fun respondCombatResolution(
         state: GameState,
         decision: CombatResolutionDecision,
@@ -2532,30 +2481,6 @@ class DecisionResponder(
             controllerOf = projected::getController,
             value = { id -> if (projected.hasKeyword(id, Keyword.INDESTRUCTIBLE)) 0.0 else creatureKillValue(state, id) },
         )
-    }
-
-    // ── Library search ───────────────────────────────────────────────────
-
-    private fun respondSearchLibrary(
-        state: GameState,
-        decision: SearchLibraryDecision,
-        playerId: EntityId
-    ): DecisionResponse {
-        if (decision.options.isEmpty() || decision.maxSelections == 0) {
-            return CardsSelectedResponse(decision.id, emptyList())
-        }
-
-        // Context-aware search: what does my board need?
-        val ranked = if (castabilityAwareCardSelection) {
-            rankCardsContextual(state, decision.options, playerId, wantToKeep = true)
-        } else {
-            decision.options.sortedByDescending { entityId ->
-                searchCardContextualScore(state, decision.cards[entityId], playerId)
-            }
-        }
-
-        val count = decision.maxSelections.coerceAtMost(ranked.size)
-        return CardsSelectedResponse(decision.id, ranked.take(count))
     }
 
     // ── Library reorder ──────────────────────────────────────────────────

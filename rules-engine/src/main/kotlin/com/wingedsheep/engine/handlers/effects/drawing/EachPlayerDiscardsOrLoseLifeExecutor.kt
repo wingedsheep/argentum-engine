@@ -7,7 +7,6 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.*
 import com.wingedsheep.sdk.scripting.references.Player
@@ -62,33 +61,5 @@ class EachPlayerDiscardsOrLoseLifeExecutor(
                     EffectTarget.ContextTarget(context.targets.size + i)))
         }
         return effectExecutor(state, CompositeEffect(effects + afterDiscards), context.copy(targets = targets))
-    }
-
-    companion object {
-        /**
-         * Apply life loss to all players who didn't discard a creature card.
-         */
-        fun applyLifeLoss(
-            state: GameState,
-            discardedCreature: Map<EntityId, Boolean>,
-            lifeLoss: Int,
-            predicateEvaluator: com.wingedsheep.engine.handlers.PredicateEvaluator,
-            causeControllerId: com.wingedsheep.sdk.model.EntityId
-        ): EffectResult {
-            var currentState = state
-            val events = mutableListOf<com.wingedsheep.engine.core.GameEvent>()
-
-            for ((playerId, discardedCreatureCard) in discardedCreature) {
-                if (discardedCreatureCard) continue
-                val (afterLoss, event) = com.wingedsheep.engine.handlers.effects.DamageUtils.loseLife(
-                    currentState, playerId, lifeLoss, com.wingedsheep.engine.core.LifeChangeReason.LIFE_LOSS,
-                    predicateEvaluator = predicateEvaluator
-                )
-                currentState = afterLoss
-                if (event != null) events.add(event.copy(causeControllerId = causeControllerId))
-            }
-
-            return EffectResult.success(currentState, events)
-        }
     }
 }

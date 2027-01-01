@@ -287,9 +287,8 @@ class EnvController(
         summary = "Submit a structured decision",
         description = """
             For pending decisions the folded action-ID space can't express —
-            ChooseTargets, Distribute, Order, SplitPiles, Search, Reorder,
-            AssignDamage, SelectManaSources, multi-select SelectCards,
-            multi-mode ChooseMode, BudgetModal.
+            ChooseTargets, Distribute, Order, SplitPiles, Reorder,
+            SelectManaSources, multi-select SelectCards, BudgetModal.
             Returns 409 if the env is not currently paused on a decision.
         """
     )

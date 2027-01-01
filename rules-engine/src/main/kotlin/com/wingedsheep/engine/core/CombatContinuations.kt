@@ -100,27 +100,6 @@ data class DistributeDamageContinuation(
 ) : AnswerContinuation
 
 /**
- * Resume after defending player distributes damage prevention among multiple combat damage sources.
- *
- * Per CR 615.7, when a prevention effect can't prevent all simultaneous damage from multiple
- * sources, the affected player chooses how to distribute the prevention.
- *
- * @property recipientId The player/creature receiving damage
- * @property shieldEffectId The floating effect ID of the PreventNextDamage shield
- * @property shieldAmount Total prevention available from the shield
- * @property damageBySource Map of attacker entity ID → raw damage amount
- * @property firstStrike Whether this is during the first strike combat damage step
- */
-@Serializable
-data class DamagePreventionContinuation(
-    val recipientId: EntityId,
-    val shieldEffectId: EntityId,
-    val shieldAmount: Int,
-    val damageBySource: Map<EntityId, Int>,
-    val firstStrike: Boolean
-) : AnswerContinuation
-
-/**
  * Resume after a player chooses a source of damage for Deflecting Palm-style effects.
  *
  * Creates a floating effect that prevents the next time the chosen source would deal

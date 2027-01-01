@@ -16,15 +16,12 @@ import com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent
 import com.wingedsheep.engine.state.components.battlefield.EnteredThisTurnComponent
 import com.wingedsheep.engine.state.components.battlefield.SummoningSicknessComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
-import com.wingedsheep.engine.state.components.identity.CantBeCounteredComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.DoubleFacedComponent
 import com.wingedsheep.engine.state.components.identity.LifeTotalComponent
 import com.wingedsheep.engine.state.components.identity.OwnerComponent
 import com.wingedsheep.engine.state.components.identity.PlayerComponent
-import com.wingedsheep.engine.state.components.identity.ToxicComponent
-import com.wingedsheep.engine.state.components.identity.ProtectionComponent
 import com.wingedsheep.engine.state.components.identity.TokenComponent
 import com.wingedsheep.engine.state.components.player.LandDropsComponent
 import com.wingedsheep.engine.state.components.combat.AttackersDeclaredThisCombatComponent
@@ -42,9 +39,7 @@ import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.model.GameRng
-import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.scripting.KeywordAbility
-import com.wingedsheep.sdk.scripting.ProtectionScope
 import io.kotest.core.spec.style.FunSpec
 import java.util.concurrent.atomic.AtomicLong
 
@@ -1492,9 +1487,6 @@ abstract class ScenarioTestBase : FunSpec() {
                     distribution[decision.targets.first()] = decision.totalAmount
                     submitDecision(DistributionResponse(decision.id, distribution))
                 }
-                is AssignDamageDecision -> {
-                    submitDecision(DamageAssignmentResponse(decision.id, decision.defaultAssignments))
-                }
                 is CombatResolutionDecision -> {
                     submitDecision(
                         CombatResolutionResponse(decision.id, decision.edges.map { DamageEdgeAmount(it.id, it.amount) })
@@ -1686,28 +1678,7 @@ abstract class ScenarioTestBase : FunSpec() {
         }
 
         /**
-         * Submit a damage assignment response (for combat damage assignment).
-         * @param assignments Map of target ID (creature or player) to damage amount
-         */
-        fun submitDamageAssignment(assignments: Map<EntityId, Int>): ExecutionResult {
-            val decisionId = state.pendingDecision?.id
-                ?: error("No pending decision to respond to")
-            return submitDecision(DamageAssignmentResponse(decisionId, assignments))
-        }
-
-        /**
-         * Submit a damage assignment using the default (auto-calculated) assignments.
-         * Convenience method when the player accepts the engine's suggested distribution.
-         */
-        fun submitDefaultDamageAssignment(): ExecutionResult {
-            val decision = state.pendingDecision as? AssignDamageDecision
-                ?: error("No pending AssignDamageDecision")
-            return submitDamageAssignment(decision.defaultAssignments)
-        }
-
-        /**
          * Confirm the pending [CombatResolutionDecision] with the engine's default edge amounts.
-         * The combat resolution board replaces the old per-attacker AssignDamageDecision flow.
          */
         fun submitDefaultCombatDamage(): ExecutionResult {
             val decision = state.pendingDecision as? CombatResolutionDecision

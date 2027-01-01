@@ -25,7 +25,6 @@ import com.wingedsheep.sdk.scripting.targets.withCount
 /**
  * Handles core effect and trigger resumption:
  * - TriggeredAbilityContinuation (target selection for triggered abilities)
- * - ResolveSpellContinuation (no-op marker)
  * - MayAbilityContinuation (yes/no for may effects)
  */
 class EffectAndTriggerContinuationResumer(
@@ -37,9 +36,6 @@ class EffectAndTriggerContinuationResumer(
     override fun resumers(): List<ContinuationResumer<*>> = listOf(
         resumer(TriggeredAbilityContinuation::class, ::resumeTriggeredAbility),
         resumer(TriggerDamageDistributionContinuation::class, ::resumeTriggerDamageDistribution),
-        resumer(ResolveSpellContinuation::class) { state, _, _, _ ->
-            ExecutionResult.success(state)
-        },
         resumer(MayAbilityContinuation::class, ::resumeMayAbility),
         resumer(GatedEffectContinuation::class, ::resumeGatedEffect),
         resumer(MayRevealCardFromHandContinuation::class, ::resumeMayRevealCardFromHand),

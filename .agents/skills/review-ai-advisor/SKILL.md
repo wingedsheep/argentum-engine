@@ -40,8 +40,6 @@ Ask yourself these questions about the card:
   rarely help. Creatures without flash are the same. Mark these as N/A for timing.
 
 ### Decision Questions (respondToDecision)
-- **Does it have a gift mode?** All gift cards should use `pickBestGiftMode()` with context-sensitive
-  penalty scaling. Check if it's already covered by an existing gift advisor.
 - **Does it have coupled multi-targets?** (e.g., bite/fight: "your creature deals damage to their
   creature"). These need joint target simulation — add to `BiteSpellAdvisor` or create a new one.
 - **Does it have "up to N" optional targets on graveyard/library?** The generic AI often selects 0.
@@ -69,15 +67,8 @@ If an advisor IS needed, check if it fits an **existing** category:
 | Pump/protection instants | `CombatTrickAdvisor` | Pure stat buff or keyword grant instant |
 | Instant-speed removal | `InstantRemovalAdvisor` | Instant that destroys/exiles/damages creatures |
 | Counterspells | `CounterspellAdvisor` | Pure counter effect |
+| Board protection | `ProtectionAdvisor` | Protects your creatures at instant speed |
 | Board wipes | `BoardWipeAdvisor` | Destroys/damages all creatures |
-| Gift removal | `GiftRemovalAdvisor` | Gift card that removes a creature |
-| Gift combat tricks | `GiftCombatTrickAdvisor` | Gift card that pumps creatures |
-| Gift card draw | `GiftCardDrawAdvisor` | Gift card that draws cards |
-| Gift value | `GiftValueAdvisor` | Gift card where gift mode gives more targets/effects |
-| Gift bounce | `GiftBounceAdvisor` | Gift card that bounces permanents |
-| Gift protection | `GiftProtectionAdvisor` | Gift card that protects creatures |
-| Gift counterspell | `GiftCounterspellAdvisor` | Gift card that counters spells |
-| Gift board wipe | `GiftBoardWipeAdvisor` | Gift card that wipes the board |
 | Bite/fight | `BiteSpellAdvisor` | Your creature damages/fights their creature |
 | Graveyard retrieval | `GraveyardRetrievalAdvisor` | "Return up to N" from graveyard |
 | Flash creatures | `FlashCreatureAdvisor` | Big flash creature that should ambush block |

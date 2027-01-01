@@ -1,22 +1,18 @@
 package com.wingedsheep.ai.engine
 
-import com.wingedsheep.engine.core.AssignDamageDecision
 import com.wingedsheep.engine.core.CardsSelectedResponse
 import com.wingedsheep.engine.core.ChooseColorDecision
-import com.wingedsheep.engine.core.ChooseModeDecision
 import com.wingedsheep.engine.core.ChooseNumberDecision
 import com.wingedsheep.engine.core.ChooseOptionDecision
 import com.wingedsheep.engine.core.ChooseTargetsDecision
 import com.wingedsheep.engine.core.ColorChosenResponse
 import com.wingedsheep.engine.core.DecisionResponse
-import com.wingedsheep.engine.core.ModesChosenResponse
 import com.wingedsheep.engine.core.NumberChosenResponse
 import com.wingedsheep.engine.core.OptionChosenResponse
 import com.wingedsheep.engine.core.OrderObjectsDecision
 import com.wingedsheep.engine.core.OrderedResponse
 import com.wingedsheep.engine.core.PendingDecision
 import com.wingedsheep.engine.core.ReorderLibraryDecision
-import com.wingedsheep.engine.core.SearchLibraryDecision
 import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.core.ManaSourcesSelectedResponse
 import com.wingedsheep.engine.core.SelectManaSourcesDecision
@@ -108,17 +104,6 @@ object TrivialDecisions {
             } else null
         }
 
-        // A search with no matching card can only fail to find (CR 701.23b).
-        is SearchLibraryDecision -> {
-            if (decision.options.isEmpty() && decision.minSelections <= 0) {
-                CardsSelectedResponse(decision.id, emptyList())
-            } else null
-        }
-
-        // A default assignment is an initial policy choice, not proof that no other distribution is
-        // legal. The rollout responder may still confirm it as its own heuristic.
-        is AssignDamageDecision -> null
-
         // autoPaySuggestion is one solver-selected payment. Manual source choices, mana abilities
         // with side effects, and (when offered) declining remain strategy-owned.
         // Nothing can pay the cost: refusing is the only answer (#3340).
@@ -137,15 +122,6 @@ object TrivialDecisions {
         is ChooseColorDecision -> {
             if (decision.availableColors.size == 1) {
                 ColorChosenResponse(decision.id, decision.availableColors.first())
-            } else null
-        }
-
-        // Exact one-mode contract. A broader maximum is left conservative because the current
-        // response contract does not independently describe repeatability.
-        is ChooseModeDecision -> {
-            val available = decision.modes.filter { it.available }
-            if (available.size == 1 && decision.minModes == 1 && decision.maxModes == 1) {
-                ModesChosenResponse(decision.id, listOf(available.first().index))
             } else null
         }
 

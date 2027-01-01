@@ -17,7 +17,6 @@ import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.RoomFaceId
-import com.wingedsheep.engine.state.components.stack.AbilityOnStackComponent
 import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
 import com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent
 import com.wingedsheep.sdk.core.CounterType
@@ -234,7 +233,6 @@ class IntentCatalog private constructor(private val registry: CardRegistry?) {
     fun forStackObject(container: ComponentContainer): CardIntent? {
         val ability = container.get<TriggeredAbilityOnStackComponent>()?.effect
             ?: container.get<ActivatedAbilityOnStackComponent>()?.effect
-            ?: container.get<AbilityOnStackComponent>()?.effect
         if (ability != null) return forEffect(ability)
         return container.get<CardComponent>()?.name?.let(::forName)
     }

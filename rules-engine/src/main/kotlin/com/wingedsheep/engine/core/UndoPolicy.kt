@@ -119,7 +119,7 @@ object UndoPolicyComputer {
      * before the opponent has a chance to respond.
      */
     private fun isUndoEligibleAction(action: GameAction): Boolean = when (action) {
-        is PlayLand, is OrderBlockers, is TurnFaceUp -> true
+        is PlayLand, is TurnFaceUp -> true
         else -> false
     }
 

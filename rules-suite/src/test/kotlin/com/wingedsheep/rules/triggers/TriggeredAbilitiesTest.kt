@@ -621,7 +621,7 @@ class TriggeredAbilitiesTest : RulesTest({
             val bowls = you.controls(artifact { activatedAbility { cost = Costs.Free; effect = ModalEffect.chooseOneNotYetChosen(*modes(1, 10)) } })
             for (total in listOf(22, 32)) {
                 you.activates(bowls)
-                if (decision is ChooseModeDecision) chooseMode(0) else if (decision is ChooseOptionDecision) chooseOption(0)
+                if (decision is ChooseOptionDecision) chooseOption(0)
                 resolve()
                 if (decision is ChooseOptionDecision) chooseOption(0)
                 you.life shouldBe total
@@ -632,7 +632,7 @@ class TriggeredAbilitiesTest : RulesTest({
             for (total in listOf(33, 43, 43)) {
                 you.does(Effects.Pipeline { discard(chooseExactly(1, from = gather(Zone.HAND), chooser = Chooser.Controller)) })
                 if (decision is SelectCardsDecision) choose(you.hand.first())
-                if (decision is ChooseModeDecision) chooseMode(0) else if (decision is ChooseOptionDecision) chooseOption(0)
+                if (decision is ChooseOptionDecision) chooseOption(0)
                 resolve()
                 if (decision is ChooseOptionDecision) chooseOption(0)
                 you.life shouldBe total

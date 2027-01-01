@@ -486,65 +486,6 @@ data class YesNoDecision(
 ) : PendingDecision
 
 /**
- * A single yes/no decision raised once on behalf of N simultaneous, structurally identical
- * optional triggers (same controller + same [DecisionContext.abilityIdentity]) so the controller
- * answers the repeated "you may …" once instead of N times — Magic Online's "auto-stack identical
- * triggers" affordance (see `backlog/archived/stack-collapse-and-batch-decisions.md` §B).
- *
- * The answer is a [BatchYesNoResponse] carrying both `choice` (yes/no) and `applyToAll`:
- *  - `applyToAll = true` resolves the whole run of [count] instances with `choice`.
- *  - `applyToAll = false` peels one instance off (answered with `choice`) and re-raises the batch
- *    for the remaining `count - 1` — "this one, then ask me about the rest".
- *
- * Only the *yes/no* is batched. Per-instance target selection still happens individually after a
- * "yes" (a swarm of identical pingers shares the may-question but each still picks its own target),
- * so this never makes a meaningful target/ordering choice on the player's behalf.
- */
-@Serializable
-@SerialName("BatchYesNoDecision")
-data class BatchYesNoDecision(
-    override val id: String,
-    override val playerId: EntityId,
-    override val prompt: String,
-    override val context: DecisionContext,
-    /** How many identical instances this one answer can cover. Always ≥ 2 when raised. */
-    val count: Int,
-    /** What "yes" means (for UI button text) */
-    val yesText: String = "Yes",
-    /** What "no" means (for UI button text) */
-    val noText: String = "No",
-) : PendingDecision
-
-/**
- * Player must choose from multiple modes (modal spells like Cryptic Command).
- *
- * @property modes Available modes with descriptions
- * @property minModes Minimum modes to select
- * @property maxModes Maximum modes to select
- */
-@Serializable
-@SerialName("ChooseModeDecision")
-data class ChooseModeDecision(
-    override val id: String,
-    override val playerId: EntityId,
-    override val prompt: String,
-    override val context: DecisionContext,
-    val modes: List<ModeOption>,
-    val minModes: Int = 1,
-    val maxModes: Int = 1
-) : PendingDecision
-
-/**
- * A single mode option.
- */
-@Serializable
-data class ModeOption(
-    val index: Int,
-    val text: String,
-    val available: Boolean = true
-)
-
-/**
  * Player must choose a color (e.g., protection from color of your choice).
  */
 @Serializable
@@ -831,39 +772,6 @@ data class ChooseReplacementDecision(
 ) : PendingDecision
 
 /**
- * Player must assign combat damage from an attacker to blockers.
- *
- * Per CR 510.1c: Damage must be assigned in order. A creature cannot be
- * assigned damage until all creatures before it in the order have been
- * assigned lethal damage.
- *
- * @property attackerId The attacking creature assigning damage
- * @property availablePower Total damage available to assign
- * @property orderedTargets Blockers in damage assignment order (first = first to receive damage)
- * @property defenderId The defending player (only receives damage if attacker has trample)
- * @property minimumAssignments Minimum damage each blocker must receive (lethal damage)
- * @property defaultAssignments Pre-computed optimal damage distribution (lethal to each blocker in order, remainder to last/player)
- * @property hasTrample Whether excess damage can go to defending player
- * @property hasDeathtouch If true, 1 damage is lethal to any creature
- */
-@Serializable
-@SerialName("AssignDamageDecision")
-data class AssignDamageDecision(
-    override val id: String,
-    override val playerId: EntityId,
-    override val prompt: String,
-    override val context: DecisionContext,
-    val attackerId: EntityId,
-    val availablePower: Int,
-    val orderedTargets: List<EntityId>,
-    val defenderId: EntityId?,
-    val minimumAssignments: Map<EntityId, Int>,
-    val defaultAssignments: Map<EntityId, Int>,
-    val hasTrample: Boolean,
-    val hasDeathtouch: Boolean
-) : PendingDecision
-
-/**
  * Information about a card available for selection during library search.
  * This is embedded in the decision because library cards are normally hidden.
  */
@@ -887,33 +795,6 @@ data class SearchCardInfo(
      */
     val zone: com.wingedsheep.sdk.core.Zone? = null
 )
-
-/**
- * Player must select cards from their library.
- *
- * Unlike SelectCardsDecision, this includes embedded card info because
- * library contents are normally hidden from the client. The client needs
- * the card metadata to display the search UI.
- *
- * @property options The entity IDs of cards matching the filter
- * @property minSelections Minimum cards to select (0 allows "fail to find")
- * @property maxSelections Maximum cards to select
- * @property cards Map of entity ID to card info for UI display
- * @property filterDescription Human-readable description of the filter
- */
-@Serializable
-@SerialName("SearchLibraryDecision")
-data class SearchLibraryDecision(
-    override val id: String,
-    override val playerId: EntityId,
-    override val prompt: String,
-    override val context: DecisionContext,
-    val options: List<EntityId>,
-    val minSelections: Int,
-    val maxSelections: Int,
-    val cards: Map<EntityId, SearchCardInfo>,
-    val filterDescription: String
-) : PendingDecision
 
 /**
  * Player must reorder cards from the top of their library.
@@ -1039,8 +920,6 @@ sealed interface DecisionResponse {
         is TargetsResponse -> copy(decisionId = newId)
         is CardsSelectedResponse -> copy(decisionId = newId)
         is YesNoResponse -> copy(decisionId = newId)
-        is BatchYesNoResponse -> copy(decisionId = newId)
-        is ModesChosenResponse -> copy(decisionId = newId)
         is ColorChosenResponse -> copy(decisionId = newId)
         is NumberChosenResponse -> copy(decisionId = newId)
         is DistributionResponse -> copy(decisionId = newId)
@@ -1052,7 +931,6 @@ sealed interface DecisionResponse {
         is ReplacementChosenResponse -> copy(decisionId = newId)
         is BudgetModalResponse -> copy(decisionId = newId)
         is FlipThrowResponse -> copy(decisionId = newId)
-        is DamageAssignmentResponse -> copy(decisionId = newId)
         is ManaSourcesSelectedResponse -> copy(decisionId = newId)
         is CombatResolutionResponse -> copy(decisionId = newId)
         is CancelDecisionResponse -> copy(decisionId = newId)
@@ -1088,31 +966,6 @@ data class CardsSelectedResponse(
 data class YesNoResponse(
     override val decisionId: String,
     val choice: Boolean
-) : DecisionResponse
-
-/**
- * Response to [BatchYesNoDecision].
- *
- * @property choice the yes/no answer applied to the peeled instance (or whole run).
- * @property applyToAll when true, [choice] resolves every instance the batch covers; when false,
- *   it resolves a single instance and the batch re-raises for the rest.
- */
-@Serializable
-@SerialName("BatchYesNoResponse")
-data class BatchYesNoResponse(
-    override val decisionId: String,
-    val choice: Boolean,
-    val applyToAll: Boolean,
-) : DecisionResponse
-
-/**
- * Response to ChooseModeDecision.
- */
-@Serializable
-@SerialName("ModesChosenResponse")
-data class ModesChosenResponse(
-    override val decisionId: String,
-    val selectedModes: List<Int>
 ) : DecisionResponse
 
 /**
@@ -1291,17 +1144,6 @@ data class BudgetModeOption(
 data class BudgetModalResponse(
     override val decisionId: String,
     val selectedModeIndices: List<Int>
-) : DecisionResponse
-
-/**
- * Response to AssignDamageDecision.
- */
-@Serializable
-@SerialName("DamageAssignmentResponse")
-data class DamageAssignmentResponse(
-    override val decisionId: String,
-    /** Map of target ID (creature or player) to damage amount */
-    val assignments: Map<EntityId, Int>
 ) : DecisionResponse
 
 /**

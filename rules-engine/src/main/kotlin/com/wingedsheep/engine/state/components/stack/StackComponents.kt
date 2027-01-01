@@ -648,17 +648,6 @@ data class ActivatedAbilityOnStackComponent(
 }
 
 /**
- * Legacy ability on stack component (for backwards compatibility).
- */
-@Serializable
-data class AbilityOnStackComponent(
-    val sourceId: EntityId,
-    val controllerId: EntityId,
-    val abilityId: AbilityId,
-    val effect: Effect
-) : Component
-
-/**
  * Targets chosen for a spell or ability.
  *
  * @property targets The chosen targets
@@ -824,14 +813,6 @@ sealed interface ChosenTarget {
     @SerialName("Spell")
     data class Spell(val spellEntityId: EntityId) : ChosenTarget
 }
-
-/**
- * Additional context for spell resolution.
- */
-@Serializable
-data class SpellContextComponent(
-    val additionalData: Map<String, String> = emptyMap()
-) : Component
 
 /**
  * One keyword a permanent spell hands to the permanent it becomes ([SpellOnStackComponent.entryKeywordGrants]),

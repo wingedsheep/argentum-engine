@@ -242,7 +242,6 @@ empty. Post a typed `DecisionResponse` to `POST /envs/{id}/decision`. The JSON d
 | `CHOOSE_TARGETS` | `TargetsResponse` | `selectedTargets: { "<reqIndex>": ["<entityId>", …] }` |
 | `SELECT_CARDS` | `CardsSelectedResponse` | `selectedCards: ["<entityId>", …]` |
 | `YES_NO` | `YesNoResponse` | `choice: true\|false` |
-| `CHOOSE_MODE` | `ModesChosenResponse` | `selectedModes: [int, …]` |
 | `CHOOSE_COLOR` | `ColorChosenResponse` | `color: "RED"` |
 | `CHOOSE_NUMBER` | `NumberChosenResponse` | `number: int` |
 | `DISTRIBUTE` | `DistributionResponse` | `distribution: { "<entityId>": int }` |
@@ -250,7 +249,6 @@ empty. Post a typed `DecisionResponse` to `POST /envs/{id}/decision`. The JSON d
 | `SPLIT_PILES` | `PilesSplitResponse` | `piles: [["<id>",…], ["<id>",…]]` |
 | `CHOOSE_OPTION` | `OptionChosenResponse` | `optionIndex: int` |
 | `CHOOSE_REPLACEMENT` | `ReplacementChosenResponse` | `fromIndex: int, toIndex: int` |
-| `ASSIGN_DAMAGE` | `DamageAssignmentResponse` | `assignments: { "<entityId>": int }` |
 | `SELECT_MANA_SOURCES` | `ManaSourcesSelectedResponse` | `selectedSources: ["<id>",…]`, `autoPay: true`, or `declined: true` |
 | `BUDGET_MODAL` | `BudgetModalResponse` | `selectedModeIndices: [int, …]` |
 | `FLIP_ONTO_BATTLEFIELD` | `FlipThrowResponse` | `aimX: float, aimY: float` (table millimetres), `strength: 0..1`, optional `sway: -1..1` (0 = straight) |
@@ -264,9 +262,8 @@ The deciding seat also gets the legal choices, so a response never has to guess 
 | Field | Filled for | Holds |
 |---|---|---|
 | `targetRequirements[]` | `CHOOSE_TARGETS` | `index` (the `selectedTargets` key), `description`, `minTargets`, `maxTargets`, `legalTargets` |
-| `candidateIds[]` | `SELECT_CARDS`, `SEARCH_LIBRARY`, `DISTRIBUTE`, `ORDER_OBJECTS`, `REORDER_LIBRARY`, `SPLIT_PILES`, `ASSIGN_DAMAGE` | the entity ids the response may name |
+| `candidateIds[]` | `SELECT_CARDS`, `DISTRIBUTE`, `ORDER_OBJECTS`, `REORDER_LIBRARY`, `SPLIT_PILES` | the entity ids the response may name |
 | `candidateInfo{}` | the same, when a candidate is otherwise hidden (library cards) | `name`, `manaCost`, `typeLine` per id |
-| `modes[]` | multi-mode `CHOOSE_MODE` | `index`, `text`, `available` |
 
 Other seats see the decision's kind and prompt but none of these fields, so an opponent's library
 search doesn't reveal the library.

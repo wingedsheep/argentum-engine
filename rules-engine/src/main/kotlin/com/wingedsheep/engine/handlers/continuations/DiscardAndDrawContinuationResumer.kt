@@ -1,12 +1,7 @@
 package com.wingedsheep.engine.handlers.continuations
 
 import com.wingedsheep.engine.core.*
-import com.wingedsheep.engine.handlers.DecisionHandler
-import com.wingedsheep.engine.handlers.effects.drawing.EachPlayerDiscardsOrLoseLifeExecutor
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.ZoneKey
-import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.AdditionalCostPayment
 
 class DiscardAndDrawContinuationResumer(
@@ -30,7 +25,6 @@ class DiscardAndDrawContinuationResumer(
 
     override fun resumers(): List<ContinuationResumer<*>> = listOf(
         resumer(HandSizeDiscardContinuation::class, ::resumeHandSizeDiscard),
-        resumer(EachPlayerDiscardsOrLoseLifeContinuation::class, ::resumeEachPlayerDiscardsOrLoseLife),
         resumer(CycleCardChooseXContinuation::class, ::resumeCycleCardChooseX),
         resumer(SuspendCardChooseXContinuation::class, ::resumeSuspendCardChooseX),
         resumer(CycleCardSacrificeContinuation::class, ::resumeCycleCardSacrifice)
@@ -121,197 +115,6 @@ class DiscardAndDrawContinuationResumer(
         val finished = services.turnManager.finishCleanupStepActions(cleanedState)
         if (finished.error != null) return finished
         return checkForMore(finished.newState, result.events + finished.events)
-    }
-
-    fun resumeEachPlayerDiscardsOrLoseLife(
-        state: GameState,
-        continuation: EachPlayerDiscardsOrLoseLifeContinuation,
-        response: DecisionResponse,
-        checkForMore: CheckForMore
-    ): ExecutionResult {
-        if (response !is CardsSelectedResponse) {
-            return ExecutionResult.error(state, "Expected card selection response")
-        }
-
-        val selectedCards = response.selectedCards
-        val currentPlayerId = continuation.currentPlayerId
-
-        // Snapshot creature-ness before the cards leave the battlefield-adjacent zone —
-        // by the time discardCards finishes, CardComponent on the entity may not be the
-        // right lookup anchor for downstream queries.
-        val discardedCreatureCard = selectedCards.any { cardId ->
-            state.getEntity(cardId)?.get<CardComponent>()?.isCreature == true
-        }
-
-        val discardResult = services.zones.discardCards(
-            state, currentPlayerId, selectedCards, causedByControllerId = continuation.controllerId
-        )
-        val newState = discardResult.state
-        val discardEvents: List<GameEvent> = discardResult.events
-
-        val newDiscardedCreature = continuation.discardedCreature + (currentPlayerId to discardedCreatureCard)
-
-        // Check if there are more players
-        if (continuation.remainingPlayers.isNotEmpty()) {
-            val nextPlayer = continuation.remainingPlayers.first()
-            val nextRemainingPlayers = continuation.remainingPlayers.drop(1)
-
-            val nextHandZone = ZoneKey(nextPlayer, Zone.HAND)
-            val nextHand = newState.getZone(nextHandZone)
-
-            // If next player has empty hand, skip them (didn't discard a creature)
-            if (nextHand.isEmpty()) {
-                val skippedDiscardedCreature = newDiscardedCreature + (nextPlayer to false)
-                return continueEachPlayerDiscardsOrLoseLife(
-                    newState,
-                    continuation.copy(
-                        remainingPlayers = nextRemainingPlayers,
-                        discardedCreature = skippedDiscardedCreature
-                    ),
-                    discardEvents,
-                    checkForMore
-                )
-            }
-
-            // If next player has exactly 1 card, auto-discard
-            if (nextHand.size == 1) {
-                val cardId = nextHand.first()
-                val isCreature = newState.getEntity(cardId)?.get<CardComponent>()?.isCreature == true
-                val autoResult = services.zones.discardCard(newState, nextPlayer, cardId, continuation.controllerId)
-                val autoDiscardedCreature = newDiscardedCreature + (nextPlayer to isCreature)
-
-                return continueEachPlayerDiscardsOrLoseLife(
-                    autoResult.state,
-                    continuation.copy(
-                        remainingPlayers = nextRemainingPlayers,
-                        discardedCreature = autoDiscardedCreature
-                    ),
-                    discardEvents + autoResult.events,
-                    checkForMore
-                )
-            }
-
-            // Create decision for next player
-            val decisionHandler = DecisionHandler()
-            val newContinuation = continuation.copy(
-                currentPlayerId = nextPlayer,
-                remainingPlayers = nextRemainingPlayers,
-                discardedCreature = newDiscardedCreature
-            )
-
-            val decisionResult = decisionHandler.createCardSelectionDecision(
-                state = newState,
-                playerId = nextPlayer,
-                sourceId = continuation.sourceId,
-                sourceName = continuation.sourceName,
-                prompt = "Choose a card to discard",
-                options = nextHand,
-                minSelections = 1,
-                maxSelections = 1,
-                ordered = false,
-                phase = DecisionPhase.RESOLUTION,
-                answer = newContinuation,
-            )
-
-            return ExecutionResult.propagatePause(
-                decisionResult.state,
-                discardEvents + decisionResult.events
-            )
-        }
-
-        // All players have discarded - apply life loss
-        val lifeLossResult = EachPlayerDiscardsOrLoseLifeExecutor.applyLifeLoss(
-            newState, newDiscardedCreature, continuation.lifeLoss, services.predicateEvaluator, continuation.controllerId
-        )
-
-        return ExecutionResult(
-            lifeLossResult.state,
-            discardEvents + lifeLossResult.events,
-            lifeLossResult.outcome
-        )
-    }
-
-    private fun continueEachPlayerDiscardsOrLoseLife(
-        state: GameState,
-        continuation: EachPlayerDiscardsOrLoseLifeContinuation,
-        priorEvents: List<GameEvent>,
-        checkForMore: CheckForMore
-    ): ExecutionResult {
-        if (continuation.remainingPlayers.isEmpty()) {
-            // All done - apply life loss
-            val lifeLossResult = EachPlayerDiscardsOrLoseLifeExecutor.applyLifeLoss(
-                state, continuation.discardedCreature, continuation.lifeLoss, services.predicateEvaluator, continuation.controllerId
-            )
-            return ExecutionResult(
-                lifeLossResult.state,
-                priorEvents + lifeLossResult.events,
-                lifeLossResult.outcome
-            )
-        }
-
-        val nextPlayer = continuation.remainingPlayers.first()
-        val nextRemainingPlayers = continuation.remainingPlayers.drop(1)
-
-        val nextHandZone = ZoneKey(nextPlayer, Zone.HAND)
-        val nextHand = state.getZone(nextHandZone)
-
-        // If next player has empty hand, skip them
-        if (nextHand.isEmpty()) {
-            val skippedDiscardedCreature = continuation.discardedCreature + (nextPlayer to false)
-            return continueEachPlayerDiscardsOrLoseLife(
-                state,
-                continuation.copy(
-                    remainingPlayers = nextRemainingPlayers,
-                    discardedCreature = skippedDiscardedCreature
-                ),
-                priorEvents,
-                checkForMore
-            )
-        }
-
-        // If next player has exactly 1 card, auto-discard
-        if (nextHand.size == 1) {
-            val cardId = nextHand.first()
-            val isCreature = state.getEntity(cardId)?.get<CardComponent>()?.isCreature == true
-            val autoResult = services.zones.discardCard(state, nextPlayer, cardId, continuation.controllerId)
-            val autoDiscardedCreature = continuation.discardedCreature + (nextPlayer to isCreature)
-
-            return continueEachPlayerDiscardsOrLoseLife(
-                autoResult.state,
-                continuation.copy(
-                    remainingPlayers = nextRemainingPlayers,
-                    discardedCreature = autoDiscardedCreature
-                ),
-                priorEvents + autoResult.events,
-                checkForMore
-            )
-        }
-
-        // Create decision for next player
-        val decisionHandler = DecisionHandler()
-        val newContinuation = continuation.copy(
-            currentPlayerId = nextPlayer,
-            remainingPlayers = nextRemainingPlayers
-        )
-
-        val decisionResult = decisionHandler.createCardSelectionDecision(
-            state = state,
-            playerId = nextPlayer,
-            sourceId = continuation.sourceId,
-            sourceName = continuation.sourceName,
-            prompt = "Choose a card to discard",
-            options = nextHand,
-            minSelections = 1,
-            maxSelections = 1,
-            ordered = false,
-            phase = DecisionPhase.RESOLUTION,
-            answer = newContinuation,
-        )
-
-        return ExecutionResult.propagatePause(
-            decisionResult.state,
-            priorEvents + decisionResult.events
-        )
     }
 
 }

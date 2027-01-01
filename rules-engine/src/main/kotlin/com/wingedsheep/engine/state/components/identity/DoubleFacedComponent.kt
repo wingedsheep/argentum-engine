@@ -49,7 +49,6 @@ data class DoubleFacedComponent(
     @Serializable
     enum class Face { FRONT, BACK }
 
-    val isFront: Boolean get() = currentFace == Face.FRONT
     val isBack: Boolean get() = currentFace == Face.BACK
 }
 

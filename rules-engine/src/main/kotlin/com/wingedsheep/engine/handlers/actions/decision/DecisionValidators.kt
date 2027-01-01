@@ -1,8 +1,5 @@
 package com.wingedsheep.engine.handlers.actions.decision
 
-import com.wingedsheep.engine.core.AssignDamageDecision
-import com.wingedsheep.engine.core.BatchYesNoDecision
-import com.wingedsheep.engine.core.BatchYesNoResponse
 import com.wingedsheep.engine.core.BudgetModalDecision
 import com.wingedsheep.engine.core.BudgetModalResponse
 import com.wingedsheep.engine.core.FlipOntoBattlefieldDecision
@@ -10,7 +7,6 @@ import com.wingedsheep.engine.core.FlipThrowResponse
 import com.wingedsheep.engine.core.CancelDecisionResponse
 import com.wingedsheep.engine.core.CardsSelectedResponse
 import com.wingedsheep.engine.core.ChooseColorDecision
-import com.wingedsheep.engine.core.ChooseModeDecision
 import com.wingedsheep.engine.core.ChooseNumberDecision
 import com.wingedsheep.engine.core.ChooseOptionDecision
 import com.wingedsheep.engine.core.ChooseReplacementDecision
@@ -22,12 +18,10 @@ import com.wingedsheep.engine.core.CombatResolutionDecision
 import com.wingedsheep.engine.core.CombatResolutionResponse
 import com.wingedsheep.engine.core.DamageEdge
 import com.wingedsheep.engine.core.DamageEdgeDirection
-import com.wingedsheep.engine.core.DamageAssignmentResponse
 import com.wingedsheep.engine.core.DecisionResponse
 import com.wingedsheep.engine.core.DistributeDecision
 import com.wingedsheep.engine.core.DistributionResponse
 import com.wingedsheep.engine.core.LethalDamageTally
-import com.wingedsheep.engine.core.ModesChosenResponse
 import com.wingedsheep.engine.core.NumberChosenResponse
 import com.wingedsheep.engine.core.OptionChosenResponse
 import com.wingedsheep.engine.core.OrderObjectsDecision
@@ -37,7 +31,6 @@ import com.wingedsheep.engine.core.TriggerOrderResponse
 import com.wingedsheep.engine.core.PendingDecision
 import com.wingedsheep.engine.core.PilesSplitResponse
 import com.wingedsheep.engine.core.ReorderLibraryDecision
-import com.wingedsheep.engine.core.SearchLibraryDecision
 import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.core.SelectManaSourcesDecision
 import com.wingedsheep.engine.core.ManaSourcesSelectedResponse
@@ -73,7 +66,6 @@ object DecisionValidators {
             is ChooseTargetsDecision -> validateTargets(decision, response, state)
             is SelectCardsDecision -> validateSelectCards(decision, response, state)
             is YesNoDecision -> validateYesNo(decision, response)
-            is ChooseModeDecision -> validateModes(decision, response)
             is ChooseColorDecision -> validateColor(decision, response)
             is ChooseNumberDecision -> validateNumber(decision, response)
             is DistributeDecision -> validateDistribute(decision, response)
@@ -84,12 +76,9 @@ object DecisionValidators {
             is ChooseReplacementDecision -> validateReplacement(decision, response)
             is BudgetModalDecision -> validateBudgetModal(decision, response)
             is FlipOntoBattlefieldDecision -> validateFlipThrow(response)
-            is AssignDamageDecision -> validateDamageAssignment(decision, response)
             is CombatResolutionDecision -> validateCombatResolution(decision, response)
-            is SearchLibraryDecision -> validateLibrarySearch(decision, response)
             is ReorderLibraryDecision -> validateLibraryReorder(decision, response)
             is SelectManaSourcesDecision -> validateManaSourcesSelection(decision, response)
-            is BatchYesNoDecision -> validateBatchYesNo(response)
         }
     }
 
@@ -411,36 +400,6 @@ object DecisionValidators {
         return null
     }
 
-    private fun validateBatchYesNo(response: DecisionResponse): String? {
-        if (response !is BatchYesNoResponse) {
-            return "Expected batch yes/no response"
-        }
-        return null
-    }
-
-    private fun validateModes(decision: ChooseModeDecision, response: DecisionResponse): String? {
-        if (response !is ModesChosenResponse) {
-            return "Expected mode selection response"
-        }
-
-        for (modeIndex in response.selectedModes) {
-            val mode = decision.modes.find { it.index == modeIndex }
-            if (mode == null) {
-                return "Invalid mode index: $modeIndex"
-            }
-            if (!mode.available) {
-                return "Mode $modeIndex is not available"
-            }
-        }
-        if (response.selectedModes.size < decision.minModes) {
-            return "Not enough modes selected: need at least ${decision.minModes}"
-        }
-        if (response.selectedModes.size > decision.maxModes) {
-            return "Too many modes selected: maximum is ${decision.maxModes}"
-        }
-        return null
-    }
-
     private fun validateColor(decision: ChooseColorDecision, response: DecisionResponse): String? {
         if (response !is ColorChosenResponse) {
             return "Expected color choice response"
@@ -634,76 +593,6 @@ object DecisionValidators {
         val totalCost = response.selectedModeIndices.sumOf { decision.modes[it].cost }
         if (totalCost > decision.budget) {
             return "Total cost ($totalCost) exceeds budget (${decision.budget})"
-        }
-        return null
-    }
-
-    private fun validateDamageAssignment(decision: AssignDamageDecision, response: DecisionResponse): String? {
-        if (response !is DamageAssignmentResponse) {
-            return "Expected damage assignment response"
-        }
-
-        val totalDamage = response.assignments.values.sum()
-        if (totalDamage > decision.availablePower) {
-            return "Total damage ($totalDamage) exceeds available power (${decision.availablePower})"
-        }
-
-        val validTargets = decision.orderedTargets.toSet() + listOfNotNull(decision.defenderId)
-        for (targetId in response.assignments.keys) {
-            if (targetId !in validTargets) {
-                return "Invalid damage target: $targetId"
-            }
-        }
-
-        // Validate damage assignment order
-        var allPreviousHaveLethal = true
-        for (blockerId in decision.orderedTargets) {
-            val assignedDamage = response.assignments[blockerId] ?: 0
-            val lethalRequired = decision.minimumAssignments[blockerId] ?: 0
-            val hasLethal = assignedDamage >= lethalRequired
-
-            if (!hasLethal && !allPreviousHaveLethal) {
-                // Fine - can assign 0 to later blockers
-            } else if (!hasLethal) {
-                allPreviousHaveLethal = false
-            }
-
-            // Check no subsequent blocker has damage if this one doesn't have lethal
-            if (!hasLethal) {
-                val laterBlockers = decision.orderedTargets.dropWhile { it != blockerId }.drop(1)
-                for (laterBlocker in laterBlockers) {
-                    if ((response.assignments[laterBlocker] ?: 0) > 0) {
-                        return "Cannot assign damage to later blocker until earlier blockers have lethal damage"
-                    }
-                }
-            }
-        }
-
-        // Validate trample damage
-        val damageToDefender = response.assignments[decision.defenderId] ?: 0
-        if (damageToDefender > 0) {
-            if (!decision.hasTrample) {
-                return "Cannot assign damage to defending player without trample"
-            }
-            if (!allPreviousHaveLethal) {
-                return "Cannot assign trample damage until all blockers have lethal damage"
-            }
-        }
-        return null
-    }
-
-    private fun validateLibrarySearch(decision: SearchLibraryDecision, response: DecisionResponse): String? {
-        if (response !is CardsSelectedResponse) {
-            return "Expected card selection response for library search"
-        }
-
-        for (cardId in response.selectedCards) {
-            if (cardId !in decision.options) {
-                return "Invalid selection: $cardId is not a valid option"
-            }
-        }
-        if (response.selectedCards.size > decision.maxSelections) {
-            return "Too many cards selected: maximum is ${decision.maxSelections}"
         }
         return null
     }

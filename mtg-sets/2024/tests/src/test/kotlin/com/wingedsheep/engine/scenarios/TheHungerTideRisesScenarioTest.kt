@@ -3,7 +3,6 @@ package com.wingedsheep.engine.scenarios
 import com.wingedsheep.engine.core.CardsSelectedResponse
 import com.wingedsheep.engine.core.ChooseOptionDecision
 import com.wingedsheep.engine.core.OptionChosenResponse
-import com.wingedsheep.engine.core.SearchLibraryDecision
 import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.SagaComponent
@@ -73,7 +72,6 @@ class TheHungerTideRisesScenarioTest : ScenarioTestBase() {
     /** The search prompt's selectable cards, whichever decision shape it uses. */
     private fun searchOptions(game: TestGame): List<EntityId> = when (val d = game.getPendingDecision()) {
         is SelectCardsDecision -> d.options
-        is SearchLibraryDecision -> d.options
         else -> error("expected a search decision, got $d")
     }
 

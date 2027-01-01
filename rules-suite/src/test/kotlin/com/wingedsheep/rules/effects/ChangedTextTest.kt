@@ -441,7 +441,6 @@ class ChangedTextTest : RulesTest({
                 val bear = opponent.controls(bear(color))
                 you.hasInGraveyard(spell)
                 you.does(Effects.Pipeline { run(Effects.CastFromCollectionWithoutPayingCost(gather(Zone.GRAVEYARD, filter = Filter.Any.manaValueAtLeast(9)))) })
-                if (decision is ChooseModeDecision) chooseMode(0)
                 if (decision is ChooseOptionDecision) chooseOption(0)
                 if (decision is ChooseTargetsDecision) chooseTargets(bear)
                 resolve()

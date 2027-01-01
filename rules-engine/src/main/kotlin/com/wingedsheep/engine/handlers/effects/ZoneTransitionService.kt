@@ -944,7 +944,7 @@ class ZoneTransitionService(
                 toZone = actualDestZone,
                 ownerId = ownerId,
                 // The former ~16 lastKnown* scalars are now the snapshot's fields; the counter
-                // counts derive from its `counters` map (plusOnePlusOneCounters / etc.).
+                // counts derive from its `counters` map (plusOnePlusOneCounters).
                 lastKnown = lastKnownSnapshot,
                 simultaneousEntryGroup = options.simultaneousEntryGroup.takeIf { actualDestZone == Zone.BATTLEFIELD },
                 exiledByEffect = options.exiledBy?.takeIf {

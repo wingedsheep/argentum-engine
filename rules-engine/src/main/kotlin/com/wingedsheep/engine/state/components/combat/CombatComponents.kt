@@ -227,29 +227,6 @@ data class DamageAssignmentOrderComponent(
 data object FirstStrikeStepAssignerComponent : Component
 
 /**
- * Marks an attacker as needing manual damage assignment.
- * Used when the attacking player wants to over-assign damage or
- * has trample and needs to decide damage split.
- */
-@Serializable
-data class RequiresManualDamageAssignmentComponent(
-    val reason: DamageAssignmentReason
-) : Component
-
-/**
- * Reason why manual damage assignment is required.
- */
-@Serializable
-enum class DamageAssignmentReason {
-    /** Attacker has trample and excess damage can go to player */
-    TRAMPLE,
-    /** Multiple blockers and player wants to over-assign */
-    MULTIPLE_BLOCKERS,
-    /** User preference to always manually assign */
-    USER_PREFERENCE
-}
-
-/**
  * Marker component added to the active player when attackers have been declared this combat.
  * This is used to prevent the DeclareAttackers action from being offered again,
  * even if no creatures were selected to attack.

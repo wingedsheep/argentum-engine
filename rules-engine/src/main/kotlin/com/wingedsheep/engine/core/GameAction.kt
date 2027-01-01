@@ -882,17 +882,6 @@ data class DeclareBlockers(
     val blockers: Map<EntityId, List<EntityId>>  // blocker -> list of attackers
 ) : GameAction
 
-/**
- * Player orders blockers for an attacker.
- */
-@Serializable
-@SerialName("OrderBlockers")
-data class OrderBlockers(
-    override val playerId: EntityId,
-    val attackerId: EntityId,
-    val orderedBlockers: List<EntityId>
-) : GameAction
-
 // =============================================================================
 // Decision Response
 // =============================================================================
