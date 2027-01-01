@@ -454,7 +454,6 @@ internal class CardProjector(
             counters = emptyMap(),
             isTapped = false,
             hasSummoningSickness = false,
-            isTransformed = false,
             isAttacking = false,
             isBlocking = false,
             attackingTarget = null,
@@ -533,7 +532,6 @@ internal class CardProjector(
             isTapped = characteristics.isTapped,
             isExerted = characteristics.isExerted,
             hasSummoningSickness = characteristics.hasSummoningSickness,
-            isTransformed = false,
             isPhasedOut = characteristics.isPhasedOut,
             isAttacking = container.get<AttackingComponent>() != null,
             isBlocking = container.get<BlockingComponent>() != null,
@@ -664,7 +662,6 @@ internal class CardProjector(
             isTapped = characteristics.isTapped,
             isExerted = characteristics.isExerted,
             hasSummoningSickness = characteristics.hasSummoningSickness,
-            isTransformed = false, // TODO: Add transformed support
             isPhasedOut = characteristics.isPhasedOut,
             isAttacking = attackingComponent != null,
             isBlocking = blockingComponent != null,

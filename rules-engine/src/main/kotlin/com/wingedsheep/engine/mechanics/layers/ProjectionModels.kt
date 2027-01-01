@@ -1166,24 +1166,21 @@ sealed interface Modification : TextReplaceable<Modification> {
     }
 
     /**
-     * Dynamic base power/toughness *setting* — Layer 7b (SET_VALUES). The amounts are computed at
-     * projection time by evaluating the DynamicAmounts, so the stat tracks the game state instead of
-     * freezing a number. Distinct from [ModifyPowerToughnessDynamic], which is a Layer 7c additive
-     * bonus.
+     * Dynamic base power/toughness *setting* — layer 7a for a [characteristicDefining] ability, layer
+     * 7b for everything else. The amounts are computed at projection time by evaluating the
+     * DynamicAmounts, so the stat tracks the game state instead of freezing a number. Distinct from
+     * [ModifyPowerToughnessDynamic], which is a Layer 7c additive bonus.
      *
-     * Two callers:
+     * Three callers:
      *  - a *resolved* effect that hands a creature a re-evaluated base-P/T set for a duration
      *    (`SetBaseStatsEffect(reevaluateContinuously = true)` — Ms. Marvel, Kamala Khan). That one is
      *    genuinely layer 7b: it is not a CDA (CR 604.3a criteria 2 and 4) and CR 613.4b puts
      *    "effects that refer to the base power and/or toughness of a creature" in this layer.
      *  - star/star CDAs like Beau ("power and toughness each equal to the number of lands you
-     *    control"), lowered from `SetBasePowerToughnessDynamicStatic`. Those belong in **layer 7a**
-     *    per CR 613.4a ("effects from characteristic-defining abilities that define power and/or
-     *    toughness"), not 7b; the engine lowers them into this same [Sublayer.SET_VALUES] as a
-     *    known simplification — [Sublayer.CHARACTERISTIC_DEFINING] exists but is currently
-     *    unreferenced. The two are therefore ordered against each other by timestamp, where CR says
-     *    a 7b set always wins over a 7a CDA. No shipped card needs that fight yet; whoever finds one
-     *    should split the sublayer rather than reorder here.
+     *    control"), lowered from `SetBasePowerToughnessDynamicStatic`. They apply in **layer 7a**
+     *    (CR 613.4a), so "creatures have base power and toughness 2/2" wins however old it is.
+     *  - the same static where it isn't a CDA (CR 604.3a): it affects other objects, it is conditional,
+     *    or something else granted it. Layer 7b.
      *
      * A `null` [power] or [toughness] leaves that stat alone, mirroring
      * `SetBaseStatsEffect`'s null semantics — that is how "base *power* is equal to …" sets power
@@ -1192,14 +1189,15 @@ sealed interface Modification : TextReplaceable<Modification> {
     @Serializable
     data class SetPowerToughnessDynamic(
         val power: DynamicAmount?,
-        val toughness: DynamicAmount?
+        val toughness: DynamicAmount?,
+        val characteristicDefining: Boolean = false,
     ) : Modification {
         override val layer get() = Layer.POWER_TOUGHNESS
-        override val sublayer get() = Sublayer.SET_VALUES
+        override val sublayer get() = if (characteristicDefining) Sublayer.CHARACTERISTIC_DEFINING else Sublayer.SET_VALUES
         override fun applyTextReplacement(replacer: TextReplacer): Modification {
             val newPower = power?.applyTextReplacement(replacer)
             val newToughness = toughness?.applyTextReplacement(replacer)
-            return if (newPower === power && newToughness === toughness) this else SetPowerToughnessDynamic(newPower, newToughness)
+            return if (newPower === power && newToughness === toughness) this else copy(power = newPower, toughness = newToughness)
         }
     }
 

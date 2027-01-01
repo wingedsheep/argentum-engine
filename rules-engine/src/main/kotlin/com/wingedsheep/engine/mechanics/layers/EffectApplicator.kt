@@ -299,9 +299,7 @@ internal class EffectApplicator(
                 is Modification.SetPowerToughnessDynamic -> {
                     // The dynamic value *is* the base P/T, recomputed on every projection pass:
                     // either an effect-granted "base power is equal to …" (CR 613.4b, layer 7b) or
-                    // a star/star CDA (CR 604.3), which CR 613.4a actually puts in layer 7a but
-                    // which this engine lowers into SET_VALUES alongside the 7b sets — see the
-                    // KDoc on Modification.SetPowerToughnessDynamic.
+                    // a star/star CDA (CR 604.3, layer 7a).
                     // Fall back to the effect's captured controller when the source has left the
                     // battlefield (its ControllerComponent is gone) — Titania's Song's until-EOT
                     // linger keeps animating after the enchantment leaves.

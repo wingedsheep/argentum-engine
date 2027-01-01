@@ -172,7 +172,7 @@ object EffectCopyEntry {
     fun copiedIdentity(original: CardComponent, choice: EntryCopyChoice): CardComponent? {
         val target = choice.copiedCard ?: return null
         val exceptions = exceptionsOf(choice.replacement)
-        return CopyExceptionApplier.apply(target.copy(ownerId = original.ownerId,
+        return CopyExceptionApplier.apply(target.asOnlyFace().copy(ownerId = original.ownerId,
             isDoubleFaced = original.isDoubleFaced), exceptions,
             copierColors = original.colors, copierStats = original.baseStats)
     }

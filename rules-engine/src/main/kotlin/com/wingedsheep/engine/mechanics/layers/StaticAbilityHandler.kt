@@ -231,7 +231,13 @@ class StaticAbilityHandler(
          * permanent gained at runtime ([com.wingedsheep.engine.event.GrantedStaticAbility]).
          */
         fun lower(staticAbilities: List<StaticAbility>): List<ContinuousEffectData> =
-            lowering.lowerToContinuousEffectData(staticAbilities)
+            lowering.lowerToContinuousEffectData(staticAbilities).map { it.notCharacteristicDefining() }
+
+        /** A granted or conditional ability defines no characteristics (CR 604.3a), so it sets power and toughness in layer 7b. */
+        private fun ContinuousEffectData.notCharacteristicDefining(): ContinuousEffectData {
+            val stats = modification as? Modification.SetPowerToughnessDynamic ?: return this
+            return if (stats.characteristicDefining) copy(modification = stats.copy(characteristicDefining = false)) else this
+        }
 
         /**
          * Lower a card's [ZoneScopedStaticAbility]s — the statics that function from a zone other
@@ -684,7 +690,7 @@ class StaticAbilityHandler(
             // condition — otherwise the singular path returns null and the whole gated ability is
             // silently dropped (Enduring's "becomes an enchantment" return).
             is ConditionalStaticAbility ->
-                convertStaticAbilities(ability.ability).map { it.copy(sourceCondition = ability.condition) }
+                convertStaticAbilities(ability.ability).map { it.notCharacteristicDefining().copy(sourceCondition = ability.condition) }
             // Functions only outside the battlefield (CR 113.6b) — never part of a permanent's
             // battlefield statics. Lowered separately by [lowerZoneScoped] into a card-intrinsic
             // ZoneStaticEffectsComponent that the projector and cost calculator read off the zone.
@@ -931,7 +937,7 @@ class StaticAbilityHandler(
                     ) {
                         emptyList()
                     } else {
-                        lowerToContinuousEffectData(listOf(ability.ability)).also {
+                        lowerToContinuousEffectData(listOf(ability.ability)).map { it.notCharacteristicDefining() }.also {
                             check(it.any { data -> data.modification !is Modification.GrantUnprojectedAbility }) {
                                 "GrantStaticAbility grants '${ability.ability.description}', which is neither a " +
                                     "ProjectedStaticAbility nor lowers to a continuous effect, so it would do nothing"
@@ -1330,7 +1336,9 @@ class StaticAbilityHandler(
             }
             is SetBasePowerToughnessDynamicStatic -> {
                 ContinuousEffectData(
-                    modification = Modification.SetPowerToughnessDynamic(ability.power, ability.toughness),
+                    modification = Modification.SetPowerToughnessDynamic(
+                        ability.power, ability.toughness, characteristicDefining = ability.filter == GroupFilter.source(),
+                    ),
                     affectsFilter = convertGroupFilter(ability.filter)
                 )
             }
@@ -1623,7 +1631,7 @@ class StaticAbilityHandler(
      */
     private fun convertConditionalStaticAbility(conditional: ConditionalStaticAbility): ContinuousEffectData? {
         val baseEffect = convertStaticAbility(conditional.ability) ?: return null
-        return baseEffect.copy(sourceCondition = conditional.condition)
+        return baseEffect.notCharacteristicDefining().copy(sourceCondition = conditional.condition)
     }
 
     /**

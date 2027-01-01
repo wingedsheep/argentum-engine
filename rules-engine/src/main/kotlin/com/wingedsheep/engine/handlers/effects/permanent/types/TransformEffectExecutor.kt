@@ -492,7 +492,7 @@ internal fun ComponentContainer.withIntrinsicComponentsOf(
  * override must be cleared, which [buildCardComponentForDfcFace]'s default already does.
  *
  * (CR 712.8e's other clause — a permanent *copying* a nonmodal back face has mana value 0, CR
- * 202.3b — is a property of the copy, not of the flip, and is not modelled here.)
+ * 202.3b — is a property of the copy, not of the flip: `CardComponent.asOnlyFace`.)
  */
 internal fun dfcBackFaceManaValue(frontDef: CardDefinition?, frontManaValue: Int): Int? =
     if (frontDef?.layout == CardLayout.MODAL_DFC) null else frontManaValue

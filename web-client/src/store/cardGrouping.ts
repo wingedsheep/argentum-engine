@@ -101,9 +101,9 @@ export function computeCardGroupKey(card: ClientCard): string {
     parts.push('phased')
   }
 
-  // Transformed cards are different
-  if (card.isTransformed) {
-    parts.push('transformed')
+  // A double-faced card showing its back face is different from one showing its front.
+  if (card.currentFace === 'BACK') {
+    parts.push('back')
   }
 
   // Face-down cards are different
