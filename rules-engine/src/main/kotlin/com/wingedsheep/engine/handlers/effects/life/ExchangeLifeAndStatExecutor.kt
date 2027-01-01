@@ -1,10 +1,7 @@
 package com.wingedsheep.engine.handlers.effects.life
 
 import com.wingedsheep.engine.core.EffectResult
-import com.wingedsheep.engine.core.LifeChangedEvent
-import com.wingedsheep.engine.core.LifeChangeReason
 import com.wingedsheep.engine.handlers.effects.DamageUtils
-import com.wingedsheep.engine.core.GameEvent as EngineGameEvent
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.mechanics.layers.Layer
@@ -31,7 +28,8 @@ import kotlin.reflect.KClass
  * apply *on top of* the new value — Tree of Perdition equipped with Cultist's Staff (a 2/15)
  * exchanging against a player on 7 life ends up a 2/9, and the player ends up on 15.
  *
- * If the creature isn't on the battlefield when the ability resolves, the exchange doesn't happen.
+ * If the creature isn't on the battlefield when the ability resolves, or the player can't gain or lose the
+ * life it takes, the exchange doesn't happen.
  */
 class ExchangeLifeAndStatExecutor(
     private val predicateEvaluator: com.wingedsheep.engine.handlers.PredicateEvaluator
@@ -68,10 +66,14 @@ class ExchangeLifeAndStatExecutor(
             CreatureStat.TOUGHNESS -> projected.getToughness(creatureId)
         } ?: return EffectResult.success(state)
 
-        val events = mutableListOf<EngineGameEvent>()
+        // CR 701.12a/g: a player who can't gain or lose life can't be given such a total, and then no
+        // part of the exchange happens.
+        if ((currentStat > currentLife && DamageUtils.isLifeGainPrevented(state, playerId, prohibitionsOnly = true)) ||
+            (currentStat < currentLife && DamageUtils.isLifeLossPrevented(state, playerId, predicateEvaluator))
+        ) return EffectResult.success(state)
 
         // Set the creature's base stat to the player's former life total
-        var newState = state.addFloatingEffect(
+        val withStat = state.addFloatingEffect(
             layer = Layer.POWER_TOUGHNESS,
             modification = when (effect.stat) {
                 CreatureStat.POWER -> SerializableModification.SetPower(currentLife)
@@ -83,32 +85,9 @@ class ExchangeLifeAndStatExecutor(
             sublayer = Sublayer.SET_VALUES
         )
 
-        // Set the player's life total to the creature's former stat. If the life side of
-        // the exchange would be a life gain and gain is prevented (e.g. Sunspine Lynx),
-        // that side doesn't happen — the creature's stat change above still stands.
-        val lifeSideBlocked = (currentStat > currentLife && DamageUtils.isLifeGainPrevented(newState, playerId, prohibitionsOnly = true)) ||
-            (currentStat < currentLife && newState.isLifeLossLocked(playerId)) // CR 119.8
-        if (currentStat > currentLife && !lifeSideBlocked) {
-            val (gained, event) = DamageUtils.gainLife(newState, playerId, currentStat - currentLife,
-                context.causeControllerId, predicateEvaluator = predicateEvaluator)
-            return EffectResult.success(gained, listOfNotNull(event))
-        }
-        if (currentStat != currentLife && !lifeSideBlocked) {
-            val (written, writtenLife) = DamageUtils.writeLifeReduction(newState, playerId, currentLife, currentStat, predicateEvaluator)
-            newState = written
-            if (writtenLife == currentLife) return EffectResult.success(newState, events.lifeLossCausedBy(context))
-
-            val reason = if (currentStat > currentLife) LifeChangeReason.LIFE_GAIN else LifeChangeReason.LIFE_LOSS
-            events.add(LifeChangedEvent(playerId, currentLife, currentStat, reason,
-                    firstThisTurn = DamageUtils.isFirstLifeLossThisTurn(newState, playerId)))
-            if (currentStat > currentLife) {
-                newState = DamageUtils.markLifeGainedThisTurn(newState, playerId, currentStat - currentLife)
-            }
-            if (currentStat < currentLife) {
-                newState = DamageUtils.markLifeLostThisTurn(newState, playerId, currentLife - currentStat)
-            }
-        }
-
-        return EffectResult.success(newState, events.lifeLossCausedBy(context))
+        // The player gains or loses the life that takes them to the creature's former stat.
+        val (newState, event) = DamageUtils.moveLifeTotalTo(
+            withStat, playerId, currentStat, context.causeControllerId, predicateEvaluator)
+        return EffectResult.success(newState, listOfNotNull(event).lifeLossCausedBy(context))
     }
 }

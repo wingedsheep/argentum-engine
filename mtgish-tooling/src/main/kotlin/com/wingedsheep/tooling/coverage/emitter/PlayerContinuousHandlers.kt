@@ -198,7 +198,7 @@ internal fun EmitCtx.renderPlayerAction(node: JsonObject, tvar: String?): Dsl? {
     val args = node["args"]
     if (jsonContains(node, "_Player", "OwnerOfPermanent") && jsonContains(node, "_Action", "GainLife")) {
         // Path of Peace: destroyed permanent's owner gains N
-        return call("OwnerGainsLifeEffect", arg("${findInteger(args)}"))
+        return call("GainLifeEffect", arg("${findInteger(args)}"), arg("EffectTarget.PlayerRef(Player.OwnerOf(\"target creature\"))"))
     }
     // "Target permanent's owner puts it on their choice of the top or bottom of their library" (Vanish
     // from Sight). PutOnTopOrBottomOfLibrary already pauses for the permanent's OWNER to choose

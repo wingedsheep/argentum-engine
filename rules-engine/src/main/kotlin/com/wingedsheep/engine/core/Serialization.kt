@@ -441,7 +441,6 @@ val engineSerializersModule = SerializersModule {
         subclass(ChooseOptionPipelineContinuation::class)
         subclass(NoteCreatureTypePipelineContinuation::class)
         subclass(ChoosePileContinuation::class)
-        subclass(MoveCollectionAuraTargetContinuation::class)
         subclass(PutOntoBattlefieldAttachedToChosenContinuation::class)
         subclass(AttachToChosenHostContinuation::class)
         subclass(PutOnTopOrBottomContinuation::class)

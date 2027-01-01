@@ -623,7 +623,6 @@ EachPermanentBecomesCopyOfTargetEffect — Effect
 EachPlayerChoosesCreatureTypeEffect — Effect
 EachPlayerDiscardsOrLoseLifeEffect — Effect
 EachPlayerDrawsForDamageDealtToSourceEffect — Effect
-EachPlayerReturnsPermanentToHandEffect — Effect
 EmitBendEventEffect — Effect
 EmitChampionedEventEffect — Effect
 EmitClashedEventEffect — Effect
@@ -648,7 +647,6 @@ ExileOpponentsGraveyardsEffect — Effect
 ExileSpellsOnStackEffect — Effect
 ExileTargetSpellEffect — Effect
 ExileTopCardContestEffect — Effect
-ExileUntilLeavesEffect — Effect
 ExileWithAurasNotingCountersEffect — Effect
 ExploreEffect — Effect
 FightEffect — Effect
@@ -657,7 +655,6 @@ FlipCoinEffect — Effect
 FlipCoinsEffect — Effect
 FlipCoinsUntilLossEffect — Effect
 FlipEffect — Effect
-FlipTwoCoinsEffect — Effect
 ForEachCapturedControllerEffect — Effect
 ForEachEffect — Effect
 ForagedEffect — Effect
@@ -667,7 +664,6 @@ ForcePlayEffect — Effect
 ForceSacrificeEffect — Effect
 GainAllActivatedAbilitiesOfEffect — Effect
 GainCitysBlessingEffect — Effect
-GainControlByActivePlayerEffect — Effect
 GainControlByRankEffect — Effect
 GainControlEffect — Effect
 GainLifeEffect — Effect
@@ -752,7 +748,6 @@ MustBeBlockedEffect — Effect
 NoteCreatureTypeEffect — Effect
 OpenLifeBidEffect — Effect
 OpponentGuessesTopCardKindEffect — Effect
-OwnerGainsLifeEffect — Effect
 PairWithSourceEffect — Effect
 PayAnyAmountOfLifeAsEntersEffect — Effect
 PayCountersEffect — Effect

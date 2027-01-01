@@ -3844,8 +3844,18 @@
                     "byDestruction": true
                 },
                 {
-                    "type": "OwnerGainsLife",
-                    "amount": 4
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 4
+                    },
+                    "target": {
+                        "type": "PlayerRef",
+                        "player": {
+                            "type": "OwnerOf",
+                            "targetDescription": "target creature"
+                        }
+                    }
                 }
             ]
         },

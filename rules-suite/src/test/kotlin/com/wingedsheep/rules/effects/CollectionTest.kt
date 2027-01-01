@@ -954,6 +954,24 @@ class CollectionTest : RulesTest({
             })
             cards.map { it.stats } shouldBe listOf(2 to 2, 2 to 2)
         }
+        rule("701.40a", "an Aura put onto the battlefield face down, which is a creature and enchants nothing") {
+            you.controls(creature(1, 1))
+            val card = you.hasOnTopOfLibrary(aura())
+            you.does(Effects.Pipeline {
+                val top = gather(CardSource.TopOfLibrary(1), lookAudience = LookAudience.None)
+                move(top, CardDestination.ToZone(Zone.BATTLEFIELD), faceDown = FaceDownMode.MANIFEST)
+            })
+            decision shouldBe null
+            card.stats shouldBe (2 to 2)
+        }
+        rule("614.6", "an Aura exiled instead of entering, which asks for nothing to enchant") {
+            you.controls(creature(1, 1))
+            you.controls(replacing(RedirectZoneChange(Zone.EXILE, EventPattern.ZoneChangeEvent(from = Zone.GRAVEYARD, to = Zone.BATTLEFIELD))))
+            val card = you.hasInGraveyard(aura())
+            you.does(Effects.Pipeline { move(gather(Zone.GRAVEYARD, filter = Filter.Enchantment), CardDestination.ToZone(Zone.BATTLEFIELD)) })
+            decision shouldBe null
+            card.zone shouldBe Zone.EXILE
+        }
         fact("a pile picked at random, or without seeing the cards") {
             val cards = List(4) { you.hasOnTopOfLibrary(land()) }
             you.does(Effects.Pipeline {

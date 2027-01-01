@@ -145,8 +145,8 @@ class MeldZoneTransitionTest : FunSpec({
         returned.inZone(Zone.EXILE).shouldContainExactly(partner)
     }
 
-    test("legacy linked exile returns both front faces") {
-        val exiled = execute(board(), ExileUntilLeavesEffect(EffectTarget.ContextTarget(0)))
+    test("linked exile returns both front faces") {
+        val exiled = execute(board(), Effects.ExileLinkedToSource(EffectTarget.ContextTarget(0)))
         exiled.state.getEntity(source)?.get<LinkedExileComponent>()?.exiledIds.shouldContainExactly(host, partner)
         val returned = execute(exiled.state, Effects.ReturnLinkedExileUnderOwnersControl())
         returned.outcome shouldBe Outcome.Done

@@ -22,8 +22,7 @@ class ChooseOpponentSetupReadingTest : FunSpec({
     }
 
     test("handing over a creature of our own choosing needs no intent") {
-        // Risky Move's upkeep trigger is still an unread effect type; only the wager's steps are asked about.
         val flags = AiReadingAudit.read(named("Risky Move")).flags.map { it.key }
-        withClue(flags.toString()) { flags.toSet() shouldBe setOf("intent: GainControlByActivePlayerEffect") }
+        withClue(flags.toString()) { flags shouldBe emptyList() }
     }
 })

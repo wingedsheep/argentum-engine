@@ -741,9 +741,9 @@ object DamageUtils {
      * duplicated. The differences are carried by parameters:
      * - [reason] distinguishes `LIFE_LOSS` (effect) from `PAYMENT` (cost) on the emitted event.
      * - [applyLifeLossModification] runs the amount through [applyStaticLifeLossModification]
-     *   first (CR 119.3 life-loss replacements such as Bloodletter of Aclazotz). True for the
-     *   LoseLife effect; false for paying life as a cost (a cost payment is not a life-loss
-     *   event those replacements modify).
+     *   first (life-loss replacements such as Bloodletter of Aclazotz). True for lose-life effects
+     *   and for payments, which lose the player that much life too (CR 119.4); false only where
+     *   the caller has already modified the amount (a life-total exchange).
      *
      * (Damage that reduces life routes through [dealDamageToTarget] instead — it has its own
      * prevention/redirection pipeline — though that path applies the same life-loss
@@ -790,7 +790,30 @@ object DamageUtils {
         if (newLife == currentLife) return written to null
         val firstLoss = isFirstLifeLossThisTurn(written, playerId)
         val newState = markLifeLostThisTurn(written, playerId, currentLife - newLife)
-        return newState to LifeChangedEvent(playerId, currentLife, newLife, reason, firstLoss)
+        return newState to LifeChangedEvent(playerId, currentLife, newLife, reason, firstLoss,
+            paid = amount.takeIf { reason == LifeChangeReason.PAYMENT })
+    }
+
+    /**
+     * Have [playerId] gain or lose the life that takes their total to [total] (CR 119.5, 701.12g). It is an
+     * ordinary gain or loss: prohibitions stop it, replacements modify it, so the total may end up elsewhere.
+     */
+    fun moveLifeTotalTo(
+        state: GameState,
+        playerId: EntityId,
+        total: Int,
+        causeControllerId: EntityId?,
+        predicateEvaluator: PredicateEvaluator
+    ): Pair<GameState, LifeChangedEvent?> {
+        // CR 810.9c: under a shared life total this is the team's.
+        val current = state.lifeTotal(playerId)
+        return when {
+            total > current -> gainLife(state, playerId, GameLimits.subClamped(total, current), causeControllerId,
+                predicateEvaluator = predicateEvaluator)
+            total < current -> loseLife(state, playerId, GameLimits.subClamped(current, total),
+                reason = LifeChangeReason.LIFE_LOSS, applyLifeLossModification = true, predicateEvaluator = predicateEvaluator)
+            else -> state to null
+        }
     }
 
     /**
@@ -999,7 +1022,7 @@ object DamageUtils {
      * The single shared primitive behind every additive life *gain*: increase [playerId]'s
      * life total by [amount], mark them as having gained life this turn, and emit one
      * [LifeChangedEvent] tagged `LIFE_GAIN`. The mirror of [loseLife] — used by the GainLife
-     * and OwnerGainsLife effects, both lifelink paths (noncombat [dealDamageToTarget] and
+     * effect, both lifelink paths (noncombat [dealDamageToTarget] and
      * [com.wingedsheep.engine.mechanics.combat.CombatDamageManager]), and the life-gaining
      * damage shield ([checkPreventFromSourceShield]).
      *

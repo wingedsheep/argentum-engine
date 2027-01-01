@@ -3,6 +3,7 @@ package com.wingedsheep.engine.handlers.effects.linkedexile
 import com.wingedsheep.engine.core.PermanentAttachedEvent
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.effects.permanent.attachments.AttachmentMover
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.handlers.effects.ZoneEntryOptions
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
@@ -27,15 +28,14 @@ import kotlin.reflect.KClass
  *     with the noted number and kind of counters restored (CR: "tapped with the noted number and
  *     kind of counters on it").
  *  2. Returns the other linked-exiled cards (the creature's Auras) to the battlefield attached to
- *     that creature. Auras that can't legally re-attach are sent to their owners' graveyards by the
- *     unattached-Aura state-based action (CR 704.5m) — the "If you don't …" fallback.
+ *     that creature, "if you do" return it. An Aura that can't enchant it remains exiled.
  *
  * Both returns go through [ZoneTransitionService.moveToZone] (the canonical battlefield-entry
  * pipeline) so the re-entering objects get the full entry treatment — enters-the-battlefield
  * replacement effects, summoning sickness, and static/replacement-ability registration (the Aura's
  * own "enchanted creature gets …" static included) — and the standard `ZoneChangeEvent` so ETB
  * triggers fire. The noted counters are applied after the creature re-enters; the Aura is attached
- * after it re-enters (the "return attached" wording bypasses normal Aura targeting).
+ * after it re-enters.
  *
  * A no-op when nothing is noted or the principal is no longer in exile, so firing it from both the
  * becomes-untapped and the leaves-the-battlefield trigger is safe (whichever fires first does the
@@ -110,14 +110,16 @@ class ReturnNotedExileTappedWithAurasExecutor(private val zones: ZoneTransitionS
             }
         }
 
-        // 2. Return the other linked-exiled cards (Auras) attached to the creature. If the creature
-        // didn't make it back (e.g. a replacement redirected it), the Auras re-enter unattached and
-        // the unattached-Aura SBA (CR 704.5m) bins them — the correct fallback.
+        // 2. Return the other linked-exiled cards (Auras) attached to the creature, if it made it back.
         if (creatureId in newState.getBattlefield()) {
             val auraIds = linked.filter { it != creatureId && inExile(it) }
             for (auraId in auraIds) {
                 val auraOwner = ownerOf(newState, auraId) ?: continue
-                val auraName = newState.getEntity(auraId)?.get<CardComponent>()?.name ?: "Aura"
+                val auraCard = newState.getEntity(auraId)?.get<CardComponent>() ?: continue
+                if (!AttachmentMover.couldAttachCard(
+                        newState, zones.predicateEvaluator, zones.cardRegistry, auraId, auraCard, creatureId, auraOwner
+                    )) continue
+                val auraName = auraCard.name
 
                 val auraReturn = zones.moveToZone(
                     newState, auraId, Zone.BATTLEFIELD,

@@ -145,19 +145,6 @@ data class PayDynamicLifeEffect(
 }
 
 /**
- * Target player's owner gains life equal to a fixed amount.
- * Used for effects like "Its owner gains 4 life" (Path of Peace).
- * This targets the owner of the previously targeted permanent.
- */
-@SerialName("OwnerGainsLife")
-@Serializable
-data class OwnerGainsLifeEffect(
-    val amount: Int
-) : Effect {
-    override val description: String = "Its owner gains $amount life"
-}
-
-/**
  * Set a player's life total to a specific amount.
  * Used for Form of the Dragon: "At the beginning of each end step, your life total becomes 5."
  *

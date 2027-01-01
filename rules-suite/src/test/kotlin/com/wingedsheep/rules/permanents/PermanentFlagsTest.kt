@@ -340,7 +340,7 @@ class PermanentFlagsTest : RulesTest({
             val loyal = opponent.controls(flagged(AbilityFlag.CANT_GAIN_CONTROL))
             you.does(loyal) { Effects.GainControl(it) }
             loyal.controller shouldBe opponent
-            you.does(loyal) { Effects.GainControlByActivePlayer(it) }
+            you.does(loyal) { Effects.GiveControl(it, EffectTarget.PlayerRef(Player.ActivePlayer)) }
             loyal.controller shouldBe opponent
             val kept = you.controls(flagged(AbilityFlag.CANT_GAIN_CONTROL))
             you.does(kept, opponent) { it, player -> Effects.GiveControl(it, player) }

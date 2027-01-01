@@ -6,6 +6,7 @@ import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.ChosenLinkedExileComponent
 import com.wingedsheep.sdk.scripting.effects.RecordChosenLinkedExileEffect
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import kotlin.reflect.KClass
 
 /**
@@ -30,7 +31,7 @@ class RecordChosenLinkedExileExecutor : EffectExecutor<RecordChosenLinkedExileEf
         context: EffectContext
     ): EffectResult {
         val sourceId = context.sourceId ?: return EffectResult.success(state)
-        if (sourceId !in state.getBattlefield()) return EffectResult.success(state)
+        if (context.isUnavailableBattlefieldSource(EffectTarget.Self, state)) return EffectResult.success(state)
 
         val chosenId = context.pipeline.storedCollections[effect.from]?.firstOrNull()
             ?: return EffectResult.success(state)

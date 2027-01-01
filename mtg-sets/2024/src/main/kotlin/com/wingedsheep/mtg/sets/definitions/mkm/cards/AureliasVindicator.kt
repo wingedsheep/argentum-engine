@@ -37,13 +37,9 @@ import com.wingedsheep.sdk.scripting.effects.WardCost
  * Savior of Ollenbock uses one target at a time. `optional = true` is what makes X = 0, and "fewer
  * legal targets than X", resolve instead of fizzling.
  *
- * The exile is **not** [Effects.ExileUntilLeaves], and that is deliberate: that executor carries a
- * modern-template gate that skips the exile when the source has already left the battlefield, and
- * the printed ruling says the opposite — if the Vindicator dies with the trigger on the stack, the
- * leaves trigger does nothing and the turn-up trigger still exiles the targets, permanently. So the
- * effect gathers the chosen targets and moves them itself, linking them to the source; the link is
- * simply never read when the source is already gone. Gathering also handles all X targets at once,
- * where `ExileUntilLeaves` resolves a single [com.wingedsheep.sdk.scripting.targets.EffectTarget].
+ * The effect gathers the chosen targets and exiles them in one move, linked to the source. If the
+ * Vindicator dies with the trigger on the stack, the leaves trigger does nothing and the turn-up
+ * trigger still exiles the targets, permanently (printed ruling).
  *
  * The leaves trigger returns the whole linked pile to *hand*. The pile prunes itself — anything
  * that already left exile is dropped from `LinkedExileComponent` — so cards moved on by some other

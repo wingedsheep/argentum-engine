@@ -11,9 +11,9 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.model.CardScript
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.DrawCardsEffect
-import com.wingedsheep.sdk.scripting.effects.OwnerGainsLifeEffect
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 /**
@@ -76,12 +76,15 @@ object Continuations {
 
     /** "Its owner gains 4 life." — Path of Peace, referring to the creature the first clause destroyed. */
     private val ownerGainsLife: Phrase<CardScript> = run {
-        fun scriptFor(amount: Int) = CardScript(spellEffect = OwnerGainsLifeEffect(amount))
+        fun scriptFor(amount: Int) = CardScript(
+            spellEffect = Effects.GainLife(amount, EffectTarget.PlayerRef(Player.OwnerOf("target creature"))),
+        )
         phrase("its owner gains {n} life", name = "its owner gains life") {
             slot("n", Primitives.cardinal)
             build { scriptFor(it.int("n")) }
             match { script ->
-                val amount = (script.spellEffect as? OwnerGainsLifeEffect)?.amount ?: return@match null
+                val gained = Steps.lifeGainedAmount(script.spellEffect ?: return@match null)
+                val amount = (gained as? DynamicAmount.Fixed)?.amount ?: return@match null
                 if (script != scriptFor(amount)) return@match null
                 bind("n" to amount)
             }

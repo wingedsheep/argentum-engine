@@ -301,27 +301,6 @@ data class ForceSacrificeEffect(
 }
 
 /**
- * Exile [target], linking the exiled card to the source so a separately printed ability can return
- * it (pair with [com.wingedsheep.sdk.dsl.Effects.ReturnLinkedExileUnderOwnersControl] or a
- * [ReturnLinkedExileEffect] on the source's leaves trigger). For "exile … **until** this leaves the
- * battlefield" use [MoveUntilSourceLeavesEffect], whose return isn't a trigger (CR 610.3).
- *
- * The target is normally a battlefield permanent — O-Ring style (Journey to Nowhere, Fiend Hunter).
- * A **graveyard card** is also a legal target: Savior of Ollenbock exiles "up to one other target
- * creature from the battlefield or creature card from a graveyard", and the executor moves the
- * target to exile from whichever of those two zones it is in. Any other zone is not a legal
- * exile-until-leaves source and is ignored.
- */
-@SerialName("ExileUntilLeaves")
-@Serializable
-data class ExileUntilLeavesEffect(
-    val target: EffectTarget
-) : Effect {
-    override val description: String =
-        "Exile ${target.description} until this permanent leaves the battlefield"
-}
-
-/**
  * Exile [target] creature and all Auras attached to it, linking every exiled card to the source
  * permanent ([com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent]) and
  * noting the number and kind of counters that were on the creature
@@ -330,8 +309,8 @@ data class ExileUntilLeavesEffect(
  * The state-preserving half of a blink that remembers counters and Auras (Tawnos's Coffin:
  * "Exile target creature and all Auras attached to it. Note the number and kind of counters that
  * were on that creature."). Pair with [ReturnNotedExileTappedWithAurasEffect] on the source's
- * leaves-the-battlefield and becomes-untapped triggers. No-op if the source has already left the
- * battlefield, or the target is gone, when this resolves.
+ * leaves-the-battlefield and becomes-untapped triggers. If the source has already left the
+ * battlefield when this resolves, the cards stay exiled for good.
  */
 @SerialName("ExileWithAurasNotingCounters")
 @Serializable
@@ -347,8 +326,7 @@ data class ExileWithAurasNotingCountersEffect(
  * [com.wingedsheep.engine.state.components.battlefield.NotedExileComponent]) to the battlefield
  * **tapped under its owner's control** with its noted number and kind of counters restored, then
  * return the source's other linked-exiled cards (the creature's Auras) attached to that permanent.
- * Auras that can't legally re-attach are put into their owners' graveyards by the unattached-Aura
- * state-based action (CR 704.5m).
+ * An Aura that can't enchant it stays in exile, as they all do if the creature doesn't return.
  *
  * The return half of [ExileWithAurasNotingCountersEffect] — Tawnos's Coffin's "When this artifact
  * leaves the battlefield or becomes untapped, return that exiled card …". A no-op when nothing is

@@ -114,7 +114,6 @@ import com.wingedsheep.sdk.scripting.effects.DamageCantBePreventedThisTurnEffect
 import com.wingedsheep.sdk.scripting.effects.DealDamageEffect
 import com.wingedsheep.sdk.scripting.effects.DividedDamageEffect
 import com.wingedsheep.sdk.scripting.effects.DrawCardsEffect
-import com.wingedsheep.sdk.scripting.effects.EachPlayerReturnsPermanentToHandEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardSource
@@ -164,7 +163,6 @@ import com.wingedsheep.sdk.scripting.effects.PutOnLibraryPositionOfChoiceEffect
 import com.wingedsheep.sdk.scripting.effects.ExileFromTopRepeatingEffect
 import com.wingedsheep.sdk.scripting.effects.ExileLibraryUntilManaValueEffect
 import com.wingedsheep.sdk.scripting.effects.ExileOpponentsGraveyardsEffect
-import com.wingedsheep.sdk.scripting.effects.ExileUntilLeavesEffect
 import com.wingedsheep.sdk.scripting.effects.ExileAndGrantOwnerPlayPermissionEffect
 import com.wingedsheep.sdk.scripting.effects.CreateGlobalTriggeredAbilityEffect
 import com.wingedsheep.sdk.scripting.effects.ReturnCreaturesPutInGraveyardThisTurnEffect
@@ -536,12 +534,6 @@ object Effects {
      * do, …"). The cost-position spelling is `Costs.PayLife`.
      */
     fun PayLife(amount: Int): Effect = com.wingedsheep.sdk.scripting.effects.PayLifeEffect(amount)
-
-    /**
-     * "Its owner gains [amount] life" — the owner of the spell's first target (Path of Peace,
-     * Misfortune's Gain).
-     */
-    fun OwnerGainsLife(amount: Int): Effect = com.wingedsheep.sdk.scripting.effects.OwnerGainsLifeEffect(amount)
 
     /**
      * "As this enters, pay any amount of life up to [maxAmount]" — the chosen amount is recorded on
@@ -1028,7 +1020,7 @@ object Effects {
      * Used as a replacement in Words of Wind:
      * ReplaceNextDraw(Effects.EachPlayerReturnPermanentToHand())
      */
-    fun EachPlayerReturnPermanentToHand(): Effect = EachPlayerReturnsPermanentToHandEffect
+    fun EachPlayerReturnPermanentToHand(): Effect = Patterns.Group.eachPlayerReturnsPermanentToHand()
 
     /**
      * Each player draws cards equal to the damage dealt to the source this turn by sources
@@ -1345,15 +1337,6 @@ object Effects {
         com.wingedsheep.sdk.scripting.effects.MoveUntilSourceLeavesEffect(target, destination, untilOpponentIsMonarch = true)
 
     /**
-     * Exile and link to this source; a separate **printed** return ability must retrieve the card
-     * ("When this leaves the battlefield, return the exiled card…", Journey to Nowhere). For "exile
-     * … **until** this leaves the battlefield" use [MoveUntilSourceLeaves]: a return trigger is lost
-     * when its controller leaves the game, a duration isn't.
-     */
-    fun ExileUntilLeaves(target: EffectTarget): Effect =
-        ExileUntilLeavesEffect(target)
-
-    /**
      * Exile target creature and all Auras attached to it (linked to the source), noting the
      * number and kind of counters that were on the creature. The exile half of a state-preserving
      * blink — pair with [ReturnNotedExileTappedWithAuras] on the source's leaves-the-battlefield
@@ -1373,11 +1356,14 @@ object Effects {
         com.wingedsheep.sdk.scripting.effects.ReturnNotedExileTappedWithAurasEffect
 
     /**
-     * Exile a target permanently and link it to the source permanent via
-     * `LinkedExileComponent` (the source's linked-exile pile). Unlike [MoveUntilSourceLeaves]
-     * there is no automatic return — the link only records which card the source exiled, so
-     * later abilities can reference it (e.g. Territory Forge's "this permanent has all
-     * activated abilities of the exiled card").
+     * Exile a target and add it to the source's linked-exile pile (`LinkedExileComponent`), for a
+     * separately **printed** ability to refer to: one that returns the card ("When this leaves the
+     * battlefield, return the exiled card…", Journey to Nowhere), or one that reads it (Territory
+     * Forge). The card is exiled even when the source has already left, and then nothing returns it.
+     *
+     * For "exile … **until** this leaves the battlefield" use [MoveUntilSourceLeaves]: that exiles
+     * nothing once the source has left, and its return isn't lost with a trigger when its controller
+     * leaves the game.
      */
     fun ExileLinkedToSource(target: EffectTarget): Effect =
         MoveToZoneEffect(target, Zone.EXILE, linkToSource = true)
@@ -5014,17 +5000,14 @@ object Effects {
 
     /**
      * [newController] (a player) gains control of [permanent] — "target opponent gains control of
-     * this creature" (Stiltzkin), "enchanted creature's controller changes to target player".
+     * this creature" (Stiltzkin), "enchanted creature's controller changes to target player", "that
+     * player gains control of it" each upkeep (`Player.ActivePlayer`, Karona).
      */
     fun GiveControl(
         permanent: EffectTarget,
         newController: EffectTarget,
         duration: Duration = Duration.Permanent
     ): Effect = com.wingedsheep.sdk.scripting.effects.GiveControlToTargetPlayerEffect(permanent, newController, duration)
-
-    /** The active player gains control of [target] (Contested Game Ball, Risky Move). */
-    fun GainControlByActivePlayer(target: EffectTarget = EffectTarget.Self): Effect =
-        com.wingedsheep.sdk.scripting.effects.GainControlByActivePlayerEffect(target)
 
     /**
      * [newOwner] becomes the owner of [card] (CR 407.3) — "You own target card in the ante"
@@ -5504,13 +5487,6 @@ object Effects {
     fun FlipCoinHeadsOrTails(
         headsEffect: Effect? = null, tailsEffect: Effect? = null, flipper: EffectTarget = EffectTarget.Controller
     ): Effect = com.wingedsheep.sdk.scripting.effects.FlipCoinEffect(headsEffect, tailsEffect, flipper, hasWinner = false)
-
-    /** Flip two coins: [bothHeadsEffect], [bothTailsEffect], or [mixedEffect] (Two-Headed Giant). Nobody wins or loses them. */
-    fun FlipTwoCoins(
-        bothHeadsEffect: Effect? = null,
-        bothTailsEffect: Effect? = null,
-        mixedEffect: Effect? = null
-    ): Effect = com.wingedsheep.sdk.scripting.effects.FlipTwoCoinsEffect(bothHeadsEffect, bothTailsEffect, mixedEffect)
 
     /** Collect private choices, reveal together, then execute the chosen outcomes. */
     fun SecretChoice(

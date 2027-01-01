@@ -47,7 +47,6 @@ class LibraryAndZoneContinuationResumer(
         resumer(ChooseOnePerCategoryContinuation::class, ::resumeChooseOnePerCategory),
         resumer(ChoosePileContinuation::class, ::resumeChoosePile),
         resumer(SelectTargetPipelineContinuation::class, ::resumeSelectTargetPipeline),
-        resumer(MoveCollectionAuraTargetContinuation::class, ::resumeMoveCollectionAuraTarget),
         resumer(PutOntoBattlefieldAttachedToChosenContinuation::class, ::resumePutOntoBattlefieldAttachedToChosen),
         resumer(AttachToChosenHostContinuation::class, ::resumeAttachToChosenHost),
         resumer(PutOnTopOrBottomContinuation::class, ::resumePutOnTopOrBottom),
@@ -172,62 +171,6 @@ class LibraryAndZoneContinuationResumer(
         }
 
         return checkForMore(newState, listOf(reordered))
-    }
-
-    /**
-     * Resume after a player chose a target for an Aura entering via MoveCollectionEffect.
-     * Moves the aura from current zone to battlefield with AttachedToComponent.
-     */
-    fun resumeMoveCollectionAuraTarget(
-        state: GameState,
-        continuation: MoveCollectionAuraTargetContinuation,
-        response: DecisionResponse,
-        checkForMore: CheckForMore
-    ): ExecutionResult {
-        if (response !is TargetsResponse) {
-            return ExecutionResult.error(state, "Expected targets response for aura target selection")
-        }
-
-        val targetIds = response.selectedTargets[0] ?: emptyList()
-        if (targetIds.isEmpty()) {
-            return ExecutionResult.error(state, "No target selected for aura")
-        }
-
-        val targetId = targetIds.first()
-        if (targetId in continuation.excludedHosts) {
-            return ExecutionResult.error(state, "An Aura can't enchant an object entering the battlefield with it")
-        }
-        val auraId = continuation.auraId
-        val destPlayerId = continuation.destPlayerId
-
-        // Use MoveCollectionExecutor's helper to move aura to battlefield with attachment
-        val executor = com.wingedsheep.engine.handlers.effects.library.MoveCollectionExecutor(
-            services.zones,
-            cardRegistry = services.cardRegistry,
-            targetFinder = services.targetFinder
-        )
-        val (newState, moveEvents) = executor.moveAuraToBattlefield(
-            state, auraId, targetId, destPlayerId, tapped = continuation.tapped, entryGroup = continuation.entryGroup
-        )
-
-        // The next Aura (if any) is asked about by the same code that asked about this one: an
-        // Aura with no legal host stays where it is (CR 303.4g) rather than following this one.
-        val next = executor.continueAuraProcessingOrFinish(
-            state = newState,
-            events = moveEvents,
-            remainingAuras = continuation.remainingAuras,
-            controllerId = continuation.controllerId,
-            destPlayerId = destPlayerId,
-            sourceId = continuation.sourceId,
-            sourceName = continuation.sourceName,
-            underOwnersControl = continuation.underOwnersControl,
-            excludedHosts = continuation.excludedHosts,
-            tapped = continuation.tapped,
-            objectReferences = continuation.objectReferences,
-            entryGroup = continuation.entryGroup
-        )
-        if (next.outcome is Outcome.Paused) return next.toExecutionResult()
-        return checkForMore(next.state, next.events.toList())
     }
 
     /**

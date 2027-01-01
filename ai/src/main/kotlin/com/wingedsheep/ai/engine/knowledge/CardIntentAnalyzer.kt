@@ -2171,7 +2171,6 @@ object CardIntentAnalyzer {
                         !in ownHand -> return false
                     }
                     leaf is MoveToZoneEffect && leaf.linkToSource -> return false
-                    leaf is ExileUntilLeavesEffect -> return false
                     leaf is ExileTargetSpellEffect && leaf.linkToSource -> return false
                 }
                 if (releasesPile(leaves, releaseZone)) released = true
@@ -2424,7 +2423,6 @@ object CardIntentAnalyzer {
                             if (leaf.from !in ownCards) return false
                             filled = true
                         }
-                        leaf is ExileUntilLeavesEffect -> return false
                         leaf is ExileTargetSpellEffect && leaf.linkToSource -> return false
                     }
                 }
@@ -2476,7 +2474,6 @@ object CardIntentAnalyzer {
                             filled = true
                         }
                         leaf is MoveToZoneEffect && leaf.linkToSource -> return false
-                        leaf is ExileUntilLeavesEffect -> return false
                         leaf is ExileTargetSpellEffect && leaf.linkToSource -> return false
                     }
                 }
@@ -4743,7 +4740,6 @@ object CardIntentAnalyzer {
             effect.destination == Zone.EXILE -> removalTags(effect.target) + IntentTag.EXILE_REMOVAL
             else -> removalTags(effect.target)
         }
-        is ExileUntilLeavesEffect -> setOf(IntentTag.REMOVAL, IntentTag.EXILE_REMOVAL)
         // A tuck whose owner picks the top or bottom of their library (Dire Downdraft, Aether
         // Gust) takes the permanent away like the tuck above: removal, paid back at most as a draw.
         is PutOnLibraryPositionOfChoiceEffect ->

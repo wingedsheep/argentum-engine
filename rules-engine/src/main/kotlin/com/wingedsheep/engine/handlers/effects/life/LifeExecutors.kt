@@ -23,7 +23,6 @@ class LifeExecutors(
         RedistributeLifeTotalsExecutor(predicateEvaluator = zones.predicateEvaluator),
         GainLifeExecutor(amountEvaluator, replacementProcessor, executeEffect),
         LoseLifeExecutor(amountEvaluator),
-        OwnerGainsLifeExecutor(predicateEvaluator = zones.predicateEvaluator),
         PayLifeEffectExecutor(zones),
         PayDynamicLifeEffectExecutor(zones, amountEvaluator),
         SetLifeTotalExecutor(amountEvaluator)

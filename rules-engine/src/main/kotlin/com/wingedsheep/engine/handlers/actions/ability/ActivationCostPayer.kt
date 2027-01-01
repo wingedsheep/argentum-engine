@@ -107,7 +107,7 @@ internal data class ActivationPayment(
 internal fun List<GameEvent>.lifePaidBy(payer: EntityId): Int =
     filterIsInstance<com.wingedsheep.engine.core.LifeChangedEvent>()
         .filter { it.playerId == payer && it.reason == com.wingedsheep.engine.core.LifeChangeReason.PAYMENT }
-        .sumOf { it.oldLife - it.newLife }
+        .sumOf { it.paid ?: (it.oldLife - it.newLife) }
 
 internal sealed interface ActivationPaymentOutcome {
     data class Paid(val payment: ActivationPayment) : ActivationPaymentOutcome

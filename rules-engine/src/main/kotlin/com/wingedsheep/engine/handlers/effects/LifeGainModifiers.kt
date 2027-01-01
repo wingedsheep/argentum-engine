@@ -11,8 +11,7 @@ import com.wingedsheep.sdk.scripting.ModifyLifeGain
 /**
  * Shared application path for [ModifyLifeGain] replacement effects (Alhammarret's Archive,
  * Leyline of Hope, etc.). Called from every life-gain emission point —
- * [com.wingedsheep.engine.handlers.effects.life.GainLifeExecutor],
- * [com.wingedsheep.engine.handlers.effects.life.OwnerGainsLifeExecutor], and the lifelink
+ * [com.wingedsheep.engine.handlers.effects.life.GainLifeExecutor] and the lifelink
  * damage → life path in [DamageUtils] — so any source of life gain runs through the same
  * replacement filter.
  *

@@ -21,7 +21,7 @@ import io.kotest.matchers.shouldBe
  * Exercises:
  *  - the `ExileCards(fromZone = BATTLEFIELD)` additional cost (exile a creature you control as the
  *    spell is cast — this exile is NOT linked, so it never returns), and
- *  - the linked ETB exile (`ExileUntilLeaves`) + leaves-trigger `ReturnLinkedExileToHand`, which
+ *  - the linked ETB exile (`ExileLinkedToSource`) + leaves-trigger `ReturnLinkedExileToHand`, which
  *    returns the exiled opponent's creature to its owner's HAND (not the battlefield).
  */
 class FearOfAbductionScenarioTest : ScenarioTestBase() {

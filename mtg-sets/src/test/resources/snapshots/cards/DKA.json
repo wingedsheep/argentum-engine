@@ -4876,11 +4876,13 @@
                     ]
                 },
                 "effect": {
-                    "type": "ExileUntilLeaves",
+                    "type": "MoveToZone",
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
-                    }
+                    },
+                    "destination": "Exile",
+                    "linkToSource": true
                 },
                 "targetRequirements": [
                     {
@@ -4908,11 +4910,13 @@
                     ]
                 },
                 "effect": {
-                    "type": "ExileUntilLeaves",
+                    "type": "MoveToZone",
                     "target": {
                         "type": "BoundVariable",
                         "name": "t1"
-                    }
+                    },
+                    "destination": "Exile",
+                    "linkToSource": true
                 },
                 "targetRequirements": [
                     {

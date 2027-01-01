@@ -375,7 +375,7 @@ class ObjectEffectsTest : RulesTest({
             listOf(mine.controller, theirs.controller) shouldBe listOf(opponent, you)
             you.does(theirs, opponent) { permanent, player -> Effects.GiveControl(permanent, player) }
             theirs.controller shouldBe opponent
-            you.does(theirs) { Effects.GainControlByActivePlayer(it) }
+            you.does(theirs) { Effects.GiveControl(it, EffectTarget.PlayerRef(Player.ActivePlayer)) }
             theirs.controller shouldBe you
         }
         fact("held by whoever has the most life") {
@@ -491,7 +491,7 @@ class ObjectEffectsTest : RulesTest({
                 triggeredAbility {
                     trigger = Triggers.self.enters()
                     val t = target(TargetFilter.CreatureOpponentControls)
-                    effect = Effects.ExileUntilLeaves(t)
+                    effect = Effects.ExileLinkedToSource(t)
                 }
                 triggeredAbility {
                     trigger = Triggers.self.leaves()
@@ -502,6 +502,25 @@ class ObjectEffectsTest : RulesTest({
             resolve()
             bear.zone shouldBe Zone.EXILE
             you.takes { Concede(it) }
+            resolve()
+            bear.zone shouldBe Zone.EXILE
+        }
+        rule("607.2a", "exiled for a trigger to return, for good when that trigger has already come and gone") {
+            val bear = opponent.controls(creature(2, 2))
+            val hunter = you.casts(creature(1, 3) {
+                triggeredAbility {
+                    trigger = Triggers.self.enters()
+                    val t = target(TargetFilter.CreatureOpponentControls)
+                    effect = Effects.ExileLinkedToSource(t)
+                }
+                triggeredAbility {
+                    trigger = Triggers.self.leaves()
+                    effect = Effects.ReturnLinkedExileUnderOwnersControl()
+                }
+            })
+            resolveTop()
+            chooseTargets(bear)
+            opponent.does(hunter) { Effects.Destroy(it) }
             resolve()
             bear.zone shouldBe Zone.EXILE
         }
@@ -680,7 +699,7 @@ class ObjectEffectsTest : RulesTest({
         }
         rule("610.3b", "exiled until something leaves, which has already left: not at all") {
             val bear = opponent.controls(creature(2, 2))
-            val jailer = you.casts(creature(1, 1) { triggeredAbility { trigger = Triggers.self.enters(); val it = target(TargetFilter.CreatureOpponentControls); effect = Effects.ExileUntilLeaves(it) } })
+            val jailer = you.casts(creature(1, 1) { triggeredAbility { trigger = Triggers.self.enters(); val it = target(TargetFilter.CreatureOpponentControls); effect = Effects.MoveUntilSourceLeaves(it, Zone.EXILE) } })
             resolveTop()
             chooseTargets(bear)
             opponent.does(jailer) { Effects.Destroy(it) }
@@ -743,6 +762,36 @@ class ObjectEffectsTest : RulesTest({
             you.creatures shouldBe emptyList()
             you.does(exile) { Effects.Destroy(it) }
             you.creatures shouldBe listOf(bear)
+        }
+        rule("610.4c", "nothing phases out until something leaves that already left, even if it is back") {
+            val (first, second) = List(2) { opponent.controls(creature(1, 1)) }
+            val cell = you.casts(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.self.enters()
+                    val t = target(TargetFilter.Creature)
+                    effect = Effects.PhaseOutUntilLeaves(t)
+                }
+            })
+            resolveTop()
+            chooseTargets(first)
+            opponent.does(cell) { Effects.Exile(it) then Effects.Move(it, Zone.BATTLEFIELD) }
+            chooseTargets(second)
+            resolve()
+            opponent.creatures shouldBe listOf(first)
+        }
+        rule("610.4", "what phases out until it leaves can phase out with the rest") {
+            val clock = you.controls(creature(0, 4) {
+                activatedAbility {
+                    cost = Costs.Free
+                    effect = Effects.Pipeline {
+                        run(Effects.ForEachInCollection(gather(Filter.Creature), Effects.PhaseOutUntilLeaves(EffectTarget.IterationEntity)))
+                    }
+                }
+            })
+            opponent.controls(creature(1, 1))
+            you.activates(clock)
+            resolve()
+            (you.creatures + opponent.creatures) shouldBe emptyList()
         }
         fact("the phasing event happens early") {
             val bear = you.controls(creature(1, 1, Keyword.PHASING))

@@ -301,7 +301,7 @@ describe('derivePileAction', () => {
   })
 
   it('reads The Spot, Living Portal as exile, not reanimation', () => {
-    // ExileUntilLeavesEffect renders "…until this permanent leaves the battlefield", and The Spot
+    // A hint can say "…until this permanent leaves the battlefield", and The Spot
     // composes two of them (CompositeEffect joins with ". "). A bare "battlefield" test would
     // offer "Put onto Battlefield" for a card the effect exiles.
     const hint =

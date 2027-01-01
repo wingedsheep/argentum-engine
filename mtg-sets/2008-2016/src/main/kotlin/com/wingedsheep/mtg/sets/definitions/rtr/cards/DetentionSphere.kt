@@ -20,8 +20,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * their owner's control.
  *
  * Oblivion Ring's two-trigger shape crossed with Deputy of Detention's same-name sweep. The exile is
- * [Effects.ExileLinkedToSource] — not a duration-scoped exile, and not `ExileUntilLeaves` (which does
- * nothing once the source is gone) — so if the Sphere leaves before its enters trigger resolves, the
+ * [Effects.ExileLinkedToSource] — not a duration-scoped exile — so if the Sphere leaves before its enters trigger resolves, the
  * leaves trigger finds nothing and the cards stay exiled indefinitely (2012-10-01 ruling); the link
  * lands on the departed visit and is never returned. The target is exiled through its own handle and
  * the other same-named permanents — any controller's, lands included — are gathered with

@@ -10,12 +10,10 @@ import com.wingedsheep.engine.handlers.effects.CoinFlipService
 import com.wingedsheep.engine.handlers.effects.permanent.counters.scheduleCounterRemoval
 import com.wingedsheep.engine.handlers.effects.ReplacementEffectUtils
 import com.wingedsheep.engine.handlers.effects.composite.FlipCoinExecutor
-import com.wingedsheep.engine.handlers.effects.composite.FlipTwoCoinsExecutor
 import com.wingedsheep.engine.handlers.effects.composite.RepeatWhileExecutor
 import com.wingedsheep.sdk.scripting.effects.FlipCoinEffect
 import com.wingedsheep.sdk.scripting.effects.FlipCoinsEffect
 import com.wingedsheep.sdk.scripting.effects.FlipCoinsUntilLossEffect
-import com.wingedsheep.sdk.scripting.effects.FlipTwoCoinsEffect
 import com.wingedsheep.sdk.scripting.effects.PossibleTargetCopies
 import com.wingedsheep.engine.handlers.effects.life.LifePaymentService
 import com.wingedsheep.engine.handlers.effects.permanent.counters.ProliferateExecutor
@@ -563,11 +561,6 @@ class MiscContinuationResumer(
         return when (val effect = continuation.effect) {
             is FlipCoinEffect -> {
                 val subEffect = FlipCoinExecutor.subEffectFor(effect, settled.results)
-                runSubEffect(settled.state, subEffect, context, settled.events, checkForMore)
-            }
-
-            is FlipTwoCoinsEffect -> {
-                val subEffect = FlipTwoCoinsExecutor.subEffectFor(effect, settled.results)
                 runSubEffect(settled.state, subEffect, context, settled.events, checkForMore)
             }
 

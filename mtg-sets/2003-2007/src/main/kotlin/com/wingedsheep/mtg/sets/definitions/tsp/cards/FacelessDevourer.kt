@@ -19,7 +19,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  *
  * Two separate triggers rather than one "until" duration: if it leaves before the enters trigger
  * resolves, the leaves trigger finds nothing and the creature is then exiled indefinitely. Hence
- * the unconditional [Effects.ExileLinkedToSource], not [Effects.ExileUntilLeaves].
+ * the unconditional [Effects.ExileLinkedToSource].
  */
 val FacelessDevourer = card("Faceless Devourer") {
     manaCost = "{2}{B}"

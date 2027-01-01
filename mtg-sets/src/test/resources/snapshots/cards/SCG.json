@@ -4414,7 +4414,14 @@
                             "target": "Self",
                             "tap": false
                         },
-                        "GainControlByActivePlayer"
+                        {
+                            "type": "GiveControlToTargetPlayer",
+                            "permanent": "Self",
+                            "newController": {
+                                "type": "PlayerRef",
+                                "player": "ActivePlayer"
+                            }
+                        }
                     ]
                 }
             },

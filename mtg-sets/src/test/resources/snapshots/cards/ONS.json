@@ -12589,7 +12589,14 @@
                     "player": "Each"
                 },
                 "binding": "ANY",
-                "effect": "GainControlByActivePlayer"
+                "effect": {
+                    "type": "GiveControlToTargetPlayer",
+                    "permanent": "Self",
+                    "newController": {
+                        "type": "PlayerRef",
+                        "player": "ActivePlayer"
+                    }
+                }
             },
             {
                 "id": "Risky Move:2",
@@ -18219,8 +18226,46 @@
                 },
                 "effect": {
                     "type": "ReplaceNextDrawWith",
-                    "replacementEffect": "EachPlayerReturnsPermanentToHand"
-                }
+                    "replacementEffect": {
+                        "type": "ForEach",
+                        "space": {
+                            "type": "IterationSpace.Players",
+                            "players": "ActivePlayerFirst"
+                        },
+                        "body": {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "GatherCards",
+                                    "source": "ControlledPermanents",
+                                    "storeAs": "permanents"
+                                },
+                                {
+                                    "type": "SelectFromCollection",
+                                    "from": "permanents",
+                                    "selection": {
+                                        "type": "ChooseExactly",
+                                        "count": {
+                                            "type": "Fixed",
+                                            "amount": 1
+                                        }
+                                    },
+                                    "storeSelected": "chosen",
+                                    "prompt": "Choose a permanent to return to its owner's hand"
+                                },
+                                {
+                                    "type": "MoveCollection",
+                                    "from": "chosen",
+                                    "destination": {
+                                        "type": "ToZone",
+                                        "zone": "Hand"
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                },
+                "descriptionOverride": "{1}: The next time you would draw a card this turn, each player returns a permanent they control to its owner's hand instead."
             }
         ]
     },

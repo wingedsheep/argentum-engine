@@ -201,43 +201,6 @@ data class ChoosePileContinuation(
 ) : AnswerContinuation
 
 /**
- * Resume after the controller chooses a target for an Aura being moved to the battlefield
- * via MoveCollectionEffect (atomic pipeline path).
- *
- * Per Rule 303.4f, when an Aura enters the battlefield without being cast, its controller
- * chooses what it enchants. Targeting restrictions (hexproof, shroud) do not apply.
- *
- * @property auraId The entity ID of the aura being placed
- * @property controllerId The player placing the aura (chooses target)
- * @property destPlayerId The player on whose battlefield the aura enters
- * @property remainingAuras More auras that need target selection
- * @property sourceId The source of the effect (for display)
- * @property sourceName Name of the source for display
- */
-@Serializable
-data class MoveCollectionAuraTargetContinuation(
-    val auraId: EntityId,
-    val controllerId: EntityId,
-    val destPlayerId: EntityId,
-    val remainingAuras: List<EntityId>,
-    val sourceId: EntityId?,
-    val sourceName: String?,
-    /** True when the auras are returning under their owner's control (e.g. Seam Rip's LTB trigger). */
-    val underOwnersControl: Boolean = false,
-    val objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),
-    /**
-     * Every card of the batch entering the battlefield together with these Auras. An Aura can't
-     * enchant an object entering at the same time as it (CR 303.4f names only objects already
-     * there — Warp World's ruling), so these are never offered as hosts.
-     */
-    val excludedHosts: List<EntityId> = emptyList(),
-    /** The move puts its cards onto the battlefield tapped ("return them to the battlefield tapped"). */
-    val tapped: Boolean = false,
-    /** The batch's simultaneous entry group, which these Auras enter with too; null for a lone card. */
-    val entryGroup: String? = null,
-) : AnswerContinuation
-
-/**
  * Resume after the controller chooses a host for a card put onto the battlefield attached to a
  * chosen permanent (PutOntoBattlefieldAttachedToChosenEffect — One Last Job mode 3).
  *

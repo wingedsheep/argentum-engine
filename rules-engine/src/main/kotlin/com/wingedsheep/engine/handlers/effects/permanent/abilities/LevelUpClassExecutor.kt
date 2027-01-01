@@ -8,6 +8,7 @@ import com.wingedsheep.engine.mechanics.layers.StaticAbilityHandler
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent
 import com.wingedsheep.sdk.scripting.effects.LevelUpClassEffect
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import kotlin.reflect.KClass
 
 /**
@@ -25,6 +26,8 @@ class LevelUpClassExecutor(
         context: EffectContext
     ): EffectResult {
         val sourceId = context.sourceId ?: return EffectResult.success(state)
+        // A Class that left and came back is another one, still at level 1 (CR 400.7).
+        if (context.isUnavailableBattlefieldSource(EffectTarget.Self, state)) return EffectResult.success(state)
         val container = state.getEntity(sourceId) ?: return EffectResult.success(state)
         val classComponent = container.get<ClassLevelComponent>() ?: return EffectResult.success(state)
 
