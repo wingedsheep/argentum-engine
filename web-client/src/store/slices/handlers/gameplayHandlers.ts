@@ -16,6 +16,7 @@ import { useTableTalkStore } from '@/store/tableTalkStore'
 import { setHoverPosition } from '@/store/hoverPosition'
 import { getPreferences, usePreferences } from '@/store/preferencesStore'
 import { autoAnswerFor, scheduleAutoAnswer } from './autoAnswer'
+import { diceRollFrom } from './diceRoll'
 import { createSetPriorityModeMessage, createSetStopOverridesMessage, createSetTriggerOrderingMessage } from '@/types'
 import type {
   LogEntry,
@@ -312,6 +313,7 @@ const CLEARED_ANIMATIONS = {
   damageAnimations: [],
   revealAnimations: [],
   coinFlipAnimations: [],
+  diceRolls: [],
   flipShow: null,
   targetReselectedAnimations: [],
 } as const
@@ -691,6 +693,8 @@ function processStateUpdate(
     })
   })
 
+  const diceRoll = diceRollFrom(msg.events, playerId)
+
   // A dexterity flip (Chaos Orb): join the thrower's own in-flight show, or start the replay on
   // every other client. The event carries the table as it lay, since the board it changed is gone.
   const flipEvent = msg.events.find((e) => e.type === 'cardFlippedOntoBattlefield') as
@@ -803,6 +807,7 @@ function processStateUpdate(
     ...(newDamageAnimations.length > 0 && !suppressAnimations ? { damageAnimations: [...state.damageAnimations, ...newDamageAnimations] } : {}),
     ...(newRevealAnimations.length > 0 && !suppressAnimations ? { revealAnimations: [...state.revealAnimations, ...newRevealAnimations] } : {}),
     ...(newCoinFlipAnimations.length > 0 && !suppressAnimations ? { coinFlipAnimations: [...state.coinFlipAnimations, ...newCoinFlipAnimations] } : {}),
+    ...(diceRoll && !suppressAnimations ? { diceRolls: [...state.diceRolls, diceRoll] } : {}),
     ...(newFlipShow ? { flipShow: newFlipShow } : {}),
     ...(newTargetReselectedAnimations.length > 0 && !suppressAnimations
       ? { targetReselectedAnimations: [...state.targetReselectedAnimations, ...newTargetReselectedAnimations] }
