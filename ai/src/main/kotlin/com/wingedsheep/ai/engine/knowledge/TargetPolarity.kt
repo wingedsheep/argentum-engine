@@ -179,7 +179,6 @@ import com.wingedsheep.sdk.scripting.effects.CopyTargetSpellOrAbilityEffect
 import com.wingedsheep.sdk.scripting.effects.CopyTargetTriggeredAbilityEffect
 import com.wingedsheep.sdk.scripting.effects.CounterEffect
 import com.wingedsheep.sdk.scripting.effects.CreatePredefinedTokenEffect
-import com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfSourceEffect
 import com.wingedsheep.sdk.scripting.effects.CreateTokenEffect
 import com.wingedsheep.sdk.scripting.effects.InvestigateEffect
 import com.wingedsheep.sdk.scripting.effects.CreateDelayedTriggerEffect
@@ -1818,7 +1817,7 @@ object TargetPolarityAnalyzer {
             }
             if (filter.baseFilter.controllerPredicate == ControllerPredicate.OwnedByOpponent &&
                 leaves.any { it is MoveToZoneEffect && binds(it.target) && it.destination == Zone.EXILE } &&
-                leaves.any { it is CreateTokenCopyOfSourceEffect }
+                leaves.any { it is CreateTokenCopyOfTargetEffect && it.target == EffectTarget.Self }
             ) return TargetPolarity.HARMFUL
             // Giving a card back to an opponent can buy a reanimation or draw cards.
             if (leaves.any { it is MoveToZoneEffect && binds(it.target) && it.destination == Zone.HAND } &&
@@ -5764,7 +5763,7 @@ object TargetPolarityAnalyzer {
             // "Enchanted creature has '{T}: Create a token that's a copy of this creature, except it
             // has haste'" (Splinter Twin): the copy of the holder is made under the holder's
             // controller — another body of theirs, worth handing to a creature of our own.
-            is CreateTokenCopyOfSourceEffect -> TargetPolarity.BENEFICIAL
+            is CreateTokenCopyOfTargetEffect -> TargetPolarity.BENEFICIAL.takeIf { leaf.target == EffectTarget.Self && leaf.controller == null }
             else -> null
         }
     }

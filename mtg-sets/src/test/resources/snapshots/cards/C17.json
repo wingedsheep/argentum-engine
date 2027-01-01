@@ -362,7 +362,10 @@
                     }
                 },
                 "binding": "ATTACHED",
-                "effect": "CreateTokenCopyOfSource",
+                "effect": {
+                    "type": "CreateTokenCopyOfTarget",
+                    "target": "Self"
+                },
                 "descriptionOverride": "Whenever equipped creature deals combat damage to a player, create a token that's a copy of this Equipment."
             }
         ],

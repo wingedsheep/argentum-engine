@@ -955,7 +955,7 @@ class ObjectEffectsTest : RulesTest({
             choose(bear)
             you.tokens.single().stats shouldBe (3 to 3)
             val sword = you.controls(equipment {
-                activatedAbility { cost = Costs.Free; effect = Effects.CreateTokenCopyOfEquippedCreature() }
+                activatedAbility { cost = Costs.Free; effect = Effects.CreateTokenCopyOfTarget(EffectTarget.EquippedCreature) }
             })
             you.does(sword, bear) { e, c -> Effects.AttachTargetEquipmentToCreature(e, c) }
             you.activates(sword, index = 1)

@@ -9,7 +9,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 
 /**
- * Ran and Shaw exercises the `removeLegendary` clause on `CreateTokenCopyOfSourceEffect`
+ * Ran and Shaw exercises the `removeLegendary` clause on `Effects.CreateTokenCopyOfSelf`
  * ("create a token that's a copy of Ran and Shaw, except it's not legendary") gated by an
  * intervening-if: "if you cast them and there are three or more Dragon and/or Lesson cards in your
  * graveyard" (`Conditions.WasCast` + `CardsInGraveyardMatchingAtLeast`).

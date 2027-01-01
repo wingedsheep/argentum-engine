@@ -17,10 +17,12 @@ import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Format
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.dsl.CollectionSlot
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.ReplaceTokenCreationWithCopy
@@ -112,7 +114,8 @@ class TokenSubstitutionEveryPathTest : FunSpec({
         val lions = d.putCreatureOnBattlefield(d.player1, "Savannah Lions")
         val equipment = d.putPermanentOnBattlefield(d.player1, helm.name)
         d.replaceState(d.state.updateEntity(equipment) { it.with(AttachedToComponent(lions)) })
-        d.run(Effects.CreateTokenCopyOfEquippedCreature(grantHaste = true), sourceId = equipment)
+        d.run(Effects.CreateTokenCopyOfTarget(EffectTarget.EquippedCreature) then
+            Effects.ForEachInCollection(CollectionSlot.CreatedTokens, Effects.GrantKeyword(Keyword.HASTE, EffectTarget.IterationEntity, Duration.Permanent)), sourceId = equipment)
         val token = d.state.getBattlefield().single { d.state.getEntity(it)?.has<TokenComponent>() == true }
         d.state.tokenNames(d.player1) shouldBe listOf("Illusion")
         withClue("\"that token gains haste\" still reaches the substitute") {
@@ -225,7 +228,8 @@ class TokenSubstitutionEveryPathTest : FunSpec({
         val d = driver(catOrDog.name)
         val lions = d.putCreatureOnBattlefield(d.player1, "Savannah Lions")
         val equipment = d.equip(helm.name, lions)
-        d.run(Effects.CreateTokenCopyOfEquippedCreature(grantHaste = true), sourceId = equipment)
+        d.run(Effects.CreateTokenCopyOfTarget(EffectTarget.EquippedCreature) then
+            Effects.ForEachInCollection(CollectionSlot.CreatedTokens, Effects.GrantKeyword(Keyword.HASTE, EffectTarget.IterationEntity, Duration.Permanent)), sourceId = equipment)
         d.choose(1)
         val token = d.state.getBattlefield().single { d.state.getEntity(it)?.has<TokenComponent>() == true }
         d.state.tokenNames(d.player1) shouldBe listOf("Dog")

@@ -2,6 +2,7 @@ package com.wingedsheep.engine.handlers.effects.token
 
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.handlers.TargetFinder
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
@@ -20,14 +21,16 @@ import com.wingedsheep.sdk.core.TypeLine
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.CreatureStats
 import com.wingedsheep.sdk.model.EntityId
-import com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfSourceEffect
+import com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfTargetEffect
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
-class CreateTokenCopyOfSourceLastKnownTest : FunSpec({
+class SelfCopyLastKnownTest : FunSpec({
     val registry = CardRegistry()
-    val executor = CreateTokenCopyOfSourceExecutor(
-        registry, predicateEvaluator = PredicateEvaluator(cardRegistry = registry)
+    val predicates = PredicateEvaluator(cardRegistry = registry)
+    val executor = CreateTokenCopyOfTargetExecutor(
+        predicates.amounts, cardRegistry = registry, targetFinder = TargetFinder(predicates)
     )
 
     listOf(false, true).forEach { returnedAsNewObject ->
@@ -59,7 +62,7 @@ class CreateTokenCopyOfSourceLastKnownTest : FunSpec({
                 currentCard, ControllerComponent(player),
                 BattlefieldEntryTimestampComponent(if (returnedAsNewObject) 2L else 1L),
             ))
-            val result = executor.execute(state, CreateTokenCopyOfSourceEffect(), EffectContext(
+            val result = executor.execute(state, CreateTokenCopyOfTargetEffect(EffectTarget.Self), EffectContext(
                 sourceId = source, controllerId = player, sourceReferenceLost = returnedAsNewObject,
                 lastKnownSourceSnapshot = departure,
             ))

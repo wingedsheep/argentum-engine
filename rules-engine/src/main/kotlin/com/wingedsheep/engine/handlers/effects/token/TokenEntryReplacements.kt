@@ -33,9 +33,8 @@ import com.wingedsheep.sdk.scripting.EntersWithChoice
  * placed attached to its host, and goes through [enter].
  *
  * Tokens with a card's abilities are placed one at a time, each asking its own questions:
- * [TokenFromDefinition.mint] (a token minted from a bare card definition) and the four token-copy
- * executors ([CreateTokenCopyOfTargetExecutor], [CreateTokenCopyOfSourceExecutor],
- * [CreateTokenCopyOfChosenPermanentExecutor], [CreateTokenCopyOfEquippedCreatureExecutor]).
+ * [TokenFromDefinition.mint] (a token minted from a bare card definition) and the two token-copy
+ * executors ([CreateTokenCopyOfTargetExecutor], [CreateTokenCopyOfChosenPermanentExecutor]).
  *
  * Those executors place their tokens via the ad-hoc [com.wingedsheep.engine.handlers.effects.BattlefieldEntry.place]
  * path, which deliberately skips all enters-with replacement setup. Per CR 707.2 a copy has the

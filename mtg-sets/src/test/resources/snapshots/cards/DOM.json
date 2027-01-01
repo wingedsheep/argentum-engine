@@ -5750,9 +5750,29 @@
                 },
                 "binding": "ANY",
                 "effect": {
-                    "type": "CreateTokenCopyOfEquippedCreature",
-                    "removeLegendary": true,
-                    "grantHaste": true
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "CreateTokenCopyOfTarget",
+                            "target": "EquippedCreature",
+                            "removedSupertypes": [
+                                "LEGENDARY"
+                            ]
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Collection",
+                                "collection": "createdTokens"
+                            },
+                            "body": {
+                                "type": "GrantKeyword",
+                                "keyword": "HASTE",
+                                "target": "IterationEntity",
+                                "duration": "Permanent"
+                            }
+                        }
+                    ]
                 }
             }
         ],
@@ -8392,7 +8412,10 @@
                             "cost": "{1}"
                         }
                     },
-                    "then": "CreateTokenCopyOfSource"
+                    "then": {
+                        "type": "CreateTokenCopyOfTarget",
+                        "target": "Self"
+                    }
                 }
             }
         ]

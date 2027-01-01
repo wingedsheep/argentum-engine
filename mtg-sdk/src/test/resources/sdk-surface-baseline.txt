@@ -601,8 +601,6 @@ CreatePermanentEmblemEffect — Effect
 CreatePredefinedTokenEffect — Effect
 CreateRandomCreatureTokenWithManaValueEffect — Effect
 CreateTokenCopyOfChosenPermanentEffect — Effect
-CreateTokenCopyOfEquippedCreatureEffect — Effect
-CreateTokenCopyOfSourceEffect — Effect
 CreateTokenCopyOfTargetEffect — Effect
 CreateTokenEffect — Effect
 DamageCantBePreventedThisTurnEffect — Effect

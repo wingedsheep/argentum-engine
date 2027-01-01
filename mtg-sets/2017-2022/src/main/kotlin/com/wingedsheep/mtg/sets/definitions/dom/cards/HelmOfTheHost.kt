@@ -1,10 +1,15 @@
 package com.wingedsheep.mtg.sets.definitions.dom.cards
 
+import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.core.Supertype
+import com.wingedsheep.sdk.dsl.CollectionSlot
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.scripting.Duration
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * Helm of the Host
@@ -13,6 +18,8 @@ import com.wingedsheep.sdk.core.Step
  * At the beginning of combat on your turn, create a token that's a copy of equipped
  * creature, except the token isn't legendary. That token gains haste.
  * Equip {5}
+ *
+ * Haste is granted to the token rather than copied onto it: a copy of the token doesn't have it.
  */
 val HelmOfTheHost = card("Helm of the Host") {
     manaCost = "{4}"
@@ -22,9 +29,12 @@ val HelmOfTheHost = card("Helm of the Host") {
 
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.BEGIN_COMBAT)
-        effect = Effects.CreateTokenCopyOfEquippedCreature(
-            removeLegendary = true,
-            grantHaste = true
+        effect = Effects.CreateTokenCopyOfTarget(
+            EffectTarget.EquippedCreature,
+            removedSupertypes = setOf(Supertype.LEGENDARY)
+        ) then Effects.ForEachInCollection(
+            CollectionSlot.CreatedTokens,
+            Effects.GrantKeyword(Keyword.HASTE, EffectTarget.IterationEntity, Duration.Permanent)
         )
     }
 

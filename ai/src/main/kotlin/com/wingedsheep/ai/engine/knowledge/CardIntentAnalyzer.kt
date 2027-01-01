@@ -1540,7 +1540,8 @@ object CardIntentAnalyzer {
         it is GrantFreeCastTargetFromExileEffect || it is GrantMayPlayFromExileEffect ||
             it is GrantPlayWithoutPayingCostEffect || it is CastFromCollectionWithoutPayingCostEffect ||
             it is CastAnyNumberFromCollectionWithoutPayingCostEffect ||
-            it is CreateTokenCopyOfTargetEffect || it is EachPermanentBecomesCopyOfTargetEffect
+            it is CreateTokenCopyOfTargetEffect && it.target != EffectTarget.Self ||
+            it is EachPermanentBecomesCopyOfTargetEffect
     }
 
     /**
@@ -5150,7 +5151,7 @@ object CardIntentAnalyzer {
         // the Reflections, Muster the Departed) copies a permanent of our own picked on resolution —
         // another body of ours, as the targeted copy is.
         is CreateTokenEffect, is CreatePredefinedTokenEffect, is InvestigateEffect, is CreateTokenCopyOfTargetEffect,
-        is CreateTokenCopyOfSourceEffect, is CreateTokenCopyOfChosenPermanentEffect -> setOf(IntentTag.TOKEN_MAKER)
+        is CreateTokenCopyOfChosenPermanentEffect -> setOf(IntentTag.TOKEN_MAKER)
         // Amass makes the Army token when there is none and grows it when there is: either way a
         // creature body on the battlefield, the same payoff as the token it creates.
         is AmassEffect -> setOf(IntentTag.TOKEN_MAKER)

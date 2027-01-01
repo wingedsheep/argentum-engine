@@ -311,22 +311,6 @@ class CoreAutoResumerModule(
                         state, e, continuation.context, continuation.controllerId,
                         continuation.remaining, auraHostId = null, firstIndex = continuation.firstIndex,
                     )
-                is com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfSourceEffect ->
-                    com.wingedsheep.engine.handlers.effects.token.CreateTokenCopyOfSourceExecutor(
-                        services.cardRegistry, staticAbilityHandler,
-                        predicateEvaluator = services.predicateEvaluator
-                    ).createTokens(
-                        state, e, continuation.context, continuation.controllerId, continuation.remaining,
-                        firstIndex = continuation.firstIndex,
-                    )
-                is com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfEquippedCreatureEffect ->
-                    com.wingedsheep.engine.handlers.effects.token.CreateTokenCopyOfEquippedCreatureExecutor(
-                        services.cardRegistry, staticAbilityHandler,
-                        predicateEvaluator = services.predicateEvaluator
-                    ).createTokens(
-                        state, e, continuation.context, continuation.controllerId, continuation.remaining,
-                        firstIndex = continuation.firstIndex,
-                    )
                 is com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfChosenPermanentEffect ->
                     com.wingedsheep.engine.handlers.effects.token.CreateTokenCopyOfChosenPermanentExecutor.createTokens(
                         state, continuation.controllerId, staticAbilityHandler, services.cardRegistry,

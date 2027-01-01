@@ -212,8 +212,7 @@ class FaceDownCopyTest : FunSpec({
             val context = EffectContext(sourceId = source, controllerId = d.player1)
             val before = d.state.getBattlefield().toSet()
             val result = when (path) {
-                "source" -> com.wingedsheep.engine.handlers.effects.token.CreateTokenCopyOfSourceExecutor(
-                    d.cardRegistry, predicateEvaluator = evaluator).execute(d.state, CreateTokenCopyOfSourceEffect(), context)
+                "source" -> d.services.effectExecutorRegistry.execute(d.state, Effects.CreateTokenCopyOfSelf(), context)
                 "chosen" -> com.wingedsheep.engine.handlers.effects.token.CreateTokenCopyOfChosenPermanentExecutor
                     .createTokenCopy(d.state, source, d.player1, cardRegistry = d.cardRegistry, predicateEvaluator = evaluator,
                         effect = com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfChosenPermanentEffect(
@@ -223,14 +222,16 @@ class FaceDownCopyTest : FunSpec({
                     d.replaceState(d.state.updateEntity(equipment) {
                         it.with(com.wingedsheep.engine.state.components.battlefield.AttachedToComponent(source))
                     })
-                    com.wingedsheep.engine.handlers.effects.token.CreateTokenCopyOfEquippedCreatureExecutor(
-                        d.cardRegistry, predicateEvaluator = evaluator).execute(d.state,
-                            CreateTokenCopyOfEquippedCreatureEffect(grantHaste = true), context.copy(sourceId = equipment))
+                    d.services.effectExecutorRegistry.execute(d.state,
+                        Effects.CreateTokenCopyOfTarget(EffectTarget.EquippedCreature) then
+                            Effects.ForEachInCollection(CollectionSlot.CreatedTokens, Effects.GrantKeyword(
+                                Keyword.HASTE, EffectTarget.IterationEntity, com.wingedsheep.sdk.scripting.Duration.Permanent)),
+                        context.copy(sourceId = equipment))
                 }
                 else -> com.wingedsheep.engine.handlers.effects.token.TokenCreationReplacementHelper
                     .createAttachedPermanentCopies(d.state, source, d.player1, 1, multiplied = emptySet(),
                         cardRegistry = d.cardRegistry, predicateEvaluator = evaluator,
-                        rootEffect = CreateTokenCopyOfSourceEffect(), context = context)
+                        rootEffect = Effects.CreateTokenCopyOfSelf(), context = context)
             }
             d.replaceState(result.state)
             val token = (d.state.getBattlefield().toSet() - before).single { d.state.getEntity(it)!!.has<TokenComponent>() }
@@ -277,7 +278,7 @@ class FaceDownCopyTest : FunSpec({
             val evaluator = PredicateEvaluator(cardRegistry = d.cardRegistry)
             val before = d.state.getBattlefield().toSet()
             val result = com.wingedsheep.engine.handlers.effects.token.TokenCreationReplacementHelper.checkReplacement(
-                d.state, CreateTokenCopyOfSourceEffect(), EffectContext(sourceId = equipment, controllerId = d.player1),
+                d.state, Effects.CreateTokenCopyOfSelf(), EffectContext(sourceId = equipment, controllerId = d.player1),
                 1, d.player1, multiplied = emptySet(), cardRegistry = d.cardRegistry, predicateEvaluator = evaluator)!!
             d.replaceState(result.state)
             if (optional) {

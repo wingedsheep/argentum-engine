@@ -7534,7 +7534,10 @@
             {
                 "id": "Polyraptor:1",
                 "trigger": "DamageReceivedEvent",
-                "effect": "CreateTokenCopyOfSource"
+                "effect": {
+                    "type": "CreateTokenCopyOfTarget",
+                    "target": "Self"
+                }
             }
         ]
     },

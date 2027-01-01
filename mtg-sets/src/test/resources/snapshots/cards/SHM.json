@@ -13031,7 +13031,10 @@
                         "player": "Any"
                     }
                 },
-                "effect": "CreateTokenCopyOfSource",
+                "effect": {
+                    "type": "CreateTokenCopyOfTarget",
+                    "target": "Self"
+                },
                 "descriptionOverride": "Whenever this creature deals combat damage to a player, create a token that's a copy of this creature."
             }
         ]
