@@ -3704,8 +3704,9 @@ object TargetPolarityAnalyzer {
         // Counterpart's any-side kin): the token is ours whichever side the original sits on, as a
         // copied spell is. A copy of our own permanent is [ownCopySlot]'s gift; one any side can
         // fill is the best permanent on the board, which only the simulation sees. A targeted recipient
-        // of the copy is read by [tokenGiftSlot].
-        if (leaf is CreateTokenCopyOfTargetEffect && leaf.controller == null) {
+        // of the copy is read by [tokenGiftSlot]. A copy of the holder itself aims at nothing; it is
+        // its controller's gain ([controllerPolarity]).
+        if (leaf is CreateTokenCopyOfTargetEffect && leaf.controller == null && leaf.target != EffectTarget.Self) {
             return listOf(leaf.target to TargetPolarity.FLEXIBLE)
         }
         // "You may choose new targets for target spell" (Insidious Will, Wild Ricochet): the
