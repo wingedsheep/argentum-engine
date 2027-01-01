@@ -52,7 +52,7 @@ export interface GameplaySliceState {
   nextStopPoint: string | null
   opponentName: string | null
   undoAvailable: boolean
-  opponentDisconnectCountdown: number | null
+  opponentAwayUntil: number | null
   autoTapEnabled: boolean
   /** Number of spectators currently watching this player's game (0 if none). */
   spectatorCount: number
@@ -150,7 +150,7 @@ export const createGameplaySlice: SliceCreator<GameplaySlice> = (set, get) => ({
   nextStopPoint: null,
   opponentName: null,
   undoAvailable: false,
-  opponentDisconnectCountdown: null,
+  opponentAwayUntil: null,
   autoTapEnabled: getPreferences().gameplay.autoTap,
   spectatorCount: 0,
   spectatorNames: [],

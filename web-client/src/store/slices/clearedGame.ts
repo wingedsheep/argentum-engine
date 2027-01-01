@@ -35,7 +35,7 @@ export const CLEARED_GAME = {
   undoAvailable: false,
   stopOverrides: { myTurnStops: [], opponentTurnStops: [] },
   nextStopPoint: null,
-  opponentDisconnectCountdown: null,
+  opponentAwayUntil: null,
   eventLog: [],
   gameOverState: null,
   lastError: null,

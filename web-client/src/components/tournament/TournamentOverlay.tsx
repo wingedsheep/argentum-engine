@@ -224,7 +224,7 @@ export function TournamentOverlay({
       )}
 
       {/* ── Action zone: next match / ready / bye ── */}
-      {!isSpectator && !tournamentState.isComplete && (
+      {!isSpectator && !tournamentState.isComplete && !matchId && (
         <div className={styles.trnActionZone}>
           {/* Next opponent */}
           {isWaitingForReady && !tournamentState.nextRoundHasBye && (
@@ -277,7 +277,7 @@ export function TournamentOverlay({
 
           {/* Waiting for others — including the early finisher who may already be ready: the round
               they just played is still running, so the notice belongs next to the Ready button. */}
-          {(roundStillRunning || !isWaitingForReady) && !tournamentState.isBye && !matchId && (
+          {(roundStillRunning || !isWaitingForReady) && !tournamentState.isBye && (
             <div className={styles.statusBoxWaiting}>
               {roundStillRunning
                 ? isPlayerReady

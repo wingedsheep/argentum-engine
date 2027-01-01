@@ -1,39 +1,15 @@
-import { useEffect, useState } from 'react'
+import { timeLeft, useNow } from '@/components/table/activeGames'
 import { useGameStore } from '@/store/gameStore.ts'
 
-/**
- * Displays a countdown while the opponent has the game open in no tab: gone, or not there yet.
- * The server sends the initial seconds remaining; we count down locally.
- */
+/** Counts down while the opponent has the game open in no tab: gone, or not there yet. */
 export function DisconnectCountdown() {
-  const serverSeconds = useGameStore((s) => s.opponentDisconnectCountdown)
+  const until = useGameStore((s) => s.opponentAwayUntil)
   const opponentName = useGameStore((s) => s.opponentName)
-  const [localSeconds, setLocalSeconds] = useState<number | null>(null)
+  const now = useNow(until != null)
+  if (until == null) return null
 
-  // Sync local countdown with server value
-  useEffect(() => {
-    if (serverSeconds != null) {
-      setLocalSeconds(serverSeconds)
-    } else {
-      setLocalSeconds(null)
-    }
-  }, [serverSeconds])
-
-  // Tick down every second
-  useEffect(() => {
-    if (localSeconds == null || localSeconds <= 0) return
-    const timer = setTimeout(() => {
-      setLocalSeconds((s) => (s != null && s > 0 ? s - 1 : s))
-    }, 1000)
-    return () => clearTimeout(timer)
-  }, [localSeconds])
-
-  if (localSeconds == null) return null
-
-  const minutes = Math.floor(localSeconds / 60)
-  const seconds = localSeconds % 60
-  const timeStr = `${minutes}:${seconds.toString().padStart(2, '0')}`
-  const isUrgent = localSeconds <= 30
+  const timeStr = timeLeft(until, now)
+  const isUrgent = until - now <= 30_000
 
   return (
     <div style={styles.container}>
@@ -74,7 +50,9 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     alignItems: 'center',
     gap: 12,
-    zIndex: 100,
+    // Above the opening hand, where the first player to arrive waits.
+    zIndex: 'var(--z-modal-content)',
+    whiteSpace: 'nowrap',
     pointerEvents: 'none',
   },
   icon: {

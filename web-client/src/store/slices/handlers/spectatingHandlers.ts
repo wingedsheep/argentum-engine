@@ -158,11 +158,11 @@ export function createSpectatingHandlers(set: SetState, get: GetState): Pick<Mes
     },
 
     onOpponentDisconnected: (msg) => {
-      set({ opponentDisconnectCountdown: msg.secondsRemaining })
+      set({ opponentAwayUntil: Date.now() + msg.secondsRemaining * 1000 })
     },
 
     onOpponentReconnected: () => {
-      set({ opponentDisconnectCountdown: null })
+      set({ opponentAwayUntil: null })
     },
 
     onTournamentPlayerDisconnected: (msg) => {
