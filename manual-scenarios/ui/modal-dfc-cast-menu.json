@@ -1,0 +1,24 @@
+{
+  "player1Name": "Alice",
+  "player2Name": "Bob",
+  "player1": {
+    "lifeTotal": 20,
+    "hand": ["Mila, Crafty Companion", "Flamescroll Celebrant", "Pinnacle Monk", "Grizzly Bears"],
+    "battlefield": [
+      {"name": "Plains"}, {"name": "Plains"}, {"name": "Plains"},
+      {"name": "Mountain"}, {"name": "Mountain"}, {"name": "Mountain"}
+    ],
+    "graveyard": ["Lunarch Veteran"],
+    "library": ["Plains", "Mountain"]
+  },
+  "player2": {
+    "lifeTotal": 20,
+    "hand": [],
+    "battlefield": [{"name": "Grizzly Bears"}],
+    "graveyard": [],
+    "library": ["Forest", "Forest"]
+  },
+  "phase": "PRECOMBAT_MAIN",
+  "activePlayer": 1,
+  "priorityPlayer": 1
+}

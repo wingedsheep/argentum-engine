@@ -246,11 +246,11 @@ data class LegalActionInfo(
     val availableManaColors: List<String>? = null,
     val sourceZone: String? = null,
     /**
-     * True when this cast puts the card on the stack **back face up** (CR 712.8c) — disturb
-     * (CR 702.146a) today. The card sits in its zone printed *front* face up, so a client that
+     * True when this cast is of the card's **back** face — disturb (CR 702.146a), or a modal DFC's
+     * back (CR 712.11b), permanent or spell. The card sits in its zone printed *front* face up, so a client that
      * renders the offer from the card's own name/art/text shows the wrong spell; it must swap in
-     * the `backFace*` fields of [ClientCard] instead. Mirrors
-     * [com.wingedsheep.engine.legalactions.LegalAction.castsTransformed].
+     * the `backFace*` fields of [ClientCard] instead. Covers
+     * [com.wingedsheep.engine.legalactions.LegalAction.castsTransformed] plus the modal backs.
      */
     val castsTransformed: Boolean = false,
     /** Previously submitted teammate choices, displayed but not part of this player's input. */

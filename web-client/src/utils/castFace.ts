@@ -17,8 +17,9 @@ import type { ClientCard, LegalActionInfo } from '@/types'
 /**
  * [card] as the face [actions] would cast it as.
  *
- * Returns [card] itself when no action on it casts transformed, or when the card carries no back
- * face to swap in — so callers can apply it unconditionally.
+ * Returns [card] itself when no action on it casts the back face, when the front can be cast too (a
+ * modal DFC offers both, and the printed front stands for the card), or when the card carries no
+ * back face to swap in — so callers can apply it unconditionally.
  *
  * The face's own characteristics move with it — name, type line, text, art, printed P/T and
  * keywords — so the preview never pairs the back's art with the front's stats. `manaCost` stays
@@ -32,10 +33,8 @@ import type { ClientCard, LegalActionInfo } from '@/types'
  */
 export function castOfferFace(card: ClientCard, actions: readonly LegalActionInfo[]): ClientCard {
   if (!card.backFaceName) return card
-  const castsTransformed = actions.some(
-    (a) => a.castsTransformed === true && a.action.type === 'CastSpell' && a.action.cardId === card.id
-  )
-  if (!castsTransformed) return card
+  const casts = actions.filter((a) => a.action.type === 'CastSpell' && a.action.cardId === card.id)
+  if (casts.length === 0 || !casts.every((a) => a.castsTransformed === true)) return card
   return {
     ...card,
     name: card.backFaceName,

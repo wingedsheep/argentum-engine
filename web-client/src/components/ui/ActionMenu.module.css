@@ -122,7 +122,6 @@
   flex-shrink: 0;
 }
 
-/* Image plus the front/back switch under it, for double-faced cards offering both faces. */
 .cardImageColumn {
   display: flex;
   flex-direction: column;
@@ -135,51 +134,108 @@
   margin-bottom: var(--space-2);
 }
 
-.faceToggle {
-  display: flex;
-  width: 200px;
-  border: 1px solid var(--border-medium);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-}
-
-.faceToggleButton {
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: 32px;
-  padding: var(--space-1) var(--space-2);
-  border: none;
-  background-color: var(--bg-surface-3);
-  color: var(--text-muted);
-  font-size: 11px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  cursor: pointer;
-  transition: all var(--transition-fast);
-}
-
-.faceToggleButton + .faceToggleButton {
-  border-left: 1px solid var(--border-medium);
-}
-
-.faceToggleButtonActive {
-  background-color: var(--color-accent-dark);
-  color: var(--text-primary);
-  font-weight: var(--font-weight-medium);
-}
-
 @media (max-width: 639px) {
   .cardImageColumn {
     margin-bottom: var(--space-2);
   }
+}
 
-  .faceToggle {
-    width: 160px;
+/* Both faces of a double-faced card side by side, each over its own options. */
+.panel[data-layout="faces"] {
+  width: 500px;
+  max-width: calc(100vw - 2 * var(--space-3));
+}
+
+.faces {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.faceArt {
+  flex-shrink: 0;
+  /* Room for the hover ring, which the scroller would otherwise clip. */
+  padding: 3px;
+  border-radius: var(--radius-lg);
+}
+
+.faceArt .cardImageContainer {
+  transition: box-shadow var(--transition-fast), filter var(--transition-fast);
+}
+
+.faceArt[data-unavailable] .cardImageContainer {
+  filter: brightness(0.5) saturate(0.6);
+}
+
+.faceArt[data-clickable] {
+  cursor: pointer;
+}
+
+.faceArt[data-clickable]:hover .cardImageContainer {
+  box-shadow: 0 0 0 3px var(--color-accent);
+}
+
+.faceOptions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+}
+
+/* Half-width buttons: the cost goes under the name instead of squeezing it. */
+.faceOptions .actionButton {
+  flex-wrap: wrap;
+  row-gap: var(--space-1);
+  /* A costless land play lines up with the two-line cast beside it. */
+  min-height: 54px;
+}
+
+.faceOptions .actionButtonLeading {
+  flex: 1 1 100%;
+}
+
+.faceUnavailable {
+  padding: var(--space-2);
+  color: var(--text-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+@media (max-width: 639px) {
+  .panel[data-layout="faces"] {
+    --art-width: min(150px, calc((100vw - 76px) / 2));
+    --art-height: calc(var(--art-width) * 1.395);
   }
 
-  .faceToggleButton {
-    min-height: 36px;
+  .faces {
+    gap: var(--space-2);
+  }
+}
+
+/* Short screens (landscape phones): options sit beside each face instead of under it. */
+@media (max-height: 560px) {
+  .panel[data-layout="faces"] {
+    width: 640px;
+    --art-width: min(100px, 29dvh);
+    --art-height: calc(var(--art-width) * 1.395);
+  }
+
+  .face {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .faceOptions {
+    flex: 1 1 0;
   }
 }
 

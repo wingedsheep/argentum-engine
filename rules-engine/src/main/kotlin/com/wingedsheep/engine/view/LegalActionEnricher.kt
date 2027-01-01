@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.view
 
 import com.wingedsheep.engine.core.ActivateAbility
+import com.wingedsheep.engine.core.AlternativeCostType
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.handlers.actions.spell.altAllows
 import com.wingedsheep.engine.legalactions.*
@@ -18,6 +19,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.sdk.core.ManaCost
+import com.wingedsheep.sdk.model.CardLayout
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ChoiceSlot
 
@@ -48,6 +50,7 @@ class LegalActionEnricher(
                     .filter { it.restriction.isSatisfiedBy(payment) }
                     .map { ClientRestrictedManaEntry(it.color?.symbol?.toString(), it.restriction.description) },
                 targetPriceCountedIds = targetPriceCountedIds(state, action),
+                castsBackFace = action.castsTransformed || castsModalBack(state, action),
             )
         }
     }
@@ -65,6 +68,19 @@ class LegalActionEnricher(
         val cardDef = state.getEntity(cast.cardId)?.get<CardComponent>()
             ?.let { cardRegistry.getCard(it.cardDefinitionId) } ?: return null
         return costCalculator.targetPriceCountedIds(state, cardDef, cast.playerId)
+    }
+
+    /**
+     * Whether [action] casts a modal DFC's back face (CR 712.11b), from whatever zone. A permanent
+     * back is cast by its own alternative cost; a spell back is the card's `faceIndex`. Both are
+     * the picture on the other side of the card, unlike an Adventure's or a split card's face.
+     */
+    private fun castsModalBack(state: GameState, action: LegalAction): Boolean {
+        val cast = action.action as? CastSpell ?: return false
+        if (cast.useAlternativeCost && cast.alternativeCostType == AlternativeCostType.MODAL_BACK_FACE) return true
+        if (cast.faceIndex == null) return false
+        return state.getEntity(cast.cardId)?.get<CardComponent>()
+            ?.let { cardRegistry.getCard(it.cardDefinitionId) }?.layout == CardLayout.MODAL_DFC
     }
 
     /** The cast or activation being paid for, shared by restricted mana and scoped color grants. */
@@ -123,6 +139,7 @@ class LegalActionEnricher(
         action: LegalAction,
         manaSourceInfos: List<ManaSourceInfo>?,
         eligibleRestrictedMana: List<ClientRestrictedManaEntry>?,
+        castsBackFace: Boolean,
         manaPaymentColors: Map<String, List<String>>?,
         targetPriceCountedIds: List<EntityId>? = null,
     ): LegalActionInfo {
@@ -188,7 +205,7 @@ class LegalActionEnricher(
             eligibleRestrictedMana = eligibleRestrictedMana,
             manaPaymentColors = manaPaymentColors,
             sourceZone = action.sourceZone,
-            castsTransformed = action.castsTransformed,
+            castsTransformed = castsBackFace,
             tapForPower = action.tapForPower,
             tapForPowerRequired = action.tapForPowerRequired,
             tapForPowerCreatures = action.tapForPowerCreatures?.map { it.toDto() },
