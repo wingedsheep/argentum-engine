@@ -1071,6 +1071,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
         'Everyone submits a deck. Before round 1 — and between matches — you can Edit Deck to rebuild from your pool.',
         'The screen shows “Next Match: vs X” — or “Sitting out this round” on a bye.',
         'Press Ready for Next Round. The count shows how many are ready; the round starts when everyone is.',
+        'Your match is listed as ready on the standings. Press Open to play it, or open the link in a new tab to keep the standings beside it. You have two minutes before you concede; on another page a notice tells you, and so does the browser tab’s title. With only two players the match opens by itself, and so do the later games of a best-of-three.',
         'Play your match. Matches still running elsewhere are listed live, with both life totals and a ▶ Watch button.',
         'Repeat until everyone has played everyone. The host can Add Round once the bracket is complete.',
       ] },
@@ -1078,7 +1079,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { kind: 'p', text: 'Leave Tournament (confirm with a second click) drops you from the event. If a player disconnects, everyone sees a countdown banner; others can extend it by a minute, and kick them once two minutes have passed.' },
       { kind: 'p', text: 'Anyone can follow the event from its tournament link, and every finished match’s replay is under Replays.' },
     ],
-    related: ['event-round-robin', 'best-of-three', 'limited-deckbuilding', 'spectating', 'replays', 'disconnects', 'playing-for-ante'],
+    related: ['event-round-robin', 'best-of-three', 'limited-deckbuilding', 'several-games', 'spectating', 'replays', 'disconnects', 'playing-for-ante'],
   },
   {
     id: 'best-of-three',

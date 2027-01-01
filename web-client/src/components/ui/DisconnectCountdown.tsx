@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useGameStore } from '@/store/gameStore.ts'
 
 /**
- * Displays a countdown when the opponent has disconnected.
+ * Displays a countdown while the opponent has the game open in no tab: gone, or not there yet.
  * The server sends the initial seconds remaining; we count down locally.
  */
 export function DisconnectCountdown() {
@@ -48,7 +48,7 @@ export function DisconnectCountdown() {
           ...styles.text,
           color: isUrgent ? '#ff4444' : '#ffc107',
         }}>
-          {opponentName ?? 'Opponent'} disconnected
+          {opponentName ?? 'Opponent'} isn’t at the table
         </div>
         <div style={{
           ...styles.countdown,

@@ -80,13 +80,16 @@ tabs, each showing one game.
 - **Dev-scenario links** (`/?token=…`) connect without a `connectionId`, so the server still puts them
   straight into the game; the token stays in the address because it says which player the tab is.
 
-## Phase 7 — Tournament: notify-don't-hijack
-- On match start (`TournamentMatchHandler.startSingleMatch` ~`:412-560`): still create the
-  `GameSession` and set the match's `gameSessionId`, but **do not** auto-set the client `sessionId`.
-- New `ServerMessage.TournamentMatchReady(gameSessionId, opponentName)` → tournament overlay shows
-  "Your match vs X is ready → Open" linking to `/table/:id`.
-- First `ViewGame` from each player associates their socket + serves state (Phase 2). State produced
-  before they open is fine — `ViewGame` sends full state.
+## Phase 7 — Tournament: notify-don't-hijack — shipped
+- In an event of more than two players a new match starts with both seats away
+  (`sessionForNewGame(waitToBeOpened = true)`). `tournamentMatchStarting` carries `opened: false`, and
+  `activeGames` lists the match with its two-minute countdown.
+- The standings show it as "Your match is ready → Open" (`ActiveGameList` with a `lobbyId`), linking to
+  `/table/:id`. On any other screen the notice of phase 6 does, and the browser tab's title says so.
+- Later games of a best-of-three and the match of a two-player lobby still open by themselves: both
+  players have just readied up, so there is nothing to interrupt.
+- A player watching another table keeps watching until they open their match.
+- Free-for-All pods still open by themselves, since the whole table starts together.
 
 ## Phase 8 — Tests
 - E2E (`e2e-scenarios/`): same player opens two games in two tabs; both playable independently; an

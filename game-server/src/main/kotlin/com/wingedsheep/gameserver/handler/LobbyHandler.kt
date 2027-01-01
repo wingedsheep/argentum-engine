@@ -1094,19 +1094,28 @@ class LobbyHandler(
             activeMatch != null -> {
                 val (matchRound, activePlayerMatch) = activeMatch
                 val gs = gameRepository.findById(activePlayerMatch.gameSessionId!!)
-                if (gs != null && gs.isStarted && !gs.isGameOver() && playerSession != null &&
-                    !gamePlayHandler.seats.isOpenInAnotherTab(gs, identity, session)
-                ) {
-                    val opponentId = if (activePlayerMatch.player1Id == identity.playerId) activePlayerMatch.player2Id else activePlayerMatch.player1Id
+                if (gs != null && gs.isStarted && !gs.isGameOver() && playerSession != null) {
+                    val seats = gamePlayHandler.seats
+                    val openHere = !seats.isOpenInAnotherTab(gs, identity, session) &&
+                        (!seats.opensGamesItself(session, identity) || seats.gameShownOn(session, identity) === gs)
+                    val isPlayer1 = activePlayerMatch.player1Id == identity.playerId
+                    val opponentId = if (isPlayer1) activePlayerMatch.player2Id else activePlayerMatch.player1Id
                     val opponentName = lobby.players[opponentId]?.identity?.playerName ?: "Unknown"
                     sender.send(session, ServerMessage.TournamentMatchStarting(
                         lobbyId = lobby.lobbyId,
                         round = matchRound.roundNumber,
-                        gameSessionId = activePlayerMatch.gameSessionId!!,
-                        opponentName = opponentName
+                        gameSessionId = gs.sessionId,
+                        opponentName = opponentName,
+                        gameNumber = activePlayerMatch.gamesPlayed + 1,
+                        bestOf = tournament.bestOf,
+                        yourGameWins = if (isPlayer1) activePlayerMatch.player1GameWins else activePlayerMatch.player2GameWins,
+                        opponentGameWins = if (isPlayer1) activePlayerMatch.player2GameWins else activePlayerMatch.player1GameWins,
+                        opened = openHere,
                     ))
-                    gamePlayHandler.seats.open(session, identity, playerSession, gs)
-                    gamePlayHandler.seats.resume(session, identity, gs)
+                    if (openHere) {
+                        seats.open(session, identity, playerSession, gs)
+                        seats.resume(session, identity, gs)
+                    }
                 }
             }
 

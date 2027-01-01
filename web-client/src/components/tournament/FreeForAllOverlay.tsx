@@ -1,4 +1,6 @@
 import { useState, useCallback } from 'react'
+import { ActiveGameList } from '@/components/table/ActiveGameList'
+import { gameOfLobby } from '@/components/table/activeGames'
 import { useGameStore, type FfaState } from '@/store/gameStore.ts'
 import { ReplayViewer, type GameSummary } from '../admin/ReplayViewer'
 import type { ReplayData } from '@/replay/reconstructSnapshots.ts'
@@ -12,6 +14,7 @@ import { randomBackground } from '@/utils/background'
  */
 export function FreeForAllOverlay({ ffaState }: { ffaState: FfaState }) {
   const playerId = useGameStore((state) => state.playerId)
+  const activeGames = useGameStore((s) => s.activeGames)
   const lobbyState = useGameStore((state) => state.lobbyState)
   const deckBuildingState = useGameStore((state) => state.deckBuildingState)
   const readyForNextRound = useGameStore((state) => state.readyForNextRound)
@@ -60,7 +63,8 @@ export function FreeForAllOverlay({ ffaState }: { ffaState: FfaState }) {
   }
 
   const isSpectator = !playerId || !lobbyState?.players.some((p) => p.playerId === playerId)
-  const gameInProgress = ffaState.currentGameSessionId != null
+  const ownGame = gameOfLobby(activeGames, ffaState.lobbyId)
+  const gameInProgress = ownGame != null || ffaState.currentGameSessionId != null
   const isPlayerReady = playerId ? ffaState.readyPlayerIds.includes(playerId) : false
   const readyCount = ffaState.readyPlayerIds.length
   const totalPlayers = lobbyState?.players.filter((p) => p.isConnected).length
@@ -122,7 +126,12 @@ export function FreeForAllOverlay({ ffaState }: { ffaState: FfaState }) {
           </div>
         </div>
       )}
-      {gameInProgress && !isSpectator && (
+      {ownGame && (
+        <div className={styles.trnSection}>
+          <ActiveGameList lobbyId={ffaState.lobbyId} />
+        </div>
+      )}
+      {gameInProgress && !ownGame && !isSpectator && (
         <div className={`${styles.statusBoxWaiting} ${styles.trnSection}`}>
           Game in progress...
         </div>

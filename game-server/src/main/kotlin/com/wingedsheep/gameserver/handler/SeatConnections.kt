@@ -180,16 +180,26 @@ class SeatConnections(
     /**
      * The session to seat [identity] with in a game that is about to start: [preferred]'s tab when
      * given, else the home tab. A tab already showing an unfinished game is never taken over — the
-     * seat starts away, and [onGameStarted] tells the player's tabs about it.
+     * seat starts away, and [onGameStarted] tells the player's tabs about it. With [waitToBeOpened] it
+     * starts away in any case, unless the client can't open a game by itself.
      */
-    fun sessionForNewGame(identity: PlayerIdentity, preferred: WebSocketSession? = null): PlayerSession {
+    fun sessionForNewGame(
+        identity: PlayerIdentity,
+        preferred: WebSocketSession? = null,
+        waitToBeOpened: Boolean = false,
+    ): PlayerSession {
         if (identity.isAi) return identity.toPlayerSession()
         val socket = listOfNotNull(preferred, identity.webSocketSession)
             .firstOrNull { it.isOpen && gameShownOn(it, identity) == null }
+            ?.takeUnless { waitToBeOpened && opensGamesItself(it, identity) }
             ?: return identity.toPlayerSession(DetachedSocket)
         synchronized(identity.seatLock) { stopWatching(socket, identity, except = null) }
         return sessionRegistry.getPlayerSession(socket.id) ?: identity.toPlayerSession(socket)
     }
+
+    /** Whether the client on [socket] tells its tabs apart, and so asks for the game it wants to show. */
+    fun opensGamesItself(socket: WebSocketSession, identity: PlayerIdentity): Boolean =
+        identity.tabOf(socket.id)?.connectionId != null
 
     /** List [game] in its players' tabs, and start the clock for a seat that opened in none of them. */
     fun onGameStarted(game: GameSession) {

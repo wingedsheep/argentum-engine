@@ -814,8 +814,11 @@ class TournamentMatchHandler(
             player1State.matchDraftSelections = null
             player2State.matchDraftSelections = null
         }
-        val ps1 = gamePlayHandler.seats.sessionForNewGame(player1State.identity)
-        val ps2 = gamePlayHandler.seats.sessionForNewGame(player2State.identity)
+        // In a bigger event a match can start long after the player readied up, when other tables finish,
+        // so it waits for them to open it. With two players, or within a match, both are right there.
+        val waitToBeOpened = lobby.players.size > 2 && match.gamesPlayed == 0
+        val ps1 = gamePlayHandler.seats.sessionForNewGame(player1State.identity, waitToBeOpened = waitToBeOpened)
+        val ps2 = gamePlayHandler.seats.sessionForNewGame(player2State.identity, waitToBeOpened = waitToBeOpened)
 
         gameSession.addPlayer(
             ps1, deck1, commanderCardNames = commanders1, commanderPrintings = pins1,
@@ -857,38 +860,30 @@ class TournamentMatchHandler(
         ctx.lobbyRepository.saveTournament(lobby.lobbyId, tournament)
         val gameNumber = match.gamesPlayed + 1
 
-        ctx.cleanUpSpectatingState(player1State.identity)
-        ctx.cleanUpSpectatingState(player2State.identity)
+        // Someone watching another table keeps watching until they open their own match.
+        if (ps1.isConnected) ctx.cleanUpSpectatingState(player1State.identity)
+        if (ps2.isConnected) ctx.cleanUpSpectatingState(player2State.identity)
 
         player1State.identity.joinGame(gameSession.sessionId)
         player2State.identity.joinGame(gameSession.sessionId)
 
-        // A seat whose tab is busy with another game isn't connected here; startGame points that
-        // player at the match instead.
-        if (ps1.isConnected) {
-            ctx.sender.send(ps1.webSocketSession, ServerMessage.TournamentMatchStarting(
+        fun announce(identity: PlayerIdentity, seat: PlayerSession, opponent: PlayerIdentity, wins: Int, losses: Int) {
+            val socket = if (seat.isConnected) seat.webSocketSession else identity.webSocketSession
+            if (socket?.isOpen != true) return
+            ctx.sender.send(socket, ServerMessage.TournamentMatchStarting(
                 lobbyId = lobby.lobbyId,
                 round = round.roundNumber,
                 gameSessionId = gameSession.sessionId,
-                opponentName = player2State.identity.playerName,
+                opponentName = opponent.playerName,
                 gameNumber = gameNumber,
                 bestOf = tournament.bestOf,
-                yourGameWins = match.player1GameWins,
-                opponentGameWins = match.player2GameWins,
+                yourGameWins = wins,
+                opponentGameWins = losses,
+                opened = seat.isConnected,
             ))
         }
-        if (ps2.isConnected) {
-            ctx.sender.send(ps2.webSocketSession, ServerMessage.TournamentMatchStarting(
-                lobbyId = lobby.lobbyId,
-                round = round.roundNumber,
-                gameSessionId = gameSession.sessionId,
-                opponentName = player1State.identity.playerName,
-                gameNumber = gameNumber,
-                bestOf = tournament.bestOf,
-                yourGameWins = match.player2GameWins,
-                opponentGameWins = match.player1GameWins,
-            ))
-        }
+        announce(player1State.identity, ps1, player2State.identity, match.player1GameWins, match.player2GameWins)
+        announce(player2State.identity, ps2, player1State.identity, match.player2GameWins, match.player1GameWins)
 
         for (ps in listOf(ps1, ps2)) {
             if (aiGameManager.isAiPlayer(ps.playerId)) {

@@ -43,3 +43,18 @@ describe('tournament rejoin snapshot', () => {
     expect(deriveRoundPhase(t).isWaitingForReady).toBe(true)
   })
 })
+
+describe('a match that starts', () => {
+  const starting = { type: 'tournamentMatchStarting', lobbyId: 'L', round: 2, gameSessionId: 'g2', opponentName: 'Bob' }
+
+  it('leaves the tab where it is when it has to be opened first', () => {
+    const { handlers, get } = harness({ sessionId: 'other', opponentName: 'Carol' })
+    handlers.onTournamentStarted({ type: 'tournamentStarted', lobbyId: 'L', totalRounds: 3, standings: [] } as never)
+
+    handlers.onTournamentMatchStarting({ ...starting, opened: false } as never)
+    expect(get()).toMatchObject({ sessionId: 'other', opponentName: 'Carol', tournamentState: { currentRound: 2 } })
+
+    handlers.onTournamentMatchStarting({ ...starting, opened: true } as never)
+    expect(get()).toMatchObject({ sessionId: 'g2', opponentName: 'Bob' })
+  })
+})

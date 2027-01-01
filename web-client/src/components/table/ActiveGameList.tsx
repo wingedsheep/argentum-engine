@@ -1,21 +1,34 @@
+import { useEffect } from 'react'
 import { Link } from 'react-router'
 import { useGameStore } from '@/store/gameStore.ts'
 import { hasOwnGame, tablePath } from './tableRoute'
-import { opponentLabel, timeLeft, useNow } from './activeGames'
+import { opponentLabel, timeLeft, useListedLobby, useNow } from './activeGames'
 import styles from './ActiveGames.module.css'
 
-/** The player's unfinished games on the home screen: where each one is open, and a way back in. */
-export function ActiveGameList() {
-  const games = useGameStore((s) => s.activeGames)
+/**
+ * The player's unfinished games: where each one is open, and a way into it. All of them on the home
+ * screen; on the standings of a tournament or pod, only the one of that lobby.
+ */
+export function ActiveGameList({ lobbyId }: { lobbyId?: string }) {
+  const all = useGameStore((s) => s.activeGames)
+  const games = lobbyId == null ? all : all.filter((game) => game.lobbyId === lobbyId)
   const ownGameId = useGameStore((s) => (hasOwnGame(s) ? s.sessionId : null))
   const now = useNow(games.some((game) => game.deadline != null))
+  useEffect(() => {
+    if (lobbyId == null) return
+    useListedLobby.setState({ lobbyId })
+    return () => useListedLobby.setState({ lobbyId: null })
+  }, [lobbyId])
   if (games.length === 0) return null
+
+  const open = lobbyId == null ? 'Return' : 'Open'
+  const title = lobbyId != null
+    ? games.some((game) => game.deadline != null) ? 'Your match is ready' : 'Your match'
+    : games.length === 1 ? 'Your game in progress' : `Your ${games.length} games in progress`
 
   return (
     <section className={styles.list} aria-labelledby="active-games-title" data-testid="active-games">
-      <h2 id="active-games-title" className={styles.listTitle}>
-        {games.length === 1 ? 'Your game in progress' : `Your ${games.length} games in progress`}
-      </h2>
+      <h2 id="active-games-title" className={styles.listTitle}>{title}</h2>
       <ul className={styles.rows}>
         {games.map((game) => {
           const here = game.gameSessionId === ownGameId
@@ -27,7 +40,7 @@ export function ActiveGameList() {
                 <span className={styles.rowName}>vs {opponentLabel(game)}</span>
                 <span className={styles.rowMeta}>
                   {game.deadline != null
-                    ? <>Return within <strong>{timeLeft(game.deadline, now)}</strong> or you concede</>
+                    ? <>{open} {lobbyId == null ? '' : 'it '}within <strong>{timeLeft(game.deadline, now)}</strong> or you concede</>
                     : here ? 'Open in this tab' : 'Open in another tab'}
                 </span>
               </span>
@@ -36,7 +49,7 @@ export function ActiveGameList() {
                 className={game.deadline != null || here ? styles.rowOpen : styles.rowMove}
                 {...(newTab ? { target: '_blank', rel: 'noopener' } : {})}
               >
-                {game.deadline != null || here ? 'Return' : 'Move here'}
+                {here ? 'Return' : game.deadline != null ? open : 'Move here'}
               </Link>
             </li>
           )

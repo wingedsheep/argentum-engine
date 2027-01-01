@@ -181,9 +181,12 @@ export function createLobbyHandlers(set: SetState, get: GetState): Pick<MessageH
                 : null,
             }
           : null,
-        sessionId: msg.gameSessionId,
-        tableStatus: null,
-        opponentName: msg.opponentName,
+        // Otherwise the standings offer it (`ActiveGameList`), and this tab keeps what it was showing.
+        ...(msg.opened === false ? {} : {
+          sessionId: msg.gameSessionId,
+          tableStatus: null,
+          opponentName: msg.opponentName,
+        }),
       }))
     },
 

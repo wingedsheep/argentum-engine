@@ -973,6 +973,8 @@ sealed interface ServerMessage {
         /** Match score going into this game, from this player's seat. */
         val yourGameWins: Int = 0,
         val opponentGameWins: Int = 0,
+        /** Whether the game is in this tab. When not, it waits in [ActiveGames] for the player to open it. */
+        val opened: Boolean = true,
     ) : ServerMessage
 
     /**

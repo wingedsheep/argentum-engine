@@ -2254,6 +2254,8 @@ export interface TournamentMatchStartingMessage {
   /** Match score going into this game, from our seat. */
   readonly yourGameWins?: number
   readonly opponentGameWins?: number
+  /** False when the game isn't in this tab: it waits in `activeGames` to be opened. */
+  readonly opened?: boolean
 }
 
 /**
