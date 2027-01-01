@@ -392,6 +392,12 @@ class ChanceAndChoiceTriggersTest : RulesTest({
             you.life shouldBe 21
             state.dieResultsThisTurn[you.id] shouldBe listOf(1, 5)
         }
+        rule("706.6", "but isn't asked when it makes no difference which tied roll is ignored") {
+            you.does(Effects.RollDice(count = Amount.Fixed(3), sides = 1, ignoreLowest = 2))
+            decision shouldBe null
+            driver.events.filterIsInstance<DieRolledEvent>().count { it.ignored } shouldBe 2
+            state.dieResultsThisTurn[you.id] shouldBe listOf(1)
+        }
         rule("616.1", "the roller can let the grantor choose before ignoring the lowest extra die") {
             you.controls(static(RollAdditionalDice()))
             opponent.does(you) { roller ->
@@ -403,9 +409,6 @@ class ChanceAndChoiceTriggersTest : RulesTest({
             decision?.playerId shouldBe opponent.id
             (decision as ChooseOptionDecision).options.size shouldBe 3
             chooseOption("#2")
-            decision?.playerId shouldBe you.id
-            (decision as ChooseOptionDecision).options shouldBe listOf("Ignore #1 (1)", "Ignore #3 (1)")
-            chooseOption("#3")
             resolve()
             driver.events.filterIsInstance<DieRolledEvent>().map { it.ignored } shouldBe listOf(false, true, true)
         }
