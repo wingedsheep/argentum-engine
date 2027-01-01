@@ -153,6 +153,7 @@ class GamePlayHandler(
             sender.sendError(session, ErrorCode.NOT_CONNECTED, "Not connected")
             return
         }
+        if (seats.refuseAtGameLimit(session)) return
 
         // Pick a shared set for quick games so both players draft from the same pool
         val quickGameSetCode = if (message.deckList.isEmpty()) {
@@ -322,6 +323,7 @@ class GamePlayHandler(
             sender.sendError(session, ErrorCode.GAME_FULL, "Game is full")
             return
         }
+        if (seats.refuseAtGameLimit(session)) return
 
         val randomDeck = if (message.deckList.isEmpty()) {
             val setCode = gameSession.quickGameSetCode ?: deckGenerator.randomSetCode()
@@ -719,6 +721,7 @@ class GamePlayHandler(
     }
 
     fun handleGameOver(gameSession: GameSession, reason: GameOverReason? = null, events: List<GameEvent> = emptyList()) {
+        if (!gameSession.markFinalized()) return
         val winnerId = gameSession.getWinnerId()
         val winnerIds = gameSession.getWinnerIds()
         val gameOverReason = reason ?: gameSession.getGameOverReason() ?: GameOverReason.LIFE_ZERO

@@ -87,6 +87,9 @@ cache:
 
 game:
   debug-mode: ${GAME_DEBUG_MODE:false}
+  # Unfinished games one player can have at once, each in its own tab. Scheduled tournament matches
+  # count but always start.
+  max-games-per-player: ${GAME_MAX_GAMES_PER_PLAYER:3}
   replay:
     # Cap on the archived viewer stream stored alongside a replay's input log — the fallback that
     # keeps old replays watchable after the engine changes (see ReplayPresentation). Measured on the

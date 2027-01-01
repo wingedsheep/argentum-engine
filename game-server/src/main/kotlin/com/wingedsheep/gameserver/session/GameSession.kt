@@ -161,6 +161,14 @@ class GameSession(
         eliminationNotified.add(playerId)
     }
 
+    /** Whether [playerId] lost and plays no seat here any more, while the game may go on. */
+    fun isOut(playerId: EntityId): Boolean = playerId in eliminationNotified
+
+    private val finalized = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /** True for the first caller only: a game's result is recorded once, however many seats end it at once. */
+    fun markFinalized(): Boolean = finalized.compareAndSet(false, true)
+
     /**
      * Why [playerId] is out of the game, in client terms. Falls back to [GameOverReason.LIFE_ZERO]
      * for a seat with no loss marker — same fallback [getGameOverReason] uses.

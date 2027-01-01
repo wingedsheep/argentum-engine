@@ -1,15 +1,21 @@
 package com.wingedsheep.gameserver
 
+import com.wingedsheep.gameserver.config.GameProperties
+import com.wingedsheep.gameserver.handler.GamePlayHandler
 import com.wingedsheep.gameserver.handler.SeatConnections
 import com.wingedsheep.gameserver.protocol.ClientMessage
 import com.wingedsheep.gameserver.protocol.GameOverReason
 import com.wingedsheep.gameserver.protocol.ServerMessage
+import com.wingedsheep.gameserver.repository.GameRepository
+import com.wingedsheep.gameserver.session.DetachedSocket
+import com.wingedsheep.gameserver.session.PlayerIdentity
 import com.wingedsheep.gameserver.session.SessionRegistry
 import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import org.springframework.beans.factory.annotation.Autowired
+import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -23,6 +29,15 @@ class MultipleGamesTest : GameServerTestBase() {
 
     @Autowired
     private lateinit var seats: SeatConnections
+
+    @Autowired
+    private lateinit var gameProperties: GameProperties
+
+    @Autowired
+    private lateinit var games: GameRepository
+
+    @Autowired
+    private lateinit var gamePlayHandler: GamePlayHandler
 
     private inline fun <reified T : ServerMessage> TestWebSocketClient.all(): List<T> = messages.filterIsInstance<T>()
 
@@ -74,6 +89,27 @@ class MultipleGamesTest : GameServerTestBase() {
         return TwoGames(token, first, firstGame, bob, second, secondGame, carol)
     }
 
+    /** Alice, Bob and Carol in a Free-for-All pod, past their mulligans. Returns them and the game id. */
+    private suspend fun startPod(): Pair<List<TestWebSocketClient>, String> {
+        val clients = listOf("Alice", "Bob", "Carol").map { name -> createClient().apply { connectAs(name) } }
+        val host = clients.first()
+        host.send(ClientMessage.CreateTournamentLobby(
+            setCodes = listOf("POR"), format = "PREMADE_DECKS", maxPlayers = 4, gameMode = "FREE_FOR_ALL",
+        ))
+        val lobbyId = eventually(5.seconds) { host.all<ServerMessage.LobbyCreated>().single().lobbyId }
+        clients.drop(1).forEach { it.send(ClientMessage.JoinLobby(lobbyId)) }
+        eventually(5.seconds) { host.all<ServerMessage.LobbyUpdate>().last().players.size shouldBe 3 }
+        clients.forEach { it.send(ClientMessage.SubmitSealedDeck(deckList = mapOf("Forest" to 40))) }
+        clients.forEach { c -> eventually(5.seconds) { c.all<ServerMessage.DeckSubmitted>().size shouldBe 1 } }
+        host.send(ClientMessage.StartTournamentLobby)
+        clients.forEach { c ->
+            eventually(10.seconds) { (c.latestMulliganDecision() != null) shouldBe true }
+            c.send(ClientMessage.KeepHand())
+        }
+        clients.forEach { c -> eventually(10.seconds) { (c.latestState() != null) shouldBe true } }
+        return clients to host.all<ServerMessage.FreeForAllGameStarting>().single().gameSessionId
+    }
+
     init {
         test("a second tab leaves the first one's game open, and each tab plays its own game") {
             val t = twoGames()
@@ -85,7 +121,7 @@ class MultipleGamesTest : GameServerTestBase() {
             val firstUpdates = t.first.stateUpdateCount()
             t.second.send(ClientMessage.Concede())
             eventually(5.seconds) { t.carol.all<ServerMessage.GameOver>().size shouldBe 1 }
-            t.second.all<ServerMessage.GameOver>().single().gameId shouldBe t.secondGame
+            eventually(5.seconds) { t.second.all<ServerMessage.GameOver>().single().gameId shouldBe t.secondGame }
 
             // The other game saw nothing of it, and still takes actions.
             t.first.all<ServerMessage.GameOver>().shouldBeEmpty()
@@ -126,6 +162,9 @@ class MultipleGamesTest : GameServerTestBase() {
         test("the away timer does nothing once a tab has the game open again") {
             val t = twoGames()
             val alice = registry.getIdentityByToken(t.token)!!
+            // A timer that fired just as the tab opened the game: too late to cancel, but still to lose.
+            val fired = registry.disconnectScheduler.schedule({}, 0, TimeUnit.SECONDS)
+            alice.awayTimers[t.secondGame] = PlayerIdentity.AwayTimer(fired, System.currentTimeMillis())
             seats.onAwayTimeout(alice, t.secondGame)
             t.carol.all<ServerMessage.GameOver>().shouldBeEmpty()
             alice.gameSessionIds shouldBe listOf(t.firstGame, t.secondGame)
@@ -171,11 +210,13 @@ class MultipleGamesTest : GameServerTestBase() {
             eventually(5.seconds) { t.bob.all<ServerMessage.OpponentDisconnected>().size shouldBe 1 }
             t.carol.all<ServerMessage.OpponentDisconnected>().shouldBeEmpty()
 
-            // Bob's game no longer reaches this tab; opening it again brings it back.
-            val updates = t.first.stateUpdateCount()
+            // Opening it again brings it back.
             t.first.send(ClientMessage.ViewGame(t.firstGame))
             eventually(5.seconds) { t.bob.all<ServerMessage.OpponentReconnected>().size shouldBe 1 }
-            eventually(5.seconds) { (t.first.stateUpdateCount() > updates) shouldBe true }
+            eventually(5.seconds) {
+                val reopened = t.first.messages.indexOfLast { it is ServerMessage.GameOpened }
+                t.first.messages.drop(reopened).any { it is ServerMessage.StateUpdate } shouldBe true
+            }
         }
 
         test("a game that starts while the player's tab is busy is announced instead of taking the tab over") {
@@ -186,7 +227,7 @@ class MultipleGamesTest : GameServerTestBase() {
             val lobbyId = eventually(5.seconds) { t.second.all<ServerMessage.QuickGameLobbyState>().last().lobbyId }
             dave.send(ClientMessage.JoinQuickGameLobby(lobbyId))
             eventually(5.seconds) { dave.all<ServerMessage.QuickGameLobbyState>().last().players.size shouldBe 2 }
-            for (client in listOf(t.second, dave)) client.send(ClientMessage.SubmitQuickGameLobbyDeck(deckList = greenCreatures))
+            for (client in listOf(t.second, dave)) client.send(ClientMessage.SubmitQuickGameLobbyDeck(deckList = mapOf("Forest" to 40)))
             eventually(5.seconds) {
                 t.second.all<ServerMessage.QuickGameLobbyState>().last().players.all { it.deckSelected } shouldBe true
             }
@@ -234,6 +275,84 @@ class MultipleGamesTest : GameServerTestBase() {
             eventually(5.seconds) { stray.all<ServerMessage.GameUnavailable>().size shouldBe 1 }
             t.first.isOpen shouldBe true
             t.second.isOpen shouldBe true
+        }
+
+        test("a connection that was replaced can't take the game back from the tab that has it") {
+            val t = twoGames()
+            val alice = registry.getIdentityByToken(t.token)!!
+            val game = games.findById(t.secondGame)!!
+
+            seats.open(DetachedSocket, alice, alice.toPlayerSession(DetachedSocket), game)
+
+            game.getPlayerSession(alice.playerId)!!.isConnected shouldBe true
+            t.second.all<ServerMessage.GameOpenedElsewhere>().shouldBeEmpty()
+        }
+
+        test("a game two seats end at once is finished once") {
+            val t = twoGames()
+            val game = games.findById(t.secondGame)!!
+            t.second.send(ClientMessage.Concede())
+            eventually(5.seconds) { t.carol.all<ServerMessage.GameOver>().size shouldBe 1 }
+            gamePlayHandler.handleGameOver(game)
+            t.carol.all<ServerMessage.GameOver>().size shouldBe 1
+        }
+
+        test("a player out of a pod that plays on is free for another game, which the pod's end leaves alone") {
+            val (clients, pod) = startPod()
+            val (alice, bob, carol) = clients
+            val token = carol.all<ServerMessage.Connected>().single().token
+            carol.send(ClientMessage.Concede())
+            eventually(5.seconds) { carol.all<ServerMessage.PlayerEliminated>().size shouldBe 1 }
+            val refreshed = openTab(token, "tab-2")
+            eventually(5.seconds) { refreshed.all<ServerMessage.FreeForAllGameStarting>().size shouldBe 1 }
+            val identity = registry.getIdentityByToken(token)!!
+            eventually(5.seconds) { seats.gameShownOn(identity.webSocketSession!!, identity) shouldBe null }
+
+            refreshed.send(ClientMessage.LeaveLobby)
+            refreshed.send(ClientMessage.CreateGame(greenCreatures))
+            val next = eventually(5.seconds) { refreshed.all<ServerMessage.GameCreated>().single().sessionId }
+            games.findById(pod)!!.getPlayerSession(identity.playerId)!!.isConnected shouldBe false
+
+            bob.send(ClientMessage.Concede())
+            eventually(5.seconds) { alice.all<ServerMessage.GameOver>().size shouldBe 1 }
+            registry.getPlayerSession(identity.webSocketSession!!.id)!!.currentGameSessionId shouldBe next
+        }
+
+        test("a pod player who comes back after a server restart gets their seat, not a countdown") {
+            val (clients, pod) = startPod()
+            val token = clients[0].all<ServerMessage.Connected>().single().token
+            val identity = registry.getIdentityByToken(token)!!
+            clients[0].close()
+            eventually(5.seconds) { identity.isConnected shouldBe false }
+            // What a restored game looks like: the seat is known, but no session holds it.
+            games.findById(pod)!!.removePlayer(identity.playerId)
+
+            val back = openTab(token, "tab-2")
+            eventually(5.seconds) { back.all<ServerMessage.FreeForAllGameStarting>().single().gameSessionId shouldBe pod }
+            eventually(5.seconds) { identity.awayTimers.isEmpty() shouldBe true }
+            games.findById(pod)!!.getPlayerSession(identity.playerId)!!.isConnected shouldBe true
+        }
+
+        test("a player at the game limit can't start or join another until one ends") {
+            val limit = gameProperties.maxGamesPerPlayer
+            val alice = createClient().apply { connectAs("Alice") }
+            repeat(limit) { n ->
+                alice.send(ClientMessage.CreateGame(greenCreatures))
+                eventually(5.seconds) { alice.all<ServerMessage.GameCreated>().size shouldBe n + 1 }
+            }
+            val bob = createClient().apply { connectAs("Bob") }
+            bob.send(ClientMessage.CreateGame(greenCreatures))
+            val bobsGame = eventually(5.seconds) { bob.all<ServerMessage.GameCreated>().single().sessionId }
+
+            alice.send(ClientMessage.CreateGame(greenCreatures))
+            alice.send(ClientMessage.JoinGame(bobsGame, greenCreatures))
+            alice.send(ClientMessage.CreateQuickGameLobby(vsAi = false))
+            eventually(5.seconds) { alice.all<ServerMessage.Error>().count { "unfinished" in it.message } shouldBe 3 }
+            alice.all<ServerMessage.GameCreated>().size shouldBe limit
+
+            alice.send(ClientMessage.CancelGame)
+            alice.send(ClientMessage.JoinGame(bobsGame, greenCreatures))
+            eventually(5.seconds) { (bob.latestMulliganDecision() != null) shouldBe true }
         }
 
         test("a client that names no tab still resumes its current game on one connection") {

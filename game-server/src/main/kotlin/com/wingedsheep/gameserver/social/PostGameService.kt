@@ -4,6 +4,7 @@ import com.wingedsheep.gameserver.ai.AiWebSocketSession
 import com.wingedsheep.gameserver.friends.FriendsService
 import com.wingedsheep.gameserver.handler.MessageSender
 import com.wingedsheep.gameserver.handler.QuickGameLobbyHandler
+import com.wingedsheep.gameserver.handler.SeatConnections
 import com.wingedsheep.gameserver.lobby.QuickGameLobbyRepository
 import com.wingedsheep.gameserver.protocol.ClientMessage
 import com.wingedsheep.gameserver.protocol.ErrorCode
@@ -49,6 +50,7 @@ class PostGameService(
     private val tournamentLobbies: LobbyRepository,
     private val blocks: BlockService,
     private val friendsProvider: ObjectProvider<FriendsService>,
+    private val seats: SeatConnections,
 ) {
     private val logger = LoggerFactory.getLogger(PostGameService::class.java)
 
@@ -126,6 +128,11 @@ class PostGameService(
             sendTo(me.playerId, stateFor(postGame, me))
             return
         }
+        if (want && identityOf(me.playerId)?.let(seats::isAtGameLimit) == true) {
+            postGame.notices[me.playerId] = seats.gameLimitMessage
+            sendTo(me.playerId, stateFor(postGame, me))
+            return
+        }
         postGame.tabs[me.playerId] = session
         if (want) postGame.wantsRematch += me.playerId else postGame.wantsRematch -= me.playerId
         if (postGame.wantsRematch.size < 2) {
@@ -134,7 +141,9 @@ class PostGameService(
         }
         postGame.starting = true
         broadcast(postGame)
-        val busy = postGame.seats.firstOrNull { seat -> identityOf(seat.playerId)?.let(::isBusyElsewhere) ?: true }
+        val busy = postGame.seats.firstOrNull { seat -> 
+            identityOf(seat.playerId)?.let { isBusyElsewhere(it) || seats.isAtGameLimit(it) } ?: true
+        }
         val started = busy == null && runCatching { quickGameLobbyHandler.startRematch(postGame.recipe, postGame.tabs) }
             .onFailure { logger.error("Rematch for game ${postGame.gameId} failed to start", it) }
             .getOrDefault(false)
@@ -167,6 +176,7 @@ class PostGameService(
             sender.sendError(session, ErrorCode.INVALID_ACTION, "Leave your current lobby first")
             return
         }
+        if (seats.refuseAtGameLimit(session)) return
         // Two clicks in the same instant: only the one that takes the recipe starts a game.
         val taken = recipes.take(gameId) ?: return
         val started = runCatching { quickGameLobbyHandler.startRematch(taken, mapOf(identity.playerId to session)) }

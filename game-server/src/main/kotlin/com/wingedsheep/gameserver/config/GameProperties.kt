@@ -10,8 +10,17 @@ data class GameProperties(
     val ai: AiProperties = AiProperties(),
     val easterEggs: EasterEggProperties = EasterEggProperties(),
     val tournament: TournamentProperties = TournamentProperties(),
-    val debugMode: Boolean = false
-)
+    val debugMode: Boolean = false,
+    /**
+     * How many unfinished games one player can have at once. At the limit they can't create or join
+     * another, or a lobby for one. A tournament match still starts: it was scheduled, not chosen.
+     */
+    val maxGamesPerPlayer: Int = 3,
+) {
+    init {
+        require(maxGamesPerPlayer >= 1) { "game.max-games-per-player must be at least 1" }
+    }
+}
 
 /**
  * Joke cards that [com.wingedsheep.gameserver.deck.EasterEggDeckInjector] sneaks into a deck based on

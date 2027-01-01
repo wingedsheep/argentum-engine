@@ -467,6 +467,7 @@ class QuickGameLobbyHandler(
             sender.sendError(session, ErrorCode.INVALID_ACTION, "Already in a lobby")
             return
         }
+        if (gamePlayHandler.seats.refuseAtGameLimit(session)) return
         if (message.vsAi && !aiGameManager.isEnabled) {
             sender.sendError(session, ErrorCode.INVALID_ACTION, "AI opponent is not enabled on this server")
             return
@@ -673,6 +674,7 @@ class QuickGameLobbyHandler(
                     sender.sendError(session, ErrorCode.GAME_FULL, "Lobby is full")
                     return@withLock
                 }
+                if (gamePlayHandler.seats.refuseAtGameLimit(session)) return@withLock
                 lobby.players += QuickGameLobbyPlayer(
                     playerId = playerSession.playerId,
                     playerName = playerSession.playerName

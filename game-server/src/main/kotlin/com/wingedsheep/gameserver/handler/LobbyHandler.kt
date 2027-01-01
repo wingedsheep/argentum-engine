@@ -399,6 +399,7 @@ class LobbyHandler(
             sender.sendError(session, ErrorCode.NOT_CONNECTED, "Not connected")
             return
         }
+        if (gamePlayHandler.seats.refuseAtGameLimit(session)) return
 
         if (message.setCodes.isEmpty()) {
             sender.sendError(session, ErrorCode.INVALID_ACTION, "At least one set code is required")
@@ -462,6 +463,7 @@ class LobbyHandler(
             sender.sendError(session, ErrorCode.GAME_FULL, "Sealed game is full")
             return
         }
+        if (gamePlayHandler.seats.refuseAtGameLimit(session)) return
 
         sealedSession.addPlayer(playerSession)
 
@@ -701,6 +703,7 @@ class LobbyHandler(
             sender.sendError(session, ErrorCode.NOT_CONNECTED, "Not connected")
             return
         }
+        if (gamePlayHandler.seats.refuseAtGameLimit(session)) return
 
         // Validate all set codes. Random-set placeholders (RANDOM_SET_CODE) are deferred — they're
         // kept in the selection as-is and rolled to a concrete set at start (see resolveRandomSets).
@@ -887,6 +890,7 @@ class LobbyHandler(
             sender.sendError(session, ErrorCode.GAME_FULL, "Lobby is full")
             return
         }
+        if (gamePlayHandler.seats.refuseAtGameLimit(session)) return
 
         // Leave current lobby if in one
         leaveCurrentLobbyIfPresent(identity)

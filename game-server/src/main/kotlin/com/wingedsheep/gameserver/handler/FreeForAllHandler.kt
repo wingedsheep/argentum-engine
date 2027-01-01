@@ -374,7 +374,9 @@ class FreeForAllHandler(
         val gameSession = gameSessionId?.let { gameRepository.findById(it) }
 
         if (gameSession != null && gameSession.isStarted && !gameSession.isGameOver() &&
-            gameSession.getPlayerSession(identity.playerId) != null && playerSession != null &&
+            // A game restored after a restart holds no session for a player until they're back.
+            (gameSession.getPlayerSession(identity.playerId) != null ||
+                gamePlayHandler.seats.liveGame(identity, gameSessionId) != null) && playerSession != null &&
             !gamePlayHandler.seats.isOpenInAnotherTab(gameSession, identity, session)
         ) {
             ctx.sender.send(session, ServerMessage.FreeForAllGameStarting(
