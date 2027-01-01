@@ -1897,6 +1897,28 @@ control mode that disables all auto-passing.
 - **No information leakage.** If the client decided when to auto-pass, the timing of responses
   could leak information about hidden cards (e.g., slow response = has instant in hand).
 
+**Questions must not leak either.** Every player can see whether a question is pending, so the same
+concern applies inside the engine, to every effect, cost or trigger that may pause for a decision:
+
+> Whether a player is asked a question may depend only on information every player has. What the
+> question offers may be private.
+
+- **Skip only on public facts.** An empty hand, a library count or the battlefield may skip a question
+  or answer it automatically. "No hidden card matches" may not: skipping "you may discard a creature
+  card" tells the opponent the hand holds no creature. The same goes for mana:
+  `ManaSolver.canPay` counts mana abilities of cards in hand, so gate the question on
+  `ManaSolver.couldPossiblyPay`, which judges the hand by its size alone.
+- **When only hidden cards rule an answer out, still ask, and offer only the legal answers:**
+  `YesNoDecision.yesAvailable = false`, `SelectManaSourcesDecision.payAvailable = false`, or a
+  selection with no options and a minimum of zero. Forced answers are then given automatically:
+  by `TrivialDecisions` for the AI, and by the client for players who haven't turned that off.
+- **A pipeline step that filters hidden cards must mark its output** (`HiddenPools`), so later steps
+  know the collection's size is itself hidden.
+
+`HiddenIdentityForkCasesTest` holds the regression cases: each swaps one hidden card for another,
+replays the same actions, and fails if a player who can't see that card could tell the two games apart.
+It covers only the cases written for it, so a new effect that reads hidden cards adds its own.
+
 ### 3.6 Tournament System
 
 **Principle:** The server manages multi-game tournament lifecycles as a state machine.
