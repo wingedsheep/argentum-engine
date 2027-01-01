@@ -71,6 +71,9 @@ data class TypeLine(
          */
         private val TYPE_SUBTYPE_SEPARATOR = Regex("[—–]|\\s+-\\s+")
 
+        /** One subtype: a word, except that Time Lord is a single creature type (CR 205.3m). */
+        private val SUBTYPE_WORDS = Regex("""Time Lord(?!\S)|\S+""")
+
         fun parse(typeLineString: String): TypeLine {
             val parts = typeLineString.split(TYPE_SUBTYPE_SEPARATOR).map { it.trim() }
             val typesPart = parts[0]
@@ -90,9 +93,8 @@ data class TypeLine(
             val subtypes = if (CardType.PLANE in cardTypes && !subtypesPart.isNullOrBlank()) {
                 setOf(Subtype(subtypesPart))
             } else subtypesPart
-                ?.split(" ")
-                ?.filter { it.isNotBlank() }
-                ?.map { Subtype(it) }
+                ?.let { SUBTYPE_WORDS.findAll(it) }
+                ?.map { Subtype(it.value) }
                 ?.toSet()
                 ?: emptySet()
 
