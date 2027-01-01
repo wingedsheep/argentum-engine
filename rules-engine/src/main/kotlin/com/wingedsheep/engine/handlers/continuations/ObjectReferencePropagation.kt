@@ -91,7 +91,6 @@ internal fun AnswerContinuation.objectReferences(): ObjectReferenceEnvironment? 
     is ChooseOptionPipelineContinuation -> objectReferences
     is NoteCreatureTypePipelineContinuation -> objectReferences
     is ChoosePileContinuation -> objectReferences
-    is MoveCollectionAuraTargetContinuation -> objectReferences
     is PutOnTopOrBottomContinuation -> objectReferences
     is ReturnFromLinkedExileContinuation -> objectReferences
     is CascadeMayCastContinuation -> objectReferences
@@ -229,7 +228,6 @@ internal fun AnswerContinuation.withObjectReferences(refs: ObjectReferenceEnviro
     is ChooseOptionPipelineContinuation -> copy(objectReferences = refs)
     is NoteCreatureTypePipelineContinuation -> copy(objectReferences = refs)
     is ChoosePileContinuation -> copy(objectReferences = refs)
-    is MoveCollectionAuraTargetContinuation -> copy(objectReferences = refs)
     is PutOnTopOrBottomContinuation -> copy(objectReferences = refs)
     is ReturnFromLinkedExileContinuation -> copy(objectReferences = refs)
     is CascadeMayCastContinuation -> copy(objectReferences = refs)

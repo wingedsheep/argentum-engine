@@ -23,10 +23,10 @@ import io.kotest.matchers.shouldBe
 
 /**
  * A group move to the battlefield that holds an Aura pauses to ask what the Aura enchants
- * (CR 303.4f) and resumes in `MoveCollectionAuraTargetContinuation`. The move's placement and the
+ * (CR 303.4f) and then moves everything at once. The move's placement and the
  * rest of the batch must survive that pause:
  *  - "return them to the battlefield tapped" puts the Auras onto the battlefield tapped too;
- *  - the cards that entered before the pause still report their entry, so their ETB triggers fire;
+ *  - the cards that enter beside an Aura still report their entry, so their ETB triggers fire;
  *  - an Aura with nothing legal to enchant stays in its zone (CR 303.4g) even when an earlier Aura
  *    of the same batch was just attached — it never follows that Aura onto its host.
  */

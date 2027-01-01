@@ -1,6 +1,5 @@
 package com.wingedsheep.engine.handlers.effects.library
 
-import com.wingedsheep.engine.handlers.predicates.EnchantRestriction
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PipelineState
@@ -19,10 +18,8 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.handlers.recordGuessOrPile
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
-import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
 import com.wingedsheep.engine.state.components.combat.AttackingComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.MayLookAtInExileComponent
 import com.wingedsheep.engine.state.components.identity.OwnerComponent
@@ -913,222 +910,6 @@ class MoveCollectionExecutor(
     }
 
     /**
-     * Actually move the cards to the destination zone. Used both for direct moves
-     * and after the player has chosen an order via MoveCollectionOrderContinuation.
-     */
-    internal fun moveCardsToZone(
-        state: GameState,
-        context: EffectContext,
-        cards: List<EntityId>,
-        destination: CardDestination.ToZone,
-        destPlayerId: EntityId,
-        revealed: Boolean = false,
-        moveType: MoveType = MoveType.Default,
-        faceDown: FaceDownMode? = null,
-        noRegenerate: Boolean = false,
-        storeMovedAs: String? = null,
-        underOwnersControl: Boolean = false,
-        revealToSelf: Boolean = true,
-        entryCounterType: com.wingedsheep.sdk.core.CounterType? = null,
-        replacementSourceState: GameState? = null,
-        entersWith: EntersWithCharacteristics? = null,
-        tappedIf: com.wingedsheep.sdk.scripting.GameObjectFilter? = null
-    ): EffectResult {
-        val destZone = destination.zone
-        // The whole batch enters in one event, the Auras placed after their hosts are chosen included.
-        val (entryGroup, state) = if (destZone == Zone.BATTLEFIELD && cards.size > 1) state.newRoutingId() else null to state
-
-        // When moving to battlefield, detect auras that need target selection (Rule 303.4f)
-        if (destZone == Zone.BATTLEFIELD && targetFinder != null) {
-            val auraCards = mutableListOf<EntityId>()
-            val nonAuraCards = mutableListOf<EntityId>()
-
-            for (cardId in cards) {
-                val container = state.getEntity(cardId)
-                val cardComponent = container?.get<CardComponent>()
-                if (cardComponent?.isAura == true && cardId !in context.entryAuraHosts && context.entryCopies[cardId]?.copiedCard == null) {
-                    auraCards.add(cardId)
-                } else {
-                    nonAuraCards.add(cardId)
-                }
-            }
-
-            if (auraCards.isNotEmpty()) {
-                // Move non-auras first, then pause for aura target selection
-                var newState = state
-                val events = mutableListOf<GameEvent>()
-
-                if (nonAuraCards.isNotEmpty()) {
-                    val nonAuraResult = moveCardsToZoneInternal(
-                        newState, context, nonAuraCards, destination, destPlayerId, revealed, moveType, faceDown, noRegenerate, storeMovedAs, underOwnersControl, revealToSelf, entryCounterType, replacementSourceState, entersWith, entryGroup, tappedIf
-                    )
-                    newState = nonAuraResult.state
-                    events.addAll(nonAuraResult.events)
-                }
-
-                // Rule 303.4f: the player putting the Aura onto the battlefield chooses its enchant target.
-                // When underOwnersControl=true the Aura returns to its owner, so the owner picks the target.
-                val firstAuraId = auraCards.first()
-                val actualControllerId = if (underOwnersControl) {
-                    val e = newState.getEntity(firstAuraId)
-                    e?.get<OwnerComponent>()?.playerId ?: e?.get<CardComponent>()?.ownerId ?: destPlayerId
-                } else destPlayerId
-
-                return askAuraTargetForMoveCollection(
-                    state = newState,
-                    events = events,
-                    auraId = firstAuraId,
-                    controllerId = actualControllerId,
-                    destPlayerId = actualControllerId,
-                    remainingAuras = auraCards.drop(1),
-                    sourceId = context.sourceId,
-                    sourceName = context.sourceId?.let { newState.getEntity(it)?.get<CardComponent>()?.name },
-                    underOwnersControl = underOwnersControl,
-                    // The whole batch enters simultaneously: none of it can host these Auras.
-                    excludedHosts = cards,
-                    // "Return them to the battlefield tapped" covers the Auras too (Brought Back).
-                    tapped = destination.placement == ZonePlacement.Tapped ||
-                        destination.placement == ZonePlacement.TappedAndAttacking,
-                    entryGroup = entryGroup
-                )
-            }
-        }
-
-        return moveCardsToZoneInternal(state, context, cards, destination, destPlayerId, revealed, moveType, faceDown, noRegenerate, storeMovedAs, underOwnersControl, revealToSelf, entryCounterType, replacementSourceState, entersWith, entryGroup, tappedIf)
-    }
-
-    /**
-     * Ask the player to choose a target for an Aura entering the battlefield via MoveCollectionEffect.
-     * Per Rule 303.4f, targeting restrictions (hexproof, shroud) do not apply.
-     * If no legal target exists, the Aura stays in its current zone (Rule 303.4g).
-     *
-     * [underOwnersControl] — when true the aura returns under its owner's control; the owner
-     * is the one choosing the enchant target and controlling the battlefield zone.
-     */
-    private fun askAuraTargetForMoveCollection(
-        state: GameState,
-        events: List<GameEvent>,
-        auraId: EntityId,
-        controllerId: EntityId,
-        destPlayerId: EntityId,
-        remainingAuras: List<EntityId>,
-        sourceId: EntityId?,
-        sourceName: String?,
-        underOwnersControl: Boolean = false,
-        excludedHosts: List<EntityId> = emptyList(),
-        tapped: Boolean = false,
-        objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),
-        entryGroup: String? = null
-    ): EffectResult {
-        val cardComponent = state.getEntity(auraId)?.get<CardComponent>()
-        val auraTarget = cardComponent?.let { EnchantRestriction.requirementOf(state, auraId, it, cardRegistry) }
-
-        if (auraTarget == null) {
-            // No aura target defined — skip this aura (leave in current zone)
-            return continueAuraProcessingOrFinish(
-                state, events, remainingAuras, controllerId, destPlayerId, sourceId, sourceName,
-                underOwnersControl, excludedHosts, tapped, objectReferences, entryGroup
-            )
-        }
-
-        val legalTargets = targetFinder!!.findLegalTargets(
-            state = state,
-            requirement = auraTarget,
-            controllerId = controllerId,
-            sourceId = auraId,
-            ignoreTargetingRestrictions = true
-        ).filter { it !in excludedHosts }
-
-        if (legalTargets.isEmpty()) {
-            // No legal targets — Aura stays in current zone per Rule 303.4g
-            return continueAuraProcessingOrFinish(
-                state, events, remainingAuras, controllerId, destPlayerId, sourceId, sourceName,
-                underOwnersControl, excludedHosts, tapped, objectReferences, entryGroup
-            )
-        }
-
-        val auraName = cardComponent.name
-        val requirementInfo = TargetRequirementInfo(
-            index = 0,
-            description = auraTarget.description,
-            minTargets = 1,
-            maxTargets = 1
-        )
-        val decision = { decisionId: String -> ChooseTargetsDecision(
-            id = decisionId,
-            playerId = controllerId,
-            prompt = "Choose what $auraName enchants",
-            context = DecisionContext(
-                sourceId = auraId,
-                sourceName = auraName,
-                phase = DecisionPhase.RESOLUTION
-            ),
-            targetRequirements = listOf(requirementInfo),
-            legalTargets = mapOf(0 to legalTargets)
-        ) }
-
-        val continuation = MoveCollectionAuraTargetContinuation(
-            auraId = auraId,
-            controllerId = controllerId,
-            destPlayerId = destPlayerId,
-            remainingAuras = remainingAuras,
-            sourceId = sourceId,
-            sourceName = sourceName,
-            underOwnersControl = underOwnersControl,
-            excludedHosts = excludedHosts,
-            tapped = tapped,
-            objectReferences = objectReferences,
-            entryGroup = entryGroup
-        )
-
-        return EffectResult.from(state.suspendForDecision(decision, continuation, events))
-    }
-
-    /**
-     * Continue processing remaining auras, or finish if no more. An Aura with no legal host stays
-     * where it is (CR 303.4g) and the next one is asked about; the resumer re-enters here after
-     * each answer.
-     */
-    internal fun continueAuraProcessingOrFinish(
-        state: GameState,
-        events: List<GameEvent>,
-        remainingAuras: List<EntityId>,
-        controllerId: EntityId,
-        destPlayerId: EntityId,
-        sourceId: EntityId?,
-        sourceName: String?,
-        underOwnersControl: Boolean = false,
-        excludedHosts: List<EntityId> = emptyList(),
-        tapped: Boolean = false,
-        objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),
-        entryGroup: String? = null
-    ): EffectResult {
-        if (remainingAuras.isNotEmpty()) {
-            val nextAuraId = remainingAuras.first()
-            val actualControllerId = if (underOwnersControl) {
-                val e = state.getEntity(nextAuraId)
-                e?.get<OwnerComponent>()?.playerId ?: e?.get<CardComponent>()?.ownerId ?: controllerId
-            } else controllerId
-            return askAuraTargetForMoveCollection(
-                state = state,
-                events = events,
-                auraId = nextAuraId,
-                controllerId = actualControllerId,
-                destPlayerId = actualControllerId,
-                remainingAuras = remainingAuras.drop(1),
-                sourceId = sourceId,
-                sourceName = sourceName,
-                underOwnersControl = underOwnersControl,
-                excludedHosts = excludedHosts,
-                tapped = tapped,
-                objectReferences = objectReferences,
-                entryGroup = entryGroup
-            )
-        }
-        return EffectResult.success(state, events)
-    }
-
-    /**
      * Move a single aura from its current zone to the battlefield with AttachedToComponent.
      */
     internal fun moveAuraToBattlefield(
@@ -1159,7 +940,11 @@ class MoveCollectionExecutor(
         return entered to (transition.events + counterEvents)
     }
 
-    private fun moveCardsToZoneInternal(
+    /**
+     * Actually move the cards to the destination zone. Used both for direct moves
+     * and after the player has chosen an order via MoveCollectionOrderContinuation.
+     */
+    internal fun moveCardsToZone(
         state: GameState,
         context: EffectContext,
         cards: List<EntityId>,
@@ -1175,10 +960,11 @@ class MoveCollectionExecutor(
         entryCounterType: com.wingedsheep.sdk.core.CounterType? = null,
         replacementSourceState: GameState? = null,
         entersWith: EntersWithCharacteristics? = null,
-        entryGroup: String? = null,
         tappedIf: com.wingedsheep.sdk.scripting.GameObjectFilter? = null
     ): EffectResult {
         val destZone = destination.zone
+        // The whole batch enters in one event.
+        val (entryGroup, state) = if (destZone == Zone.BATTLEFIELD && cards.size > 1) state.newRoutingId() else null to state
         val events = mutableListOf<GameEvent>()
         // Record the resolving spell/ability as the *cause* of a discard before anything moves, so
         // a card's own zone-change replacement can key off it (Wilt-Leaf Liege: "if a spell or
