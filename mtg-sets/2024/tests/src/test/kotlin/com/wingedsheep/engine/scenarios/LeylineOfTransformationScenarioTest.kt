@@ -8,8 +8,8 @@ import com.wingedsheep.engine.core.KeepHand
 import com.wingedsheep.engine.core.OptionChosenResponse
 import com.wingedsheep.engine.core.PlayerConfig
 import com.wingedsheep.engine.core.SubmitDecision
-import com.wingedsheep.engine.core.YesNoDecision
-import com.wingedsheep.engine.core.YesNoResponse
+import com.wingedsheep.engine.core.SelectCardsDecision
+import com.wingedsheep.engine.core.CardsSelectedResponse
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.mechanics.layers.StateProjector
 import com.wingedsheep.engine.registry.CardRegistry
@@ -274,7 +274,7 @@ class LeylineOfTransformationScenarioTest : FunSpec({
     /**
      * Start a real game through [GameInitializer] with all of [p1Deck] in P1's opening hand and both
      * players keeping, so the CR 103.6 leyline phase is the next thing that happens. Returns the
-     * processor, the state paused on the first leyline yes/no, and the player ids in turn order.
+     * processor, the state paused on the first opening-hand question, and the player ids in turn order.
      */
     fun startLeylinePhase(p1Deck: Deck): Triple<ActionProcessor, GameState, List<EntityId>> {
         val registry = CardRegistry().apply {
@@ -315,11 +315,11 @@ class LeylineOfTransformationScenarioTest : FunSpec({
         val p1 = players[0]
 
         val leylinePrompt = state.pendingDecision
-        leylinePrompt.shouldBeInstanceOf<YesNoDecision>()
+        leylinePrompt.shouldBeInstanceOf<SelectCardsDecision>()
         leylinePrompt.playerId shouldBe p1
 
         val afterYes = processor.process(
-            state, SubmitDecision(p1, YesNoResponse(leylinePrompt.id, true))
+            state, SubmitDecision(p1, CardsSelectedResponse(leylinePrompt.id, leylinePrompt.options))
         ).result
         withClue("Answering the leyline prompt should succeed: ${afterYes.error}") {
             afterYes.error shouldBe null
@@ -352,8 +352,8 @@ class LeylineOfTransformationScenarioTest : FunSpec({
         state.getEntity(leylineId!!)?.get<CastChoicesComponent>()?.chosen?.get(ChoiceSlot.CREATURE_TYPE) shouldBe
             ChoiceValue.TextChoice("Goblin")
 
-        withClue("The leyline phase should be over once the choice is made") {
-            state.pendingDecision shouldBe null
+        withClue("The choice made, the next player is asked about their opening hand") {
+            state.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>().playerId shouldBe players[1]
         }
     }
 
@@ -369,7 +369,7 @@ class LeylineOfTransformationScenarioTest : FunSpec({
         while (state.pendingDecision != null && steps++ < 10) {
             val decision = state.pendingDecision
             val response = when (decision) {
-                is YesNoDecision -> YesNoResponse(decision.id, true)
+                is SelectCardsDecision -> CardsSelectedResponse(decision.id, decision.options)
                 is ChooseOptionDecision -> {
                     sawCreatureTypeChoice = true
                     OptionChosenResponse(decision.id, decision.options.indexOf("Goblin"))
@@ -388,7 +388,7 @@ class LeylineOfTransformationScenarioTest : FunSpec({
             state.pendingDecision shouldBe null
         }
         withClue("Both opening-hand leylines should have made it to the battlefield") {
-            // Sorted: the order the two leylines are asked about follows the shuffled opening hand.
+            // Sorted: the order the two leylines are offered in follows the shuffled opening hand.
             battlefieldNames(state, p1).sorted() shouldBe listOf("Leyline of Transformation", "Test Plain Leyline")
         }
     }

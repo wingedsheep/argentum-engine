@@ -1,0 +1,1 @@
+- #5544 The AI picks all its opening-hand cards in one answer, and uses a card that exiles another from hand (Gemstone Caverns) after the Leylines it could have exiled.

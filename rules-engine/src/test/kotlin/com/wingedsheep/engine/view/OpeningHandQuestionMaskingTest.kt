@@ -1,11 +1,12 @@
 package com.wingedsheep.engine.view
 
 import com.wingedsheep.engine.core.ActionProcessor
-import com.wingedsheep.engine.core.YesNoDecision
+import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
+import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.mayBeginGameOnBattlefield
@@ -13,79 +14,86 @@ import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 
 /**
- * The opening-hand Leyline question (CR 103.6) is about a card in a hidden hand. While it is open
- * and after it is answered, the opponent must not learn which card it is: no name, art or id in
- * the decision status, and no name in the logged answer. The deciding player still sees both.
+ * The opening-hand question (CR 103.6) is about cards in a hidden hand. Every player is asked it
+ * once, so neither the question nor how often it is asked tells the opponent whether the hand holds
+ * a card to use. While it is open and after it is declined, the opponent learns no name, art or id
+ * either. The deciding player sees the cards and what each of them does.
  */
 class OpeningHandQuestionMaskingTest : FunSpec({
-
-    val art = "https://cards.example/test-leyline.jpg"
-
     val leyline = card("Test Leyline") {
         manaCost = "{2}"
         typeLine = "Enchantment"
+        oracleText = "If Test Leyline is in your opening hand, you may begin the game with it on the battlefield."
         mayBeginGameOnBattlefield()
     }
 
-    /** A game paused on player 1's Leyline question, with the card's art stamped. */
-    fun askedAboutLeyline(): Pair<GameTestDriver, EntityId> {
+    /** A game about to ask player 1 about an opening hand with [leylines] Test Leylines in it. */
+    fun openingHandWith(leylines: Int): GameTestDriver {
         val d = GameTestDriver().apply {
             registerCards(TestCards.all + leyline)
-            initGame(Deck.of("Test Leyline" to 1, "Island" to 39), Deck.of("Island" to 40), skipMulligans = true)
+            initGame(Deck.of("Island" to 40), Deck.of("Island" to 40), skipMulligans = true)
         }
-        var s = d.state
-        val library = ZoneKey(d.player1, Zone.LIBRARY)
-        val hand = ZoneKey(d.player1, Zone.HAND)
-        val card = s.getLibrary(d.player1).firstOrNull { s.getEntity(it)?.get<CardComponent>()?.name == "Test Leyline" }
-        if (card != null) {
-            val outgoing = s.getHand(d.player1).first()
-            s = s.removeFromZone(library, card).addToZone(hand, card)
-                .removeFromZone(hand, outgoing).addToZone(library, outgoing)
+        repeat(leylines) {
+            val outgoing = d.state.getHand(d.player1).first()
+            d.putCardInHand(d.player1, "Test Leyline")
+            d.replaceState(d.state.removeFromZone(ZoneKey(d.player1, Zone.HAND), outgoing)
+                .addToZone(ZoneKey(d.player1, Zone.LIBRARY), outgoing))
         }
-        val leylineId = s.getHand(d.player1).first { s.getEntity(it)?.get<CardComponent>()?.name == "Test Leyline" }
-        s = s.updateEntity(leylineId) { it.with(it.get<CardComponent>()!!.copy(imageUri = art)) }
-        d.replaceState(ActionProcessor(d.services).beginGame(s).state)
-        d.pendingDecision.shouldBeInstanceOf<YesNoDecision>()
-        return d to leylineId
+        d.replaceState(ActionProcessor(d.services).beginGame(d.state).state)
+        return d
     }
 
-    test("the opponent's decision status names no card, shows no art and carries no id") {
-        val (d, leylineId) = askedAboutLeyline()
+    fun GameTestDriver.leylinesInHand() =
+        state.getHand(player1).filter { state.getEntity(it)?.get<CardComponent>()?.name == "Test Leyline" }
+
+    fun logFor(events: List<com.wingedsheep.engine.core.GameEvent>, viewer: EntityId) =
+        ClientEventTransformer.transform(events, viewer).filterIsInstance<ClientEvent.DecisionMade>().map { it.description }
+
+    test("the opponent sees the same questions and the same answers with zero, one or two cards to use") {
+        /** All the opponent is shown from the first question to the first upkeep, when nothing is used. */
+        fun seenByOpponent(leylines: Int): List<Any?> {
+            val d = openingHandWith(leylines)
+            d.leylinesInHand().size shouldBe leylines
+            val enricher = DecisionEnricher(d.cardRegistry)
+            val seen = mutableListOf<Any?>()
+            while (true) {
+                val decision = d.pendingDecision ?: break
+                val asked = if (decision.playerId == d.player1) "player 1" else "player 2"
+                val status = enricher.opponentDecisionStatus(decision, d.state, d.player2)
+                seen.add(listOf(asked, status.decisionType, status.displayText, status.sourceName, status.sourceId, status.sourceImageUri))
+                val result = d.submitCardSelection(decision.playerId, emptyList())
+                result.error shouldBe null
+                seen.add(logFor(result.events, d.player2))
+            }
+            d.state.step shouldBe Step.UPKEEP
+            return seen
+        }
+
+        val withNone = seenByOpponent(0)
+        withNone.filterIsInstance<List<*>>().count { it.firstOrNull() == "player 1" } shouldBe 1
+        seenByOpponent(1) shouldBe withNone
+        seenByOpponent(2) shouldBe withNone
+    }
+
+    test("the decider is offered each card with its own text; nobody else is shown that text") {
+        val d = openingHandWith(2)
         val enricher = DecisionEnricher(d.cardRegistry)
+        fun shownTo(viewer: EntityId) = enricher.enrich(d.pendingDecision!!, d.state, viewer).shouldBeInstanceOf<SelectCardsDecision>()
 
-        val status = enricher.opponentDecisionStatus(d.pendingDecision!!, d.state, d.player2)
-        status.sourceName shouldBe null
-        status.sourceImageUri shouldBe null
-        status.sourceId shouldBe null
-
-        val ownStatus = enricher.opponentDecisionStatus(d.pendingDecision!!, d.state, d.player1)
-        ownStatus.sourceName shouldBe "Test Leyline"
-        ownStatus.sourceId shouldBe leylineId
+        shownTo(d.player1).options shouldBe d.leylinesInHand()
+        shownTo(d.player1).optionHints shouldBe d.leylinesInHand().associateWith { leyline.oracleText }
+        shownTo(d.player2).optionHints shouldBe emptyMap()
+        shownTo(d.player2).context.sourceId shouldBe null
     }
 
-    test("the opponent is sent the question without the card's name; its owner still sees it") {
-        val (d, _) = askedAboutLeyline()
-        val enricher = DecisionEnricher(d.cardRegistry)
-
-        enricher.enrich(d.pendingDecision!!, d.state, d.player2).context.sourceName shouldBe null
-        enricher.enrich(d.pendingDecision!!, d.state, d.player1).context.sourceName shouldBe "Test Leyline"
-    }
-
-    test("declining logs no card name for the opponent; the decider's own log still names it") {
-        val (d, _) = askedAboutLeyline()
-        val result = d.submitYesNo(d.player1, false)
+    test("declining logs no card name for the opponent") {
+        val d = openingHandWith(1)
+        val result = d.submitCardSelection(d.player1, emptyList())
         result.error shouldBe null
-
-        fun logFor(viewer: EntityId) = ClientEventTransformer.transform(result.events, viewer)
-            .filterIsInstance<ClientEvent.DecisionMade>().single().description
-
-        logFor(d.player2) shouldBe "Opponent: Chose No"
-        logFor(d.player2) shouldNotContain "Test Leyline"
-        logFor(d.player1) shouldContain "(Test Leyline) Chose No"
+        logFor(result.events, d.player2).forEach { it shouldNotContain "Test Leyline" }
     }
 })

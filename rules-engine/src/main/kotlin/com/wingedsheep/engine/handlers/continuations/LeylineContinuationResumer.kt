@@ -3,6 +3,7 @@ package com.wingedsheep.engine.handlers.continuations
 import com.wingedsheep.engine.state.components.identity.entryChoices
 import com.wingedsheep.engine.core.BeginFirstTurnContinuation
 import com.wingedsheep.engine.core.CardsRevealedEvent
+import com.wingedsheep.engine.core.CardsSelectedResponse
 import com.wingedsheep.engine.core.DecisionResponse
 import com.wingedsheep.engine.core.EffectProgram
 import com.wingedsheep.engine.core.EngineServices
@@ -10,10 +11,11 @@ import com.wingedsheep.engine.core.ExecutionResult
 import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.core.LeylineDecisionContinuation
 import com.wingedsheep.engine.core.LeylinePhaseContinuation
+import com.wingedsheep.engine.core.OpeningHandDecisionContinuation
 import com.wingedsheep.engine.core.OptionChosenResponse
-import com.wingedsheep.engine.core.Outcome
 import com.wingedsheep.engine.core.ProgramOrigin
 import com.wingedsheep.engine.core.RestartAgendaContinuation
+import com.wingedsheep.engine.core.TakeOpeningHandActionsContinuation
 import com.wingedsheep.engine.core.YesNoResponse
 import com.wingedsheep.engine.core.ZoneChangeEvent
 import com.wingedsheep.engine.handlers.EffectContext
@@ -33,32 +35,28 @@ import com.wingedsheep.sdk.scripting.EntersWithChoice
 import com.wingedsheep.sdk.scripting.effects.Effect
 
 /**
- * Resumes [LeylineDecisionContinuation] frames: the per-card yes/no walk through every
- * player's opening hand that runs once mulligans and bottoming are done.
+ * Resumes the opening-hand phase that runs once mulligans and bottoming are done (CR 103.6).
  *
- * On each resume the resumer:
- *  1. Pops the leyline card off the deciding player's `pendingLeylineCardIds` list.
- *  2. If the player answered yes, routes the card from hand to battlefield through
- *     [ZoneTransitionService] so the standard zone-change pipeline (controller assignment,
- *     [com.wingedsheep.engine.handlers.effects.PermanentEntryTracker], ETB replacements
- *     from other on-battlefield permanents, ZoneChangeEvent emission) fires, then pauses for the
- *     card's own [EntersWithChoice] replacement if it has one (Leyline of Transformation:
- *     "As this enchantment enters, choose a creature type"), entering with any printed counters and
- *     then running the card's "if you do" rider (Gemstone Caverns: a luck counter, then "exile a
- *     card from your hand").
- *  3. Looks for the next leyline decision via [com.wingedsheep.engine.handlers.MulliganHandler.getNextLeylineChoice].
- *     If one exists, pauses with the next [com.wingedsheep.engine.core.YesNoDecision]; otherwise
- *     advances from UNTAP into the first turn via `turnManager.advanceStep`, the same call the
- *     mulligan handlers make when no one has a leyline.
- *
- * Step 3 also runs from the auto-resumed [LeylinePhaseContinuation], which step 2 parks beneath
- * the as-enters choice so the walk survives that pause.
+ *  1. [OpeningHandDecisionContinuation]: the player's picks are queued as a
+ *     [TakeOpeningHandActionsContinuation].
+ *  2. [TakeOpeningHandActionsContinuation]: each card is revealed and its payoff run, or routed from
+ *     hand to battlefield through [ZoneTransitionService] so the standard zone-change pipeline
+ *     (controller assignment, [com.wingedsheep.engine.handlers.effects.PermanentEntryTracker], ETB
+ *     replacements from other on-battlefield permanents, ZoneChangeEvent emission) fires. The
+ *     latter enters with any printed counters, pauses for the card's own [EntersWithChoice]
+ *     replacement if it has one (Leyline of Transformation: "As this enchantment enters, choose a
+ *     creature type"), then runs its "if you do" rider (Gemstone Caverns: "exile a card from your
+ *     hand").
+ *  3. [LeylinePhaseContinuation], parked beneath both: asks the next player through
+ *     [com.wingedsheep.engine.handlers.MulliganHandler.askNextOpeningHandQuestion], or begins the
+ *     first turn when everyone has answered.
  */
 class LeylineContinuationResumer(
     private val services: EngineServices
 ) : ContinuationResumerModule, AutoResumerModule {
 
     override fun resumers(): List<ContinuationResumer<*>> = listOf(
+        resumer(OpeningHandDecisionContinuation::class, ::resumeOpeningHandDecision),
         resumer(LeylineDecisionContinuation::class, ::resumeLeylineDecision),
         resumer(RestartAgendaContinuation::class, ::resumeRestartAgenda)
     )
@@ -79,6 +77,9 @@ class LeylineContinuationResumer(
         autoResumer(LeylinePhaseContinuation::class) { state, _, events, checkForMore ->
             continueLeylinePhase(state, events, checkForMore)
         },
+        autoResumer(TakeOpeningHandActionsContinuation::class) { state, continuation, events, checkForMore ->
+            takeNextOpeningHandAction(state, continuation, events, checkForMore)
+        },
         autoResumer(BeginFirstTurnContinuation::class) { state, _, events, checkForMore ->
             mergeAndContinue(
                 services.mulliganHandler.startFirstTurn(state, emptyList(), services.turnManager, untapStep = true),
@@ -86,6 +87,25 @@ class LeylineContinuationResumer(
             )
         }
     )
+
+    private fun resumeOpeningHandDecision(
+        state: GameState,
+        continuation: OpeningHandDecisionContinuation,
+        response: DecisionResponse,
+        checkForMore: CheckForMore
+    ): ExecutionResult {
+        if (response !is CardsSelectedResponse) {
+            return ExecutionResult.error(state, "Expected a card selection for the opening-hand question")
+        }
+        val playerId = continuation.playerId
+        val answered = state.updateEntity(playerId) { container ->
+            val mullState = container.get<MulliganStateComponent>() ?: MulliganStateComponent()
+            container.with(mullState.copy(openingHandAsked = true, pendingLeylineCardIds = emptyList()))
+        }
+        return checkForMore(
+            answered.pushContinuation(TakeOpeningHandActionsContinuation(playerId, response.selectedCards)), emptyList()
+        )
+    }
 
     private fun resumeLeylineDecision(
         state: GameState,
@@ -96,32 +116,34 @@ class LeylineContinuationResumer(
         if (response !is YesNoResponse) {
             return ExecutionResult.error(state, "Expected yes/no response for leyline decision")
         }
-
-        var newState = state
-        val events = mutableListOf<GameEvent>()
-
-        // Drop this card from the deciding player's pending list — whether the player said
-        // yes or no, the choice for this specific card is resolved.
-        val mullState = newState.getEntity(continuation.playerId)?.get<MulliganStateComponent>()
-        if (mullState != null) {
-            val updated = mullState.copy(
-                pendingLeylineCardIds = mullState.pendingLeylineCardIds.filter { it != continuation.leylineCardId }
-            )
-            newState = newState.updateEntity(continuation.playerId) { container ->
-                container.with(updated)
-            }
+        val playerId = continuation.playerId
+        // Whether the player said yes or no, the choice for this specific card is resolved.
+        var next = state.updateEntity(playerId) { container ->
+            val mullState = container.get<MulliganStateComponent>() ?: return@updateEntity container
+            container.with(mullState.copy(pendingLeylineCardIds = mullState.pendingLeylineCardIds - continuation.leylineCardId))
         }
-
-        val revealEffect = openingHandRevealOf(newState, continuation.leylineCardId)
-        if (response.choice && revealEffect != null) {
-            return revealFromOpeningHand(newState, continuation, revealEffect, checkForMore)
-        }
-
+        // A game saved before the phase was parked beneath its questions has to pick it up here.
+        if (next.peekContinuation() != LeylinePhaseContinuation) next = next.pushContinuation(LeylinePhaseContinuation)
         if (response.choice) {
-            return beginOnBattlefield(newState, continuation, events, checkForMore)
+            next = next.pushContinuation(TakeOpeningHandActionsContinuation(playerId, listOf(continuation.leylineCardId)))
         }
+        return checkForMore(next, emptyList())
+    }
 
-        return continueLeylinePhase(newState, events, checkForMore)
+    private fun takeNextOpeningHandAction(
+        state: GameState,
+        continuation: TakeOpeningHandActionsContinuation,
+        events: List<GameEvent>,
+        checkForMore: CheckForMore
+    ): ExecutionResult {
+        val playerId = continuation.playerId
+        val hand = state.getHand(playerId)
+        val left = continuation.cardIds.dropWhile { it !in hand }
+        val cardId = left.firstOrNull() ?: return checkForMore(state, events)
+        val parked = state.pushContinuation(continuation.copy(cardIds = left.drop(1)))
+        val reveal = openingHandRevealOf(parked, cardId)
+        return if (reveal != null) revealFromOpeningHand(parked, playerId, cardId, reveal, events, checkForMore)
+            else beginOnBattlefield(parked, playerId, cardId, events, checkForMore)
     }
 
     /**
@@ -130,46 +152,47 @@ class LeylineContinuationResumer(
      * its entry. Owner == controller for these starts; the card already exists with its
      * CardComponent + OwnerComponent (it was instantiated at init).
      *
-     * The rest of the walk is queued as frames rather than run inline, so that a pause anywhere
-     * resumes it in order: [LeylinePhaseContinuation] at the bottom, the card's "if you do" rider
-     * ([BeginOnBattlefield.then], an [EffectProgram] with the card as source and its owner as
-     * controller) above it, and the card's own as-enters choice, if it has one, on top — the choice
+     * What follows is queued as frames rather than run inline, so that a pause anywhere resumes it in
+     * order: the rest of the walk already waits at the bottom of [state]'s stack, then the card's "if
+     * you do" rider ([BeginOnBattlefield.then], an [EffectProgram] with the card as source and its
+     * owner as controller), and the card's own as-enters choice, if it has one, on top — the choice
      * is part of the entry, so it is made before the rider runs. With no choice, the frames are
      * drained at once.
      */
     private fun beginOnBattlefield(
         state: GameState,
-        continuation: LeylineDecisionContinuation,
+        playerId: EntityId,
+        cardId: EntityId,
         events: List<GameEvent>,
         checkForMore: CheckForMore
     ): ExecutionResult {
-        val start = beginOnBattlefieldOf(state, continuation.leylineCardId)
+        val start = beginOnBattlefieldOf(state, cardId)
         val transition = services.zones.moveToZone(
             state = state,
-            entityId = continuation.leylineCardId,
+            entityId = cardId,
             destinationZone = Zone.BATTLEFIELD,
             options = ZoneEntryOptions(
-                controllerId = continuation.playerId,
+                controllerId = playerId,
                 entryCounters = start?.counters.orEmpty().map { (type, count) ->
                     SuppliedEntryCounter(counterType = type, count = count)
                 },
-                entryCounterSourceId = continuation.leylineCardId,
-                entryCounterEffectControllerId = continuation.playerId,
+                entryCounterSourceId = cardId,
+                entryCounterEffectControllerId = playerId,
             )
         )
         val allEvents = events + transition.events
 
-        var parked = transition.state.pushContinuation(LeylinePhaseContinuation)
+        var parked = transition.state
         start?.then?.let { rider ->
-            val context = EffectContext(sourceId = continuation.leylineCardId, controllerId = continuation.playerId)
+            val context = EffectContext(sourceId = cardId, controllerId = playerId)
             parked = parked.pushContinuation(
                 EffectProgram.queued(listOf(rider), context, ProgramOrigin.BuiltBy("BeginOnBattlefield", null))
             )
         }
 
         pauseForEntersWithChoice(
-            parked, continuation.playerId, continuation.leylineCardId, transition.events
-        )?.let { return it }
+            parked, playerId, cardId, transition.events
+        )?.let { return ExecutionResult.propagatePause(it.state, events + it.events) }
         return checkForMore(parked, allEvents)
     }
 
@@ -185,9 +208,8 @@ class LeylineContinuationResumer(
      * entry [ZoneChangeEvent]. The settle boundary runs trigger detection over a paused resume's
      * events, so carrying it would fire every enters-the-battlefield trigger twice.
      *
-     * The caller ([beginOnBattlefield]) has already parked the rest of the walk beneath [state]'s
-     * top — the card's rider, then [LeylinePhaseContinuation] — so it resumes once the choice (and
-     * any chained choice) resolves.
+     * The card's rider and the rest of the walk already wait on [state]'s stack, so they resume once
+     * the choice (and any chained choice) resolves.
      *
      * @return the paused result, or `null` when the card has no as-enters choice (or it can't be
      *   presented) and the walk should simply continue.
@@ -240,59 +262,43 @@ class LeylineContinuationResumer(
      * its owner as controller. The payoff is normally a delayed trigger, which CR 603.7a lets a
      * player action create.
      *
-     * A [LeylinePhaseContinuation] is parked beneath the payoff so that, should it ever pause for a
-     * decision, the opening-hand walk resumes once it finishes; when it completes synchronously
-     * the park is popped again and the walk continues inline.
+     * The rest of the walk already waits on [state]'s stack, so it goes on after the payoff even
+     * should that ever pause for a decision.
      */
     private fun revealFromOpeningHand(
         state: GameState,
-        continuation: LeylineDecisionContinuation,
+        playerId: EntityId,
+        cardId: EntityId,
         effect: Effect,
+        before: List<GameEvent>,
         checkForMore: CheckForMore
     ): ExecutionResult {
-        val card = state.getEntity(continuation.leylineCardId)?.get<CardComponent>()
+        val card = state.getEntity(cardId)?.get<CardComponent>()
+        val name = card?.name ?: "Unknown"
         val revealed = CardsRevealedEvent(
-            revealingPlayerId = continuation.playerId,
-            cardIds = listOf(continuation.leylineCardId),
-            cardNames = listOf(continuation.cardName),
+            revealingPlayerId = playerId,
+            cardIds = listOf(cardId),
+            cardNames = listOf(name),
             imageUris = listOf(card?.imageUri),
-            source = continuation.cardName,
+            source = name,
             revealToSelf = false
         )
-        val context = EffectContext(
-            sourceId = continuation.leylineCardId,
-            controllerId = continuation.playerId
-        )
         val result = services.effectExecutorRegistry
-            .execute(state.pushContinuation(LeylinePhaseContinuation), effect, context)
+            .execute(state, effect, EffectContext(sourceId = cardId, controllerId = playerId))
             .orNothing()
             .toExecutionResult()
-        val events = listOf<GameEvent>(revealed) + result.events
-        if (result.outcome is Outcome.Paused) return result.copy(events = events)
-        val (_, unparked) = result.state.popContinuation()
-        return continueLeylinePhase(unparked, events, checkForMore)
+        return mergeAndContinue(result, before + revealed, checkForMore)
     }
 
-    /**
-     * Ask the next player's leyline yes/no, or finish the phase. Shared by the yes/no resumer and
-     * by the [LeylinePhaseContinuation] auto-resume that picks the walk back up after an as-enters
-     * choice interrupted it.
-     */
+    /** Ask the next player about their opening hand, or finish the phase. */
     private fun continueLeylinePhase(
         state: GameState,
         events: List<GameEvent>,
         checkForMore: CheckForMore
     ): ExecutionResult {
-        val nextLeyline = services.mulliganHandler.getNextLeylineChoice(state)
-        if (nextLeyline != null) {
-            val (nextPlayerId, nextCardId) = nextLeyline
-            val result = services.mulliganHandler.createLeylineDecision(state, nextPlayerId, nextCardId)
-            if (result != null) {
-                return ExecutionResult.propagatePause(result.state, events + result.events)
-            }
+        services.mulliganHandler.askNextOpeningHandQuestion(state)?.let { asked ->
+            return ExecutionResult.propagatePause(asked.state, events + asked.events)
         }
-
-        // No more leyline prompts: the game begins, exactly as it does when no one has a leyline.
         return mergeAndContinue(
             services.mulliganHandler.beginFirstTurn(state, emptyList(), services.turnManager),
             events, checkForMore

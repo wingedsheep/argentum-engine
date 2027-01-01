@@ -4,6 +4,7 @@ import com.wingedsheep.engine.view.ClientStateTransformer
 import com.wingedsheep.gameserver.ScenarioTestBase
 import com.wingedsheep.gameserver.session.GameSession
 import com.wingedsheep.gameserver.session.PlayerSession
+import com.wingedsheep.gameserver.session.passEmptyOpeningHands
 import com.wingedsheep.gameserver.session.SpectatorSeat
 import com.wingedsheep.gameserver.session.SpectatorStateBuilder
 import com.wingedsheep.sdk.model.EntityId
@@ -39,6 +40,7 @@ class CompactReplayReconstructionTest : ScenarioTestBase() {
             // Leave the mulligan phase (first keep bottoms nothing).
             session.keepHand(p1)
             session.keepHand(p2)
+            session.passEmptyOpeningHands()
 
             // Drive several turns purely by passing priority. Draws at each turn are seed-driven, so
             // this still exercises RNG threading and per-turn entity creation — exactly what would

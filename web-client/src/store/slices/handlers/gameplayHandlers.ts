@@ -775,7 +775,7 @@ function processStateUpdate(
   const autoAnswer = autoAnswerFor(
     msg.pendingDecision,
     msg.autoAnswer,
-    getPreferences().gameplay.forcedChoices,
+    getPreferences().gameplay,
     msg.autoAnswerPublic === true
   )
 

@@ -234,6 +234,7 @@ private class ReplayEngine(
             teams = setup.teams,
             seed = setup.seed,
             preserveGraveyardOrder = setup.preserveGraveyardOrder,
+            openingHandQuestionPerCard = setup.openingHandQuestionPerCard,
             shuffledDeckIds = replay.version >= CompactReplay.SHUFFLED_DECK_IDS_VERSION,
             shuffledTeamSeats = replay.version >= CompactReplay.SHUFFLED_TEAM_SEATS_VERSION,
         )

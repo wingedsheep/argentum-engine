@@ -822,6 +822,7 @@ class GameSession(
         replaySetup = com.wingedsheep.gameserver.replay.ReplaySetup(
             seed = result.seed,
             preserveGraveyardOrder = result.state.preserveGraveyardOrder,
+            openingHandQuestionPerCard = config.openingHandQuestionPerCard,
             format = engineFormat,
             attackMode = attackMode,
             playingForAnte = config.playingForAnte,

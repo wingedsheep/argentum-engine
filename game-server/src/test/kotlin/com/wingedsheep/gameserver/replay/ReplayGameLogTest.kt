@@ -3,6 +3,7 @@ package com.wingedsheep.gameserver.replay
 import com.wingedsheep.gameserver.ScenarioTestBase
 import com.wingedsheep.gameserver.session.GameSession
 import com.wingedsheep.gameserver.session.PlayerSession
+import com.wingedsheep.gameserver.session.passEmptyOpeningHands
 import com.wingedsheep.sdk.model.EntityId
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -32,6 +33,7 @@ class ReplayGameLogTest : ScenarioTestBase() {
         session.startGame()
         session.keepHand(human)
         session.keepHand(ai)
+        session.passEmptyOpeningHands()
         repeat(40) {
             val state = session.getStateForTesting() ?: return@repeat
             if (state.gameOver) return@repeat

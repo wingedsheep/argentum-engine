@@ -67,6 +67,7 @@ object ArenaGameRunner {
         recordActionStream: Boolean = false,
         featureCollector: ArenaFeatureCollector? = null,
         preserveGraveyardOrder: Boolean? = null,
+        openingHandQuestionPerCard: Boolean = false,
         /** Wall-clock cap; null for none. Nondeterministic — see [TableGameRunner.play]. */
         gameTimeout: Duration? = null,
     ): ArenaGameOutcome {
@@ -82,6 +83,7 @@ object ArenaGameRunner {
             recordActionStream = recordActionStream,
             featureCollector = featureCollector,
             preserveGraveyardOrder = preserveGraveyardOrder,
+            openingHandQuestionPerCard = openingHandQuestionPerCard,
             gameTimeout = gameTimeout,
         )
         return ArenaGameOutcome(

@@ -846,6 +846,7 @@ class DecisionResponder(
             ?.answer as? ContestedRetargetContinuation)?.let { return respondOptionalRetarget(state, decision, playerId, it) }
 
         val sourceChoice = (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }?.answer
+        if (sourceChoice is OpeningHandDecisionContinuation) return respondOpeningHand(state, decision, playerId)
         if (min == 0 && max == 1 && isImmediateCastOrCopy(state, sourceChoice, options)) {
             // A spell must be payable now, and a copy can be worse than entering unchanged.
             // Decline wins ties, including a cast that failed and left its card in exile.
@@ -1457,6 +1458,28 @@ class DecisionResponder(
             return countsByName(branch.then, key) || branch.otherwise?.let { countsByName(it, key) } == true
         }
         return effect is com.wingedsheep.sdk.scripting.effects.CompositeEffect && effect.effects.any { countsByName(it, key) }
+    }
+
+    /**
+     * Which cards to begin the game with, or to reveal (CR 103.6): each one that leaves us no worse
+     * off given the ones already picked. One with an "if you do" goes last, so that Gemstone
+     * Caverns exiles a card from a hand the Leylines have already left.
+     */
+    private fun respondOpeningHand(state: GameState, decision: SelectCardsDecision, playerId: EntityId): DecisionResponse {
+        fun score(picks: List<EntityId>) =
+            evaluateChoice(state, simulator.simulateDecision(state, CardsSelectedResponse(decision.id, picks)), playerId)
+        fun hasRider(id: EntityId) = state.getEntity(id)?.get<CardComponent>()
+            ?.let { simulator.cardRegistry.getCard(it.cardDefinitionId) }?.script?.beginOnBattlefield?.then != null
+        var picks = emptyList<EntityId>()
+        var best = score(picks)
+        for (id in decision.options.sortedBy(::hasRider)) {
+            val value = score(picks + id)
+            if (value >= best) {
+                picks = picks + id
+                best = value
+            }
+        }
+        return CardsSelectedResponse(decision.id, picks)
     }
 
     /** Prefer the smallest legal selection, honoring reductions such as “discard two unless one is a creature.” */

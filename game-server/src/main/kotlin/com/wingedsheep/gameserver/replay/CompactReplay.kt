@@ -238,6 +238,14 @@ data class ReplaySetup(
     val playingForAnte: Boolean = false,
     val planarDeck: List<String> = emptyList(),
     val schemeDeck: List<String> = emptyList(),
+    /**
+     * Whether the game asked about opening hands once per qualifying card and skipped everyone else
+     * ([com.wingedsheep.engine.core.GameConfig.openingHandQuestionPerCard]). Absent, so true, in
+     * replays recorded before every player was asked one question, whose actions answer the old
+     * ones. Kept on the setup rather than gated on [CompactReplay.version], which a game that
+     * outlives a deploy has stamped by the build that finishes it.
+     */
+    val openingHandQuestionPerCard: Boolean = true,
 )
 
 /** Flattened, serializable form of [com.wingedsheep.engine.core.PlayerConfig]. */

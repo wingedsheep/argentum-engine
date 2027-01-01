@@ -12,9 +12,12 @@
  * that a question the server marks public (`autoAnswerPublic`: everyone can see it has one answer,
  * like Flametongue Kavu's trigger with no other creature in play) is answered at once in both, since
  * a pause there hides nothing.
+ *
+ * Every game opens by asking each player about their opening hand. A player with no card to use sees
+ * neither the question nor a notice, unless they turned on `emptyOpeningHandPrompt`. The pause stays.
  */
 import type { ClientGameState, DecisionResponse, EntityId, PendingDecision } from '@/types'
-import type { ForcedChoiceMode } from '@/store/preferencesStore'
+import type { Preferences } from '@/store/preferencesStore'
 import { createSubmitActionMessage } from '@/types'
 import { decisionInteractionEpoch } from '@/network/liveAction'
 import { getWebSocket } from '../shared'
@@ -60,6 +63,8 @@ export interface AutoAnswer {
   readonly response: DecisionResponse
   /** Answer without the human-like pause: the player chose "instant", or the forcedness is public. */
   readonly immediate: boolean
+  /** Answer without a notice: every game asks this, and the player has nothing to learn from it. */
+  readonly silent: boolean
 }
 
 /** The short "answered for you" notice shown to the decider. */
@@ -76,12 +81,21 @@ export interface AutoAnswerNotice {
 export function autoAnswerFor(
   pendingDecision: PendingDecision | null | undefined,
   response: DecisionResponse | null | undefined,
-  mode: ForcedChoiceMode,
+  preferences: Pick<Preferences['gameplay'], 'forcedChoices' | 'emptyOpeningHandPrompt'>,
   isPublic: boolean = false
 ): AutoAnswer | null {
-  if (mode === 'ask' || !pendingDecision || !response) return null
+  if (!pendingDecision || !response) return null
   if (response.decisionId !== pendingDecision.id) return null
-  return { decision: pendingDecision, response, immediate: mode === 'instant' || isPublic }
+  const emptyOpeningHand =
+    pendingDecision.type === 'SelectCardsDecision' && pendingDecision.openingHand === true && pendingDecision.options.length === 0
+  const ask = emptyOpeningHand ? preferences.emptyOpeningHandPrompt : preferences.forcedChoices === 'ask'
+  if (ask) return null
+  return {
+    decision: pendingDecision,
+    response,
+    immediate: preferences.forcedChoices === 'instant' || isPublic,
+    silent: emptyOpeningHand,
+  }
 }
 
 let scheduled: { decisionId: string; handle: ReturnType<typeof setTimeout> } | null = null
@@ -119,6 +133,7 @@ export function scheduleAutoAnswer(auto: AutoAnswer | null, set: SetState, get: 
         epoch
       )
     )
+    if (auto.silent) return
     set({
       autoAnswerNotice: {
         key: Date.now(),

@@ -6,8 +6,8 @@ import com.wingedsheep.engine.core.GameInitializer
 import com.wingedsheep.engine.core.KeepHand
 import com.wingedsheep.engine.core.PlayerConfig
 import com.wingedsheep.engine.core.SubmitDecision
-import com.wingedsheep.engine.core.YesNoDecision
-import com.wingedsheep.engine.core.YesNoResponse
+import com.wingedsheep.engine.core.SelectCardsDecision
+import com.wingedsheep.engine.core.CardsSelectedResponse
 import com.wingedsheep.engine.handlers.effects.LifeGainModifiers
 import com.wingedsheep.engine.mechanics.layers.ContinuousEffectSourceComponent
 import com.wingedsheep.engine.mechanics.layers.StateProjector
@@ -225,13 +225,13 @@ class LeylineOfHopeScenarioTest : ScenarioTestBase() {
                     it.state
                 }
                 val afterP2Keep = processor.process(state, KeepHand(p2Id)).result
-                withClue("P2 KeepHand should pause for the leyline yes/no: ${afterP2Keep.error}") {
+                withClue("P2 KeepHand should pause for the opening-hand question: ${afterP2Keep.error}") {
                     afterP2Keep.error shouldBe null
                 }
                 state = afterP2Keep.state
 
                 val leylineDecision = state.pendingDecision
-                leylineDecision.shouldBeInstanceOf<YesNoDecision>()
+                leylineDecision.shouldBeInstanceOf<SelectCardsDecision>()
                 withClue("The leyline prompt should be addressed to the player who owns the leyline (P1)") {
                     leylineDecision.playerId shouldBe p1Id
                 }
@@ -239,12 +239,16 @@ class LeylineOfHopeScenarioTest : ScenarioTestBase() {
                 // Answer yes — Leyline of Hope should move to P1's battlefield.
                 val afterYes = processor.process(
                     state,
-                    SubmitDecision(p1Id, YesNoResponse(leylineDecision.id, true))
+                    SubmitDecision(p1Id, CardsSelectedResponse(leylineDecision.id, leylineDecision.options))
                 ).result
                 withClue("Submitting yes should succeed: ${afterYes.error}") {
                     afterYes.error shouldBe null
                 }
                 state = afterYes.state
+                // P2 has nothing to use, and is asked all the same.
+                val p2Question = state.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>()
+                p2Question.playerId shouldBe p2Id
+                state = processor.process(state, SubmitDecision(p2Id, CardsSelectedResponse(p2Question.id, emptyList()))).result.state
 
                 val battlefield = state.getZone(ZoneKey(p1Id, Zone.BATTLEFIELD))
                 val leylineId = battlefield.firstOrNull { id ->
@@ -302,16 +306,20 @@ class LeylineOfHopeScenarioTest : ScenarioTestBase() {
                 state = processor.process(state, KeepHand(p2Id)).result.state
 
                 val leylineDecision = state.pendingDecision
-                leylineDecision.shouldBeInstanceOf<YesNoDecision>()
+                leylineDecision.shouldBeInstanceOf<SelectCardsDecision>()
 
                 val afterNo = processor.process(
                     state,
-                    SubmitDecision(p1Id, YesNoResponse(leylineDecision.id, false))
+                    SubmitDecision(p1Id, CardsSelectedResponse(leylineDecision.id, emptyList()))
                 ).result
                 withClue("Submitting no should succeed: ${afterNo.error}") {
                     afterNo.error shouldBe null
                 }
                 state = afterNo.state
+                // P2 has nothing to use, and is asked all the same.
+                val p2Question = state.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>()
+                p2Question.playerId shouldBe p2Id
+                state = processor.process(state, SubmitDecision(p2Id, CardsSelectedResponse(p2Question.id, emptyList()))).result.state
 
                 val handHasLeyline = state.getHand(p1Id).any { id ->
                     state.getEntity(id)?.get<CardComponent>()?.name == "Leyline of Hope"

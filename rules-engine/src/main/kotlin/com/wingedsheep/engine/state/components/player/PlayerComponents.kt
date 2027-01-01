@@ -485,17 +485,26 @@ data class MulliganStateComponent(
      *
      * The leyline phase runs once per player after all mulligans and bottoming complete:
      * the engine populates [pendingLeylineCardIds] with the leyline cards currently in this
-     * player's opening hand and walks each one through a yes/no decision. Setting this flag
+     * player's opening hand and asks which of them to use. Setting this flag
      * prevents the phase from being re-initiated if the player draws another leyline card
      * into hand later (per CR 103.6, the opening-hand window closes once the first turn begins).
      */
     val leylinePhaseStarted: Boolean = false,
     /**
-     * Card entity IDs in this player's opening hand that still need a leyline yes/no decision.
-     * Drained as the player resolves each prompt (yes = card moved to battlefield, no = card
-     * stays in hand). The leyline phase for this player is "complete" once the list is empty.
+     * Card entity IDs in this player's opening hand that the opening-hand question will offer.
+     * Cleared once they answer; the cards they picked are carried by the continuation from there.
      */
     val pendingLeylineCardIds: List<EntityId> = emptyList(),
+    /**
+     * This player has answered their one opening-hand question. Every player is asked, with or
+     * without a card to use, so that the question says nothing about their hand.
+     */
+    val openingHandAsked: Boolean = false,
+    /**
+     * Ask one yes/no per qualifying card, and nothing of a player with none, as games did before
+     * the question stopped depending on the hand. Set only to rebuild a replay recorded then.
+     */
+    val openingHandQuestionPerCard: Boolean = false,
     /** Per-player allowance fixed at setup, including [Format.UNLIMITED_MULLIGANS]. */
     val freeMulligans: Int = 0,
     /**
@@ -536,11 +545,6 @@ data class MulliganStateComponent(
      * Record that the player keeps their hand.
      */
     fun keep(): MulliganStateComponent = copy(hasKept = true, extraHands = 0)
-
-    /**
-     * Whether this player still has leyline cards awaiting a yes/no choice.
-     */
-    val hasPendingLeylineChoices: Boolean get() = pendingLeylineCardIds.isNotEmpty()
 }
 
 /**

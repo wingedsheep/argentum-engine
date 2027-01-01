@@ -48,6 +48,9 @@ class FrozenBaselineTest : FunSpec({
             recordActionStream = true,
             // Preserve the historical action stream before owner ordering became a game rule.
             preserveGraveyardOrder = false,
+            // …and from before every player was asked about their opening hand, which here holds
+            // no card to use: the question adds two empty answers and no play.
+            openingHandQuestionPerCard = true,
         )
 
         withClue(

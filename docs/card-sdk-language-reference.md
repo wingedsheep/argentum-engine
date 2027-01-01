@@ -257,10 +257,14 @@ multi-paragraph entry down the same way when you touch it.
 - `mayBeginGameOnBattlefield(onlyIf = null, counters = emptyMap(), then = null)` — the "If this card is in your
   opening hand, you may begin the game with it on the battlefield" ability (CR 103.6a). Reusable across the Leyline
   enchantment cycles and non-"Leyline of X" cards alike (e.g. Leyline Axe). Sets `CardScript.beginOnBattlefield`
-  (a `BeginOnBattlefield`). After all mulligans and bottoming resolve, the engine walks each player in turn order
-  from the active player and presents a yes/no decision per such card in their opening hand; a "yes" routes the
-  card to the battlefield through the standard zone-change pipeline before the first turn begins, a "no" leaves it
-  in hand. The three axes cover the printed variations:
+  (a `BeginOnBattlefield`). After all mulligans and bottoming resolve, the engine walks the players in turn order
+  from the active player and asks each of them exactly one opening-hand question: an ordered `SelectCardsDecision`
+  over the cards in their hand they may use (these and the `revealFromOpeningHand` ones together), zero allowed,
+  each card's own text in `optionHints`. A player with no such card is asked too, over an empty list, so that
+  neither the question nor how often it is asked tells an opponent what the hand holds. The picks are then carried
+  out in the order they were made: this one routes the card to the battlefield through the standard zone-change
+  pipeline before the first turn begins. A card not picked, or no longer in hand when its turn comes, is left where
+  it is. The three axes cover the printed variations:
   - `onlyIf` — offered only while this `Condition` holds, read once as the walk begins with the card's owner as
     controller. The starting player is the active player while the game starts (CR 101.4e), so "and you're
     not the starting player" is `Conditions.IsNotYourTurn`.
@@ -271,7 +275,7 @@ multi-paragraph entry down the same way when you touch it.
   mapOf(CounterType.LUCK to 1), then = Patterns.Hand.exileFromHand(1, EffectTarget.Controller))`.
 - `revealFromOpeningHand(effect)` — "You may reveal this card from your opening hand. If you do, …" (CR 103.6b).
   Sets `CardScript.openingHandReveal`. Offered in the same post-mulligan walk as `mayBeginGameOnBattlefield()`
-  (starting player first, then each other player in turn order; one yes/no per card). A "yes" emits a
+  and through the same question. Picking the card emits a
   `CardsRevealedEvent`, leaves the card in hand, and runs `effect` with the card as source and its owner as
   controller. The payoff is normally a delayed trigger (CR 603.7a lets a player action create one): Devourer of
   Destiny's "at the beginning of your first upkeep, …" is

@@ -108,6 +108,11 @@ data class GameConfig(
      */
     val shuffledTeamSeats: Boolean = true,
     /**
+     * Ask about the opening hand once per qualifying card instead of once per player. True only to
+     * reproduce games recorded before every player was asked the same single question.
+     */
+    val openingHandQuestionPerCard: Boolean = false,
+    /**
      * Whether an owner orders several cards entering their graveyard at once (otherwise they keep
      * arrival order silently). Null — the default — derives it from the game's cards: on exactly
      * when some card in any deck, sideboard or command zone reads graveyard order
@@ -281,6 +286,7 @@ class GameInitializer(
                     freeMulligans = config.format.freeMulligans.takeIf { config.format.usesCommanders }
                         ?: if (config.players.size > 2) 1 else 0,
                     skipped = config.skipMulligans,
+                    openingHandQuestionPerCard = config.openingHandQuestionPerCard,
                     startingHandSize = playerConfig.conspiracies().mapNotNull { it.startingHand }.minOrNull()
                         ?: MulliganStateComponent.STARTING_HAND_SIZE,
                 )

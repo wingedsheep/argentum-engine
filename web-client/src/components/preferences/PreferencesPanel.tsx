@@ -207,6 +207,12 @@ export function PreferencesPanel({ compact = false }: { compact?: boolean }) {
           />
         </Field>
         <Toggle
+          label="Ask about my opening hand when I have no card to use"
+          hint="Some cards, like the Leylines, can be used from your opening hand before the game begins. When you have none, the game goes on without showing you the question. On: you get it every game and answer it yourself. Your opponent sees the same either way."
+          checked={gameplay.emptyOpeningHandPrompt}
+          onChange={(emptyOpeningHandPrompt) => update('gameplay', { emptyOpeningHandPrompt })}
+        />
+        <Toggle
           label="Follow the action"
           hint="In games with three or more players, move the camera to the board where something is happening."
           checked={gameplay.followAction}

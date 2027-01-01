@@ -71,6 +71,7 @@ class VariantDeckTest : RulesTest({
         )
         val game = GameInitializer(driver.cardRegistry).initializeGame(config)
         driver.replaceState(ActionProcessor(driver.services).beginGame(game.state, game.events).state)
+        driver.passEmptyOpeningHands()
         advanceTo(Step.PRECOMBAT_MAIN)
     }
 

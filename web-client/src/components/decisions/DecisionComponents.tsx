@@ -43,6 +43,7 @@ export function DecisionCard({
   onMouseEnter,
   onMouseLeave,
   nonSelectable = false,
+  pickNumber,
 }: {
   cardId: EntityId
   cardName: string
@@ -53,6 +54,8 @@ export function DecisionCard({
   onMouseEnter?: () => void
   onMouseLeave?: () => void
   nonSelectable?: boolean
+  /** Where this card comes in the order of the picks, shown in place of the check mark. */
+  pickNumber?: number | undefined
 }) {
   const cardImageUrl = getCardImageUrl(cardName, imageUri)
 
@@ -99,7 +102,7 @@ export function DecisionCard({
       {/* Selection indicator */}
       {isSelected && (
         <div className={styles.selectionIndicator}>
-          &#10003;
+          {pickNumber ?? <>&#10003;</>}
         </div>
       )}
     </div>

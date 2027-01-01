@@ -2,7 +2,9 @@ package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.KeepHand
+import com.wingedsheep.engine.core.CardsSelectedResponse
 import com.wingedsheep.engine.core.SelectCardsDecision
+import com.wingedsheep.engine.core.SubmitDecision
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent
@@ -122,6 +124,11 @@ class KarnLiberatedScenarioTest : ScenarioTestBase() {
 
             game.execute(KeepHand(game.player1Id)).error shouldBe null
             game.execute(KeepHand(game.player2Id)).error shouldBe null
+            // Each player is asked about their opening hand, with nothing in it to use.
+            repeat(2) {
+                val question = game.state.pendingDecision as SelectCardsDecision
+                game.execute(SubmitDecision(question.playerId, CardsSelectedResponse(question.id, emptyList()))).error shouldBe null
+            }
 
             val courser = withClue("Centaur Courser entered the battlefield before the first turn") {
                 game.findPermanent("Centaur Courser")!!

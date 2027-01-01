@@ -196,6 +196,7 @@ object TableGameRunner {
         featureCollector: ArenaFeatureCollector? = null,
         trainingObserver: ArenaTrainingObserver? = null,
         preserveGraveyardOrder: Boolean? = null,
+        openingHandQuestionPerCard: Boolean = false,
         /**
          * Wall-clock cap for this one game, or null (the default) for none. Checked between
          * actions — never by interrupting a thread — so an action in flight always finishes and the
@@ -224,6 +225,7 @@ object TableGameRunner {
                 // pretending this measures it.
                 skipMulligans = true,
                 preserveGraveyardOrder = preserveGraveyardOrder,
+                openingHandQuestionPerCard = openingHandQuestionPerCard,
                 startingPlayerIndex = 0,
                 seed = seed,
                 format = setup.format,
