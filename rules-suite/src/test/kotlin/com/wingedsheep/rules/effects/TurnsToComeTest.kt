@@ -308,6 +308,28 @@ class TurnsToComeTest : RulesTest({
             resolve()
             victim.isTapped shouldBe true
         }
+        rule("603.12", "asking for its target with its own text, not the action already done") {
+            opponent.controls(bear)
+            fun promptAfter(authored: String?, action: Effect = Effects.GainLife(1)): String? {
+                you.does(Effects.ReflexiveTrigger(action, optional = false, descriptionOverride = authored) {
+                    effect = Effects.Tap(target(TargetFilter.Creature))
+                })
+                val prompt = pending<ChooseTargetsDecision>().context.effectHint
+                chooseTargets(opponent.battlefield.first())
+                resolve()
+                return prompt
+            }
+            you.controls(bear)
+            val unwritten = promptAfter(null)
+            listOf(
+                "You may gain 1 life. When you do, tap target creature.",
+                "When this creature enters, you may gain 1 life. When you do, tap target creature.",
+                "Gain 1 life. When you gain life this way, tap target creature.",
+                "You may pay {1} any number of times. When you pay this cost one or more times, tap target creature.",
+                "tap target creature."
+            ).map { promptAfter(it)?.lowercase() }.toSet() shouldBe setOf("tap target creature.")
+            promptAfter("You may gain 1 life") shouldBe unwritten
+        }
         rule("603.12", "not at all, when there was nothing to sacrifice") {
             val victim = opponent.controls(bear)
             you.does(Effects.ReflexiveTrigger(Effects.SacrificeOwn(Filter.Artifact), optional = false) {

@@ -418,6 +418,19 @@ class CreatureKeywordsTest : RulesTest({
             listOf(source, other).map { it.has(Keyword.HASTE) } shouldBe listOf(true, false)
         }
 
+        rule("702.110a", "asks for its payoff's target without repeating the sacrifice") {
+            val fodder = you.controls(creature(1, 1))
+            val victim = opponent.controls(creature(2, 2))
+            you.casts(creature(2, 2) { exploit { effect = Effects.Destroy(target(TargetFilter.Creature)) } })
+            resolve()
+            yes()
+            if (decision is SelectCardsDecision) choose(fodder)
+            pending<ChooseTargetsDecision>().context.effectHint!!.contains("sacrifice", ignoreCase = true) shouldBe false
+            chooseTargets(victim)
+            resolve()
+            victim.inGraveyard shouldBe true
+        }
+
         rule("702.110a", "may sacrifice a creature when it enters, for its payoff") {
             val fodder = you.controls(creature(1, 1))
             you.casts(creature(2, 2) { exploit(onExploit = gainLife(3)) })
