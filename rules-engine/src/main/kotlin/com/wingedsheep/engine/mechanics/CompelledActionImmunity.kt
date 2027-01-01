@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.mechanics
 
+import com.wingedsheep.sdk.scripting.costs.PayCost
+import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.GrantsDiscardImmunityComponent
@@ -61,6 +63,26 @@ object CompelledActionImmunity {
             CompelledAction.DISCARD ->
                 ControllerGrants.grantedTo<GrantsDiscardImmunityComponent>(state, playerId, predicateEvaluator = predicateEvaluator)
         }
+    }
+
+    /**
+     * Whether [cost] is a discard or a sacrifice that [effectControllerId]'s resolving spell or
+     * ability can't make [payerId] perform: against an opponent's "unless you discard / sacrifice"
+     * or "any player may sacrifice", that option can't be chosen (Tamiyo's and Sigarda's rulings).
+     */
+    fun forbidsPayment(
+        state: GameState,
+        payerId: EntityId,
+        cost: PayCost,
+        effectControllerId: EntityId?,
+        predicateEvaluator: PredicateEvaluator
+    ): Boolean {
+        val action = when ((cost as? PayCost.Atom)?.atom) {
+            is CostAtom.Discard, is CostAtom.DiscardHand -> CompelledAction.DISCARD
+            is CostAtom.Sacrifice, is CostAtom.SacrificeAll -> CompelledAction.SACRIFICE
+            else -> return false
+        }
+        return appliesTo(state, payerId, effectControllerId, action, predicateEvaluator)
     }
 
     /**

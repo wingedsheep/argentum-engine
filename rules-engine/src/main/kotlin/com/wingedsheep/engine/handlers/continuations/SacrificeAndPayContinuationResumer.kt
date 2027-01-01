@@ -3,7 +3,6 @@ package com.wingedsheep.engine.handlers.continuations
 import com.wingedsheep.engine.handlers.costs.CostAtomAmounts
 import com.wingedsheep.engine.state.LifePaymentPurpose
 
-import com.wingedsheep.engine.mechanics.cost.CostPaymentService
 import com.wingedsheep.engine.mechanics.cost.SharedCreatureTypeTapCost
 import com.wingedsheep.engine.mechanics.mana.withSpendingColors
 import com.wingedsheep.engine.core.*
@@ -17,8 +16,6 @@ import com.wingedsheep.engine.handlers.effects.library.KeywordActionAmountModifi
 import com.wingedsheep.engine.handlers.DecisionHandler
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PipelineState
-import com.wingedsheep.engine.handlers.PredicateContext
-import com.wingedsheep.engine.handlers.effects.BattlefieldFilterUtils
 import com.wingedsheep.engine.handlers.effects.player.AnyPlayerMayPayPrompt
 import com.wingedsheep.engine.mechanics.mana.ManaPaymentWindow
 import com.wingedsheep.engine.mechanics.mana.ManaPool
@@ -914,7 +911,7 @@ class SacrificeAndPayContinuationResumer(
                 }
                 // No domain re-check here: `DecisionValidators.validateSelectCards` already rejects
                 // anything outside the decision's `options`, and those options come from
-                // [anyPlayerSacrificeCandidates] on both the initial and the next-player path — so an
+                // [AnyPlayerMayPayPrompt.candidates] on both the initial and the next-player path — so an
                 // `excludeSelf` source can never reach this payment.
                 var newState = state
                 val events = mutableListOf<GameEvent>()
@@ -1000,32 +997,6 @@ class SacrificeAndPayContinuationResumer(
     }
 
     /**
-     * The permanents [playerId] may sacrifice to pay an "any player may sacrifice …" [cost] whose
-     * source is [sourceId].
-     *
-     * The same rule the initial prompt uses (`AnyPlayerMayPayExecutor`), applied here so the
-     * continuation can't widen or narrow the domain between players:
-     *
-     * - the atom's own `excludeSelf` — and nothing else — decides whether the source is in the pool;
-     * - control comes from *projected* state via [BattlefieldFilterUtils], not from a raw
-     *   `ZoneKey(playerId, BATTLEFIELD)` scan, so a permanent whose controller was changed by a
-     *   continuous effect is offered to the player who actually controls it.
-     */
-    private fun anyPlayerSacrificeCandidates(
-        state: GameState,
-        playerId: EntityId,
-        cost: CostAtom.Sacrifice,
-        sourceId: EntityId
-    ): List<EntityId> =
-        BattlefieldFilterUtils.findMatchingOnBattlefield(
-            state,
-            cost.filter.youControl(),
-            PredicateContext(controllerId = playerId),
-            excludeSelfId = if (cost.excludeSelf) sourceId else null,
-            predicateEvaluator = services.predicateEvaluator
-        )
-
-    /**
      * Find and ask the next eligible player for "any player may [cost]" effects.
      * If no player can pay, runs the "none paid" consequence (e.g., reanimate the discarded card).
      */
@@ -1051,13 +1022,9 @@ class SacrificeAndPayContinuationResumer(
             }
             when (val atom = (cost as? PayCost.Atom)?.atom) {
                 is CostAtom.Sacrifice, is CostAtom.TapPermanents -> {
-                    val validPermanents = if (atom is CostAtom.Sacrifice) {
-                        anyPlayerSacrificeCandidates(state, nextPlayerId, atom, continuation.sourceId)
-                    } else {
-                        CostPaymentService.selectionCandidates(
-                            state, nextPlayerId, cost, continuation.sourceId, services.predicateEvaluator
-                        ).orEmpty()
-                    }
+                    val validPermanents = AnyPlayerMayPayPrompt.candidates(
+                        state, nextPlayerId, cost, continuation.sourceId, continuation.controllerId, services.predicateEvaluator
+                    )
                     val count = atom.selectionCount
                     if (validPermanents.size >= count) {
                         val prompt = AnyPlayerMayPayPrompt.selection(
