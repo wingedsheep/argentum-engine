@@ -396,18 +396,20 @@ export function CardSelectionDecision({
         </p>
       )}
 
-      <p className={styles.hint}>
-        {decision.minTotalManaValue != null
-          ? `Select any number of cards with total mana value ${decision.minTotalManaValue} or greater`
-          : conditionalMinimums.length > 0
-          ? `Selected: ${selectedCards.length} / ${requiredMinimum}; fewer is allowed if the selection matches the requirement`
-          : decision.minSelections === 0
-          ? `Selected: ${selectedCards.length} / ${decision.maxSelections}`
-          : `Selected: ${selectedCards.length} / ${decision.minSelections}${decision.minSelections !== decision.maxSelections ? ` - ${decision.maxSelections}` : ''}`
-        }
-      </p>
+      {totalCardCount > 0 && (
+        <p className={styles.hint}>
+          {decision.minTotalManaValue != null
+            ? `Select any number of cards with total mana value ${decision.minTotalManaValue} or greater`
+            : conditionalMinimums.length > 0
+            ? `Selected: ${selectedCards.length} / ${requiredMinimum}; fewer is allowed if the selection matches the requirement`
+            : decision.minSelections === 0
+            ? `Selected: ${selectedCards.length} / ${decision.maxSelections}`
+            : `Selected: ${selectedCards.length} / ${decision.minSelections}${decision.minSelections !== decision.maxSelections ? ` - ${decision.maxSelections}` : ''}`
+          }
+        </p>
+      )}
 
-      {decision.ordered && decision.options.length > 1 && (
+      {decision.ordered && decision.optionHints && (
         <p className={styles.hint}>Your picks are used in the order you choose them.</p>
       )}
 

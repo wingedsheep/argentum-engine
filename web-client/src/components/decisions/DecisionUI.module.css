@@ -792,6 +792,8 @@
   align-items: center;
   gap: var(--space-3);
   width: 190px;
+  /* A picked card rises, and must clear the text of the row above it. */
+  margin-bottom: var(--space-3);
 }
 
 .optionHint {
