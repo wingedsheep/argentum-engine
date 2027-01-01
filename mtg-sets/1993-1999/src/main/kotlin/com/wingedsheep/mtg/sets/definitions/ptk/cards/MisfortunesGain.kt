@@ -4,6 +4,8 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * Misfortune's Gain
@@ -19,7 +21,8 @@ val MisfortunesGain = card("Misfortune's Gain") {
 
     spell {
         val t = target(TargetFilter.Creature)
-        effect = Effects.Destroy(t) then Effects.OwnerGainsLife(4)
+        effect = Effects.Destroy(t) then
+            Effects.GainLife(4, EffectTarget.PlayerRef(Player.OwnerOf("target creature")))
     }
 
     metadata {

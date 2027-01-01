@@ -114,7 +114,6 @@ import com.wingedsheep.sdk.scripting.effects.DamageCantBePreventedThisTurnEffect
 import com.wingedsheep.sdk.scripting.effects.DealDamageEffect
 import com.wingedsheep.sdk.scripting.effects.DividedDamageEffect
 import com.wingedsheep.sdk.scripting.effects.DrawCardsEffect
-import com.wingedsheep.sdk.scripting.effects.EachPlayerReturnsPermanentToHandEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardSource
@@ -537,12 +536,6 @@ object Effects {
      * do, …"). The cost-position spelling is `Costs.PayLife`.
      */
     fun PayLife(amount: Int): Effect = com.wingedsheep.sdk.scripting.effects.PayLifeEffect(amount)
-
-    /**
-     * "Its owner gains [amount] life" — the owner of the spell's first target (Path of Peace,
-     * Misfortune's Gain).
-     */
-    fun OwnerGainsLife(amount: Int): Effect = com.wingedsheep.sdk.scripting.effects.OwnerGainsLifeEffect(amount)
 
     /**
      * "As this enters, pay any amount of life up to [maxAmount]" — the chosen amount is recorded on
@@ -1029,7 +1022,7 @@ object Effects {
      * Used as a replacement in Words of Wind:
      * ReplaceNextDraw(Effects.EachPlayerReturnPermanentToHand())
      */
-    fun EachPlayerReturnPermanentToHand(): Effect = EachPlayerReturnsPermanentToHandEffect
+    fun EachPlayerReturnPermanentToHand(): Effect = Patterns.Group.eachPlayerReturnsPermanentToHand()
 
     /**
      * Each player draws cards equal to the damage dealt to the source this turn by sources
@@ -5018,17 +5011,14 @@ object Effects {
 
     /**
      * [newController] (a player) gains control of [permanent] — "target opponent gains control of
-     * this creature" (Stiltzkin), "enchanted creature's controller changes to target player".
+     * this creature" (Stiltzkin), "enchanted creature's controller changes to target player", "that
+     * player gains control of it" each upkeep (`Player.ActivePlayer`, Karona).
      */
     fun GiveControl(
         permanent: EffectTarget,
         newController: EffectTarget,
         duration: Duration = Duration.Permanent
     ): Effect = com.wingedsheep.sdk.scripting.effects.GiveControlToTargetPlayerEffect(permanent, newController, duration)
-
-    /** The active player gains control of [target] (Contested Game Ball, Risky Move). */
-    fun GainControlByActivePlayer(target: EffectTarget = EffectTarget.Self): Effect =
-        com.wingedsheep.sdk.scripting.effects.GainControlByActivePlayerEffect(target)
 
     /**
      * [newOwner] becomes the owner of [card] (CR 407.3) — "You own target card in the ante"
@@ -5508,13 +5498,6 @@ object Effects {
     fun FlipCoinHeadsOrTails(
         headsEffect: Effect? = null, tailsEffect: Effect? = null, flipper: EffectTarget = EffectTarget.Controller
     ): Effect = com.wingedsheep.sdk.scripting.effects.FlipCoinEffect(headsEffect, tailsEffect, flipper, hasWinner = false)
-
-    /** Flip two coins: [bothHeadsEffect], [bothTailsEffect], or [mixedEffect] (Two-Headed Giant). Nobody wins or loses them. */
-    fun FlipTwoCoins(
-        bothHeadsEffect: Effect? = null,
-        bothTailsEffect: Effect? = null,
-        mixedEffect: Effect? = null
-    ): Effect = com.wingedsheep.sdk.scripting.effects.FlipTwoCoinsEffect(bothHeadsEffect, bothTailsEffect, mixedEffect)
 
     /** Collect private choices, reveal together, then execute the chosen outcomes. */
     fun SecretChoice(

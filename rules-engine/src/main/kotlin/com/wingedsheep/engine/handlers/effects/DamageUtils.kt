@@ -1022,7 +1022,7 @@ object DamageUtils {
      * The single shared primitive behind every additive life *gain*: increase [playerId]'s
      * life total by [amount], mark them as having gained life this turn, and emit one
      * [LifeChangedEvent] tagged `LIFE_GAIN`. The mirror of [loseLife] — used by the GainLife
-     * and OwnerGainsLife effects, both lifelink paths (noncombat [dealDamageToTarget] and
+     * effect, both lifelink paths (noncombat [dealDamageToTarget] and
      * [com.wingedsheep.engine.mechanics.combat.CombatDamageManager]), and the life-gaining
      * damage shield ([checkPreventFromSourceShield]).
      *

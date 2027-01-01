@@ -125,7 +125,7 @@ internal fun BridgeBuilder.zoneMovement() {
     // bounce-land idiom, Arid Archway). Capability only — the emitter scaffolds the "another Desert was
     // returned this way" follow-up (see ZoneHandlers' `If` decline), so this is SCAFFOLD-tier in practice.
     composed("PutAPermanentIntoItsOwnersHand", "chosen bounce: self-bounce target over the chooser's permanents -> MoveToZone", composes = listOf("MoveToZone"))
-    composed("PutEachPermanentIntoItsOwnersHand", "EachPlayerReturnsPermanentToHand", composes = listOf("MoveCollection", "MoveToZone"))
+    composed("PutEachPermanentIntoItsOwnersHand", "Patterns.Group.eachPlayerReturnsPermanentToHand", composes = listOf("MoveCollection", "MoveToZone"))
     // "Return any number of [filter] to their owner's hand" (Rambling Possum) — Gather -> ChooseAnyNumber
     // -> MoveCollection (battlefield->hand routes to owner).
     composed("ReturnAnyNumberOfPermanentsToTheirOwnersHands", "Gather->ChooseAnyNumber->MoveCollection (battlefield->owner hand)", composes = listOf("MoveCollection", "MoveToZone"))

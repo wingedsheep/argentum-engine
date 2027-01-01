@@ -892,7 +892,6 @@ Families:
 - `EachPlayerChoosesCreatureTypeEffect(storeAs: String)` — Each player (in APNAP order) chooses a creature type.
 - `EachPlayerDiscardsOrLoseLifeEffect(lifeLoss: Int)` — Each player discards a card, then each player who didn't discard a creature card loses life.
 - `EachPlayerDrawsForDamageDealtToSourceEffect` — Each player draws cards equal to the damage they dealt this turn (via sources they controlled) to the trigger's source.
-- `EachPlayerReturnsPermanentToHandEffect` — Each player returns a permanent they control to its owner's hand.
 - `EmitBendEventEffect(bendType: BendType)` — Emit a "you bent" notification for the resolving effect's controller and record the bendType in that player's per-turn bend set (CR 701.65b Airbend / 701.66b Earthbend / 702.189b Firebending).
 - `EmitChampionedEventEffect(from: String)` — Emit a `ChampionedEvent` (CR 702.72c) for each permanent the source just exiled as its champion ability resolved.
 - `EmitClashedEventEffect(yourCollection: String, theirCollection: String, storeWonAs: String)` — Tail of the clash pipeline: score the clash and emit the `ClashedEvent`.
@@ -931,7 +930,6 @@ Families:
 - `FlipCoinsUntilLossEffect(storeWinsAs: String, mayStop: Boolean, maxFlips: DynamicAmount?)` — Flip coins one at a time until the flipper *loses* a flip or chooses to stop, then store how many flips they won under storeWinsAs in pipeline `storedNumbers`.
 - `FlipEffect(target: EffectTarget)` — Flip a flip-card permanent (CR 710) — "flip this creature".
 - `FlipOntoBattlefieldEffect(storeTouchedAs: String, filter: GameObjectFilter)` — "Flip this card onto the battlefield from a height of at least one foot.
-- `FlipTwoCoinsEffect(bothHeadsEffect: Effect?, bothTailsEffect: Effect?, mixedEffect: Effect?)` — Flip two coins.
 - `ForEachCapturedControllerEffect(collection: String, originalCollection: String, controllerSnapshot: String, countVariable: String, effects: List<Effect>, includeEmpty: Boolean, collectCollections: Map<String, String>)` — Iterate the unique controllers captured by CaptureControllersEffect for cards that appear in a follow-on collection (e.g. cards that actually died after a destroy), running effects once per control…
 - `ForEachEffect(space: IterationSpace, body: Effect, collectCollections: Map<String, String>)` — Run body once per item in space.
 - `ForagedEffect` — Signals that a forage was taken (CR 701.59a) so that "Whenever you forage" triggers fire.
@@ -941,7 +939,6 @@ Families:
 - `ForceSacrificeEffect(filter: GameObjectFilter, count: Int, target: EffectTarget, dynamicCount: DynamicAmount?, countPerPlayer: Boolean)` — Force sacrifice effect: Target player sacrifices permanents matching a filter.
 - `GainAllActivatedAbilitiesOfEffect(donor: EffectTarget, target: EffectTarget, duration: Duration, substituteColor: Color?)` — The permanent target names **gains all activated abilities of the object donor names**, for duration.
 - `GainCitysBlessingEffect(target: EffectTarget)` — Grants the city's blessing to a player (CR 702.131 / 700.5).
-- `GainControlByActivePlayerEffect(target: EffectTarget)` — Gain control of target permanent for the active player (whoever's turn it is).
 - `GainControlByRankEffect(metric: PlayerRankMetric, target: EffectTarget, direction: PlayerRankDirection, tieBreak: RankTieBreak)` — Gain control of a permanent based on which player sits at one end of a PlayerRankMetric.
 - `GainControlEffect(target: EffectTarget, duration: Duration)` — Gain control of target permanent.
 - `GainLifeEffect(amount: DynamicAmount, target: EffectTarget)` — Gain life effect.
@@ -1048,7 +1045,6 @@ Families:
 - `NoteNumberForSourceEffect(amount: DynamicAmount, slot: ChoiceSlot)` — "Note <a number>" for the source permanent — evaluate amount once and write it **durably on the source permanent** in its cast-choices bag under slot, replacing any prior value; read it back later…
 - `OpenLifeBidEffect(onWin: Effect, participant: Player, openingBid: Int?, anyWinner: Boolean)` — The caster opens at openingBid, or chooses the opening bid if null.
 - `OpponentGuessesTopCardKindEffect(onGuessedRight: Effect, onGuessedWrong: Effect, chooser: Chooser, guesser: Chooser)` — "Choose land or nonland.
-- `OwnerGainsLifeEffect(amount: Int)` — Target player's owner gains life equal to a fixed amount.
 - `PairWithSourceEffect(from: String)` — Pair the creature(s) in the from collection with this effect's source — the resolution half of soulbond (CR 702.95a).
 - `PayAnyAmountOfLifeAsEntersEffect(maxAmount: DynamicAmount)` — "Pay any amount of life" up to maxAmount, as a permanent enters — Nameless Race.
 - `PayCountersEffect(counterType: CounterType, player: Player, storeAmountAs: String)` — A player pays any amount of counterType counters they currently have (0..their current total) — CR 107.14's "pay {E}" generalized to a player-chosen amount rather than a fixed one, and to any playe…

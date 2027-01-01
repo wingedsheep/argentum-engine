@@ -7,7 +7,6 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.CoinFlipModifiers
 import com.wingedsheep.engine.handlers.effects.composite.FlipCoinExecutor
 import com.wingedsheep.engine.handlers.effects.composite.FlipCoinsExecutor
-import com.wingedsheep.engine.handlers.effects.composite.FlipTwoCoinsExecutor
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
@@ -22,7 +21,6 @@ import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.effects.FlipCoinEffect
 import com.wingedsheep.sdk.scripting.effects.FlipCoinsEffect
-import com.wingedsheep.sdk.scripting.effects.FlipTwoCoinsEffect
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.ints.shouldBeGreaterThan
@@ -116,8 +114,6 @@ class FlipAdditionalCoinsTest : FunSpec({
         return when (effect) {
             is FlipCoinEffect ->
                 FlipCoinExecutor(driver.cardRegistry, noSubEffects).execute(seeded, effect, context)
-            is FlipTwoCoinsEffect ->
-                FlipTwoCoinsExecutor(driver.cardRegistry, noSubEffects).execute(seeded, effect, context)
             is FlipCoinsEffect ->
                 FlipCoinsExecutor(driver.cardRegistry, driver.services.predicateEvaluator.amounts).execute(seeded, effect, context)
             else -> error("not a flip effect")
@@ -270,9 +266,9 @@ class FlipAdditionalCoinsTest : FunSpec({
     test("flip two coins under a Thumb replaces each of the two independently") {
         val (driver, player) = driverWith("Test Thumb")
 
-        val seed = seedThatSettles(driver, player, FlipTwoCoinsEffect(), 1L..2000L)
+        val seed = seedThatSettles(driver, player, FlipCoinsEffect(2), 1L..2000L)
         seed.shouldNotBeNull()
-        val flips = flipWithSeed(driver, player, FlipTwoCoinsEffect(), seed)
+        val flips = flipWithSeed(driver, player, FlipCoinsEffect(2), seed)
             .events.filterIsInstance<CoinFlipEvent>()
 
         flips.size shouldBe 4

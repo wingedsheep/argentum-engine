@@ -34,7 +34,7 @@ class FlipCoinWinnerTest : FunSpec({
 
     val calledFlip = flipSpell("Called Flip", Effects.FlipCoin())
     val sideFlip = flipSpell("Side Flip", Effects.FlipCoinHeadsOrTails())
-    val twoSides = flipSpell("Two Sides", Effects.FlipTwoCoins())
+    val twoSides = flipSpell("Two Sides", Effects.FlipCoins(2))
     val threeSides = flipSpell("Three Sides", Effects.FlipCoins(3))
 
     /** Life gained per flip, one digit per trigger: 1 for any flip, 10 for a win, 100 for a loss. */

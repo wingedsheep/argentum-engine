@@ -1312,51 +1312,14 @@ data class FlipCoinEffect(
 }
 
 /**
- * Flip two coins. Execute different effects based on the combined outcome.
- * "Flip two coins. If both are heads, [bothHeadsEffect]. If both are tails, [bothTailsEffect]."
- *
- * Used for cards like Two-Headed Giant where two coins determine the outcome. Only the sides
- * matter, so nobody wins or loses these flips (CR 705.2).
- *
- * @property bothHeadsEffect Effect if both coins are heads (null = nothing)
- * @property bothTailsEffect Effect if both coins are tails (null = nothing)
- * @property mixedEffect Effect if one head and one tail (null = nothing, most common)
- */
-@SerialName("FlipTwoCoins")
-@Serializable
-data class FlipTwoCoinsEffect(
-    val bothHeadsEffect: Effect? = null,
-    val bothTailsEffect: Effect? = null,
-    val mixedEffect: Effect? = null
-) : Effect {
-    override val description: String = buildString {
-        append("Flip two coins.")
-        if (bothHeadsEffect != null) {
-            append(" If both coins come up heads, ${bothHeadsEffect.description.replaceFirstChar { it.lowercase() }}.")
-        }
-        if (bothTailsEffect != null) {
-            append(" If both coins come up tails, ${bothTailsEffect.description.replaceFirstChar { it.lowercase() }}.")
-        }
-    }
-
-    override fun applyTextReplacement(replacer: TextReplacer): Effect {
-        val newHeads = bothHeadsEffect?.applyTextReplacement(replacer)
-        val newTails = bothTailsEffect?.applyTextReplacement(replacer)
-        val newMixed = mixedEffect?.applyTextReplacement(replacer)
-        return if (newHeads !== bothHeadsEffect || newTails !== bothTailsEffect || newMixed !== mixedEffect)
-            copy(bothHeadsEffect = newHeads, bothTailsEffect = newTails, mixedEffect = newMixed) else this
-    }
-}
-
-/**
  * Flip [count] coins, then store the number that came up heads under [storeHeadsAs] in pipeline
  * `storedNumbers` so a later sub-effect in the same composite can scale off it via
  * [com.wingedsheep.sdk.scripting.values.DynamicAmount.VariableReference].
  *
  * The general "flip N coins and count the heads" primitive (CR 705). Unlike [FlipCoinEffect]
- * (one coin, branch on win/lose) and [FlipTwoCoinsEffect] (two coins, branch on the combined
- * outcome), this neither branches nor has a winner (CR 705.2) — it just tallies heads — so it composes with
- * any count-consuming effect. Each flip emits its own coin-flip event.
+ * (one coin, branch on win/lose), this neither branches nor has a winner (CR 705.2) — it just tallies
+ * heads — so it composes with any count-consuming effect, or with a condition on the tally
+ * ("if both coins come up heads", Two-Headed Giant). Each flip emits its own coin-flip event.
  *
  * Used by Ral Zarek, Guest Lecturer's ultimate ("Flip five coins. Target opponent skips their
  * next X turns, where X is the number of coins that came up heads."):

@@ -32,7 +32,7 @@ val RiskyMove = card("Risky Move") {
     // Ability 1: At the beginning of each player's upkeep, that player gains control of this.
     triggeredAbility {
         trigger = Triggers.anyPlayer.beginningOf(Step.UPKEEP)
-        effect = Effects.GainControlByActivePlayer(EffectTarget.Self)
+        effect = Effects.GiveControl(EffectTarget.Self, EffectTarget.PlayerRef(Player.ActivePlayer))
     }
 
     // Ability 2: When you gain control of this from another player, choose a creature

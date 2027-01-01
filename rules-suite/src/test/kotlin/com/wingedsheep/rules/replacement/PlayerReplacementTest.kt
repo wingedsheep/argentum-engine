@@ -789,7 +789,7 @@ class PlayerReplacementTest : RulesTest({
             resolve()
         }
         instead("is lost by the owner of what it exiles, only when that's its controller", life = 16 to 24) {
-            for (owner in seats) you.does(owner.controls(bear)) { Effects.OwnerGainsLife(4) }
+            for (owner in seats) you.does(owner.controls(bear)) { Effects.GainLife(4, EffectTarget.PlayerRef(Player.OwnerOf("target creature"))) }
         }
         instead("is lost, when it drains", life = 17 to 17) { you.does(Effects.DrainLife(3)) }
         instead("is lost, when it sets their life total higher", life = 10 to 20, cr = "119.5") {

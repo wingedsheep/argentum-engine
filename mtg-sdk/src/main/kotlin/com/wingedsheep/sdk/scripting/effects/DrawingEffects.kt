@@ -124,18 +124,6 @@ data class EachPlayerDiscardsOrLoseLifeEffect(
 }
 
 /**
- * Each player returns a permanent they control to its owner's hand.
- * Used as a replacement effect for Words of Wind:
- * "each player returns a permanent they control to its owner's hand instead"
- */
-@SerialName("EachPlayerReturnsPermanentToHand")
-@Serializable
-data object EachPlayerReturnsPermanentToHandEffect : Effect {
-    override val description: String =
-        "each player returns a permanent they control to its owner's hand"
-}
-
-/**
  * How many of a player's draws a [ReplaceNextDrawWithEffect] shield replaces.
  */
 @Serializable
