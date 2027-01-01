@@ -282,8 +282,9 @@ object KeywordActionReplacements {
         Player.You -> playerId == sourceControllerId
         Player.Each, Player.Any -> true
         Player.EachOpponent, Player.AnOpponent -> state.isOpponentOf(playerId, sourceControllerId)
-        // Fail closed: no other player reference has a meaning for "would <act>".
-        else -> false
+        Player.EachOtherPlayer -> playerId != sourceControllerId
+        Player.EachTeammate -> playerId in state.getTeammates(sourceControllerId)
+        else -> error("Nothing can replace what '${player.description}' would do")
     }
 
     private fun repeats(

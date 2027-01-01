@@ -7606,13 +7606,13 @@ A resolving nonpermanent spell retains its stack instance through serialized eff
   `DynamicAmounts.count(Player.EachTargetedPlayer, Zone.BATTLEFIELD, Creature)` rather than a
   per-target loop. Targets that have become illegal are already gone from the resolution context, so
   they contribute nothing (CR 608.2b). Like `Each` / `EachOpponent` / `OwnersOfLinkedExile` it is a
-  *list-only* reference: the single-player resolver returns null for it deliberately, so a
-  `ForEach`-over-players reads it through its own arm.
+  *list-only* reference: the single-player resolver returns null for it deliberately. Everything that
+  takes a list of players reads it: loops, counts, gathers from a zone, and effects aimed at
+  `EffectTarget.PlayerRef`.
 - `Player.InCollection(collection)` — "those players": every player a `StorePlayerEffect` recorded in a
   pipeline collection earlier in the resolution, in APNAP order (CR 101.4), skipping players who
   have left the game. An empty or missing collection is *nobody*. Reach it as `slot.asPlayers` from a
-  `storePlayer` handle. List-only like `EachTargetedPlayer`: `ForEachPlayer` and the counting
-  primitives read it; the single-player resolver returns null. Plaguecrafter's "each player who
+  `storePlayer` handle. List-only like `EachTargetedPlayer`, and read by the same things. Plaguecrafter's "each player who
   can't discards" and the tempting-offer accepters (`Patterns.Mechanic.temptingOffer`).
 - `Player.DefendingPlayer` — CR 802.2a: the player the triggering attacker is attacking — or, when
   the trigger isn't an attacker's, the player the ability's source is attacking. The triggering

@@ -2215,8 +2215,7 @@ class TriggerMatcher(
      * [Player.EnchantedPlayer] is the player the source Aura is attached to ("whenever enchanted
      * player casts a spell", Curse of Silence), [Player.ChosenOpponent] / [Player.ChosenPlayer] the
      * player chosen as the source entered — and a source that names nobody matches nobody, as
-     * [matchesPlayerForStep] does. Callers that don't pass a source keep the permissive fallback the
-     * other unresolved references use.
+     * [matchesPlayerForStep] does. For callers that don't pass a source they match everybody.
      */
     fun matchesPlayer(
         state: GameState,
@@ -2229,9 +2228,11 @@ class TriggerMatcher(
             Player.EachDefendingPlayer -> eventPlayerId in com.wingedsheep.engine.mechanics.combat.CombatDefenders.allDefendingPlayersInApnapOrder(state)
             Player.EachAttackedPlayer -> eventPlayerId in com.wingedsheep.engine.mechanics.combat.CombatDefenders.attackedPlayersInApnapOrder(state)
             Player.You -> eventPlayerId == controllerId
-            Player.Each -> true
+            Player.Each, Player.Any, Player.ActivePlayerFirst, Player.EachStartingWithYou,
+            Player.EachStartingWithNextOpponent -> true
+            Player.ActivePlayer -> state.isActiveTurnFor(eventPlayerId)
             // Asked of something that happened, so a player it knocked out of the game still counts.
-            Player.EachOpponent -> state.areOpponents(eventPlayerId, controllerId)
+            Player.EachOpponent, Player.AnOpponent -> state.areOpponents(eventPlayerId, controllerId)
             Player.EachOtherPlayer -> eventPlayerId != controllerId
             Player.EachTeammate -> eventPlayerId in state.getTeammates(controllerId)
             Player.EnchantedPlayer ->
@@ -2240,7 +2241,13 @@ class TriggerMatcher(
                 sourceId == null || state.getEntity(sourceId)?.chosenOpponent() == eventPlayerId
             Player.ChosenPlayer ->
                 sourceId == null || state.getEntity(sourceId)?.chosenPlayer() == eventPlayerId
-            else -> true
+            // Players only a resolving effect can name.
+            Player.TargetPlayer, Player.TargetOpponent, Player.EachTargetedPlayer, is Player.ContextPlayer,
+            is Player.BoundVariable, is Player.InCollection, Player.TargetedByLinkedAbility, Player.OwnersOfLinkedExile,
+            Player.Candidate, Player.TriggeringPlayer, Player.DefendingPlayer, is Player.Neighbor, is Player.OwnerOf,
+            is Player.ControllerOf, Player.ControllerOfSource, Player.ControllerOfGrantingSource,
+            Player.ControllerOfIterationEntity, Player.ControllerOfAffectedEntity, Player.ControllerOfCause,
+            Player.ControllerOfTriggeringEntity -> error("A trigger can't watch for '${player.description}'")
         }
     }
 
@@ -2567,9 +2574,10 @@ class TriggerMatcher(
             Player.EachDefendingPlayer -> com.wingedsheep.engine.mechanics.combat.CombatDefenders.allDefendingPlayersInApnapOrder(state).any { state.isActiveTurnFor(it) }
             Player.EachAttackedPlayer -> com.wingedsheep.engine.mechanics.combat.CombatDefenders.attackedPlayersInApnapOrder(state).any { state.isActiveTurnFor(it) }
             Player.You -> state.isActiveTurnFor(controllerId)
-            Player.Each -> true
+            Player.Each, Player.Any, Player.ActivePlayer, Player.ActivePlayerFirst, Player.EachStartingWithYou,
+            Player.EachStartingWithNextOpponent -> true
             // A teammate's own turn (Team vs. Team, CR 808.4) is not an opponent's.
-            Player.EachOpponent -> state.activePlayerId?.let { state.areOpponents(it, controllerId) } ?: true
+            Player.EachOpponent, Player.AnOpponent -> state.activePlayerId?.let { state.areOpponents(it, controllerId) } ?: true
             // A shared team turn (CR 805) is your turn too, so it is not "another player's" step.
             Player.EachOtherPlayer -> !state.isActiveTurnFor(controllerId)
             Player.EachTeammate -> state.getTeammates(controllerId).any { state.isActiveTurnFor(it) }
@@ -2592,7 +2600,13 @@ class TriggerMatcher(
                     ?: return false
                 state.isActiveTurnFor(enchanted)
             }
-            else -> true
+            // Players only a resolving effect can name.
+            Player.TargetPlayer, Player.TargetOpponent, Player.EachTargetedPlayer, is Player.ContextPlayer,
+            is Player.BoundVariable, is Player.InCollection, Player.TargetedByLinkedAbility, Player.OwnersOfLinkedExile,
+            Player.Candidate, Player.TriggeringPlayer, Player.DefendingPlayer, is Player.Neighbor, is Player.OwnerOf,
+            is Player.ControllerOf, Player.ControllerOfSource, Player.ControllerOfGrantingSource,
+            Player.ControllerOfIterationEntity, Player.ControllerOfAffectedEntity, Player.ControllerOfCause,
+            Player.ControllerOfTriggeringEntity -> error("A trigger can't watch for '${player.description}'")
         }
     }
 

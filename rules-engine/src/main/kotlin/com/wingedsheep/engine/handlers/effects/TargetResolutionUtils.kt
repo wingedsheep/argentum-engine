@@ -566,7 +566,7 @@ object TargetResolutionUtils {
      *
      * Multi-player references ([Player.Each], [Player.EachOpponent],
      * [Player.ActivePlayerFirst]) return `null`: they have no single-player meaning and
-     * must be resolved through [resolvePlayerTargets] / an iteration.
+     * must be resolved through [resolvePlayers].
      */
     fun resolvePlayerRef(
         player: Player,
@@ -646,11 +646,8 @@ object TargetResolutionUtils {
                         it.entityId == id && !context.objectReferences.isCurrent(context.objectReferences.triggering, state)
                     }?.controllerId ?: controllerOf(state, id)
                 }
-            // Multi-player / list-only references have no single resolution here.
-            // OwnersOfLinkedExile is resolved by ForEachExecutor.resolvePlayers (a player loop);
-            // EachTargetedPlayer by DynamicAmountEvaluator.resolveUnifiedPlayerIds. Collapsing
-            // either to its first player is exactly the bug they exist to avoid, so neither gets a
-            // single-player arm.
+            // A group has no single player; [resolvePlayers] lists it. Collapsing one to its first
+            // player would silently leave out the others.
             Player.Each, Player.EachOpponent, Player.EachOtherPlayer, Player.EachTeammate, Player.EachDefendingPlayer, Player.EachAttackedPlayer, Player.ActivePlayerFirst,
             Player.EachStartingWithYou, Player.EachStartingWithNextOpponent,
             Player.EachTargetedPlayer, Player.OwnersOfLinkedExile -> null
@@ -855,6 +852,48 @@ object TargetResolutionUtils {
     }
 
     /**
+     * Every player [player] names, or nobody when it names nobody: "up to one target player" with no
+     * player chosen, a target that became illegal, an empty collection. The one place a reference turns
+     * into a list. There is no `else`, so a new [Player] doesn't compile until it says whom it means.
+     *
+     * Players who have left the game are left out, and a group comes in turn order unless the reference
+     * names another one ([Player.ActivePlayerFirst]). A caller that wants something else, such as APNAP
+     * order or a tally that still counts a departed player, says so itself.
+     */
+    fun resolvePlayers(
+        player: Player,
+        context: EffectContext,
+        state: GameState,
+        projected: com.wingedsheep.engine.mechanics.layers.ProjectedState? = null,
+    ): List<EntityId> = when (player) {
+        Player.Each, Player.Any -> state.activePlayers
+        Player.ActivePlayerFirst -> state.apnapOrder
+        Player.EachStartingWithYou -> state.turnOrderStartingWith(context.controllerId)
+        Player.EachStartingWithNextOpponent -> state.turnOrderStartingWithNextOpponent(context.controllerId)
+        Player.EachOpponent -> state.getOpponents(context.controllerId)
+        Player.EachOtherPlayer -> state.getOtherPlayers(context.controllerId)
+        Player.EachTeammate -> state.getTeammates(context.controllerId)
+        Player.EachDefendingPlayer ->
+            com.wingedsheep.engine.mechanics.combat.CombatDefenders.allDefendingPlayersInApnapOrder(state)
+        Player.EachAttackedPlayer ->
+            com.wingedsheep.engine.mechanics.combat.CombatDefenders.attackedPlayersInApnapOrder(state)
+        // "Those players". Targets that became illegal are already absent from `context.targets`.
+        Player.EachTargetedPlayer -> context.targets.filterIsInstance<ChosenTarget.Player>().map { it.playerId }.distinct()
+        is Player.InCollection -> playersInCollection(state, context, player.collection)
+        Player.TargetedByLinkedAbility -> LinkedTargetPlayers.of(state, context)
+        Player.OwnersOfLinkedExile -> linkedExileOwners(state, context)
+        // A target that isn't a player is nobody here; its controller is [Player.ControllerOf].
+        is Player.ContextPlayer -> listOfNotNull((context.positionalTarget(player.index) as? ChosenTarget.Player)?.playerId)
+        is Player.BoundVariable -> listOfNotNull((context.pipeline.namedTargets[player.name] as? ChosenTarget.Player)?.playerId)
+        Player.You, Player.TargetPlayer, Player.TargetOpponent, Player.TriggeringPlayer, Player.ActivePlayer,
+        Player.Candidate, Player.AnOpponent, Player.DefendingPlayer, Player.ChosenOpponent, Player.ChosenPlayer,
+        Player.EnchantedPlayer, is Player.Neighbor, is Player.OwnerOf, is Player.ControllerOf,
+        Player.ControllerOfSource, Player.ControllerOfGrantingSource, Player.ControllerOfIterationEntity,
+        Player.ControllerOfAffectedEntity, Player.ControllerOfCause, Player.ControllerOfTriggeringEntity ->
+            listOfNotNull(resolvePlayerRef(player, context, state, projected))
+    }
+
+    /**
      * Resolve a player target to a list of player IDs (for multi-player effects like "each player").
      */
     fun resolvePlayerTargets(effectTarget: EffectTarget, state: GameState, context: EffectContext): List<EntityId> {
@@ -869,23 +908,7 @@ object TargetResolutionUtils {
                 val targetEntityId = context.pipeline.storedCollections[effectTarget.collectionName]?.getOrNull(effectTarget.index) ?: return emptyList()
                 controllerOf(state, targetEntityId)?.let { listOf(it) } ?: emptyList()
             }
-            is EffectTarget.PlayerRef -> when (effectTarget.player) {
-                Player.EachDefendingPlayer -> com.wingedsheep.engine.mechanics.combat.CombatDefenders.allDefendingPlayersInApnapOrder(state)
-                Player.EachAttackedPlayer -> com.wingedsheep.engine.mechanics.combat.CombatDefenders.attackedPlayersInApnapOrder(state)
-                Player.Each -> state.activePlayers
-                // The APNAP-ordered flavour of Player.Each (CR 101.4) — for effects whose
-                // per-player choices are made in turn order starting with the active player
-                // ("each player sacrifices two creatures of their choice").
-                Player.ActivePlayerFirst -> state.apnapOrder
-                Player.EachStartingWithYou -> state.turnOrderStartingWith(context.controllerId)
-                Player.EachStartingWithNextOpponent -> state.turnOrderStartingWithNextOpponent(context.controllerId)
-                Player.EachOpponent -> state.getOpponents(context.controllerId)
-                Player.EachOtherPlayer -> state.getOtherPlayers(context.controllerId)
-                Player.EachTeammate -> state.getTeammates(context.controllerId)
-                Player.TargetedByLinkedAbility -> LinkedTargetPlayers.of(state, context)
-                else -> resolvePlayerRef(effectTarget.player, context, state)
-                    ?.let { listOf(it) } ?: emptyList()
-            }
+            is EffectTarget.PlayerRef -> resolvePlayers(effectTarget.player, context, state)
             // Use the state-aware resolver so state-dependent targets (e.g. TargetController,
             // which reads the target spell/permanent's controller) resolve here too. It tries
             // the stateless path first, so this stays a superset of the previous behavior.

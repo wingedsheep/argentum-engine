@@ -1816,80 +1816,9 @@ class DynamicAmountEvaluator(
         context: EffectContext,
         projectedState: ProjectedState?
     ): List<EntityId> {
-        return when (player) {
-            is Player.You -> listOf(context.controllerId)
-            // "its controller" for the permanent a continuous effect is modifying — read from the
-            // caller's projection, which mid-projection is the intermediate one (control changes
-            // are layer 2, so they are already applied by the time a layer-7 amount asks).
-            is Player.ControllerOfAffectedEntity -> listOfNotNull(
-                context.affectedEntityId?.let { controllerOf(state, resolveProjection(state, projectedState), it) }
-            )
-            // "its controller" inside a ForEach over entities — a single player, or
-            // none outside such a loop.
-            is Player.ControllerOfIterationEntity ->
-                listOfNotNull(TargetResolutionUtils.resolvePlayerRef(player, context, state, projectedState))
-            is Player.EachOpponent -> state.getOpponents(context.controllerId)
-            is Player.EachOtherPlayer -> state.getOtherPlayers(context.controllerId)
-            is Player.EachTeammate -> state.getTeammates(context.controllerId)
-            is Player.TargetOpponent, is Player.TargetPlayer -> listOfNotNull(
-                TargetResolutionUtils.resolvePlayerRef(player, context, state, projectedState)
-            )
-            // "those players" — every player among the chosen targets, so counting primitives sum
-            // across all of them ("the total number of creatures those players control"). Targets
-            // that became illegal are already absent from `context.targets`, so they drop out.
-            is Player.EachTargetedPlayer -> context.targets
-                .filterIsInstance<com.wingedsheep.engine.state.components.stack.ChosenTarget.Player>()
-                .map { it.playerId }
-                .distinct()
-            is Player.EachDefendingPlayer -> com.wingedsheep.engine.mechanics.combat.CombatDefenders.allDefendingPlayersInApnapOrder(state)
-            is Player.EachAttackedPlayer -> com.wingedsheep.engine.mechanics.combat.CombatDefenders.attackedPlayersInApnapOrder(state)
-            is Player.Each -> state.activePlayers
-            is Player.Any -> state.activePlayers
-            // "those players" recorded by a `StorePlayer` step earlier in this resolution.
-            is Player.InCollection ->
-                TargetResolutionUtils.playersInCollection(state, context, player.collection)
-            is Player.TargetedByLinkedAbility -> com.wingedsheep.engine.state.LinkedTargetPlayers.of(state, context)
-            is Player.ContextPlayer, is Player.BoundVariable -> {
-                val target = (
-                    if (player is Player.ContextPlayer) context.positionalTarget(player.index)
-                    else context.pipeline.namedTargets[(player as Player.BoundVariable).name]
-                    ) ?: return emptyList()
-                when (target) {
-                    is com.wingedsheep.engine.state.components.stack.ChosenTarget.Player -> listOf(target.playerId)
-                    else -> emptyList()
-                }
-            }
-            // Controller/owner of the effect's chosen target — resolved via the shared single-player
-            // resolver (parity with resolvePlayerRef), so aggregates like "creatures that target's
-            // controller controls" work (Skulking Killer's "if that opponent controls no other
-            // creatures" = AggregateBattlefield(ControllerOf("target"), Creature) == 1).
-            is Player.ControllerOf, is Player.OwnerOf,
-            is Player.ControllerOfSource, is Player.ControllerOfCause,
-            is Player.ControllerOfTriggeringEntity,
-            is Player.ControllerOfGrantingSource -> listOfNotNull(
-                TargetResolutionUtils.resolvePlayerRef(player, context, state, projectedState)
-            )
-            is Player.TriggeringPlayer -> {
-                // The player associated with the trigger event (e.g. the caster for a
-                // SpellCastEvent, whose triggeringEntityId is the spell, not the player).
-                // Fall back to the triggering entity for legacy events that only stamp it
-                // when the entity itself is the player — mirrors TargetResolutionUtils.
-                listOfNotNull(context.triggeringPlayerId ?: context.triggeringEntityId)
-            }
-            is Player.ActivePlayerFirst -> state.apnapOrder
-            is Player.EachStartingWithYou -> state.turnOrderStartingWith(context.controllerId)
-            is Player.EachStartingWithNextOpponent -> state.turnOrderStartingWithNextOpponent(context.controllerId)
-            is Player.Candidate -> listOfNotNull(context.candidatePlayerId)
-            is Player.ChosenOpponent -> listOfNotNull(
-                context.chosenOpponent(state)
-            )
-            is Player.ChosenPlayer -> listOfNotNull(context.chosenPlayer(state))
-            is Player.Neighbor, is Player.AnOpponent, is Player.DefendingPlayer,
-            is Player.EnchantedPlayer, is Player.ActivePlayer -> listOfNotNull(
-                TargetResolutionUtils.resolvePlayerRef(player, context, state, projectedState)
-            )
-            is Player.OwnersOfLinkedExile -> TargetResolutionUtils.linkedExileOwners(state, context)
-        }
+        // A count still asks about the opponent a promise was made to once they have left the game.
+        if (player is Player.ChosenOpponent) return listOfNotNull(context.chosenOpponent(state))
+        return TargetResolutionUtils.resolvePlayers(player, context, state, projectedState)
     }
 
     /** A game-wide tally still counts what happened under a player who has since left the game. */
