@@ -38,6 +38,9 @@ class MultipleGamesTest : GameServerTestBase() {
     @Autowired
     private lateinit var gamePlayHandler: GamePlayHandler
 
+    /** For getting a table going, which is slow on a cold server under load. Free when it isn't. */
+    private val setupTimeout = 30.seconds
+
     private inline fun <reified T : ServerMessage> TestWebSocketClient.all(): List<T> = messages.filterIsInstance<T>()
 
     /** The games of the latest list that no tab is showing. */
@@ -56,14 +59,14 @@ class MultipleGamesTest : GameServerTestBase() {
     private suspend fun playAgainst(host: TestWebSocketClient, opponentName: String): Pair<String, TestWebSocketClient> {
         val opponent = createClient().apply { connectAs(opponentName) }
         host.send(ClientMessage.CreateGame(greenCreatures))
-        val game = eventually(5.seconds) { host.all<ServerMessage.GameCreated>().last().sessionId }
+        val game = eventually(setupTimeout) { host.all<ServerMessage.GameCreated>().last().sessionId }
         opponent.send(ClientMessage.JoinGame(game, greenCreatures))
         for (client in listOf(host, opponent)) {
-            eventually(5.seconds) { (client.latestMulliganDecision() != null) shouldBe true }
+            eventually(setupTimeout) { (client.latestMulliganDecision() != null) shouldBe true }
             client.send(ClientMessage.KeepHand())
         }
         for (client in listOf(host, opponent)) {
-            eventually(5.seconds) { (client.latestState() != null) shouldBe true }
+            eventually(setupTimeout) { (client.latestState() != null) shouldBe true }
         }
         return game to opponent
     }
@@ -99,17 +102,20 @@ class MultipleGamesTest : GameServerTestBase() {
         host.send(ClientMessage.CreateTournamentLobby(
             setCodes = listOf("POR"), format = "PREMADE_DECKS", maxPlayers = 4, gameMode = "FREE_FOR_ALL",
         ))
-        val lobbyId = eventually(5.seconds) { host.all<ServerMessage.LobbyCreated>().single().lobbyId }
-        clients.drop(1).forEach { it.send(ClientMessage.JoinLobby(lobbyId)) }
-        eventually(5.seconds) { host.all<ServerMessage.LobbyUpdate>().last().players.size shouldBe 3 }
+        val lobbyId = eventually(setupTimeout) { host.all<ServerMessage.LobbyCreated>().single().lobbyId }
+        // One at a time: two joins at once can have their lobby updates arrive in either order.
+        clients.drop(1).forEachIndexed { n, client ->
+            client.send(ClientMessage.JoinLobby(lobbyId))
+            eventually(setupTimeout) { host.all<ServerMessage.LobbyUpdate>().last().players.size shouldBe n + 2 }
+        }
         clients.forEach { it.send(ClientMessage.SubmitSealedDeck(deckList = mapOf("Forest" to 40))) }
-        clients.forEach { c -> eventually(5.seconds) { c.all<ServerMessage.DeckSubmitted>().size shouldBe 1 } }
+        clients.forEach { c -> eventually(setupTimeout) { c.all<ServerMessage.DeckSubmitted>().size shouldBe 1 } }
         host.send(ClientMessage.StartTournamentLobby)
         clients.forEach { c ->
-            eventually(10.seconds) { (c.latestMulliganDecision() != null) shouldBe true }
+            eventually(setupTimeout) { (c.latestMulliganDecision() != null) shouldBe true }
             c.send(ClientMessage.KeepHand())
         }
-        clients.forEach { c -> eventually(10.seconds) { (c.latestState() != null) shouldBe true } }
+        clients.forEach { c -> eventually(setupTimeout) { (c.latestState() != null) shouldBe true } }
         return clients to host.all<ServerMessage.FreeForAllGameStarting>().single().gameSessionId
     }
 
