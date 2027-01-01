@@ -25,7 +25,8 @@ sealed interface ClientMessage {
      * [connectionId] is an id the client keeps per browser tab. Tabs that send one can be open side by
      * side; a client that sends none gets one connection per player, resumed into its current game.
      * [gameSessionId] is the game this tab is for, when its URL names one: the tab then shows that
-     * game and leaves the player's other tabs alone. Without it the tab is the player's home tab.
+     * game and leaves the player's other tabs alone. Without it the tab is the player's home tab, unless
+     * [home] is false: a tab on another page, which must not take the lobby from the tab that has it.
      */
     @Serializable
     @SerialName("connect")
@@ -35,6 +36,7 @@ sealed interface ClientMessage {
         val authToken: String? = null,
         val connectionId: String? = null,
         val gameSessionId: String? = null,
+        val home: Boolean = true,
     ) : ClientMessage {
         /** Incoming messages are logged, and both tokens are credentials: never print them whole. */
         override fun toString(): String =

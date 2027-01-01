@@ -3,6 +3,7 @@
  */
 import type { MessageHandlers } from '@/network/messageHandlers.ts'
 import { keepAttackerPreview, keepBlockerPreview } from './combatPreview'
+import { isPlaying } from '@/components/table/tableRoute'
 import type { SetState, GetState } from './types'
 
 type SpectatingHandlerKeys =
@@ -17,7 +18,7 @@ export function createSpectatingHandlers(set: SetState, get: GetState): Pick<Mes
     onActiveMatches: (msg) => {
       set((state) => {
         // Don't clear game state if we're in an active game (no gameOverState yet)
-        const inActiveGame = state.gameState != null && state.gameOverState == null
+        const inActiveGame = isPlaying(state)
         return {
           tournamentState: state.tournamentState
             ? {

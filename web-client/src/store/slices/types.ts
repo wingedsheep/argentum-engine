@@ -1112,11 +1112,13 @@ export type GameStore = {
   serverBackAt: number | null
   /** Epoch ms an established connection dropped, until it is re-established. */
   connectionLostAt: number | null
-  connect: (playerName: string, options?: { spectator?: boolean }) => void
+  connect: (playerName: string, options?: { spectator?: boolean; home?: boolean }) => void
   disconnect: () => void
   retryConnection: () => void
   /** Show one of the player's own games in this tab, in place of any it was showing. */
   openTable: (gameSessionId: string) => void
+  /** The address moved on from the game {@link tableStatus} is about. */
+  forgetTableStatus: () => void
   setPendingTournamentId: (lobbyId: string | null) => void
   setPendingSpectateGameId: (gameSessionId: string | null) => void
 

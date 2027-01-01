@@ -11,6 +11,7 @@ describe('table addresses', () => {
   it('reads and writes the game id, keeping a scenario link’s token', () => {
     expect(tableIdFromPath('/table/abc')).toBe('abc')
     expect(tableIdFromPath('/table/')).toBeNull()
+    expect(tableIdFromPath('/table/%E0')).toBe('%E0')
     expect(tableIdFromPath('/tournament/abc')).toBeNull()
     expect(tablePath('abc', '')).toBe('/table/abc')
     expect(tablePath('abc', '?token=t1')).toBe('/table/abc?token=t1')
@@ -31,6 +32,11 @@ describe('nextTableStep', () => {
 
   it('doesn’t move a player off another page when their game starts', () => {
     expect(nextTableStep(at({ pathname: '/deckbuilder', sessionId: 'a', live: true }))).toMatchObject({ kind: 'show', navigate: false })
+  })
+
+  it('waits for a lobby link to reach the home screen before moving to the match', () => {
+    expect(nextTableStep(at({ pathname: '/tournament/l', sessionId: 'a', live: true }))).toBeNull()
+    expect(nextTableStep(at({ pathname: '/', sessionId: 'a', previousSessionId: 'a', live: true }))).toMatchObject({ kind: 'show', navigate: true })
   })
 
   it('asks for the game its address names, once', () => {

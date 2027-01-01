@@ -139,7 +139,13 @@ export default function App() {
   const { pathname } = useLocation()
   const tableId = tableIdFromPath(pathname)
   const tableStatus = useGameStore((state) => state.tableStatus)
-  const background = useGameStore(hasOwnGame) && !tableId
+  const sessionId = useGameStore((state) => state.sessionId)
+  const ownGame = useGameStore(hasOwnGame)
+  // At a game's address without that game: on its way, taken to another tab, or not ours.
+  const missingTable = tableId && tableId !== sessionId && !spectatingState && tableStatus?.gameId === tableId ? tableStatus : null
+  const background = ownGame && (!tableId || missingTable != null)
+  // A game's address shows that game, not the draft or deckbuilding this tab may also be in.
+  const atTable = tableId != null && (ownGame || missingTable != null)
   const { name: connectName } = useConnectName()
   const hasConnectedRef = useRef(false)
 
@@ -400,16 +406,14 @@ export default function App() {
   const showGame = !showLobby && !mulliganState
   const showMulligan = mulliganState != null && !background
   const showMulliganWait = waitingForOpponentMulligan && !background
-  // At a game's address without that game: on its way, taken to another tab, or not ours.
-  const missingTable = tableId && !gameOverState && !spectatingState && tableStatus?.gameId === tableId ? tableStatus : null
   // Show deck builder during building phase, or during submitted phase if no tournament yet
   // When tournament exists and deck is submitted, TournamentOverlay (in GameUI) handles UI
-  const showJumpstart = lobbyState?.settings.jumpstartActive && lobbyState.state === 'DECK_BUILDING' && !tournamentState && !ffaState
-  const showDeckBuilder = !lobbyState?.settings.jumpstartActive && (deckBuildingState?.phase === 'building' ||
+  const showJumpstart = !atTable && lobbyState?.settings.jumpstartActive && lobbyState.state === 'DECK_BUILDING' && !tournamentState && !ffaState
+  const showDeckBuilder = !atTable && !lobbyState?.settings.jumpstartActive && (deckBuildingState?.phase === 'building' ||
     (deckBuildingState?.phase === 'submitted' && !tournamentState && !ffaState))
-  const showDraftPick = lobbyState?.state === 'DRAFTING' && lobbyState?.settings.format === 'DRAFT'
-  const showWinstonDraft = lobbyState?.state === 'DRAFTING' && lobbyState?.settings.format === 'WINSTON_DRAFT'
-  const showGridDraft = lobbyState?.state === 'DRAFTING' && lobbyState?.settings.format === 'GRID_DRAFT'
+  const showDraftPick = !atTable && lobbyState?.state === 'DRAFTING' && lobbyState?.settings.format === 'DRAFT'
+  const showWinstonDraft = !atTable && lobbyState?.state === 'DRAFTING' && lobbyState?.settings.format === 'WINSTON_DRAFT'
+  const showGridDraft = !atTable && lobbyState?.state === 'DRAFTING' && lobbyState?.settings.format === 'GRID_DRAFT'
 
   // Track virtual page views for GA4 when the active screen changes
   const currentScreen = useMemo(() => {

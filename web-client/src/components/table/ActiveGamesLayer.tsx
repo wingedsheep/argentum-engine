@@ -33,6 +33,7 @@ function useTableAddress() {
   const status = useGameStore((s) => s.tableStatus)
   const ready = useGameStore((s) => s.connectionStatus === 'connected' && s.playerId != null)
   const openTable = useGameStore((s) => s.openTable)
+  const forgetTableStatus = useGameStore((s) => s.forgetTableStatus)
   const shownId = useRef<string | null>(null)
   const previousSessionId = useRef<string | null>(null)
 
@@ -44,13 +45,16 @@ function useTableAddress() {
     })
     previousSessionId.current = sessionId
     if (sessionId == null) shownId.current = null
-    if (step?.kind === 'leave') void navigate(tablePath(null), { replace: true })
+    // The router lags the address bar: a button that closed the game may already be on its way elsewhere.
+    const addressed = tableIdFromPath(window.location.pathname)
+    if (step?.kind === 'leave' && addressed === tableIdFromPath(pathname)) void navigate(tablePath(null), { replace: true })
+    if (status && status.gameId !== addressed) forgetTableStatus()
     if (step?.kind === 'open') openTable(step.gameId)
     if (step?.kind === 'show') {
       shownId.current = step.gameId
       if (step.navigate) void navigate(tablePath(step.gameId), { replace: step.replace })
     }
-  }, [pathname, sessionId, live, status, ready, navigate, openTable])
+  }, [pathname, sessionId, live, status, ready, navigate, openTable, forgetTableStatus])
 }
 
 /**
@@ -78,7 +82,7 @@ const GAMES_KEY = 'argentum-games-running'
 /**
  * Pages other than the table and the home screen don't connect by themselves. One reloaded with a game
  * in its background would leave that game to its countdown unannounced, so a tab that knew of running
- * games connects again, and the notice follows.
+ * games connects again, and the notice follows. It leaves the lobby to the tab that has it.
  */
 function useReconnectForGames() {
   const { pathname } = useLocation()
@@ -93,13 +97,13 @@ function useReconnectForGames() {
     else sessionStorage.removeItem(GAMES_KEY)
   }, [known, running])
 
-  const connectsItself = isAppRoute(pathname) || /^\/(play|join|tournament)\//.test(pathname)
+  const connectsItself = isAppRoute(pathname) || /^\/(play|join|tournament|login)\//.test(pathname)
   const attempted = useRef(false)
   useEffect(() => {
     if (attempted.current) return
     attempted.current = true
     const name = localStorage.getItem('argentum-player-name')
-    if (!connectsItself && status === 'disconnected' && name && sessionStorage.getItem(GAMES_KEY)) connect(name)
+    if (!connectsItself && status === 'disconnected' && name && sessionStorage.getItem(GAMES_KEY)) connect(name, { home: false })
   }, [connectsItself, status, connect])
 }
 

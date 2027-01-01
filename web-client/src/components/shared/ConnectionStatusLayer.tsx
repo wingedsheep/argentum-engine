@@ -34,8 +34,10 @@ export default function ConnectionStatusLayer() {
   const sessionReplaced = useGameStore((s) => s.sessionReplaced)
   const retryConnection = useGameStore((s) => s.retryConnection)
   const liveTable = useGameStore(hasLiveTable)
-  // On the home screen a game in progress is in the background, so nothing there is blocked by it.
-  const background = useGameStore(hasOwnGame) && tableIdFromPath(pathname) == null
+  // On the home screen a game in progress is in the background, so nothing there is blocked by it,
+  // unless the player is drafting or watching another.
+  const background = useGameStore((s) => hasOwnGame(s) && s.spectatingState == null && s.lobbyState?.state !== 'DRAFTING') &&
+    tableIdFromPath(pathname) == null
   const blocking = liveTable && isAppRoute(pathname) && !background
 
   const ticking = serverRestart != null || connectionLostAt != null ||

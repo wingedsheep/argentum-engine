@@ -122,7 +122,7 @@ export function createConnectionHandlers(set: SetState, get: GetState): Pick<Mes
       }
 
       // Only the home tab goes back to a lobby; a game's tab stays with its game.
-      if (!msg.context && !msg.contextId && !tableIdFromPath(window.location.pathname)) {
+      if (!msg.context && !msg.contextId && get().isHomeTab && !tableIdFromPath(window.location.pathname)) {
         const savedLobbyId = loadLobbyId()
         if (savedLobbyId) {
           getWebSocket()?.send(createJoinLobbyMessage(savedLobbyId))

@@ -9,7 +9,12 @@ import type { GameStore } from '@/store/slices/types'
 /** The game `/table/<id>` names, or null on any other path. */
 export function tableIdFromPath(pathname: string): string | null {
   const match = /^\/table\/([^/]+)\/?$/.exec(pathname)
-  return match?.[1] ? decodeURIComponent(match[1]) : null
+  if (!match?.[1]) return null
+  try {
+    return decodeURIComponent(match[1])
+  } catch {
+    return match[1]
+  }
 }
 
 /**
@@ -27,6 +32,10 @@ export const hasOwnGame = (
   s: Pick<GameStore, 'sessionId' | 'gameState' | 'mulliganState' | 'waitingForOpponentMulligan'>,
 ): boolean =>
   s.sessionId != null && (s.gameState != null || s.mulliganState != null || s.waitingForOpponentMulligan)
+
+/** {@link hasOwnGame}, and it isn't over. */
+export const isPlaying = (s: Parameters<typeof hasOwnGame>[0] & Pick<GameStore, 'gameOverState'>): boolean =>
+  s.gameOverState == null && hasOwnGame(s)
 
 /** Why a tab at a game's address isn't showing that game. */
 export interface TableStatus {
@@ -59,7 +68,8 @@ export type TableStep =
  * What a tab does next to keep its address and its game the same:
  *
  * - its game started → go to the game's address, once, and only from the home screen or another game.
- *   Someone in the deckbuilder is told instead of moved;
+ *   Someone in the deckbuilder is told instead of moved. A lobby link is on its way to the home
+ *   screen, so it waits for that;
  * - its game is over and was closed → back to the home screen;
  * - its address names another of the player's games → ask the server for that one.
  */
@@ -68,6 +78,7 @@ export function nextTableStep(s: TableSituation): TableStep {
   const status = s.status?.gameId === tableId ? s.status : null
   if (tableId && s.sessionId == null && s.previousSessionId === tableId && !status) return { kind: 'leave' }
   if (s.live && s.sessionId && s.shownId !== s.sessionId) {
+    if (/^\/(join|tournament)\//.test(s.pathname)) return null
     const onApp = tableId != null || s.pathname === '/' || s.pathname.startsWith('/play')
     return { kind: 'show', gameId: s.sessionId, navigate: onApp && tableId !== s.sessionId, replace: tableId != null }
   }

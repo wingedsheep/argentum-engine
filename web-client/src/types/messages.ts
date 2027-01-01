@@ -2695,8 +2695,9 @@ export interface ConnectMessage {
   readonly authToken?: string
   /** Tells this browser tab from the player's others. */
   readonly connectionId?: string
-  /** The game this tab is for; without one it is the player's home tab. */
+  /** The game this tab is for; without one it is the player's home tab, unless {@link home} is false. */
   readonly gameSessionId?: string
+  readonly home?: boolean
 }
 
 /**
@@ -2942,7 +2943,7 @@ export function createConnectMessage(
   playerName: string,
   token?: string,
   authToken?: string,
-  tab?: { readonly connectionId: string; readonly gameSessionId?: string },
+  tab?: Pick<ConnectMessage, 'connectionId' | 'gameSessionId' | 'home'>,
 ): ConnectMessage {
   return {
     type: 'connect',

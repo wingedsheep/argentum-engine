@@ -5,6 +5,7 @@ import type { MessageHandlers } from '@/network/messageHandlers.ts'
 import type { LobbyState } from '../types'
 import { saveLobbyId, clearLobbyId, clearDeckState } from '../shared'
 import { clearPendingLobby, takePendingLobbyApply } from '../pendingLobbyIntent'
+import { isPlaying } from '@/components/table/tableRoute'
 import type { SetState, GetState } from './types'
 
 type LobbyHandlerKeys =
@@ -92,6 +93,7 @@ export function createLobbyHandlers(set: SetState, get: GetState): Pick<MessageH
           readyPlayerIds: [],
         },
         sessionId: msg.gameSessionId,
+        tableStatus: null,
         opponentName,
         teamByPlayerId: seatTeams,
         teamSharedLife: sharedLife,
@@ -102,7 +104,7 @@ export function createLobbyHandlers(set: SetState, get: GetState): Pick<MessageH
     onFreeForAllGameComplete: (msg) => {
       set((state) => {
         // Keep the board visible while the game-over overlay is up (mirrors onTournamentComplete).
-        const inActiveGame = state.gameState != null && state.gameOverState == null
+        const inActiveGame = isPlaying(state)
         return {
           ffaState: {
             lobbyId: msg.lobbyId,
@@ -180,6 +182,7 @@ export function createLobbyHandlers(set: SetState, get: GetState): Pick<MessageH
             }
           : null,
         sessionId: msg.gameSessionId,
+        tableStatus: null,
         opponentName: msg.opponentName,
       }))
     },
@@ -204,7 +207,7 @@ export function createLobbyHandlers(set: SetState, get: GetState): Pick<MessageH
     onRoundComplete: (msg) => {
       set((state) => {
         // Don't clear game state if we're in an active game (no gameOverState yet)
-        const inActiveGame = state.gameState != null && state.gameOverState == null
+        const inActiveGame = isPlaying(state)
         return {
           tournamentState: state.tournamentState
             ? {
@@ -253,7 +256,7 @@ export function createLobbyHandlers(set: SetState, get: GetState): Pick<MessageH
             }
           : (state.tournamentState?.lastMatchScore ?? null)
         // Don't clear game state if we're in an active game (no gameOverState yet)
-        const inActiveGame = state.gameState != null && state.gameOverState == null
+        const inActiveGame = isPlaying(state)
         return {
           tournamentState: state.tournamentState
             ? {
@@ -300,7 +303,7 @@ export function createLobbyHandlers(set: SetState, get: GetState): Pick<MessageH
         if (!state.tournamentState) return {}
         // Arrives just after the game-over message: keep the finished board behind the result card,
         // exactly as a decided match does, and drop it once that card has been dismissed.
-        const inActiveGame = state.gameState != null && state.gameOverState == null
+        const inActiveGame = isPlaying(state)
         return {
           tournamentState: {
             ...state.tournamentState,
@@ -336,7 +339,7 @@ export function createLobbyHandlers(set: SetState, get: GetState): Pick<MessageH
 
     onTournamentComplete: (msg) => {
       set((state) => {
-        const inActiveGame = state.gameState != null && state.gameOverState == null
+        const inActiveGame = isPlaying(state)
         return {
           tournamentState: state.tournamentState
             ? {

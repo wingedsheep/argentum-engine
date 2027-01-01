@@ -373,7 +373,6 @@ export function HomeScreen({
         </header>
 
         <main className={home.main}>
-
           <ActiveGameList />
 
           <div className={home.quickRow}>

@@ -275,6 +275,32 @@ class MultipleGamesTest : GameServerTestBase() {
             second.all<ServerMessage.Reconnected>().single().context shouldBe null
         }
 
+        test("a tab that says it isn't home leaves the lobby where it is, and still hears about the games") {
+            val home = createClient().apply {
+                connect()
+                send(ClientMessage.Connect("Alice", connectionId = "tab-1"))
+                eventually(5.seconds) { all<ServerMessage.Connected>().size shouldBe 1 }
+            }
+            val token = home.all<ServerMessage.Connected>().single().token
+            val other = createClient().apply {
+                connect()
+                send(ClientMessage.Connect("Alice", token, connectionId = "tab-2", home = false))
+                eventually(5.seconds) { all<ServerMessage.ActiveGames>().size shouldBe 1 }
+            }
+            other.all<ServerMessage.ActiveGames>().single().isHome shouldBe false
+            other.all<ServerMessage.GameUnavailable>().shouldBeEmpty()
+            home.all<ServerMessage.SessionReplaced>().shouldBeEmpty()
+            home.isOpen shouldBe true
+        }
+
+        test("a practice game left for a match closes in the tab that had it") {
+            val t = twoGames()
+            val alice = registry.getIdentityByToken(t.token)!!
+            gamePlayHandler.leavePracticeGame(games.findById(t.firstGame)!!, alice.playerId)
+            eventually(5.seconds) { t.first.all<ServerMessage.GameUnavailable>().single().gameSessionId shouldBe t.firstGame }
+            t.second.all<ServerMessage.GameUnavailable>().shouldBeEmpty()
+        }
+
         test("a game tab can become the home tab") {
             val t = twoGames()
             t.first.send(ClientMessage.ViewHome)

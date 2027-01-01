@@ -71,12 +71,14 @@ export interface ConnectionSliceActions {
    * collide with (or clobber) the user's real identity, and each spectate gets a fresh session
    * instead of the server restoring a previous (now-finished) spectating game.
    */
-  connect: (playerName: string, options?: { spectator?: boolean }) => void
+  connect: (playerName: string, options?: { spectator?: boolean; home?: boolean }) => void
   disconnect: () => void
   /** Skip the pending reconnect wait and try now. */
   retryConnection: () => void
   /** Show one of the player's own games in this tab, in place of any it was showing. */
   openTable: (gameSessionId: string) => void
+  /** The address moved on from the game {@link tableStatus} is about. */
+  forgetTableStatus: () => void
   setPendingTournamentId: (lobbyId: string | null) => void
   setPendingSpectateGameId: (gameSessionId: string | null) => void
 }
@@ -109,7 +111,7 @@ export const createConnectionSlice: SliceCreator<ConnectionSlice> = (set, get) =
       return
     }
 
-    set({ sessionReplaced: false })
+    set({ sessionReplaced: false, ...(options?.home === false ? { isHomeTab: false } : {}) })
 
     const existingWs = getWebSocket()
     if (existingWs) {
@@ -165,7 +167,11 @@ export const createConnectionSlice: SliceCreator<ConnectionSlice> = (set, get) =
       // the connection straight into that player's game.
       const scenarioLink = urlToken != null && !gameSessionId
       getWebSocket()?.send(createConnectMessage(connectName, token, authToken,
-        scenarioLink ? undefined : { connectionId: CONNECTION_ID, ...(gameSessionId ? { gameSessionId } : {}) }))
+        scenarioLink ? undefined : {
+          connectionId: CONNECTION_ID,
+          ...(gameSessionId ? { gameSessionId } : {}),
+          ...(state.isHomeTab ? {} : { home: false }),
+        }))
     }
 
     const ws = new GameWebSocket({
@@ -215,9 +221,12 @@ export const createConnectionSlice: SliceCreator<ConnectionSlice> = (set, get) =
 
   openTable: (gameSessionId) => {
     useTableTalkStore.getState().leavePostGame()
-    set({ ...CLEARED_GAME, tableStatus: { gameId: gameSessionId, state: 'opening' } })
+    // A game in progress here stays until the other one opens: the server may say no.
+    set({ ...(get().gameOverState ? CLEARED_GAME : {}), tableStatus: { gameId: gameSessionId, state: 'opening' } })
     getWebSocket()?.send({ type: 'viewGame', gameSessionId })
   },
+
+  forgetTableStatus: () => set({ tableStatus: null }),
 
   disconnect: () => {
     const ws = getWebSocket()
