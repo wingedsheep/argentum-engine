@@ -16,17 +16,13 @@ import { useHasHover } from './useHasHover'
  * Tapping the same card again closes the menu, so the gesture is its own undo.
  */
 export function useOpenCardMenuOnTap(): ((cardId: EntityId) => void) | null {
-  const selectCard = useGameStore((state) => state.selectCard)
   const isSpectating = useGameStore((state) => state.spectatingState !== null)
   const hasHover = useHasHover()
 
-  const open = useCallback(
-    (cardId: EntityId) => {
-      const alreadyOpen = useGameStore.getState().selectedCardId === cardId
-      selectCard(alreadyOpen ? null : cardId)
-    },
-    [selectCard],
-  )
+  const open = useCallback((cardId: EntityId) => {
+    const { selectedCardId, selectCard } = useGameStore.getState()
+    selectCard(selectedCardId === cardId ? null : cardId)
+  }, [])
 
   return hasHover || isSpectating ? null : open
 }

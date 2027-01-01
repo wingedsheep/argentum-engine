@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useGameStore, type GameStore } from '@/store/gameStore.ts'
 import { counterSourceLocked, totalAllocated } from '@/store/slices/ui/distributionSlice.ts'
@@ -176,6 +177,49 @@ function indexLocalBands(bands: readonly (readonly EntityId[])[]): ReadonlyMap<E
   return index
 }
 
+/** The parts of the store the interaction state is computed from. */
+function readSources(state: GameStore) {
+  const viewed = state.spectatingState?.gameState ?? state.gameState
+  return {
+    playerId: state.playerId,
+    targetingState: state.targetingState,
+    pendingDecision: state.pendingDecision,
+    decisionSelectionState: state.decisionSelectionState,
+    distributeState: state.distributeState,
+    counterDistributionState: state.counterDistributionState,
+    manaSelectionState: state.manaSelectionState,
+    tapForPowerSelectionState: state.tapForPowerSelectionState,
+    convokeSelectionState: state.convokeSelectionState,
+    tapForGenericSelectionState: state.tapForGenericSelectionState,
+    harmonizeSelectionState: state.harmonizeSelectionState,
+    combatState: state.combatState,
+    draggingAttackerId: state.draggingAttackerId,
+    draggingBlockerId: state.draggingBlockerId,
+    hotseat: viewed?.hotseat ?? false,
+    serverAttackers: viewed?.combat?.attackers ?? null,
+    // Only a band being dragged looks at other cards, and the card map changes on most updates.
+    cards: state.draggingAttackerId ? viewed?.cards : undefined,
+  }
+}
+type InteractionSources = ReturnType<typeof readSources>
+
+/**
+ * [readSources], returning the previous object while nothing in it has changed. Every card asks on
+ * every store write; most writes (a hover, an animation, a log line) touch none of this, and the
+ * shared reference lets each card keep its answer instead of recomputing and comparing 50 fields.
+ */
+let lastState: GameStore | null = null
+let lastSources: InteractionSources | null = null
+export function interactionSources(state: GameStore): InteractionSources {
+  if (state === lastState && lastSources) return lastSources
+  const next = readSources(state)
+  const prev = lastSources
+  lastState = state
+  if (prev && (Object.keys(next) as (keyof InteractionSources)[]).every((key) => Object.is(prev[key], next[key]))) return prev
+  lastSources = next
+  return next
+}
+
 export interface CardInteractionInput {
   readonly cardId: EntityId
   readonly isCreature: boolean
@@ -183,8 +227,11 @@ export interface CardInteractionInput {
 }
 
 export function selectCardInteraction(state: GameStore, input: CardInteractionInput): CardInteractionState {
+  return computeCardInteraction(interactionSources(state), input)
+}
+
+function computeCardInteraction(state: InteractionSources, input: CardInteractionInput): CardInteractionState {
   const { cardId, isCreature, isOpponentCard } = input
-  const viewed = state.spectatingState?.gameState ?? state.gameState
 
   // Targeting
   const targeting = state.targetingState
@@ -248,7 +295,7 @@ export function selectCardInteraction(state: GameStore, input: CardInteractionIn
   // the declaring seat's creatures may render on the opponent row, so any creature counts as
   // "ours" / "theirs" and combatState membership disambiguates.
   const combat = state.combatState
-  const hotseat = viewed?.hotseat ?? false
+  const { hotseat, serverAttackers } = state
   const declaringForAnotherSeat = !!combat?.actingSeat && !!state.playerId && combat.actingSeat !== state.playerId
   const anySideForCombat = hotseat || declaringForAnotherSeat
   const ownForCombat = (!isOpponentCard && isCreature) || (anySideForCombat && isCreature)
@@ -262,7 +309,6 @@ export function selectCardInteraction(state: GameStore, input: CardInteractionIn
   const isSelectedAsAttacker = isInAttackerMode && listHas(combat.selectedAttackers, cardId)
 
   // Banding (CR 702.22): local bands while this player declares, the server's bandIds after.
-  const serverAttackers = viewed?.combat?.attackers ?? null
   const serverIndex = serverAttackers ? indexServerAttackers(serverAttackers) : null
   let bandIndex = -1
   if (isInAttackerMode) bandIndex = indexLocalBands(combat.bands).get(cardId) ?? -1
@@ -276,7 +322,7 @@ export function selectCardInteraction(state: GameStore, input: CardInteractionIn
     isValidCombatCreature &&
     // Exactly the band the drop would make, checked as the server will (CR 702.22c — banding or
     // "bands with other"), so the highlight never promises a band the link would refuse.
-    bandIsLegal(mergedBand(combat.bands, draggingAttackerId, cardId), (id) => viewed?.cards?.[id])
+    bandIsLegal(mergedBand(combat.bands, draggingAttackerId, cardId), (id) => state.cards?.[id])
 
   // Shared-turn declarations include teammates' creatures wherever their board is displayed.
   // Membership in the server's declaration lists is authoritative, not the card's screen row.
@@ -361,7 +407,17 @@ export function selectCardInteraction(state: GameStore, input: CardInteractionIn
 /** Subscribes a card to its own slice of the interaction state; see [CardInteractionState]. */
 export function useCardInteractionState(input: CardInteractionInput): CardInteractionState {
   const { cardId, isCreature, isOpponentCard } = input
-  return useGameStore(
-    useShallow((state) => selectCardInteraction(state, { cardId, isCreature, isOpponentCard })),
-  )
+  const select = useMemo(() => {
+    let sources: InteractionSources | null = null
+    let answer: CardInteractionState | null = null
+    return (state: GameStore): CardInteractionState => {
+      const current = interactionSources(state)
+      if (answer === null || current !== sources) {
+        sources = current
+        answer = computeCardInteraction(current, { cardId, isCreature, isOpponentCard })
+      }
+      return answer
+    }
+  }, [cardId, isCreature, isOpponentCard])
+  return useGameStore(useShallow(select))
 }

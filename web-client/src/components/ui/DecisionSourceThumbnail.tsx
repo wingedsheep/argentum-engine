@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useGameStore } from '@/store/gameStore.ts'
+import { moveHoverPosition } from '@/store/hoverPosition'
 import { selectGameState } from '@/store/selectors.ts'
 import type { EntityId } from '@/types'
 import { faceDownImageUrl, getCardImageUrl } from '@/utils/cardImages.ts'
@@ -61,7 +62,7 @@ export function DecisionSourceThumbnail({
       }}
       onPointerMove={(e) => {
         if (e.pointerType === 'touch') return
-        useGameStore.getState().updateHoverPosition({ x: e.clientX, y: e.clientY })
+        moveHoverPosition({ x: e.clientX, y: e.clientY })
       }}
       onPointerLeave={() => useGameStore.getState().hoverCard(null)}
       onClick={() => useGameStore.getState().hoverCard(card.id)}

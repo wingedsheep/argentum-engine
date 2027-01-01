@@ -1415,7 +1415,6 @@ export type GameStore = {
   manaSelectionState: ManaSelectionState | null
   hoveredCardId: EntityId | null
   isCardHeld: boolean
-  hoverPosition: { x: number; y: number } | null
   autoTapPreview: readonly EntityId[] | null
   draggingBlockerId: EntityId | null
   draggingAttackerId: EntityId | null
@@ -1465,7 +1464,6 @@ export type GameStore = {
   beholdPulses: readonly { cardId: EntityId; sourceName: string; floorUntil: number }[]
   selectCard: (cardId: EntityId | null) => void
   hoverCard: (cardId: EntityId | null, position?: { x: number; y: number }, held?: boolean) => void
-  updateHoverPosition: (position: { x: number; y: number }) => void
   startTargeting: (state: TargetingState) => void
   addTarget: (targetId: EntityId) => void
   removeTarget: (targetId: EntityId) => void

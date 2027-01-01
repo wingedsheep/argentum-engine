@@ -40,10 +40,9 @@ export type CardClickResult =
  */
 export function useInteraction() {
   const openCardMenuOnTap = useOpenCardMenuOnTap()
-  const submitAction = useGameStore((state) => state.submitAction)
-  const selectCard = useGameStore((state) => state.selectCard)
-  const startTapForPowerSelection = useGameStore((state) => state.startTapForPowerSelection)
-  const startPipeline = useGameStore((state) => state.startPipeline)
+  // Store actions never change, and a subscription to one still runs on every store write, once per
+  // card on the board.
+  const { submitAction, selectCard, startTapForPowerSelection, startPipeline } = useGameStore.getState()
 
   const actionContext: ActionContext = useMemo(() => ({
     selectCard,

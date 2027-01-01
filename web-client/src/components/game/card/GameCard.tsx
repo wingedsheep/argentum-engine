@@ -3,6 +3,7 @@ import { distributeAccent } from '@/utils/divisionUnit.ts'
 import { CounterAllocationControls } from './CounterAllocationControls'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useGameStore } from '@/store/gameStore.ts'
+import { moveHoverPosition } from '@/store/hoverPosition'
 import { useHasLegalActions } from '@/store/selectors.ts'
 import type { ClientCard, EntityId, LegalActionInfo } from '@/types'
 import { Color, ColorSymbols, CounterType } from '@/types/enums'
@@ -347,7 +348,7 @@ function GameCardImpl({
 
   const handleHoverMove = useCallback((e: React.PointerEvent) => {
     if (e.pointerType === 'touch') return
-    useGameStore.getState().updateHoverPosition({ x: e.clientX, y: e.clientY })
+    moveHoverPosition({ x: e.clientX, y: e.clientY })
   }, [])
 
   // Guarded on touch too: without it a finger straying off the card during a long-press would clear
