@@ -712,6 +712,31 @@ sealed interface ClientEvent {
         override val description: String = "Revealed ${cardNames.joinToString(", ")}${source?.let { " ($it)" } ?: ""}"
     ) : ClientEvent
 
+    /**
+     * Both cards of a clash (CR 701.30) are face up and scored; the players have yet to choose top
+     * or bottom. [ClashEnded] follows for each of them.
+     */
+    @Serializable
+    @SerialName("clashRevealed")
+    data class ClashRevealed(
+        /** The two clashing players, the one who started the clash first. */
+        val sides: List<com.wingedsheep.engine.core.ClashSide>,
+        /** Null on a tie, which nobody wins. */
+        val winnerId: EntityId?,
+        val sourceName: String,
+        override val description: String
+    ) : ClientEvent
+
+    /** One player's half of a clash is over: who won, and where their card went. */
+    @Serializable
+    @SerialName("clashEnded")
+    data class ClashEnded(
+        val playerId: EntityId,
+        val won: Boolean,
+        val putOnBottom: Boolean,
+        override val description: String
+    ) : ClientEvent
+
     // =========================================================================
     // Player Choice Events
     // =========================================================================
@@ -1161,7 +1186,15 @@ object ClientEventTransformer {
         state: GameState? = null,
         visibility: Visibility? = null,
     ): List<ClientEvent> {
-        val transformed = events.flatMap { event -> transformEventToList(event, viewingPlayerId, state) }
+        val clashes = events.filterIsInstance<com.wingedsheep.engine.core.ClashRevealedEvent>()
+        val transformed = events
+            // A clash tells of its two cards itself; each card's plain reveal would only repeat it.
+            .filterNot { event ->
+                event is CardsRevealedEvent && clashes.any { clash ->
+                    clash.sourceName == event.source && clash.sides.mapNotNull { it.cardId }.containsAll(event.cardIds)
+                }
+            }
+            .flatMap { event -> transformEventToList(event, viewingPlayerId, state) }
         if (state == null) return transformed
         val masker = visibility?.let(::FaceDownEventMasker) ?: controllerOnlyMasker
         return masker.mask(transformed, state, viewingPlayerId)
@@ -1698,6 +1731,38 @@ object ClientEventTransformer {
                 )
             }
 
+            is com.wingedsheep.engine.core.ClashRevealedEvent -> {
+                fun who(id: EntityId) = if (id == viewingPlayerId) "You" else playerName(state, id) ?: "Opponent"
+                val cards = event.sides.joinToString(" vs ") { side ->
+                    "${who(side.playerId)}: ${side.cardName?.let { "$it (mana value ${side.manaValue})" } ?: "no card"}"
+                }
+                val outcome = when (val winner = event.winnerId) {
+                    null -> "nobody wins"
+                    viewingPlayerId -> "you win"
+                    else -> "${who(winner)} wins"
+                }
+                ClientEvent.ClashRevealed(
+                    sides = event.sides,
+                    winnerId = event.winnerId,
+                    sourceName = event.sourceName,
+                    description = "Clash (${event.sourceName}) — $cards — $outcome"
+                )
+            }
+
+            is ClashedEvent -> {
+                val who = if (event.playerId == viewingPlayerId) "You" else playerName(state, event.playerId) ?: "Opponent"
+                ClientEvent.ClashEnded(
+                    playerId = event.playerId,
+                    won = event.won,
+                    putOnBottom = event.putOnBottom,
+                    description = when {
+                        event.cardName == null -> "$who had no card to clash with"
+                        event.putOnBottom -> "$who put ${event.cardName} on the bottom"
+                        else -> "$who left ${event.cardName} on top"
+                    }
+                )
+            }
+
             // The per-die events animate the roll; the instruction summary only feeds triggers.
             is DiceRolledEvent -> null
 
@@ -1979,11 +2044,6 @@ is PermanentsSacrificedEvent -> {
             // Internal signal for "whenever you proliferate" triggers; the counters themselves are
             // surfaced by their own CountersAddedEvents.
             is ProliferatedEvent,
-            // Internal signal that fires "whenever you clash" watcher triggers (Sylvan Echoes,
-            // Entangling Trap). The public reveal of both top cards and any bottom-of-library
-            // move are already surfaced by their own reveal / zone-change events, so no separate
-            // client event.
-            is ClashedEvent,
             // Internal signal that fires "whenever you discover" watcher triggers (Curator of
             // Sun's Creation); the reveal/exile/cast moves are surfaced by their own events, so no
             // separate client event.

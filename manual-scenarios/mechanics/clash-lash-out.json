@@ -1,0 +1,59 @@
+{
+    "player1Name": "Alice",
+    "player2Name": "Bob",
+    "player1": {
+        "lifeTotal": 20,
+        "hand": [
+            "Lash Out",
+            "Lash Out"
+        ],
+        "battlefield": [
+            {
+                "name": "Mountain"
+            },
+            {
+                "name": "Mountain"
+            },
+            {
+                "name": "Mountain"
+            },
+            {
+                "name": "Mountain"
+            },
+            {
+                "name": "Hill Giant"
+            }
+        ],
+        "library": [
+            "Shivan Dragon",
+            "Mountain",
+            "Mountain"
+        ]
+    },
+    "player2": {
+        "lifeTotal": 20,
+        "hand": [],
+        "battlefield": [
+            {
+                "name": "Forest"
+            },
+            {
+                "name": "Forest"
+            },
+            {
+                "name": "Grizzly Bears"
+            },
+            {
+                "name": "Craw Wurm"
+            }
+        ],
+        "library": [
+            "Giant Spider",
+            "Forest",
+            "Forest"
+        ]
+    },
+    "phase": "PRECOMBAT_MAIN",
+    "activePlayer": 1,
+    "priorityPlayer": 1
+}

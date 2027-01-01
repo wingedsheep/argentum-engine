@@ -185,6 +185,7 @@ val engineSerializersModule = SerializersModule {
         subclass(MaximumHandSizeRemovedEvent::class)
         subclass(MaximumHandSizeReducedEvent::class)
         subclass(RingTemptedEvent::class)
+        subclass(ClashRevealedEvent::class)
         subclass(ClashedEvent::class)
         subclass(ScriedEvent::class)
         subclass(SurveiledEvent::class)

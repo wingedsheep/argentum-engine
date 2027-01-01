@@ -1,10 +1,13 @@
 package com.wingedsheep.engine.handlers.effects.library
 
+import com.wingedsheep.engine.core.ClashRevealedEvent
+import com.wingedsheep.engine.core.ClashSide
 import com.wingedsheep.engine.core.ClashedEvent
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.chosenOpponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.model.EntityId
@@ -124,16 +127,31 @@ class ClashExecutor(
             storeWonAs = effect.storeWonAs
         )
 
-        return effectExecutor(state, CompositeEffect(gathers + selections + moves + tail), context)
+        val result = effectExecutor(state, CompositeEffect(gathers + selections + moves + tail), context)
+        // Read off the libraries the gathers are about to reveal from, and told ahead of their
+        // events, so the table knows a clash from any other reveal.
+        val yourCard = topCardOf(state, clasherId)
+        val theirCard = topCardOf(state, opponentId)
+        val reveal = ClashRevealedEvent(
+            sides = listOf(ClashScoring.sideOf(state, clasherId, yourCard), ClashScoring.sideOf(state, opponentId, theirCard)),
+            winnerId = when {
+                ClashScoring.beats(state, yourCard, theirCard) -> clasherId
+                ClashScoring.beats(state, theirCard, yourCard) -> opponentId
+                else -> null
+            },
+            sourceName = ClashScoring.sourceNameOf(state, context)
+        )
+        return result.copy(events = listOf(reveal) + result.events)
     }
 
-    private companion object {
-        const val YOURS_TO_BOTTOM = "clashYoursToBottom"
-        const val YOURS_TO_TOP = "clashYoursToTop"
-        const val THEIRS_TO_BOTTOM = "clashTheirsToBottom"
-        const val THEIRS_TO_TOP = "clashTheirsToTop"
-    }
+    private fun topCardOf(state: GameState, playerId: EntityId): EntityId? =
+        state.getZone(ZoneKey(playerId, Zone.LIBRARY)).firstOrNull()
 }
+
+private const val YOURS_TO_BOTTOM = "clashYoursToBottom"
+private const val YOURS_TO_TOP = "clashYoursToTop"
+private const val THEIRS_TO_BOTTOM = "clashTheirsToBottom"
+private const val THEIRS_TO_TOP = "clashTheirsToTop"
 
 /**
  * Tail of the clash pipeline: score the clash (CR 701.30d) and emit the [ClashedEvent].
@@ -165,18 +183,12 @@ class EmitClashedEventExecutor : EffectExecutor<EmitClashedEventEffect> {
         val yourCard = context.pipeline.storedCollections[effect.yourCollection]?.firstOrNull()
         val theirCard = context.pipeline.storedCollections[effect.theirCollection]?.firstOrNull()
 
-        val yourValue = ClashScoring.manaValueOf(state, yourCard)
-        val theirValue = ClashScoring.manaValueOf(state, theirCard)
+        val youWon = ClashScoring.beats(state, yourCard, theirCard)
+        val theyWon = ClashScoring.beats(state, theirCard, yourCard)
 
-        // CR 701.30d: strictly greater than every other revealed card. A null value means no card
-        // was revealed (empty library) — that player never wins, and never blocks the other from
-        // winning either.
-        val youWon = yourValue != null && (theirValue == null || yourValue > theirValue)
-        val theyWon = theirValue != null && (yourValue == null || theirValue > yourValue)
-
-        val sourceName = context.sourceId
-            ?.let { state.getEntity(it)?.get<CardComponent>()?.name }
-            ?: "Clash"
+        fun movedToBottom(collection: String) = !context.pipeline.storedCollections[collection].isNullOrEmpty()
+        fun nameOf(cardId: EntityId?) = cardId?.let { state.getEntity(it)?.get<CardComponent>()?.name }
+        val sourceName = ClashScoring.sourceNameOf(state, context)
 
         return EffectResult(
             state = state,
@@ -185,13 +197,17 @@ class EmitClashedEventExecutor : EffectExecutor<EmitClashedEventEffect> {
                     playerId = clasherId,
                     opponentId = opponentId,
                     won = youWon,
-                    sourceName = sourceName
+                    sourceName = sourceName,
+                    putOnBottom = movedToBottom(YOURS_TO_BOTTOM),
+                    cardName = nameOf(yourCard)
                 ),
                 ClashedEvent(
                     playerId = opponentId,
                     opponentId = clasherId,
                     won = theyWon,
-                    sourceName = sourceName
+                    sourceName = sourceName,
+                    putOnBottom = movedToBottom(THEIRS_TO_BOTTOM),
+                    cardName = nameOf(theirCard)
                 )
             ),
             // The win flag the printed "if you win" rider gates on, expressed as a collection so
@@ -222,4 +238,22 @@ internal object ClashScoring {
      */
     fun manaValueOf(state: GameState, cardId: EntityId?): Int? =
         cardId?.let { state.getEntity(it)?.get<CardComponent>()?.manaValue }
+
+    /**
+     * CR 701.30d: whether [cardId] has a strictly greater mana value than [other]. A null card was
+     * never revealed (empty library): that player never wins, and never stops the other winning.
+     */
+    fun beats(state: GameState, cardId: EntityId?, other: EntityId?): Boolean {
+        val value = manaValueOf(state, cardId) ?: return false
+        val otherValue = manaValueOf(state, other) ?: return true
+        return value > otherValue
+    }
+
+    fun sideOf(state: GameState, playerId: EntityId, cardId: EntityId?): ClashSide {
+        val card = cardId?.let { state.getEntity(it)?.get<CardComponent>() }
+        return ClashSide(playerId, cardId, card?.name, card?.imageUri, card?.manaValue)
+    }
+
+    fun sourceNameOf(state: GameState, context: EffectContext): String =
+        context.sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.name } ?: "Clash"
 }

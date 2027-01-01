@@ -1,0 +1,306 @@
+/* Clash: two revealed cards face to face, the verdict above, the viewer's choice below. */
+.overlay {
+  /* Sized from both axes so the whole screen, buttons included, fits a phone in either orientation. */
+  --card-w: min(240px, 34vw, calc((100dvh - 330px) / 1.4));
+  position: fixed;
+  inset: 0;
+  /* Above the "opponent is deciding" banner, which this screen replaces. */
+  z-index: calc(var(--z-modal) + 200);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-5);
+  padding: var(--space-4);
+  box-sizing: border-box;
+  overflow-y: auto;
+  background: radial-gradient(ellipse at center, rgba(18, 20, 32, 0.975), rgba(5, 6, 11, 0.985));
+  color: var(--text-primary);
+  animation: appear 0.2s ease-out;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  text-align: center;
+}
+
+.source {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 4px 14px 4px 4px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 999px;
+  background: var(--chrome-bg);
+  color: var(--chrome-text);
+  font: inherit;
+  font-size: var(--font-md);
+  cursor: zoom-in;
+}
+
+.sourceArt {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.verdict {
+  margin: var(--space-2) 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(24px, 5vw, 38px);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.15;
+  animation: settle 0.3s ease-out 0.5s backwards;
+}
+
+.verdict[data-tone='won'] { color: var(--color-highlight); }
+.verdict[data-tone='lost'] { color: var(--chrome-danger-text); }
+
+.rule {
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: var(--font-md);
+}
+
+.arena {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: clamp(36px, 9vw, 112px);
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: var(--card-w);
+}
+
+.side[data-from='left'] { animation: fromLeft 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards; }
+.side[data-from='right'] { animation: fromRight 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards; }
+
+.player {
+  max-width: 100%;
+  margin: 0 0 var(--space-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-lg);
+  font-weight: var(--font-weight-semibold);
+}
+
+.card,
+.emptyCard {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 5 / 7;
+  /* A little over the printed radius, to crop the white corners of older scans. */
+  border-radius: 6% / 4.3%;
+}
+
+.card {
+  overflow: hidden;
+  background: var(--bg-surface-3);
+  box-shadow: var(--shadow-2xl);
+  transition: filter var(--transition-slow);
+}
+
+.cardImage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cardFallback,
+.emptyCard {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-3);
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.cardFallback { height: 100%; }
+
+.emptyCard {
+  border: 2px dashed var(--border-strong);
+  color: var(--text-muted);
+}
+
+.side[data-outcome='won'] .card {
+  box-shadow: 0 0 0 3px var(--color-highlight), 0 0 36px var(--color-highlight-shadow);
+}
+
+.side[data-outcome='lost'] .card { filter: brightness(0.62) saturate(0.7); }
+.side[data-outcome='lost'] .card:hover { filter: none; }
+
+/* The number that decides the clash straddles the card's bottom edge. */
+.score {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: -26px;
+}
+
+.scoreValue {
+  display: grid;
+  place-items: center;
+  min-width: 52px;
+  height: 52px;
+  box-sizing: border-box;
+  border: 2px solid var(--border-solid-light);
+  border-radius: 999px;
+  background: var(--bg-surface-4);
+  box-shadow: var(--shadow-lg);
+  font-size: 26px;
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.side[data-outcome='won'] .scoreValue {
+  border-color: var(--color-highlight);
+  background: var(--color-highlight);
+  color: #1a1305;
+}
+
+.scoreLabel {
+  color: var(--text-tertiary);
+  font-size: var(--font-sm);
+}
+
+.status {
+  min-height: 1.3em;
+  margin: var(--space-1) 0 0;
+  color: var(--text-secondary);
+  font-size: var(--font-md);
+  line-height: 1.3;
+  text-align: center;
+}
+
+.versus {
+  position: absolute;
+  top: calc(30px + var(--card-w) * 0.7);
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: clamp(16px, 3vw, 26px);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Fixed height: answering must not make the cards jump. */
+.footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  min-height: 126px;
+}
+
+.prompt {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--font-md);
+  text-align: center;
+}
+
+.prompt strong { color: var(--text-primary); }
+
+.actions {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.choice,
+.continue {
+  min-width: 156px;
+  min-height: 44px;
+  padding: 0 var(--space-5);
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+  background: var(--color-primary-light);
+  color: #fff;
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: filter var(--transition-fast);
+}
+
+.choice:hover:not(:disabled),
+.continue:hover { filter: brightness(1.15); }
+
+.choice:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.viewBoard {
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  background: none;
+  color: var(--text-tertiary);
+  font: inherit;
+  font-size: var(--font-md);
+  cursor: pointer;
+}
+
+.viewBoard:hover { color: var(--text-primary); }
+
+.restore {
+  position: fixed;
+  bottom: 70px;
+  left: 50%;
+  z-index: var(--z-controls);
+  transform: translateX(-50%);
+  min-height: 44px;
+  padding: 0 var(--space-5);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--color-primary-light);
+  box-shadow: var(--shadow-lg);
+  color: #fff;
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.overlay button:focus-visible,
+.restore:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Short screens (a phone on its side): drop what the cards already say. */
+@media (max-height: 520px) {
+  .overlay {
+    --card-w: min(24vw, calc((100dvh - 236px) / 1.4));
+    gap: var(--space-2);
+    padding: var(--space-2);
+  }
+  .rule,
+  .scoreLabel { display: none; }
+  .verdict { margin: 0; font-size: 22px; }
+  .header { flex-direction: row; gap: var(--space-3); }
+  .footer { min-height: 0; flex-flow: row wrap; gap: var(--space-2) var(--space-3); }
+  .scoreValue { min-width: 36px; height: 36px; font-size: 18px; }
+  .score { margin-top: -18px; }
+}
+
+@keyframes appear { from { opacity: 0; } }
+@keyframes settle { from { opacity: 0; transform: translateY(6px); } }
+@keyframes fromLeft { from { opacity: 0; transform: translateX(-80px) rotate(-4deg); } }
+@keyframes fromRight { from { opacity: 0; transform: translateX(80px) rotate(4deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay, .verdict, .side { animation: none !important; }
+}

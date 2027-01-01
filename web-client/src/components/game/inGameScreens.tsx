@@ -5,6 +5,7 @@
 import { memo } from 'react'
 import { DecisionUI } from '@/components/decisions/DecisionUI'
 import { RevealedCardsUI } from '@/components/decisions/RevealedCardsUI'
+import { ClashUI } from '@/components/clash/ClashUI'
 import { XCostSelector } from '@/components/ui/XCostSelector'
 import { ModalModeSelector } from '@/components/ui/ModalModeSelector'
 import { BlightVariableSelector } from '@/components/ui/BlightVariableSelector'
@@ -63,6 +64,9 @@ export const InGameOverlays = memo(function InGameOverlays({ interactionEpoch }:
 
       {/* Revealed cards overlay (hand reveals and library reveals) */}
       <RevealedCardsUI />
+
+      {/* Clash: both cards, the winner, and the top-or-bottom choice */}
+      <ClashUI />
     </>
   )
 })

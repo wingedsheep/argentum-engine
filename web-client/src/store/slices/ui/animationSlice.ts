@@ -3,6 +3,7 @@
  * revealed cards/hand, match intro, and auto-tap preview.
  */
 import { setHoverPosition } from '@/store/hoverPosition'
+import type { ClashInfo } from '../handlers/clash'
 import type {
   SliceCreator,
   EntityId,
@@ -48,6 +49,7 @@ export interface AnimationSliceState {
     fromZone?: string | null
     toZone?: string | null
   } | null
+  clashInfo: ClashInfo | null
   drawAnimations: readonly DrawAnimation[]
   damageAnimations: readonly DamageAnimation[]
   revealAnimations: readonly RevealAnimation[]
@@ -69,6 +71,7 @@ export interface AnimationSliceActions {
   dismissRevealedHand: () => void
   showRevealedCards: (cardIds: readonly EntityId[], cardNames: readonly string[], imageUris: readonly (string | null)[], source: string | null, isYourReveal: boolean, fromZone?: string | null, toZone?: string | null) => void
   dismissRevealedCards: () => void
+  dismissClash: () => void
   addDrawAnimation: (animation: DrawAnimation) => void
   removeDrawAnimation: (id: string) => void
   addDamageAnimation: (animation: DamageAnimation) => void
@@ -96,6 +99,7 @@ export const createAnimationSlice: SliceCreator<AnimationSlice> = (set, get) => 
   autoTapPreview: null,
   revealedHandCardIds: null,
   revealedCardsInfo: null,
+  clashInfo: null,
   drawAnimations: [],
   damageAnimations: [],
   revealAnimations: [],
@@ -169,6 +173,10 @@ export const createAnimationSlice: SliceCreator<AnimationSlice> = (set, get) => 
 
   dismissRevealedCards: () => {
     set({ revealedCardsInfo: null })
+  },
+
+  dismissClash: () => {
+    set({ clashInfo: null })
   },
 
   // Animation actions
