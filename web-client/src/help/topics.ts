@@ -1474,7 +1474,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     body: [
       { kind: 'p', text: 'When choosing a card from your graveyard, hold to read it and lift to close the preview. Tap to select, or tap the same card again to deselect. For a single target you can tap a different card to switch before confirming.' },
       { kind: 'p', text: 'The preview shows what is true right now, not just what is printed: power and toughness broken into base, effects and damage, counters, granted types and abilities, who controls it, what protects it, and the ways you can currently play it. Hold the hover for a moment and the card’s rulings appear.' },
-      { kind: 'p', text: 'The preview is read-only; nothing you do to it changes the game. Press F while a double-faced card is open to see its other face.' },
+      { kind: 'p', text: 'The preview is read-only; nothing you do to it changes the game. Press F while a double-faced card is open to see its other face, or on a touch screen pick “View card” and then “Flip card”.' },
     ],
     shortcuts: ['flip-dfc'],
     related: ['targeting-and-combat', 'zone-browsers', 'card-badges', 'preferences'],
@@ -1486,6 +1486,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     summary:
       'Drag a card from your hand onto the battlefield to cast it, drag an attacker onto a defender to attack, and drag a blocker onto an attacker to block. Clicking works everywhere dragging does.',
     body: [
+      { kind: 'p', text: 'Clicking a double-faced card you can play from either side shows both faces next to each other, with the button that plays each one under it. With a mouse you can also click the face itself. A side you can’t play right now is dimmed.' },
       { kind: 'p', text: 'When everyone chooses permanents to keep, look for the Chosen badge on earlier players’ picks. All permanents stay on the battlefield until everyone has chosen. Choices from hands stay private.' },
       { kind: 'p', text: 'Some abilities require one card from each eligible graveyard. The target prompt shows the total required; after you select a card, the other cards from that graveyard cannot be selected. Deselect it to choose a different card there, then confirm once every required graveyard is covered.' },
       { kind: 'p', text: 'Clicking a card with more than one way to play opens its action menu — Cast, Play, Turn Face-Up, an activated ability, or View card. Dragging or double-clicking plays a card at once only when there is nothing to choose; otherwise it opens the same menu, where a play you can’t make right now is grayed out. A permanent’s abilities are in the same menu. On a phone held sideways, the actions sit beside the card. Tap “View card” for a closer look. A long menu — a planeswalker such as Nicol Bolas, Dragon-God that borrows other planeswalkers’ loyalty abilities — scrolls, with a fade at the edge that hides more choices; Cancel always stays in view.' },

@@ -56,6 +56,11 @@ describe('castOfferFace', () => {
     expect(shown.keywords).toEqual([Keyword.FLYING])
   })
 
+  it('keeps the front when the front can be cast too', () => {
+    const card = veteran()
+    expect(castOfferFace(card, [disturbOffer, flashbackOffer])).toBe(card)
+  })
+
   it('leaves the card alone when no offer casts it transformed', () => {
     const card = veteran()
     expect(castOfferFace(card, [flashbackOffer])).toBe(card)

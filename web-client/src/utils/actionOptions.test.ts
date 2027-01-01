@@ -234,7 +234,7 @@ describe('buildActionOptions — spell-front // land-back modal DFCs', () => {
 
   it('names each option after its own face and says which side of the card it is', () => {
     const options = buildActionOptions(pinnacleMonk, [castMonk, playPeak])
-    expect(options.map((o) => [o.label, o.face, o.hint])).toEqual([
+    expect(options.map((o) => [o.label, o.face, o.faceHint])).toEqual([
       ['Cast Pinnacle Monk', 'front', 'Front face — Creature — Djinn Monk'],
       ['Play Mystic Peak', 'back', 'Back face — Land'],
     ])
@@ -252,7 +252,26 @@ describe('buildActionOptions — spell-front // land-back modal DFCs', () => {
 
   it('a card offering no back face gets no face tags', () => {
     const options = buildActionOptions(pinnacleMonk, [castMonk])
-    expect(options.map((o) => [o.label, o.face, o.hint])).toEqual([['Cast Pinnacle Monk', undefined, undefined]])
+    expect(options.map((o) => [o.label, o.face, o.faceHint])).toEqual([['Cast Pinnacle Monk', undefined, undefined]])
+  })
+})
+
+describe('buildActionOptions — modal DFCs castable as either face', () => {
+  it('puts each cast under the face the server says it casts', () => {
+    const mila = card('{1}{W}{W}', {
+      name: 'Mila, Crafty Companion',
+      typeLine: 'Legendary Creature — Fox',
+      backFaceName: 'Lukka, Wayward Bonder',
+      backFaceTypeLine: 'Legendary Planeswalker — Lukka',
+    } as Partial<ClientCard>)
+    const options = buildActionOptions(mila, [
+      action({ actionType: 'CastModalBackFace', description: 'Cast Lukka, Wayward Bonder', manaCostString: '{4}{R}{R}', castsTransformed: true }),
+      action({ description: 'Cast Mila, Crafty Companion', manaCostString: '{1}{W}{W}', isAffordable: false }),
+    ])
+    expect(options.map((o) => [o.label, o.face, o.isAvailable])).toEqual([
+      ['Cast Lukka, Wayward Bonder', 'back', true],
+      ['Cast Mila, Crafty Companion', 'front', false],
+    ])
   })
 })
 
@@ -294,7 +313,7 @@ describe('buildActionOptions — casting a single face', () => {
       manaCostString: '{2}{U}',
       castsTransformed: true,
     })])
-    expect(options.map((o) => [o.label, o.manaCost, o.face, o.hint])).toEqual([
+    expect(options.map((o) => [o.label, o.manaCost, o.face, o.faceHint])).toEqual([
       ['Cast Catlike Curiosity (Disturb)', '{2}{U}', 'back', 'Back face — Enchantment — Aura'],
     ])
   })
