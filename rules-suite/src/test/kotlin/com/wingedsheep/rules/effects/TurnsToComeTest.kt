@@ -343,6 +343,17 @@ class TurnsToComeTest : RulesTest({
             opponent.does(Effects.DrawCards(1))
             you.life shouldBe 21
         }
+        rule("121.2", "once for each card drawn, or discarded, from an emblem as from a permanent") {
+            fun emblem(on: TriggerSpec) = you.resolves(instant { effect = Effects.CreateGlobalTriggeredAbility(grantedTriggeredAbility { trigger = on; effect = gainLife() }, emblem = true) })
+            emblem(Triggers.anyPlayer.draws())
+            emblem(Triggers.you.discards())
+            you.does(Effects.DrawCards(2))
+            resolve()
+            you.life shouldBe 22
+            you.does(Effects.Discard(2))
+            resolve()
+            you.life shouldBe 24
+        }
     }
 
     section("Draws") {

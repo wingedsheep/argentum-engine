@@ -12,7 +12,6 @@ import com.wingedsheep.engine.core.TurnFaceUpEvent
 import com.wingedsheep.engine.core.UntappedEvent
 import com.wingedsheep.engine.core.ZoneChangeEvent
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.TriggerBinding
 import com.wingedsheep.engine.core.GameEvent as EngineGameEvent
@@ -71,7 +70,7 @@ class AttachmentTriggerDetector(
                                 sourceId = entry.entityId,
                                 sourceName = entry.cardComponent.name,
                                 controllerId = entry.controllerId,
-                                dealsDamageAtom = if (event !is DamageDealtEvent) null else dealsDamageAtoms(ability).firstOrNull {
+                                firedAtom = (ability.trigger as? EventPattern.AnyOf)?.atoms(ability.binding)?.firstOrNull {
                                     matchesAttachedTrigger(it.pattern, event, entityId, entry.controllerId, entry.entityId, state)
                                 },
                                 triggerContext = buildTriggerContext(state, event, entityId)

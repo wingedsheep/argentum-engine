@@ -2,7 +2,6 @@ package com.wingedsheep.engine.event
 
 import com.wingedsheep.engine.state.components.identity.hasHiddenText
 import com.wingedsheep.sdk.scripting.text.applyTextReplacement
-import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.engine.state.components.identity.withTextChangesOf
 import com.wingedsheep.engine.state.components.stack.isFaceDownObject
 import com.wingedsheep.engine.mechanics.monarch.MonarchService
@@ -47,7 +46,6 @@ import com.wingedsheep.engine.state.components.battlefield.TriggeredAbilityFired
 import com.wingedsheep.engine.state.components.battlefield.TriggeredAbilityFiredThisTurnComponent
 import com.wingedsheep.engine.state.components.battlefield.CastChoicesComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.EmblemSourceComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.PlayWithFixedAlternativeManaCostComponent
@@ -60,16 +58,13 @@ import com.wingedsheep.sdk.scripting.ZoneChangeTriggerCause
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.engine.state.components.identity.RoomComponent
 import com.wingedsheep.engine.state.components.identity.RoomFaceId
-import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
 import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.engine.state.components.identity.TokenComponent
 import com.wingedsheep.engine.state.components.identity.isCopyOfSpell
 import com.wingedsheep.engine.state.components.identity.OwnerComponent
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
-import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Zone
@@ -80,7 +75,6 @@ import com.wingedsheep.engine.core.LifeChangedEvent
 import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
 import com.wingedsheep.sdk.scripting.*
 import com.wingedsheep.sdk.scripting.predicates.evaluateWith
-import com.wingedsheep.sdk.scripting.events.DamageType
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.effects.Chooser
@@ -110,6 +104,7 @@ class TriggerDetector(
     private val damageDetector = DamageTriggerDetector(abilityResolver, matcher)
     private val attachmentDetector = AttachmentTriggerDetector(abilityResolver, matcher)
     private val sourceTriggerDoublers = SourceTriggerDoublers(cardRegistry, predicateEvaluator, conditionEvaluator)
+    private val causedTriggerDoublers = CausedTriggerDoublers(cardRegistry, predicateEvaluator, conditionEvaluator, matcher)
 
     /**
      * File an observer of others' damage ([EventPattern.DealsDamageEvent], alone or as an atom of a
@@ -524,12 +519,11 @@ class TriggerDetector(
                     nextSourceMove?.toZone == Zone.BATTLEFIELD) nextSourceMove.newObject
                 else nextSourceMove?.oldObject
                 val boundSourceAtEvent = sourceAtEvent ?: state.objectRef(pending.sourceId)
-                val enteredViaAnyOfAtom = pending.ability.trigger is com.wingedsheep.sdk.scripting.EventPattern.AnyOf &&
-                    event is ZoneChangeEvent && event.toZone == Zone.BATTLEFIELD &&
-                    isEntersBattlefieldTrigger(matcher.matchedAtom(
-                        pending.ability.trigger, pending.ability.binding, event, pending.sourceId, pending.controllerId, state
-                    ))
-                pending.copy(enteredViaAnyOfAtom = enteredViaAnyOfAtom, triggerContext = eventContext, objectReferences = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(
+                val firedAtom = pending.firedAtom ?: matcher.firedAtom(
+                    pending.ability.trigger, pending.ability.binding, judged, pending.sourceId, pending.controllerId, state,
+                    samePlayerDrawsLaterInBatch = samePlayerDrawsLaterInBatch
+                )
+                pending.copy(firedAtom = firedAtom, triggerContext = eventContext, objectReferences = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(
                     captured = true,
                     permittedMoves = (com.wingedsheep.engine.handlers.meldArrivalMoves(events, sourceEventContext?.triggeringObject) +
                         com.wingedsheep.engine.handlers.meldArrivalMoves(events, eventContext.triggeringObject) +
@@ -677,40 +671,17 @@ class TriggerDetector(
         InitiativeAbilities.detectTakeVentures(events, triggers)
         InitiativeAbilities.detectCombatDamageSteals(state, events, triggers)
 
-        // Duplicate triggers for "additional time" static abilities (e.g., Naban, Panharmonicon,
-        // Gandalf the White). When a permanent matching the filter enters or leaves the
-        // battlefield (per the static's directions), triggered abilities on the controller's
-        // permanents that fired from that event trigger an additional time per copy.
-        duplicateETBOrLTBTriggers(state, departedObservers, triggers)
-
-        // Duplicate triggers caused by a creature being declared as an attacker (Windcrag Siege's
-        // Mardu mode). The attack-cause analogue of duplicateETBTriggers.
-        duplicateAttackTriggers(state, events, triggers)
-
-        // Duplicate spell-cast / spell-copied triggers caused by a matching spell (Veyran, Voice of
-        // Duality). The cast-cause analogue of duplicateAttackTriggers.
-        duplicateCastOrCopyTriggers(state, events, triggers)
-
-        // Duplicate triggers caused by matching damage (Felix Five-Boots; Wayta, Trainer Prodigy).
-        duplicateDamageTriggers(state, events, triggers)
-
-        // Duplicate life-gain triggers caused by the doubler's controller gaining life (Dr. Beverly
-        // Crusher). The life-gain-cause analogue of duplicateCastOrCopyTriggers.
-        duplicateLifeGainTriggers(state, events, triggers)
-
-        // Duplicate death/leave-the-battlefield triggers caused by a creature dying (Teysa Karlov;
-        // The Masamune's granted ability). The death-cause analogue of duplicateAttackTriggers.
-        duplicateDeathTriggers(state, events, triggers)
-
-        // Duplicate triggers for "all triggers from a filtered source trigger again" static
-        // abilities (e.g., Twinflame Travelers). For each pending trigger whose source matches
-        // a doubler's filter, add a copy.
-        duplicateSourceTriggers(state, triggers, departedObservers)
-
-        // Duplicate dungeon room abilities for their owner's AdditionalDungeonRoomTriggers statics
-        // (Hama Pashar, Ruin Seeker). Room abilities trigger from the command zone, outside any
+        // "… triggers an additional time" (CR 603.2d). Every such ability adds to what triggered in the
+        // first place, never to what another one added.
+        val originals = triggers.toList()
+        // … because a permanent entered or left, a creature attacked or died, a spell was cast, damage
+        // was dealt or life was gained (Panharmonicon, Isshin, Teysa Karlov, Veyran, Felix, Crusher).
+        triggers += causedTriggerDoublers.extraFirings(state, departedObservers, originals)
+        // … because of whose ability it is (Twinflame Travelers).
+        duplicateSourceTriggers(state, originals, triggers, departedObservers)
+        // Dungeon room abilities (Hama Pashar, Ruin Seeker) trigger from the command zone, outside any
         // permanent filter's reach, so they get their own pass.
-        duplicateDungeonRoomTriggers(state, triggers)
+        duplicateDungeonRoomTriggers(state, originals, triggers)
 
         // Detect event-based delayed triggers (e.g. Long River Lurker's
         // "whenever that creature deals combat damage this turn, you may exile it").
@@ -1120,7 +1091,7 @@ class TriggerDetector(
 
         // Duplicate triggers for "all triggers from a filtered source trigger again" static
         // abilities (e.g., Twinflame Travelers) — also applies to phase/step triggers.
-        duplicateSourceTriggers(state, triggers)
+        duplicateSourceTriggers(state, triggers.toList(), triggers)
 
         // Rule 603.4: an ability whose intervening-if is false doesn't trigger at all, so drop
         // those first — a failing instance must not take a simultaneous instance's once-per-turn
@@ -1399,8 +1370,8 @@ class TriggerDetector(
                 continue
             }
             if (deaths.isEmpty()) continue
-            val shape = deathTriggerShape(trigger.ability.trigger) ?: continue
-            val causes = trigger.graveyardBatchCauseIds
+            val shape = deathTriggerShape(trigger.firedPattern) ?: continue
+            val causes = trigger.batchCauseIds
             if (causes != null) {
                 // Batched graveyard trigger: it still fires if any cause survives the lock (a
                 // milled card, a noncreature artifact, an unsuppressed death).
@@ -1409,7 +1380,7 @@ class TriggerDetector(
                     survivors.isEmpty() -> iterator.remove()
                     survivors.size != causes.size -> iterator.set(
                         trigger.copy(
-                            graveyardBatchCauseIds = survivors,
+                            batchCauseIds = survivors,
                             // "the total power of those creatures" counts only the deaths that
                             // still caused it.
                             triggerContext = if (ctx.diedBatchTotalPower == null) {
@@ -1675,7 +1646,7 @@ class TriggerDetector(
                     objectReferences = referencesFor(watchedTriggering ?: eventContext.triggeringEntityId),
                     sourceName = delayed.sourceName,
                     controllerId = delayed.controllerId,
-                    dealsDamageAtom = (specEvent as? EventPattern.DealsDamageEvent)?.let { DealsDamageAtom(it, spec.binding) },
+                    firedAtom = (specEvent as? EventPattern.DealsDamageEvent)?.let { TriggerAtom(it, spec.binding) },
                     triggerContext = eventContext.copy(
                         triggeringEntityId = watchedTriggering ?: eventContext.triggeringEntityId,
                         capturedEntitySnapshots = delayed.capturedEntitySnapshots.ifEmpty { eventContext.capturedEntitySnapshots }
@@ -2484,6 +2455,7 @@ class TriggerDetector(
         val entityId = entry.entityId
         val cardComponent = entry.cardComponent
         val controllerId = entry.controllerId
+        val perCard = matcher.perCardContexts(trigger, event, entityId, controllerId, state, samePlayerDrawsLaterInBatch)
         // "Whenever one or more creatures an opponent controls attack you and aren't
         // blocked, that player …" (Coveted Jewel). The block event names no attacking
         // player, so bind the unblocked attackers' controller as the triggering player —
@@ -2581,79 +2553,9 @@ class TriggerDetector(
                 )
             }
         }
-        // For "whenever [a player] draws a card" (DrawEvent), drawing N cards via a
-        // single effect creates N separate trigger firings — one per card drawn
-        // (CR 121.2 + 603.2). The engine emits a single aggregate CardsDrawnEvent, so
-        // expand it here. `firstInDrawStep` singles out the first card of the drawer's
-        // draw step (CR 504.1) to skip (Orcish Bowmasters) or keep alone (Wiretapping)
-        // — the matcher computes the final firing count.
-        else if (trigger is EventPattern.DrawEvent && event is CardsDrawnEvent) {
-            val firings = matcher.drawTriggerFiringCount(
-                trigger, event, controllerId, state,
-                samePlayerDrawsLaterInBatch
-            )
-            repeat(firings) {
-                triggers.add(
-                    PendingTrigger(
-                        ability = ability,
-                        sourceId = entityId,
-                        sourceName = cardComponent.name,
-                        controllerId = controllerId,
-                        triggerContext = TriggerContext.fromEvent(event)
-                    )
-                )
-            }
-        }
-        // Same shape for "whenever an opponent discards a card" — discarding N cards
-        // through one effect creates N separate trigger firings, one per matching card,
-        // and each firing binds *its* card as the triggering entity so "exile it from
-        // their graveyard" (Tinybones, Bauble Burglar) acts on the right card (CR 400.7e
-        // — the trigger can find the object the discarded card became in the graveyard).
-        // Batch wording ("whenever you discard one or more cards", CR 603.2c) collapses
-        // the whole event to a single firing — CardsDiscardedEvent is already one event
-        // per discard action, so the cap is exactly the printed once-per-event — and has
-        // no single "it" to bind; it carries the matching cards as its captured collection.
-        // A mill trigger fires once per matching milled card, or once per mill
-        // instruction for "one or more" (batch) — see TriggerMatcher.millTriggerContexts.
-        else if (trigger is EventPattern.MillEvent &&
-            event is com.wingedsheep.engine.core.CardsMilledEvent) {
-            for (millContext in matcher.millTriggerContexts(
-                trigger as EventPattern.MillEvent, event, entityId, controllerId, state
-            )) {
-                triggers.add(
-                    PendingTrigger(
-                        ability = ability,
-                        sourceId = entityId,
-                        sourceName = cardComponent.name,
-                        controllerId = controllerId,
-                        triggerContext = millContext
-                    )
-                )
-            }
-        }
-        else if (trigger is EventPattern.DiscardEvent &&
-            event is CardsDiscardedEvent) {
-            val discardTrigger = trigger as EventPattern.DiscardEvent
-            val matchingCards = matcher.matchingDiscardedCards(
-                discardTrigger,
-                event,
-                entityId,
-                controllerId,
-                state
-            )
-            val boundCards: List<EntityId?> = if (discardTrigger.batch) {
-                if (matchingCards.isEmpty()) emptyList() else listOf(null)
-            } else {
-                matchingCards
-            }
-            for (discardedCardId in boundCards) {
-                // A batch firing carries the matching discarded cards as its captured
-                // collection — the "them" of "exile them from your graveyard" (Toluz,
-                // Clever Conductor).
-                val context = TriggerContext.fromEvent(event).let {
-                    if (discardTrigger.batch) it.copy(capturedEntityIds = matchingCards)
-                    else it.copy(triggeringEntityId = discardedCardId)
-                }
+        // One event for several drawn, milled or discarded cards: see [TriggerMatcher.perCardContexts].
+        else if (perCard != null) {
+            for (context in perCard) {
                 triggers.add(
                     PendingTrigger(
                         ability = ability,
@@ -2869,6 +2771,14 @@ class TriggerDetector(
                         for (attackerId in fanOut) {
                             triggers.add(PendingTrigger(ability = ability, sourceId = entityId, sourceName = cardComponent.name,
                                 controllerId = ownerId, triggerContext = TriggerContext(triggeringEntityId = attackerId)))
+                        }
+                        continue
+                    }
+                    val perCard = matcher.perCardContexts(atom, event, entityId, ownerId, state, samePlayerDrawsLaterInBatch)
+                    if (perCard != null) {
+                        perCard.mapTo(triggers) {
+                            PendingTrigger(ability = ability, sourceId = entityId, sourceName = cardComponent.name,
+                                controllerId = ownerId, triggerContext = it)
                         }
                         continue
                     }
@@ -3289,6 +3199,21 @@ class TriggerDetector(
                                 controllerId = global.controllerId,
                                 triggerContext = TriggerContext(triggeringEntityId = attackerId)
                             )
+                        )
+                    }
+                    continue
+                }
+                val perCard = matcher.perCardContexts(
+                    atom, event, global.sourceId, global.controllerId, state, samePlayerDrawsLaterInBatch
+                )
+                if (perCard != null) {
+                    perCard.mapTo(triggers) {
+                        PendingTrigger(
+                            ability = ability,
+                            sourceId = global.sourceId,
+                            sourceName = global.sourceName,
+                            controllerId = global.controllerId,
+                            triggerContext = it
                         )
                     }
                     continue
@@ -3715,7 +3640,7 @@ class TriggerDetector(
                             sourceName = entry.cardComponent.name,
                             controllerId = controllerId,
                             triggerContext = TriggerContext(capturedEntityIds = matchingIds),
-                            graveyardBatchCauseIds = matchingIds
+                            batchCauseIds = matchingIds
                         )
                     )
                 }
@@ -4649,8 +4574,8 @@ class TriggerDetector(
     private fun simultaneousFoldKey(
         state: GameState, pending: PendingTrigger, event: EngineGameEvent, damageInstruction: Int
     ): List<Any?>? {
-        val trigger = pending.dealsDamageAtom?.pattern ?: pending.ability.trigger
-        val binding = pending.dealsDamageAtom?.binding ?: pending.ability.binding
+        val trigger = pending.firedPattern
+        val binding = pending.firedBinding
         return when {
             event is ZoneChangeEvent && trigger is EventPattern.ZoneChangeEvent && trigger.batch ->
                 listOf(pending.sourceId, pending.ability.id, pending.granterId, event.toZone, event.ownerId)
@@ -5088,20 +5013,21 @@ class TriggerDetector(
             val controllerLeaves = leavesByController[controllerId] ?: return
             for (ability in abilities) {
                 val trigger = ability.trigger as? EventPattern.LeaveBattlefieldWithoutDyingEvent ?: continue
-                val hasMatch = controllerLeaves.any { event ->
-                    if (trigger.excludeSelf && event.entityId == sourceId) return@any false
-                    if (!trigger.includeDeaths && event.toZone == Zone.GRAVEYARD) return@any false
+                val matching = controllerLeaves.filter { event ->
+                    if (trigger.excludeSelf && event.entityId == sourceId) return@filter false
+                    if (!trigger.includeDeaths && event.toZone == Zone.GRAVEYARD) return@filter false
                     matchesAsItWas(state, event, trigger.filter, PredicateContext(controllerId = controllerId, sourceId = sourceId))
                 }
 
-                if (hasMatch) {
+                if (matching.isNotEmpty()) {
                     triggers.add(
                         PendingTrigger(
                             ability = ability,
                             sourceId = sourceId,
                             sourceName = sourceName,
                             controllerId = controllerId,
-                            triggerContext = TriggerContext()
+                            triggerContext = TriggerContext(),
+                            batchCauseIds = matching.map { it.entityId }
                         )
                     )
                 }
@@ -5309,7 +5235,7 @@ class TriggerDetector(
                 sourceName = sourceName,
                 controllerId = controllerId,
                 triggerContext = TriggerContext(diedBatchTotalPower = batchTotalPower),
-                graveyardBatchCauseIds = matchingDeaths.map { it.entityId }
+                batchCauseIds = matchingDeaths.map { it.entityId }
             )
         )
     }
@@ -5557,516 +5483,16 @@ class TriggerDetector(
     }
 
     /**
-     * Duplicate ETB and LTB triggers for [AdditionalETBOrLTBTriggers] static abilities
-     * (Naban, Panharmonicon, Starfield Vocalist, Gandalf the White).
-     *
-     * For each ZoneChangeEvent whose `toZone == BATTLEFIELD` (entering) or whose `fromZone
-     * == BATTLEFIELD` (leaving), checks every battlefield permanent whose static matches the
-     * filter and the direction. For each match, duplicates triggers belonging to the
-     * static's controller whose triggering entity is the cause and whose trigger pattern
-     * matches the direction.
-     *
-     * Multiple copies are additive: N copies add N extra copies of each trigger.
-     */
-    private fun duplicateETBOrLTBTriggers(
-        state: GameState,
-        departed: DepartedEntryObservers,
-        triggers: MutableList<PendingTrigger>
-    ) {
-        val registry = cardRegistry
-        val projected = state.projectedState
-
-        // Battlefield-boundary-crossing events: pure entering, or pure leaving. A same-batch
-        // zone change that goes battlefield → battlefield is not a thing the engine emits, so
-        // we don't have to disambiguate.
-        val zoneEvents = departed.events.withIndex().mapNotNull { (i, event) ->
-            (event as? ZoneChangeEvent)?.takeIf {
-                it.toZone == Zone.BATTLEFIELD || (it.isBattlefieldDeparture && it.toZone != Zone.BATTLEFIELD)
-            }?.let { i to it }
-        }
-        if (zoneEvents.isEmpty()) return
-
-        data class Doubler(
-            val controllerId: EntityId,
-            val filter: GameObjectFilter,
-            val sourceId: EntityId,
-            val mustBeYouControl: Boolean,
-            val directions: Set<BattlefieldDirection>,
-            /** Set for one that has left since: it doubles what the entries it saw caused. */
-            val visit: DepartedEntryObservers.Visit? = null,
-        )
-        val doublers = mutableListOf<Doubler>()
-
-        for (permanentId in projected.staticAbilityHolders(state, registry)) {
-            val container = state.getEntity(permanentId) ?: continue
-            val card = container.get<CardComponent>() ?: continue
-            if (container.hasHiddenText || projected.hasLostAllAbilities(permanentId)) continue
-            val controllerId = projected.getController(permanentId) ?: continue
-            val cardDef = registry.getCard(card.cardDefinitionId) ?: continue
-
-            // Route through RoomFaceStatics so a doubler printed on an *unlocked* Room face
-            // (CR 709.5) is honoured, not just one in the card's top-level script.
-            for (ability in RoomFaceStatics.activeStaticAbilities(state, permanentId, container, cardDef)) {
-                if (ability is AdditionalETBOrLTBTriggers) {
-                    doublers.add(
-                        Doubler(
-                            controllerId = controllerId,
-                            filter = ability.filter,
-                            sourceId = permanentId,
-                            mustBeYouControl = ability.mustBeYouControl,
-                            directions = ability.directions,
-                        )
-                    )
-                }
-            }
-        }
-
-        for (visit in departed.visits) {
-            for (ability in visit.staticAbilities(state, registry)) {
-                if (ability is AdditionalETBOrLTBTriggers) doublers.add(
-                    Doubler(visit.controllerId, ability.filter, visit.entityId, ability.mustBeYouControl, ability.directions, visit)
-                )
-            }
-        }
-
-        if (doublers.isEmpty()) return
-
-        val duplicates = mutableListOf<PendingTrigger>()
-
-        for ((eventIndex, event) in zoneEvents) {
-            val direction = if (event.toZone == Zone.BATTLEFIELD) BattlefieldDirection.ENTERING
-                else BattlefieldDirection.LEAVING
-            val causeEntityId = event.entityId
-
-            for (doubler in doublers) {
-                if (direction !in doubler.directions) continue
-                if (doubler.visit != null &&
-                    (direction == BattlefieldDirection.LEAVING || !doubler.visit.saw(eventIndex, event))) continue
-
-                if (doubler.mustBeYouControl) {
-                    // Entering → consult projected controller, unless it has left again since.
-                    // Leaving → projected state has no entry; use the last-known controller
-                    // snapshotted on the ZoneChangeEvent, falling back to owner.
-                    val causeController = when (direction) {
-                        BattlefieldDirection.ENTERING ->
-                            event.lastKnown?.controllerId ?: projected.getController(causeEntityId) ?: event.ownerId
-                        BattlefieldDirection.LEAVING ->
-                            event.lastKnown?.controllerId ?: event.ownerId
-                    }
-                    if (causeController != doubler.controllerId) continue
-                }
-
-                if (doubler.filter != GameObjectFilter.Any) {
-                    if (!causeMatchesDoublerFilter(
-                            state, projected, event, direction,
-                            doubler.filter, doubler.controllerId, doubler.sourceId
-                        )) continue
-                }
-
-                for (trigger in triggers) {
-                    if (trigger.triggerContext.triggeringEntityId != causeEntityId) continue
-                    if (trigger.controllerId != doubler.controllerId) continue
-
-                    val triggerEvent = trigger.ability.trigger
-                    if (triggerEvent !is EventPattern.ZoneChangeEvent) continue
-                    when (direction) {
-                        BattlefieldDirection.ENTERING ->
-                            if (triggerEvent.to != Zone.BATTLEFIELD) continue
-                        BattlefieldDirection.LEAVING ->
-                            if (triggerEvent.from != Zone.BATTLEFIELD) continue
-                    }
-
-                    duplicates.add(trigger)
-                }
-            }
-        }
-
-        triggers.addAll(duplicates)
-    }
-
-    /**
-     * Does the entity that crossed the battlefield boundary in [event] match the doubler's [filter]?
-     *
-     * Entering: the cause is live on the battlefield, so projected state is authoritative — match
-     * directly ([matchesEntrant], which also answers for one that has left again since).
-     *
-     * Leaving: the cause is no longer on the battlefield. Its base entity (now in the graveyard)
-     * carries only its printed type line — the projected types it had on the battlefield are gone —
-     * and a token cause may even have been swept by 704.5d. Per CR 603.10a leaves-the-battlefield
-     * checks look back in time, so we evaluate the filter against the entity's last-known type line
-     * (snapshotted on the [ZoneChangeEvent]), mirroring `TriggerMatcher.matchesZoneChangeTrigger`.
-     * We overlay that type line onto the cause entity (synthesizing a minimal one if it was swept)
-     * and reuse the full filter engine, so `or`/color/subtype predicates all resolve correctly.
-     * Without this, a creature that was an artifact/legendary only via a continuous effect (e.g.
-     * a creature turned into an artifact, then destroyed) would silently fail Gandalf the White's
-     * `Artifact ∨ Legendary` filter and the trigger it caused wouldn't be doubled.
-     */
-    private fun causeMatchesDoublerFilter(
-        state: GameState,
-        projected: ProjectedState,
-        event: ZoneChangeEvent,
-        direction: BattlefieldDirection,
-        filter: GameObjectFilter,
-        controllerId: EntityId,
-        sourceId: EntityId
-    ): Boolean {
-        val context = PredicateContext(controllerId = controllerId, sourceId = sourceId)
-
-        if (direction == BattlefieldDirection.ENTERING) {
-            return matchesEntrant(state, event, filter, context)
-        }
-
-        val lastKnownTypeLine = event.lastKnown?.typeLine
-        val existing = state.getEntity(event.entityId)
-        val existingCard = existing?.get<CardComponent>()
-        val overlayCard = when {
-            existingCard != null ->
-                existingCard.copy(typeLine = lastKnownTypeLine ?: existingCard.typeLine)
-            lastKnownTypeLine != null -> CardComponent(
-                cardDefinitionId = event.lastKnown.cardDefinitionId ?: event.entityName,
-                name = event.entityName,
-                manaCost = ManaCost.ZERO,
-                typeLine = lastKnownTypeLine
-            )
-            else -> return false
-        }
-        // Off-battlefield, so the original `projected` has no entry for this id and matches() falls
-        // back to the overlaid card's type line. No projection recompute needed.
-        val overlayState = state.withEntity(
-            event.entityId,
-            (existing ?: ComponentContainer.EMPTY).withComponent(overlayCard)
-        )
-        return predicateEvaluator.matches(overlayState, projected, event.entityId, filter, context)
-    }
-
-    /**
-     * Duplicate triggers caused by a creature being declared as an attacker for
-     * [AdditionalAttackTriggers] static abilities (Windcrag Siege's Mardu mode).
-     *
-     * The attack-cause analogue of [duplicateETBTriggers]: for each [AttackersDeclaredEvent], if a
-     * permanent the doubler controls has an attack-related triggered ability ("whenever a creature
-     * attacks" / "whenever you attack") that fired from that event, that trigger fires an additional
-     * time per copy. Only the declared attackers matching [AdditionalAttackTriggers.attackerFilter]
-     * count as the cause; if the trigger names a specific attacker (per-attacker AttackEvent), that
-     * attacker must match.
-     *
-     * Multiple copies are additive: N copies add N extra firings of each affected trigger.
-     */
-    private fun duplicateAttackTriggers(
-        state: GameState,
-        events: List<EngineGameEvent>,
-        triggers: MutableList<PendingTrigger>
-    ) {
-        val attackEvents = events.filterIsInstance<AttackersDeclaredEvent>()
-        if (attackEvents.isEmpty() || triggers.isEmpty()) return
-
-        val registry = cardRegistry
-        val projected = state.projectedState
-
-        data class AttackDoubler(
-            val controllerId: EntityId,
-            val filter: GameObjectFilter,
-            val sourceId: EntityId,
-        )
-        val doublers = mutableListOf<AttackDoubler>()
-
-        for (permanentId in state.getBattlefield()) {
-            val container = state.getEntity(permanentId) ?: continue
-            val card = container.get<CardComponent>() ?: continue
-            if (container.hasHiddenText || projected.hasLostAllAbilities(permanentId)) continue
-            val controllerId = projected.getController(permanentId) ?: continue
-            val cardDef = registry.getCard(card.cardDefinitionId) ?: continue
-            val classLevel = container.get<ClassLevelComponent>()?.currentLevel
-            for (ability in cardDef.script.effectiveStaticAbilities(classLevel).withTextChangesOf(state, permanentId)) {
-                // Unwrap mode/condition-gated abilities (e.g. Windcrag Siege's Mardu mode) and
-                // honor the gate against this source permanent.
-                val unwrapped: AdditionalAttackTriggers? = when (ability) {
-                    is AdditionalAttackTriggers -> ability
-                    is ConditionalStaticAbility ->
-                        (ability.ability as? AdditionalAttackTriggers)?.takeIf {
-                            conditionEvaluator.evaluate(
-                                state, ability.condition,
-                                EffectContext(sourceId = permanentId, controllerId = controllerId)
-                            )
-                        }
-                    else -> null
-                }
-                if (unwrapped != null) {
-                    doublers.add(AttackDoubler(controllerId, unwrapped.attackerFilter, permanentId))
-                }
-            }
-        }
-
-        if (doublers.isEmpty()) return
-
-        val duplicates = mutableListOf<PendingTrigger>()
-        // "A triggered ability of a permanent you control": an emblem's (or a graveyard card's)
-        // attack trigger isn't a permanent's, so the doubler leaves it alone (Garruk, Apex
-        // Predator's emblem under Isshin).
-        val battlefield = state.getBattlefield().toSet()
-
-        for (attackEvent in attackEvents) {
-            for (doubler in doublers) {
-                // Which declared attackers satisfy this doubler's filter (the "cause").
-                val matchingAttackers = attackEvent.attackers.filter { attackerId ->
-                    doubler.filter == GameObjectFilter.Any ||
-                        predicateEvaluator.matches(
-                            state, projected, attackerId, doubler.filter,
-                            PredicateContext(controllerId = doubler.controllerId, sourceId = doubler.sourceId)
-                        )
-                }
-                if (matchingAttackers.isEmpty()) continue
-
-                for (trigger in triggers) {
-                    if (trigger.controllerId != doubler.controllerId) continue
-                    if (trigger.sourceId !in battlefield) continue
-
-                    // Only attack-caused triggers: "whenever a creature attacks" / "whenever you attack".
-                    val triggerEvent = trigger.ability.trigger
-                    val isAttackTrigger = triggerEvent is EventPattern.AttackEvent ||
-                        triggerEvent is EventPattern.YouAttackEvent
-                    if (!isAttackTrigger) continue
-
-                    // If the trigger names a specific attacker (per-attacker AttackEvent), that
-                    // attacker must be one of the cause attackers. Triggers without a specific
-                    // attacker (e.g. "whenever you attack") are caused by the attack as a whole.
-                    val triggeringAttacker = trigger.triggerContext.triggeringEntityId
-                    if (triggeringAttacker != null && triggeringAttacker !in matchingAttackers) continue
-
-                    duplicates.add(trigger)
-                }
-            }
-        }
-
-        triggers.addAll(duplicates)
-    }
-
-    /**
-     * Duplicate triggers caused by casting or copying a spell for [AdditionalCastOrCopyTriggers]
-     * static abilities (Veyran, Voice of Duality). The cast-cause analogue of
-     * [duplicateAttackTriggers]: a spell-cast / spell-copied triggered ability of a permanent the
-     * doubler's controller controls, whose triggering spell that player cast or copied and that matches
-     * the doubler's spell filter, fires an additional time per copy.
-     */
-    private fun duplicateCastOrCopyTriggers(
-        state: GameState,
-        events: List<EngineGameEvent>,
-        triggers: MutableList<PendingTrigger>
-    ) {
-        if (triggers.isEmpty()) return
-        // (spell, the player who cast or copied it)
-        val spells = events.mapNotNull { event ->
-            when (event) {
-                is SpellCastEvent -> event.spellEntityId to event.casterId
-                is com.wingedsheep.engine.core.SpellCopiedEvent -> event.copyEntityId to event.controllerId
-                else -> null
-            }
-        }
-        if (spells.isEmpty()) return
-
-        val projected = state.projectedState
-        data class CastDoubler(val controllerId: EntityId, val filter: GameObjectFilter, val sourceId: EntityId)
-        val doublers = mutableListOf<CastDoubler>()
-        for (permanentId in state.getBattlefield()) {
-            val container = state.getEntity(permanentId) ?: continue
-            val card = container.get<CardComponent>() ?: continue
-            if (container.hasHiddenText || projected.hasLostAllAbilities(permanentId)) continue
-            val controllerId = projected.getController(permanentId) ?: continue
-            val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue
-            val classLevel = container.get<ClassLevelComponent>()?.currentLevel
-            for (ability in cardDef.script.effectiveStaticAbilities(classLevel).withTextChangesOf(state, permanentId)) {
-                val unwrapped: AdditionalCastOrCopyTriggers? = when (ability) {
-                    is AdditionalCastOrCopyTriggers -> ability
-                    is ConditionalStaticAbility ->
-                        (ability.ability as? AdditionalCastOrCopyTriggers)?.takeIf {
-                            conditionEvaluator.evaluate(
-                                state, ability.condition,
-                                EffectContext(sourceId = permanentId, controllerId = controllerId)
-                            )
-                        }
-                    else -> null
-                }
-                if (unwrapped != null) doublers.add(CastDoubler(controllerId, unwrapped.spellFilter, permanentId))
-            }
-        }
-        if (doublers.isEmpty()) return
-
-        val battlefield = state.getBattlefield().toSet()
-        val duplicates = mutableListOf<PendingTrigger>()
-        for (doubler in doublers) {
-            val causes = spells.filter { (spellId, playerId) ->
-                playerId == doubler.controllerId && predicateEvaluator.matches(
-                    state, projected, spellId, doubler.filter,
-                    PredicateContext(controllerId = doubler.controllerId, sourceId = doubler.sourceId)
-                )
-            }.map { it.first }.toSet()
-            if (causes.isEmpty()) continue
-            for (trigger in triggers) {
-                if (trigger.controllerId != doubler.controllerId) continue
-                // "of a permanent you control" — not a spell's own cast trigger, not an emblem.
-                if (trigger.sourceId !in battlefield) continue
-                if (!isSpellCastOrCopiedPattern(trigger.ability.trigger)) continue
-                if (trigger.triggerContext.triggeringEntityId !in causes) continue
-                duplicates.add(trigger)
-            }
-        }
-        triggers.addAll(duplicates)
-    }
-
-    /**
-     * Duplicate triggers caused by damage for [AdditionalDamageTriggers] statics (Felix Five-Boots;
-     * Wayta, Trainer Prodigy). A damage-triggered ability of a permanent the doubler's controller
-     * controls fires an additional time per copy when a hit that raised it matches the doubler's
-     * source, recipient and damage type. Several matching hits behind one trigger still add one copy.
-     */
-    private fun duplicateDamageTriggers(
-        state: GameState,
-        events: List<EngineGameEvent>,
-        triggers: MutableList<PendingTrigger>
-    ) {
-        if (triggers.isEmpty()) return
-        val hits = events.filterIsInstance<DamageDealtEvent>()
-        if (hits.isEmpty()) return
-        val projected = state.projectedState
-        val battlefield = state.getBattlefield().toSet()
-        val duplicates = mutableListOf<PendingTrigger>()
-        for (id in battlefield) {
-            val controller = projected.getController(id) ?: continue
-            val permanent = state.getEntity(id) ?: continue
-            if (permanent.hasHiddenText || projected.hasLostAllAbilities(id)) continue
-            val card = permanent.get<CardComponent>() ?: continue
-            val definition = cardRegistry.getCard(card.cardDefinitionId) ?: continue
-            for (ability in definition.script.effectiveStaticAbilities(permanent.get<ClassLevelComponent>()?.currentLevel).withTextChangesOf(state, id)) {
-                val doubler = when (ability) {
-                    is AdditionalDamageTriggers -> ability
-                    is ConditionalStaticAbility -> (ability.ability as? AdditionalDamageTriggers)?.takeIf {
-                        conditionEvaluator.evaluate(
-                            state, ability.condition, EffectContext(sourceId = id, controllerId = controller)
-                        )
-                    }
-                    else -> null
-                } ?: continue
-                val causes = hits.filter { hit ->
-                    matcher.matchesDamageType(doubler.damageType, hit) &&
-                        (doubler.sourceFilter == null || hit.sourceId != null) &&
-                        matcher.matchesDamageSourceFilter(doubler.sourceFilter, hit, state, controller, id) &&
-                        predicateEvaluator.matchesRecipient(
-                            state, projected, hit.targetId, doubler.recipient,
-                            PredicateContext(controllerId = controller, sourceId = id),
-                            lastKnown = hit.targetLastKnown,
-                        )
-                }
-                if (causes.isEmpty()) continue
-                triggers.filterTo(duplicates) { trigger ->
-                    trigger.controllerId == controller && trigger.sourceId in battlefield &&
-                        causes.any { raisedByDamage(state, trigger, it) }
-                }
-            }
-        }
-        triggers.addAll(duplicates)
-    }
-
-    /**
-     * Whether [hit] is (part of) the damage event that raised [trigger]; false for anything but a
-     * damage trigger. A trigger that stands for several simultaneous hits is matched against each of
-     * them, not just the one its context names: see [foldSimultaneousEvents] and the batch detectors.
-     */
-    private fun raisedByDamage(state: GameState, trigger: PendingTrigger, hit: DamageDealtEvent): Boolean {
-        val context = trigger.triggerContext
-        val sources = context.capturedEntityIds.orEmpty().ifEmpty { listOfNotNull(context.triggeringEntityId) }
-        val binding = trigger.dealsDamageAtom?.binding ?: trigger.ability.binding
-        return when (val event = trigger.dealsDamageAtom?.pattern ?: trigger.ability.trigger) {
-            is EventPattern.OneOrMoreDealCombatDamageToPlayerEvent -> hit.isCombatDamage && hit.sourceId in sources &&
-                if (event.toOneOrMorePlayers) hit.targetId in context.damagedPlayerIds.orEmpty()
-                // The "or battle" firing names no player.
-                else hit.targetId.takeIf { it in state.turnOrder } == context.triggeringPlayerId
-            is EventPattern.OneOrMoreDealCombatDamageToYouEvent -> hit.isCombatDamage && hit.sourceId in sources &&
-                hit.targetId == (context.damageRecipientId ?: trigger.controllerId)
-            EventPattern.OpponentsDealtCombatDamageEvent ->
-                hit.isCombatDamage && state.isOpponentOf(hit.targetId, trigger.controllerId)
-            is EventPattern.DealsDamageEvent -> when {
-                event.batch -> matcher.matchesDealsDamageTrigger(event, hit, state, trigger.controllerId, trigger.sourceId) &&
-                    (binding != TriggerBinding.SELF || hit.sourceId == trigger.sourceId)
-                context.damageSourceId != hit.sourceId -> false
-                else -> event.recipient == Recipient.Any || hit.targetId == context.damageRecipientId
-            }
-            is EventPattern.DamageReceivedEvent -> hit.targetId == context.damageRecipientId &&
-                (event.source == null || hit.sourceId == context.damageSourceId)
-            else -> context.damageRecipientId == hit.targetId && context.damageSourceId == hit.sourceId
-        }
-    }
-
-    /**
-     * Duplicate triggers caused by a player gaining life for [AdditionalLifeGainTriggers] statics
-     * (Dr. Beverly Crusher). A life-gain triggered ability of a permanent the doubler's controller
-     * controls, triggered by that same player gaining life, fires an additional time per copy.
-     */
-    private fun duplicateLifeGainTriggers(
-        state: GameState,
-        events: List<EngineGameEvent>,
-        triggers: MutableList<PendingTrigger>
-    ) {
-        if (triggers.isEmpty()) return
-        val gainers = events.mapNotNullTo(mutableSetOf()) { event ->
-            (event as? LifeChangedEvent)?.takeIf { it.reason == LifeChangeReason.LIFE_GAIN }?.playerId
-        }
-        if (gainers.isEmpty()) return
-
-        val projected = state.projectedState
-        val doublersByPlayer = mutableMapOf<EntityId, Int>()
-        for (permanentId in state.getBattlefield()) {
-            val container = state.getEntity(permanentId) ?: continue
-            val card = container.get<CardComponent>() ?: continue
-            if (container.hasHiddenText || projected.hasLostAllAbilities(permanentId)) continue
-            val controllerId = projected.getController(permanentId) ?: continue
-            if (controllerId !in gainers) continue
-            val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue
-            val classLevel = container.get<ClassLevelComponent>()?.currentLevel
-            for (ability in cardDef.script.effectiveStaticAbilities(classLevel).withTextChangesOf(state, permanentId)) {
-                val applies = when (ability) {
-                    is AdditionalLifeGainTriggers -> true
-                    is ConditionalStaticAbility -> ability.ability is AdditionalLifeGainTriggers &&
-                        conditionEvaluator.evaluate(
-                            state, ability.condition,
-                            EffectContext(sourceId = permanentId, controllerId = controllerId)
-                        )
-                    else -> false
-                }
-                if (applies) doublersByPlayer.merge(controllerId, 1, Int::plus)
-            }
-        }
-        if (doublersByPlayer.isEmpty()) return
-
-        val battlefield = state.getBattlefield().toSet()
-        val duplicates = mutableListOf<PendingTrigger>()
-        for (trigger in triggers) {
-            val copies = doublersByPlayer[trigger.controllerId] ?: continue
-            // "of a permanent you control" — not an emblem's or a spell's ability.
-            if (trigger.sourceId !in battlefield) continue
-            if (!isLifeGainPattern(trigger.ability.trigger)) continue
-            // "you gaining life" — the life gain that caused it is the doubler controller's own.
-            if (trigger.triggerContext.triggeringPlayerId != trigger.controllerId) continue
-            repeat(copies) { duplicates.add(trigger) }
-        }
-        triggers.addAll(duplicates)
-    }
-
-    private fun isLifeGainPattern(pattern: EventPattern): Boolean = when (pattern) {
-        is EventPattern.LifeGainEvent -> true
-        is EventPattern.AnyOf -> pattern.events.any(::isLifeGainPattern)
-        else -> false
-    }
-
-    /**
      * Duplicate room abilities (CR 309.4c) for [AdditionalDungeonRoomTriggers]: each copy controlled
      * by a dungeon card's owner adds one more firing of every room ability that dungeon card is the
      * source of. Copies are additive.
      */
     private fun duplicateDungeonRoomTriggers(
         state: GameState,
+        originals: List<PendingTrigger>,
         triggers: MutableList<PendingTrigger>
     ) {
-        val rooms = triggers.filter(DungeonRoomAbilities::isRoomAbility)
+        val rooms = originals.filter(DungeonRoomAbilities::isRoomAbility)
         if (rooms.isEmpty()) return
 
         val projected = state.projectedState
@@ -6097,174 +5523,6 @@ class TriggerDetector(
         for (room in rooms) repeat(doublersByPlayer[room.controllerId] ?: 0) { triggers.add(room) }
     }
 
-    private fun isSpellCastOrCopiedPattern(pattern: EventPattern): Boolean = when (pattern) {
-        is EventPattern.SpellCastEvent,
-        is EventPattern.SpellCopiedEvent,
-        is EventPattern.NthSpellCastEvent -> true
-        is EventPattern.AnyOf -> pattern.events.any(::isSpellCastOrCopiedPattern)
-        else -> false
-    }
-
-    /**
-     * Duplicate death/leave-the-battlefield triggers for [AdditionalDeathTriggers] static abilities
-     * (Teysa Karlov; The Masamune's granted ability). The death-cause analogue of
-     * [duplicateAttackTriggers]: for each creature put into a graveyard from the battlefield this
-     * batch, a scoped source's triggered ability that fired *from that death* triggers an additional
-     * time per doubler.
-     *
-     * Only *death/leave-the-battlefield* triggers are doubled ("dies", "leaves the battlefield" by
-     * dying) - abilities responding to the event that *caused* the death (e.g. "whenever you
-     * sacrifice a creature") are not doubled, per the printed rulings. That falls out naturally:
-     * their EventPattern is not a battlefield-exit [EventPattern.ZoneChangeEvent], so
-     * [isDeathCausedTrigger] rejects them.
-     *
-     * Multiple copies are additive: N doublers add N extra firings of each affected trigger (N+1
-     * total), matching the rulings (two Masamunes on emblems -> three firings, not four).
-     *
-     * Leaves-the-battlefield abilities look back in time (CR 603.10a), on both sides:
-     *  - a trigger whose *source* left the battlefield in this batch (a creature's own "when this
-     *    creature dies", another permanent leaving alongside the dying creature) is scoped by that
-     *    source's last-known information - its controller and characteristics as it last existed
-     *    on the battlefield, and the attachments it carried (The Masamune on the creature it
-     *    equipped);
-     *  - a *doubler* that left the battlefield in this batch (Drivnod dying alongside the creature,
-     *    or dying itself) still doubles, recovered from its last-known card definition.
-     */
-    private fun duplicateDeathTriggers(
-        state: GameState,
-        events: List<EngineGameEvent>,
-        triggers: MutableList<PendingTrigger>
-    ) {
-        if (triggers.isEmpty()) return
-
-        // Creatures put into a graveyard from the battlefield this batch, taking continuous effects
-        // into account via last-known type line (an animated land that dies counts, CR 700.4).
-        val dyingCreatures = events.filterIsInstance<ZoneChangeEvent>()
-            .filter { it.isBattlefieldDeparture && it.toZone == Zone.GRAVEYARD }
-            .filter { it.lastKnown?.typeLine?.isCreature == true }
-            .map { it.entityId }
-            .toSet()
-        if (dyingCreatures.isEmpty()) return
-
-        val registry = cardRegistry
-        val projected = state.projectedState
-        val battlefield = state.getBattlefield().toSet()
-
-        // Last-known information of every permanent that left the battlefield this batch (CR
-        // 603.10a): read for departed trigger sources and departed doublers alike.
-        val departed = events.filterIsInstance<ZoneChangeEvent>()
-            .filter { it.isBattlefieldDeparture && it.lastKnown != null && it.entityId !in battlefield }
-            .associateBy { it.entityId }
-
-        data class DeathDoubler(
-            val sourceId: EntityId,
-            val controllerId: EntityId,
-            val ability: AdditionalDeathTriggers,
-            /** The creature the doubler is attached to — live, or last-known for a departed doubler. */
-            val attachedTo: EntityId?,
-        )
-        val doublers = mutableListOf<DeathDoubler>()
-        fun collect(
-            sourceId: EntityId, controllerId: EntityId, cardDefinitionId: String, classLevel: Int?, attachedTo: EntityId?,
-            text: TextReplacer?,
-        ) {
-            val cardDef = registry.getCard(cardDefinitionId) ?: return
-            for (ability in cardDef.script.effectiveStaticAbilities(classLevel).applyTextReplacement(text)) {
-                val unwrapped: AdditionalDeathTriggers? = when (ability) {
-                    is AdditionalDeathTriggers -> ability
-                    is ConditionalStaticAbility ->
-                        (ability.ability as? AdditionalDeathTriggers)?.takeIf {
-                            conditionEvaluator.evaluate(
-                                state, ability.condition,
-                                EffectContext(sourceId = sourceId, controllerId = controllerId)
-                            )
-                        }
-                    else -> null
-                }
-                if (unwrapped != null) doublers.add(DeathDoubler(sourceId, controllerId, unwrapped, attachedTo))
-            }
-        }
-        for (permanentId in battlefield) {
-            val container = state.getEntity(permanentId) ?: continue
-            val card = container.get<CardComponent>() ?: continue
-            if (container.hasHiddenText || projected.hasLostAllAbilities(permanentId)) continue
-            val controllerId = projected.getController(permanentId) ?: continue
-            collect(
-                permanentId, controllerId, card.cardDefinitionId,
-                container.get<ClassLevelComponent>()?.currentLevel,
-                container.get<AttachedToComponent>()?.targetId, TextChanges.of(state, permanentId)
-            )
-        }
-        // A doubler that left the battlefield alongside the dying creature still applies (Drivnod
-        // ruling: "a creature dying at the same time as Drivnod (including Drivnod itself dying)").
-        for (event in departed.values) {
-            val snapshot = event.lastKnown ?: continue
-            if (snapshot.lostAllAbilities || snapshot.hadHiddenText) continue
-            val cardDefId = snapshot.cardDefinitionId ?: continue
-            collect(event.entityId, snapshot.controllerId ?: event.ownerId, cardDefId, null, snapshot.attachedTo, snapshot.textChanges)
-        }
-        if (doublers.isEmpty()) return
-
-        val duplicates = mutableListOf<PendingTrigger>()
-        val originals = triggers.toList()
-        for (doubler in doublers) {
-            val attachedCreatureId = if (doubler.ability.attachedCreature) doubler.attachedTo else null
-            val controlledFilter = doubler.ability.permanentsYouControl
-            val context = PredicateContext(controllerId = doubler.controllerId, sourceId = doubler.sourceId)
-            for (trigger in originals) {
-                if (trigger.controllerId != doubler.controllerId) continue
-                if (!isDeathCausedTrigger(trigger, dyingCreatures)) continue
-                val src = trigger.sourceId
-                val departedSource = departed[src]?.lastKnown
-                val inScope = when {
-                    attachedCreatureId != null && src == attachedCreatureId -> true
-                    // The equipped creature died carrying this Equipment (its own dies trigger).
-                    doubler.ability.attachedCreature && departedSource != null &&
-                        doubler.sourceId in departedSource.attachmentIds -> true
-                    controlledFilter != null && src in battlefield &&
-                        predicateEvaluator.matches(state, projected, src, controlledFilter, context) -> true
-                    // A source that left the battlefield this batch was "a permanent you control"
-                    // as it last existed there (CR 603.10a).
-                    controlledFilter != null && departedSource != null &&
-                        departedSource.controllerId == doubler.controllerId &&
-                        predicateEvaluator.matchesSnapshot(state, departedSource, controlledFilter, context) -> true
-                    doubler.ability.includeEmblems && isEmblemOwnedBy(state, src, doubler.controllerId) -> true
-                    else -> false
-                }
-                if (inScope) duplicates.add(trigger)
-            }
-        }
-        triggers.addAll(duplicates)
-    }
-
-    /**
-     * A pending trigger is "death-caused" when its [EventPattern] responds to a permanent being put
-     * into a graveyard from the battlefield (dies / leaves-the-battlefield-by-dying) and the specific
-     * triggering entity is one of the creatures that died this batch. Batch "creatures you control
-     * died" triggers are inherently death-caused. Sacrifice/destroy triggers use non-battlefield-exit
-     * patterns and so never match here.
-     */
-    private fun isDeathCausedTrigger(trigger: PendingTrigger, dyingCreatures: Set<EntityId>): Boolean {
-        return when (val pattern = trigger.ability.trigger) {
-            is EventPattern.ZoneChangeEvent -> {
-                if (pattern.from != Zone.BATTLEFIELD) return false
-                if (pattern.to != null && pattern.to != Zone.GRAVEYARD) return false
-                trigger.triggerContext.triggeringEntityId in dyingCreatures
-            }
-            is EventPattern.CreatureDealtDamageBySourceDiesEvent ->
-                trigger.triggerContext.triggeringEntityId in dyingCreatures
-            is EventPattern.CreaturesYouControlDiedEvent -> true
-            else -> false
-        }
-    }
-
-    /** True if [entityId] is an emblem (synthetic [EmblemSourceComponent] source) owned by [controllerId]. */
-    private fun isEmblemOwnedBy(state: GameState, entityId: EntityId, controllerId: EntityId): Boolean {
-        val container = state.getEntity(entityId) ?: return false
-        if (container.get<EmblemSourceComponent>() == null) return false
-        return container.get<ControllerComponent>()?.playerId == controllerId
-    }
-
     /**
      * Duplicate triggers for [AdditionalSourceTriggers] static abilities (e.g., Twinflame Travelers),
      * printed or granted by a resolving effect (Lwaxana Troi) — see [SourceTriggerDoublers].
@@ -6282,10 +5540,11 @@ class TriggerDetector(
      */
     private fun duplicateSourceTriggers(
         state: GameState,
+        originals: List<PendingTrigger>,
         triggers: MutableList<PendingTrigger>,
         departed: DepartedEntryObservers? = null,
     ) {
-        if (triggers.isEmpty()) return
+        if (originals.isEmpty()) return
         val doublers = sourceTriggerDoublers.collect(state).map { it to null } +
             departed?.visits.orEmpty().flatMap { visit ->
                 visit.staticAbilities(state, cardRegistry).filterIsInstance<AdditionalSourceTriggers>()
@@ -6303,8 +5562,6 @@ class TriggerDetector(
         }
 
         val duplicates = mutableListOf<PendingTrigger>()
-        // Iterate over a snapshot so duplicates added by earlier doublers don't re-multiply.
-        val originals = triggers.toList()
         for ((doubler, visit) in doublers) {
             for (trigger in originals) {
                 val entryCaused = trigger.isEntryCaused()

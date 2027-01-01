@@ -17,18 +17,15 @@ import com.wingedsheep.engine.handlers.ManaSpentReader
 import com.wingedsheep.engine.handlers.PipelineState
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
-import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ObjectRef
 import com.wingedsheep.engine.state.components.identity.isCopyOfSpell
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
-import com.wingedsheep.engine.state.components.battlefield.chosenSubtype
 import com.wingedsheep.engine.state.components.battlefield.chosenOpponent
 import com.wingedsheep.engine.state.components.battlefield.chosenPlayer
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.LifeTotalComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.OwnerComponent
 import com.wingedsheep.engine.state.components.player.CardsDrawnThisTurnComponent
 import com.wingedsheep.engine.state.components.player.ManaSpentOnSpellsThisTurnComponent
@@ -36,9 +33,7 @@ import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.engine.state.components.stack.TargetsComponent
 import com.wingedsheep.sdk.core.CounterType
-import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Step
-import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ChoiceSlot
@@ -2125,18 +2120,62 @@ class TriggerMatcher(
         controllerId: EntityId,
         state: GameState,
         samePlayerDrawsLaterInBatch: Int = 0,
-    ): EventPattern = when (trigger) {
-        is EventPattern.AnyOf -> trigger.events.indices
-            .firstOrNull {
-                matchesTrigger(trigger.events[it], trigger.bindingAt(it, binding), event, sourceId, controllerId, state,
-                    samePlayerDrawsLaterInBatch = samePlayerDrawsLaterInBatch)
+    ): EventPattern = firedAtom(
+        trigger, binding, event, sourceId, controllerId, state, samePlayerDrawsLaterInBatch = samePlayerDrawsLaterInBatch
+    )?.pattern ?: trigger
+
+    /** [matchedAtom] with its own binding, for [PendingTrigger.firedAtom]; null when [trigger] isn't a disjunction. */
+    fun firedAtom(
+        trigger: EventPattern,
+        binding: TriggerBinding,
+        event: EngineGameEvent,
+        sourceId: EntityId,
+        controllerId: EntityId,
+        state: GameState,
+        departedSource: ObjectRef? = null,
+        samePlayerDrawsLaterInBatch: Int = 0,
+    ): TriggerAtom? = (trigger as? EventPattern.AnyOf)?.atoms(binding)?.firstOrNull {
+        matchesTrigger(it.pattern, it.binding, event, sourceId, controllerId, state, departedSource, samePlayerDrawsLaterInBatch)
+    }
+
+    /**
+     * The separate firings one [event] gives an ability watching [atom] when a single event stands for
+     * several cards, each with what it binds; null when the event is one occurrence. Every scan for
+     * abilities (battlefield, other zones, emblems) expands through here.
+     *
+     *  - Cards are drawn one at a time (CR 121.2), so "whenever a player draws a card" fires once per
+     *    card. `firstInDrawStep` singles out the first card of the drawer's draw step (CR 504.1) to
+     *    skip (Orcish Bowmasters) or keep alone (Wiretapping); see [drawTriggerFiringCount].
+     *  - "Whenever an opponent discards a card" fires once per matching card and binds that card, so
+     *    "exile it from their graveyard" (Tinybones, Bauble Burglar) finds the object it became
+     *    (CR 400.7e). "One or more cards" (CR 603.2c) fires once and carries the matching cards, the
+     *    "them" of Toluz, Clever Conductor.
+     *  - Milling works like discarding; see [millTriggerContexts].
+     */
+    fun perCardContexts(
+        atom: EventPattern,
+        event: EngineGameEvent,
+        sourceId: EntityId,
+        controllerId: EntityId,
+        state: GameState,
+        samePlayerDrawsLaterInBatch: Int,
+    ): List<TriggerContext>? = when {
+        atom is EventPattern.DrawEvent && event is CardsDrawnEvent ->
+            List(drawTriggerFiringCount(atom, event, controllerId, state, samePlayerDrawsLaterInBatch)) {
+                TriggerContext.fromEvent(event)
             }
-            ?.let {
-                matchedAtom(trigger.events[it], trigger.bindingAt(it, binding), event, sourceId, controllerId, state,
-                    samePlayerDrawsLaterInBatch)
+        atom is EventPattern.MillEvent && event is com.wingedsheep.engine.core.CardsMilledEvent ->
+            millTriggerContexts(atom, event, sourceId, controllerId, state)
+        atom is EventPattern.DiscardEvent && event is CardsDiscardedEvent -> {
+            val cards = matchingDiscardedCards(atom, event, sourceId, controllerId, state)
+            val context = TriggerContext.fromEvent(event)
+            when {
+                !atom.batch -> cards.map { context.copy(triggeringEntityId = it) }
+                cards.isEmpty() -> emptyList()
+                else -> listOf(context.copy(triggeringEntityId = null, capturedEntityIds = cards))
             }
-            ?: trigger
-        else -> trigger
+        }
+        else -> null
     }
 
     /**
@@ -3208,3 +3247,9 @@ internal fun battlefieldExitAtoms(trigger: EventPattern): List<EventPattern.Zone
 
 private fun putsIntoHiddenZoneFromAnywhere(trigger: EventPattern.ZoneChangeEvent): Boolean =
     trigger.from == null && Zone.BATTLEFIELD !in trigger.excludeFrom && (trigger.to == Zone.LIBRARY || trigger.to == Zone.HAND)
+
+/** The single events of this disjunction, nested ones included, each with its own binding. */
+internal fun EventPattern.AnyOf.atoms(common: TriggerBinding): List<TriggerAtom> = events.flatMapIndexed { index, event ->
+    val binding = bindingAt(index, common)
+    if (event is EventPattern.AnyOf) event.atoms(binding) else listOf(TriggerAtom(event, binding))
+}
