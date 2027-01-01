@@ -2,6 +2,8 @@ package com.wingedsheep.mtg.sets.definitions.nph
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
 import com.wingedsheep.mtg.sets.tokens.TokenArtData
+import com.wingedsheep.sdk.limited.BoosterStrategy
+import com.wingedsheep.sdk.limited.StandardBooster
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
@@ -39,6 +41,14 @@ object NewPhyrexiaSet : MtgSet {
     override val basicLands: List<CardDefinition> by lazy {
         CardDiscovery.findBasicLandsIn(CARDS_PACKAGE, code)
     }
+
+    /**
+     * 10 commons, 3 uncommons and a rare slot that prints rares twice to mythics' once (35 rares, 10 mythics), plus a
+     * basic land supplied at deck building. The color chance matches the set's print runs
+     * (https://www.lethe.xyz/mtg/collation/nph.html).
+     */
+    override val boosterStrategy: BoosterStrategy =
+        StandardBooster(commons = 10, mythicChance = 10.0 / 80, commonOfEachColorChance = 0.65)
 
     private const val CARDS_PACKAGE = "com.wingedsheep.mtg.sets.definitions.nph.cards"
 }

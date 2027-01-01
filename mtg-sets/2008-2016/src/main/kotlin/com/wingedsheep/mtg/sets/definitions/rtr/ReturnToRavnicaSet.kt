@@ -29,7 +29,8 @@ object ReturnToRavnicaSet : MtgSet {
      * cosmetic and not modelled, nor is the common sheet's colour balancing. Figures from
      * mtg.wtf/pack/rtr (taw/magic-search-engine).
      */
-    override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 10, mythicChance = 15.0 / 121)
+    override val boosterStrategy: BoosterStrategy =
+        StandardBooster(commons = 10, mythicChance = 15.0 / 121, commonOfEachColorChance = 0.5)
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

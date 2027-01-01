@@ -40,7 +40,7 @@ object DragonsMazeSet : MtgSet {
      */
     override val boosterStrategy: BoosterStrategy by lazy {
         DedicatedSlotBooster(
-            base = StandardBooster(commons = 10, mythicChance = 10.0 / 80),
+            base = StandardBooster(commons = 10, mythicChance = 10.0 / 80, commonOfEachColorChance = 0.25),
             slots = listOf(
                 DedicatedSlot(
                     sheet = SheetSelector.Named(GUILDGATES + MAZES_END + SHOCKLANDS.keys),

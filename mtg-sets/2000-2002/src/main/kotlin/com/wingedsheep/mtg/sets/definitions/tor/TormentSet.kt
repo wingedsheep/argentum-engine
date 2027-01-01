@@ -24,8 +24,7 @@ object TormentSet : MtgSet {
     override val basicLandsFallbackCode = "ODY"
 
     // Each foil takes a slot of its own rarity, and every pack has a common of each color (mtg.wtf/pack/tor).
-    override val boosterStrategy: BoosterStrategy =
-        StandardBooster(commons = 11, mythicChance = 0.0, commonOfEachColor = true)
+    override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 11, mythicChance = 0.0)
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

@@ -3,8 +3,8 @@ package com.wingedsheep.mtg.sets.definitions.arn
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.limited.BoosterStrategy
-import com.wingedsheep.sdk.limited.PrintSheet
 import com.wingedsheep.sdk.limited.PrintSheetBooster
+import com.wingedsheep.sdk.limited.StripedSheet
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.TokenPrinting
@@ -69,97 +69,117 @@ object ArabianNightsSet : MtgSet {
     )
 
     /**
-     * Arabian Nights boosters held 8 cards: 6 from the common print sheet and 2 from the uncommon sheet, each card as
-     * often as it was printed on its sheet — Flying Men is C5 and Fishliver Oil C3+C1; Scryfall's rares are the U2
-     * cards. The sheet's Mountain (C11) is a basic land, which the generator supplies at deck building instead. Counts
-     * are from WotC's checklist as kept in taw/magic-search-engine `data/print_sheets`.
+     * Arabian Nights boosters held 8 cards: 6 neighbors from the common print sheet and 2 from the uncommon sheet, each
+     * card as often as it was printed on its sheet — Desert is C11 and Flying Men C5; Scryfall's rares are the U2
+     * cards. The sheet's single Mountain opens like any other card.
+     * Sheet layouts are from The Collation Project (https://www.lethe.xyz/mtg/collation/arn.html), stripe heights from
+     * Tavis King's work on striped collation.
      */
     override val boosterStrategy: BoosterStrategy by lazy {
-        PrintSheetBooster(listOf(PrintSheet(slots = 6, COMMON_SHEET), PrintSheet(slots = 2, UNCOMMON_SHEET)))
+        PrintSheetBooster(
+            sheets = listOf(
+                StripedSheet(slots = 6, COMMON_SHEET, STRIPE_HEIGHTS),
+                StripedSheet(slots = 2, UNCOMMON_SHEET, STRIPE_HEIGHTS),
+            ),
+            basicLands = basicLands,
+        )
     }
 
-    private val COMMON_SHEET: Map<String, Int> = mapOf(
-        "Army of Allah" to 4,
-        "Bird Maiden" to 4,
-        "Camel" to 5,
-        "Cuombajj Witches" to 4,
-        "Dandân" to 4,
-        "Desert" to 11,
-        "Desert Nomads" to 4,
-        "Erg Raiders" to 5,
-        "Fishliver Oil" to 4,
-        "Flying Men" to 5,
-        "Ghazbán Ogre" to 4,
-        "Giant Tortoise" to 4,
-        "Hasran Ogress" to 5,
-        "Hurr Jackal" to 4,
-        "Kird Ape" to 5,
-        "Metamorphosis" to 4,
-        "Moorish Cavalry" to 5,
-        "Mountain" to 1,
-        "Nafs Asp" to 5,
-        "Oubliette" to 4,
-        "Piety" to 4,
-        "Rukh Egg" to 4,
-        "Sandstorm" to 4,
-        "Stone-Throwing Devils" to 4,
-        "Unstable Mutation" to 5,
-        "War Elephant" to 4,
-        "Wyluli Wolf" to 5,
+    private val STRIPE_HEIGHTS = listOf(3, 4, 4, 3, 5)
+
+    private val COMMON_SHEET: List<List<String>> = listOf(
+        listOf(
+            "Army of Allah", "Flying Men", "Hasran Ogress", "Hurr Jackal", "Metamorphosis", "Desert", "Piety",
+            "Dandân", "Hasran Ogress", "Desert Nomads", "Wyluli Wolf",
+        ),
+        listOf(
+            "Giant Tortoise", "Cuombajj Witches", "Rukh Egg", "Nafs Asp", "Desert", "Moorish Cavalry",
+            "Fishliver Oil", "Oubliette", "Bird Maiden", "Sandstorm", "War Elephant",
+        ),
+        listOf(
+            "Erg Raiders", "Kird Ape", "Ghazbán Ogre", "Desert", "Camel", "Unstable Mutation", "Army of Allah",
+            "Flying Men", "Stone-Throwing Devils", "Hurr Jackal", "Metamorphosis",
+        ),
+        listOf(
+            "Desert Nomads", "Wyluli Wolf", "Desert", "Piety", "Dandân", "Hasran Ogress", "Rukh Egg", "Nafs Asp",
+            "Moorish Cavalry", "Flying Men", "Cuombajj Witches",
+        ),
+        listOf(
+            "Sandstorm", "Desert", "War Elephant", "Fishliver Oil", "Oubliette", "Bird Maiden", "Ghazbán Ogre",
+            "Camel", "Unstable Mutation", "Erg Raiders", "Kird Ape",
+        ),
+        listOf(
+            "Desert", "Army of Allah", "Flying Men", "Stone-Throwing Devils", "Hurr Jackal", "Metamorphosis",
+            "Desert", "Piety", "Dandân", "Hasran Ogress", "Mountain",
+        ),
+        listOf(
+            "Wyluli Wolf", "Giant Tortoise", "Cuombajj Witches", "Rukh Egg", "Nafs Asp", "Desert", "Moorish Cavalry",
+            "Fishliver Oil", "Oubliette", "Bird Maiden", "Nafs Asp",
+        ),
+        listOf(
+            "Camel", "Erg Raiders", "Kird Ape", "Ghazbán Ogre", "Desert", "Camel", "Unstable Mutation",
+            "Army of Allah", "Flying Men", "Stone-Throwing Devils", "Hurr Jackal",
+        ),
+        listOf(
+            "Metamorphosis", "Desert Nomads", "Wyluli Wolf", "Desert", "Piety", "Dandân", "Hasran Ogress", "Rukh Egg",
+            "Nafs Asp", "Moorish Cavalry", "Giant Tortoise",
+        ),
+        listOf(
+            "Cuombajj Witches", "Sandstorm", "Desert", "War Elephant", "Fishliver Oil", "Oubliette", "Bird Maiden",
+            "Ghazbán Ogre", "Camel", "Unstable Mutation", "Erg Raiders",
+        ),
+        listOf(
+            "Kird Ape", "Moorish Cavalry", "Giant Tortoise", "Stone-Throwing Devils", "Desert Nomads", "Wyluli Wolf",
+            "War Elephant", "Unstable Mutation", "Erg Raiders", "Kird Ape", "Sandstorm",
+        ),
     )
 
-    private val UNCOMMON_SHEET: Map<String, Int> = mapOf(
-        "Abu Ja'far" to 3,
-        "Aladdin" to 2,
-        "Aladdin's Lamp" to 2,
-        "Aladdin's Ring" to 2,
-        "Ali Baba" to 3,
-        "Ali from Cairo" to 2,
-        "Bazaar of Baghdad" to 3,
-        "Bottle of Suleiman" to 2,
-        "Brass Man" to 3,
-        "City in a Bottle" to 2,
-        "City of Brass" to 3,
-        "Cyclone" to 3,
-        "Dancing Scimitar" to 2,
-        "Desert Twister" to 3,
-        "Diamond Valley" to 2,
-        "Drop of Honey" to 2,
-        "Ebony Horse" to 2,
-        "El-Hajjâj" to 2,
-        "Elephant Graveyard" to 2,
-        "Erhnam Djinn" to 2,
-        "Eye for an Eye" to 3,
-        "Flying Carpet" to 3,
-        "Guardian Beast" to 2,
-        "Ifh-Bíff Efreet" to 2,
-        "Island Fish Jasconius" to 2,
-        "Island of Wak-Wak" to 2,
-        "Jandor's Ring" to 2,
-        "Jandor's Saddlebags" to 2,
-        "Jeweled Bird" to 3,
-        "Jihad" to 2,
-        "Junún Efreet" to 2,
-        "Juzám Djinn" to 2,
-        "Khabál Ghoul" to 3,
-        "King Suleiman" to 2,
-        "Library of Alexandria" to 3,
-        "Magnetic Mountain" to 3,
-        "Merchant Ship" to 3,
-        "Mijae Djinn" to 2,
-        "Oasis" to 4,
-        "Old Man of the Sea" to 2,
-        "Pyramids" to 2,
-        "Repentant Blacksmith" to 2,
-        "Ring of Ma'rûf" to 2,
-        "Sandals of Abdallah" to 3,
-        "Serendib Djinn" to 2,
-        "Serendib Efreet" to 2,
-        "Shahrazad" to 2,
-        "Sindbad" to 3,
-        "Singing Tree" to 2,
-        "Sorceress Queen" to 3,
-        "Ydwen Efreet" to 2,
+    private val UNCOMMON_SHEET: List<List<String>> = listOf(
+        listOf(
+            "Elephant Graveyard", "Abu Ja'far", "Brass Man", "Merchant Ship", "Ring of Ma'rûf", "El-Hajjâj",
+            "Bottle of Suleiman", "Island of Wak-Wak", "Mijae Djinn", "Erhnam Djinn", "Brass Man",
+        ),
+        listOf(
+            "King Suleiman", "Island of Wak-Wak", "Old Man of the Sea", "Pyramids", "Khabál Ghoul", "Aladdin's Ring",
+            "Ydwen Efreet", "Dancing Scimitar", "Elephant Graveyard", "Ifh-Bíff Efreet", "Abu Ja'far",
+        ),
+        listOf(
+            "Shahrazad", "Island Fish Jasconius", "Bazaar of Baghdad", "Sorceress Queen", "Flying Carpet", "Oasis",
+            "Aladdin's Lamp", "Magnetic Mountain", "Bazaar of Baghdad", "Drop of Honey", "Merchant Ship",
+        ),
+        listOf(
+            "Serendib Efreet", "Juzám Djinn", "Sindbad", "Library of Alexandria", "Ali Baba", "Sandals of Abdallah",
+            "Desert Twister", "Eye for an Eye", "Sindbad", "Jandor's Ring", "Eye for an Eye",
+        ),
+        listOf(
+            "Repentant Blacksmith", "Serendib Djinn", "Junún Efreet", "Aladdin", "City of Brass", "Cyclone",
+            "City in a Bottle", "Khabál Ghoul", "Pyramids", "Guardian Beast", "Ring of Ma'rûf",
+        ),
+        listOf(
+            "Jihad", "Serendib Efreet", "Aladdin's Ring", "Guardian Beast", "Jeweled Bird", "Ali from Cairo",
+            "Flying Carpet", "Singing Tree", "Oasis", "Sorceress Queen", "Ebony Horse",
+        ),
+        listOf(
+            "Abu Ja'far", "Aladdin's Lamp", "Merchant Ship", "Brass Man", "El-Hajjâj", "Jeweled Bird", "Mijae Djinn",
+            "Sandals of Abdallah", "Erhnam Djinn", "Ali from Cairo", "Diamond Valley",
+        ),
+        listOf(
+            "Bazaar of Baghdad", "Old Man of the Sea", "Khabál Ghoul", "Diamond Valley", "Jandor's Saddlebags",
+            "Ydwen Efreet", "City in a Bottle", "Ifh-Bíff Efreet", "Magnetic Mountain", "Singing Tree",
+            "King Suleiman",
+        ),
+        listOf(
+            "Shahrazad", "Island Fish Jasconius", "Oasis", "Sorceress Queen", "Flying Carpet", "Magnetic Mountain",
+            "Bottle of Suleiman", "Jihad", "Ebony Horse", "Ali Baba", "City of Brass",
+        ),
+        listOf(
+            "Eye for an Eye", "City of Brass", "Sindbad", "Sandals of Abdallah", "Juzám Djinn", "Ali Baba",
+            "Desert Twister", "Dancing Scimitar", "Oasis", "Jeweled Bird", "Desert Twister",
+        ),
+        listOf(
+            "Library of Alexandria", "Repentant Blacksmith", "Serendib Djinn", "Junún Efreet", "Aladdin",
+            "Library of Alexandria", "Cyclone", "Jandor's Ring", "Cyclone", "Jandor's Saddlebags", "Drop of Honey",
+        ),
     )
 
     private const val CARDS_PACKAGE = "com.wingedsheep.mtg.sets.definitions.arn.cards"

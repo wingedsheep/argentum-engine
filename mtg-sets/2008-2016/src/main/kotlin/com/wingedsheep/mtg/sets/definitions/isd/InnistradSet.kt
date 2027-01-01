@@ -36,7 +36,7 @@ object InnistradSet : MtgSet {
      */
     override val boosterStrategy: BoosterStrategy by lazy {
         DedicatedSlotBooster(
-            base = StandardBooster(commons = 9, uncommons = 3),
+            base = StandardBooster(commons = 9, uncommons = 3, commonOfEachColorChance = 0.3),
             slots = listOf(
                 DedicatedSlot(
                     SheetSelector.DoubleFaced,

@@ -32,9 +32,10 @@ object DissensionSet : MtgSet {
     /**
      * Booster pack: 11 commons, 3 uncommons and a rare from 60 / 60 / 60 cards. No mythics in 2006 and no
      * basic land slot. The foil that replaced a card of its rarity is cosmetic and not modelled. Figures
-     * from mtg.wtf/pack/dis.
+     * from mtg.wtf/pack/dis, which doesn't balance these mostly gold commons by color.
      */
-    override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 11, mythicChance = 0.0)
+    override val boosterStrategy: BoosterStrategy =
+        StandardBooster(commons = 11, mythicChance = 0.0, commonOfEachColorChance = 0.0)
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)
