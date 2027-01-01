@@ -79,10 +79,7 @@ class MoveCountersEachKindMissingExecutor(
                 predicateEvaluator = predicateEvaluator, byEffect = true
             )
             if (modified <= 0) continue
-            val curDest = newState.getEntity(destinationId)?.get<CountersComponent>() ?: CountersComponent()
-            newState = newState.updateEntity(destinationId) { container ->
-                container.with(curDest.withAdded(counterType, modified))
-            }
+            newState = newState.addCounters(destinationId, counterType, modified)
             // CR 122.5 — moving a counter *puts* it on the destination, so the moving effect's
             // controller is the placer; record both axes for the placer-/kind-scoped readings.
             val (afterMark, firstThisTurn, firstOfTypeThisTurn) = DamageUtils.recordCounterPlacement(

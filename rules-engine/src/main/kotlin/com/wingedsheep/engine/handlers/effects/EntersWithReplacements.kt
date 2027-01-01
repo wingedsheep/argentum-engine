@@ -112,8 +112,7 @@ object EntersWithReplacements {
                         state, entityId, controllerId, com.wingedsheep.sdk.dsl.RIOT_MODE_HASTE, entityName, predicateEvaluator, replacementSourceState
                     )
                 }
-                val current = state.getEntity(entityId)?.get<CountersComponent>() ?: CountersComponent()
-                var newState = state.updateEntity(entityId) { c -> c.with(current.withAdded(counterType, count)) }
+                var newState = state.addCounters(entityId, counterType, count)
                 val (afterMark, firstThisTurn, firstOfTypeThisTurn) = DamageUtils.recordCounterPlacement(
                     newState, entityId, counterType, byController = true
                 )
@@ -486,10 +485,7 @@ object EntersWithReplacements {
         )
         // A modifier can cut the placement to nothing; then no counter was put on it (no event).
         if (modifiedCount <= 0) return state to emptyList()
-        val current = state.getEntity(entityId)?.get<CountersComponent>() ?: CountersComponent()
-        var newState = state.updateEntity(entityId) { c ->
-            c.with(current.withAdded(counterType, modifiedCount))
-        }
+        var newState = state.addCounters(entityId, counterType, modifiedCount)
         // CR 122.6a — the entering object's controller is usually the one putting these counters on
         // ([placerId] says otherwise for Tribute), so the marker records both axes and a "you've put
         // +1/+1 counters on it this turn" filter (Kid Loki) sees a creature that *entered* with them.

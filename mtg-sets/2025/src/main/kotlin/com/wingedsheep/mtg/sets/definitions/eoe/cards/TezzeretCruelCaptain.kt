@@ -91,7 +91,8 @@ val TezzeretCruelCaptain = card("Tezzeret, Cruel Captain") {
             },
             descriptionOverride = "At the beginning of combat on your turn, put three +1/+1 " +
                 "counters on target artifact you control. If it's not a creature, it becomes " +
-                "a 0/0 Robot artifact creature."
+                "a 0/0 Robot artifact creature.",
+            emblem = true
         )
     }
 

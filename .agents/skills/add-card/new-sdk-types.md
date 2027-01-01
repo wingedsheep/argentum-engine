@@ -34,7 +34,7 @@ A new counter type is the most commonly under-wired addition — **all five** ar
 no generic counter renderer on the frontend:
 
 1. `mtg-sdk/.../core/CounterType.kt` — enum value + `Counters` string constant.
-2. `rules-engine/.../mechanics/layers/StateProjector.kt` — add to `KEYWORD_COUNTER_MAP` if it's a keyword
+2. `rules-engine/.../state/components/battlefield/BattlefieldComponents.kt` — add to `KEYWORD_COUNTER_MAP` if it's a keyword
    counter (flying, indestructible, trample, …) so projected state grants the keyword.
 3. `web-client/src/types/enums.ts` — `CounterType` enum + `CounterTypeDisplayNames`.
 4. `web-client/src/assets/icons/keywords/index.ts` — `counterManaClass` entry (`ability-<keyword>` for

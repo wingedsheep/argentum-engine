@@ -167,6 +167,9 @@ class ThatMuchTest : RulesTest({
             sergeant.power shouldBe 0
             listOf("{2}", "{4}", "{1}").forEach { cost -> you.does(you.hasInGraveyard(artifact(cost))) { Effects.Exile(it) } }
             sergeant.power shouldBe 4
+            val faceDown = you.holds(creature(1, 1, cost = "{6}") { keywordAbility(KeywordAbility.foretell("{1}")) })
+            you.takes("{2}") { ForetellCard(it, faceDown.id, PaymentStrategy.FromPool) }
+            sergeant.power shouldBe 4
             you.does(sergeant) { Effects.Move(it, Zone.HAND) }
             you.resolves(sergeant)
             sergeant.power shouldBe 0 // it is a new object

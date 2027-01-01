@@ -1787,10 +1787,7 @@ object ZoneMovementUtils {
                 else -> null
             } ?: return queueReplacementRider(state, effect, controllerId, entityId, sourceId) to emptyList()
             val counterType = effect.counterType
-            val current = state.getEntity(counteredId)?.get<CountersComponent>() ?: CountersComponent()
-            val newState = state.updateEntity(counteredId) { container ->
-                container.with(current.withAdded(counterType, effect.count))
-            }
+            val newState = state.addCounters(counteredId, counterType, effect.count)
             return newState to emptyList()
         }
         if (effect is com.wingedsheep.sdk.scripting.effects.GainLifeEffect) {

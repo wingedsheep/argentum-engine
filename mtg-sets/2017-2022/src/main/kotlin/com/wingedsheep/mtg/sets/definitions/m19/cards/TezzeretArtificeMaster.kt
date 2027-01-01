@@ -66,6 +66,7 @@ val TezzeretArtificeMaster = card("Tezzeret, Artifice Master") {
                 ),
             ),
             descriptionOverride = "At the beginning of your end step, search your library for a permanent card, put it onto the battlefield, then shuffle.",
+            emblem = true
         )
     }
 

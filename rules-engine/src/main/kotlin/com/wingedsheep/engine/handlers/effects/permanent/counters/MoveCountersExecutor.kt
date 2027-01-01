@@ -78,13 +78,11 @@ class MoveCountersExecutor(
         val removed = CountersRemovedEvent(sourceId, effect.counterType, moveCount, sourceName, removedBy = context.controllerId)
         // A placement modifier cut it to nothing: the counters left the source, none was put on.
         if (placedCount <= 0) return EffectResult.success(afterRemoval, listOf(removed))
-        val destCounters = afterRemoval.getEntity(destinationId)?.get<CountersComponent>() ?: CountersComponent()
         val firstThisTurn = DamageUtils.isFirstCounterThisTurn(afterRemoval, destinationId)
         val firstOfTypeThisTurn = DamageUtils.isFirstCounterOfTypeThisTurn(afterRemoval, destinationId, counterType)
 
-        val newState = afterRemoval.updateEntity(destinationId) { container ->
-            container.with(destCounters.withAdded(counterType, placedCount))
-        }.let { DamageUtils.markCounterPlacedOnCreature(it, context.controllerId, destinationId, counterType) }
+        val newState = afterRemoval.addCounters(destinationId, counterType, placedCount)
+            .let { DamageUtils.markCounterPlacedOnCreature(it, context.controllerId, destinationId, counterType) }
 
         return EffectResult.success(
             newState,

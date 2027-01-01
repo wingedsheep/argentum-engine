@@ -646,8 +646,8 @@ class ProjectedState(
 
     /**
      * How many continuous effects granted [keyword] to the object — the raw tally behind
-     * [grantedKeywordInstances], zero when no grant put it there (printed, or from a keyword
-     * counter). For keywords whose instances also come from elsewhere, e.g. exalted and vanishing.
+     * [grantedKeywordInstances], zero when no grant put it there (it is printed). Each keyword counter
+     * is a grant of its own. For keywords whose instances also come from elsewhere, e.g. exalted and vanishing.
      */
     fun keywordGrantCount(entityId: EntityId, keyword: String): Int {
         val values = projectedValues.find(entityId) ?: return 0

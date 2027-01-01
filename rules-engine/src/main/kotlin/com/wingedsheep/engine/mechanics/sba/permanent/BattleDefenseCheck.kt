@@ -8,7 +8,6 @@ import com.wingedsheep.engine.mechanics.sba.SbaOrder
 import com.wingedsheep.engine.mechanics.sba.SbaZoneMovementHelper
 import com.wingedsheep.engine.mechanics.sba.StateBasedActionCheck
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.battlefield.DefeatTriggerArmedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 
 /**
@@ -52,20 +51,10 @@ class BattleDefenseCheck(private val zones: ZoneTransitionService) : StateBasedA
             if (!Battles.isBattle(newState, entityId)) continue
             if (Battles.defenseOf(newState, entityId) > 0) continue
 
-            // Both reprieves below are CR 704.5v's, and 704.5v is Siege-only. A non-Siege battle
-            // falls through to 704.5w and is binned on the spot.
-            if (Battles.isSiege(newState, entityId)) {
-                if (isSourceOfPendingTriggeredAbility(newState, entityId, pendingTriggerSources)) continue
-
-                // A Siege whose last defense counter was just removed by combat damage has
-                // *triggered* but its trigger hasn't been detected yet — the combat damage step runs
-                // this check before the Settler's detection pass. The marker holds it until that pass
-                // has queued the trigger; the Settler then clears it (Battles.disarmDefeatTriggers),
-                // so from there on the queued trigger itself is the reprieve. The marker is only read
-                // here, never consumed: an SBA pass that loops again because something else also
-                // happened (a blocker dying in the same damage step) must not lose it.
-                if (container.has<DefeatTriggerArmedComponent>()) continue
-            }
+            // The reprieve is CR 704.5v's, which is Siege-only. A non-Siege battle falls through to
+            // 704.5w and is binned on the spot.
+            if (Battles.isSiege(newState, entityId) &&
+                isSourceOfPendingTriggeredAbility(newState, entityId, pendingTriggerSources)) continue
 
             val result = SbaZoneMovementHelper.putPermanentInGraveyard(zones, newState, entityId, cardComponent, passStartState)
             newState = result.newState

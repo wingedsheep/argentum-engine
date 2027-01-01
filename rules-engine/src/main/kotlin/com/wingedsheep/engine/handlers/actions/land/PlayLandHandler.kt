@@ -29,7 +29,6 @@ import com.wingedsheep.engine.state.permissions.activeMayPlayFor
 import com.wingedsheep.engine.state.permissions.matchingExileGrantsFor
 import com.wingedsheep.engine.state.permissions.spendCappedMayPlayFor
 import com.wingedsheep.engine.state.permissions.oncePerTurnGranterToSpend
-import com.wingedsheep.engine.state.permissions.hasMayPlayFor
 import com.wingedsheep.engine.state.permissions.matchesEntersTappedRiders
 import com.wingedsheep.engine.state.permissions.mayPlayEntersTappedRiders
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
@@ -43,7 +42,6 @@ import com.wingedsheep.engine.state.components.battlefield.GraveyardPlayPermissi
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.scripting.EntersAsCopy
 import com.wingedsheep.sdk.scripting.EntersTapped
-import com.wingedsheep.sdk.scripting.ChoiceType
 import com.wingedsheep.sdk.scripting.EntersWithChoice
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.engine.legalactions.utils.LandDropUtils
@@ -416,6 +414,11 @@ class PlayLandHandler(
                     ).destinationZone
             }
         }
+        // A land that stays in the graveyard, its price unpaid, never left it.
+        if (fromZone == Zone.GRAVEYARD && destination != Zone.GRAVEYARD) {
+            newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
+                .recordLeftGraveyard(newState, action.cardId, sourceZoneKey.ownerId, printedCardComponent)
+        }
         if (destination != Zone.BATTLEFIELD) {
             val ownerId = printedCardComponent.ownerId ?: action.playerId
             newState = spendPlayAllowances(state, newState, action, fromZone)
@@ -427,6 +430,8 @@ class PlayLandHandler(
                 .updateEntity(action.playerId) { c ->
                     c.with((c.get<LandDropsComponent>() ?: LandDropsComponent()).use())
                 }
+            newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
+                .recordArrival(newState, action.cardId, ownerId, fromZone, destination, cardRegistry)
             val redirectedEvent = com.wingedsheep.engine.core.ZoneChangeEvent(
                 action.cardId,
                 newState.getEntity(action.cardId)?.get<CardComponent>()?.name ?: printedCardComponent.name,

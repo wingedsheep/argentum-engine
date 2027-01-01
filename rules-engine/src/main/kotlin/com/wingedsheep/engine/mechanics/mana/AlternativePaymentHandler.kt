@@ -2,7 +2,7 @@ package com.wingedsheep.engine.mechanics.mana
 
 import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.core.tap
-import com.wingedsheep.engine.core.ZoneChangeEvent
+import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.mechanics.HarmonizeGrants
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.state.GameState
@@ -240,7 +240,8 @@ class AlternativePaymentHandler(
         payment: AlternativePaymentChoice,
         playerId: EntityId,
         cardDef: CardDefinition,
-        cardId: EntityId? = null
+        cardId: EntityId? = null,
+        zones: ZoneTransitionService,
     ): AlternativePaymentResult {
         var currentState = state
         var reducedCost = cost
@@ -252,7 +253,7 @@ class AlternativePaymentHandler(
         if (payment.delvedCards.isNotEmpty()) {
             val hasDelve = effectivelyHasKeyword(state, playerId, cardDef, Keyword.DELVE, cardId)
             if (hasDelve) {
-                val delveResult = applyDelve(currentState, reducedCost, payment.delvedCards, playerId)
+                val delveResult = applyDelve(currentState, reducedCost, payment.delvedCards, playerId, zones)
                 currentState = delveResult.newState
                 reducedCost = delveResult.reducedCost
                 events.addAll(delveResult.events)
@@ -291,7 +292,8 @@ class AlternativePaymentHandler(
         state: GameState,
         cost: ManaCost,
         delvedCards: List<EntityId>,
-        playerId: EntityId
+        playerId: EntityId,
+        zones: ZoneTransitionService,
     ): AlternativePaymentResult {
         var currentState = state
         val events = mutableListOf<GameEvent>()
@@ -299,7 +301,6 @@ class AlternativePaymentHandler(
         val delved = linkedMapOf<EntityId, Long>()
 
         val graveyardZone = ZoneKey(playerId, Zone.GRAVEYARD)
-        val exileZone = ZoneKey(playerId, Zone.EXILE)
 
         for (cardId in delvedCards) {
             // Verify card is in player's graveyard
@@ -307,27 +308,10 @@ class AlternativePaymentHandler(
                 continue // Skip invalid cards
             }
 
-            val cardComponent = currentState.getEntity(cardId)?.get<CardComponent>()
-                ?: continue
-
-            // Move card from graveyard to exile
-            currentState = currentState.removeFromZone(graveyardZone, cardId)
-            val oldObjectRef = currentState.objectRef(cardId)
-            currentState = currentState.addToZone(exileZone, cardId)
-            val newObjectRef = currentState.objectRef(cardId)
-            newObjectRef?.let { delved[cardId] = it.generation }
-
-            events.add(
-                ZoneChangeEvent(
-                    entityId = cardId,
-                    entityName = cardComponent.name,
-                    fromZone = Zone.GRAVEYARD,
-                    toZone = Zone.EXILE,
-                    ownerId = playerId,
-                    oldObject = oldObjectRef,
-                    newObject = newObjectRef
-                )
-            )
+            val exiled = zones.moveToZone(currentState, cardId, Zone.EXILE)
+            currentState = exiled.state
+            events.addAll(exiled.events)
+            currentState.objectRef(cardId)?.let { delved[cardId] = it.generation }
 
             genericReduction++
         }

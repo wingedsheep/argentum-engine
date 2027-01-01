@@ -166,7 +166,8 @@ private val LukkaWaywardBonderBack = card("Lukka, Wayward Bonder") {
                 )
                 description = LUKKA_EMBLEM_TEXT
             },
-            descriptionOverride = LUKKA_EMBLEM_TEXT
+            descriptionOverride = LUKKA_EMBLEM_TEXT,
+            emblem = true
         )
         description = "You get an emblem with \"$LUKKA_EMBLEM_TEXT\""
     }

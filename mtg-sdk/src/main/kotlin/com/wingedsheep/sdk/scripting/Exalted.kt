@@ -21,7 +21,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * - **printed** — `keywords(Keyword.EXALTED)` on the card, lost with all abilities;
  * - **exalted counters** — each [com.wingedsheep.sdk.core.CounterType.EXALTED] is its own instance
  *   (CR 122.1b; Emissary of Soulfire's ruling: "a creature with multiple exalted counters will have
- *   that many instances of exalted"), and survives "loses all abilities" like every keyword counter.
+ *   that many instances of exalted"), lost to a "loses all abilities" from after it was put on.
  *
  * - **static grants** — each continuous effect granting it ("other creatures you control have
  *   exalted", Sublime Archangel) is one more instance; projection tallies the grants, so two

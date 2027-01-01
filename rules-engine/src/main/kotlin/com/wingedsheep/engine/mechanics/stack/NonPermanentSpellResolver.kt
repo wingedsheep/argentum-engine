@@ -402,7 +402,7 @@ internal class NonPermanentSpellResolver(
         // move before PhantomCardCopiesCheck removes it (CR 707.10a). It leaves no card for
         // permissions, links or recasts. Use the state with the spell still on the stack.
         if (isCopy) {
-            val (moved, event) = StackExitRider.moveOffStack(state, spellId, ownerId, destinationZone)
+            val (moved, event) = StackExitRider.moveOffStack(state, spellId, ownerId, destinationZone, cardRegistry)
                 ?: return ExecutionResult.success(state)
             return ExecutionResult.success(moved, listOf(event))
         }
@@ -425,10 +425,8 @@ internal class NonPermanentSpellResolver(
         // here, so it turns back to its front face here.
         newState = restoreDfcFrontFace(newState, cardRegistry, spellId)
         newState = com.wingedsheep.engine.mechanics.SplitSpellCasts.end(newState, spellId)
-        if (destinationZone == Zone.GRAVEYARD) {
-            newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
-                .recordSpellGraveyardArrival(newState, spellId, ownerId)
-        }
+        newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
+            .recordArrival(newState, spellId, ownerId, Zone.STACK, destinationZone, cardRegistry)
         val destinationObject = newState.objectRef(spellId)
         newState = applyOwnDestinationRiders(
             state, newState, spellId, spellComponent, cardComponent, ownerId, resolvedScript, destinationZone,
@@ -1006,6 +1004,8 @@ internal class NonPermanentSpellResolver(
         // popped off the stack (it is in no zone), so place it in its owner's exile — the source
         // zone [returnDfcFace] is built to flip-and-return from.
         working = working.addToZone(ZoneKey(ownerId, Zone.EXILE), spellId)
+        working = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
+            .recordArrival(working, spellId, ownerId, Zone.STACK, Zone.EXILE, cardRegistry)
 
         // A DFC spell on the stack carries no DoubleFacedComponent yet (it's stamped on ETB); add
         // one on its front face so returnDfcFace can flip it to the back face.
@@ -1045,11 +1045,7 @@ internal class NonPermanentSpellResolver(
         val cardName = state.getEntity(cardId)?.get<CardComponent>()?.name ?: ""
         var updated = state
         for (counterType in counters) {
-            updated = updated.updateEntity(cardId) { c ->
-                val current = c.get<com.wingedsheep.engine.state.components.battlefield.CountersComponent>()
-                    ?: com.wingedsheep.engine.state.components.battlefield.CountersComponent()
-                c.with(current.withAdded(counterType, 1))
-            }
+            updated = updated.addCounters(cardId, counterType, 1)
             events.add(CountersAddedEvent(cardId, counterType, 1, cardName))
         }
         return updated

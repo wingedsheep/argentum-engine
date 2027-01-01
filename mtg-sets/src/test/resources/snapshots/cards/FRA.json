@@ -2190,7 +2190,8 @@
                         },
                         "descriptionOverride": "Whenever you cast a spell, draw a card."
                     },
-                    "descriptionOverride": "Whenever you cast a spell, draw a card."
+                    "descriptionOverride": "Whenever you cast a spell, draw a card.",
+                    "emblem": true
                 },
                 "timing": "SorcerySpeed",
                 "isPlaneswalkerAbility": true,

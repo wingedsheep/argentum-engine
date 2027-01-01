@@ -24,7 +24,6 @@ import com.wingedsheep.engine.mechanics.mana.ManaPaymentWindow
 import com.wingedsheep.engine.mechanics.mana.ManaPool
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
-import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.sdk.core.ManaCost
@@ -533,16 +532,13 @@ class SacrificeAndPayContinuationResumer(
         for (permanentId in selected) {
             val container = newState.getEntity(permanentId) ?: continue
             if (!newState.projectedState.canReceiveCounters(permanentId, counterType)) continue
-            val counters = container.get<CountersComponent>() ?: CountersComponent()
             val modifiedCount = ReplacementEffectUtils.applyCounterPlacementModifiers(
                 newState, permanentId, counterType, continuation.requiredCounters, placerId = placerId,
                 predicateEvaluator = services.predicateEvaluator, byEffect = false
             )
             val firstThisTurn = DamageUtils.isFirstCounterThisTurn(newState, permanentId)
             val firstOfTypeThisTurn = DamageUtils.isFirstCounterOfTypeThisTurn(newState, permanentId, counterType)
-            newState = newState.updateEntity(permanentId) { c ->
-                c.with(counters.withAdded(counterType, modifiedCount))
-            }.let {
+            newState = newState.addCounters(permanentId, counterType, modifiedCount).let {
                 DamageUtils.markCounterPlacedOnCreature(it, placerId, permanentId, counterType)
             }
             events.add(

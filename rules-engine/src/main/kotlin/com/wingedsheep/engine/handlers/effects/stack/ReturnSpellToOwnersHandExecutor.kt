@@ -3,6 +3,7 @@ package com.wingedsheep.engine.handlers.effects.stack
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
+import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.mechanics.stack.StackExitRider
@@ -19,7 +20,9 @@ import kotlin.reflect.KClass
  * was cast with flashback, aftermath or jump-start ([StackExitRider]).
  * This is not a counter — "can't be countered" protections do not block it.
  */
-class ReturnSpellToOwnersHandExecutor : EffectExecutor<ReturnSpellToOwnersHandEffect> {
+class ReturnSpellToOwnersHandExecutor(
+    private val cardRegistry: CardRegistry
+) : EffectExecutor<ReturnSpellToOwnersHandEffect> {
 
     override val effectType: KClass<ReturnSpellToOwnersHandEffect> = ReturnSpellToOwnersHandEffect::class
 
@@ -48,7 +51,7 @@ class ReturnSpellToOwnersHandExecutor : EffectExecutor<ReturnSpellToOwnersHandEf
 
         // Flashback / aftermath / jump-start: exiled instead of returning to hand (CR 702.34a).
         val (asked, destZone) = StackExitRider.exitZone(state, spellId, container, Zone.HAND)
-        val (newState, event) = StackExitRider.moveOffStack(asked, spellId, ownerId, destZone)
+        val (newState, event) = StackExitRider.moveOffStack(asked, spellId, ownerId, destZone, cardRegistry)
             ?: return EffectResult.success(state)
         return EffectResult.success(newState, listOf(event))
     }

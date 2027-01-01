@@ -538,11 +538,39 @@ data class NotedCreatureTypesComponent(
 }
 
 /**
+ * The keyword a counter of this kind gives the object it is on (CR 122.1b), as the projected keyword
+ * string; null for a kind that gives none. A decayed counter gives Decayed (CR 702.147a), whose
+ * "can't block" half the projection reads off the keyword like any other source of it.
+ */
+val CounterType.grantedKeyword: String?
+    get() = KEYWORD_COUNTER_MAP[this] ?: name.takeIf { it.startsWith("HEXPROOF_FROM_") }
+
+private val KEYWORD_COUNTER_MAP = mapOf(
+    CounterType.FLYING to Keyword.FLYING.name,
+    CounterType.FIRST_STRIKE to Keyword.FIRST_STRIKE.name,
+    CounterType.DOUBLE_STRIKE to Keyword.DOUBLE_STRIKE.name,
+    CounterType.VIGILANCE to Keyword.VIGILANCE.name,
+    CounterType.LIFELINK to Keyword.LIFELINK.name,
+    CounterType.INDESTRUCTIBLE to Keyword.INDESTRUCTIBLE.name,
+    CounterType.DEATHTOUCH to Keyword.DEATHTOUCH.name,
+    CounterType.TRAMPLE to Keyword.TRAMPLE.name,
+    CounterType.HEXPROOF to Keyword.HEXPROOF.name,
+    CounterType.REACH to Keyword.REACH.name,
+    CounterType.HASTE to Keyword.HASTE.name,
+    CounterType.MENACE to Keyword.MENACE.name,
+    CounterType.EXALTED to Keyword.EXALTED.name,
+    CounterType.SHADOW to Keyword.SHADOW.name,
+    CounterType.DECAYED to Keyword.DECAYED.name
+)
+
+/**
  * Counters on a permanent.
  */
 @Serializable
 data class CountersComponent(
-    val counters: Map<CounterType, Int> = emptyMap()
+    val counters: Map<CounterType, Int> = emptyMap(),
+    /** When the latest counter of each kind that gives a keyword was put on (CR 613.7c). */
+    val timestamps: Map<CounterType, Long> = emptyMap()
 ) : Component {
     fun getCount(type: CounterType): Int = counters[type] ?: 0
 
@@ -552,20 +580,28 @@ data class CountersComponent(
         if (delta == null) 0 else count * (if (isPower) delta.first else delta.second)
     }
 
-    fun withAdded(type: CounterType, amount: Int): CountersComponent {
+    /**
+     * [at] is the timestamp of a counter that gives a keyword, which it shares with the others of its
+     * kind (CR 613.7c). Put counters on through [com.wingedsheep.engine.state.GameState.addCounters],
+     * which supplies it; without one, they count as having been there as long as the permanent.
+     */
+    fun withAdded(type: CounterType, amount: Int, at: Long? = null): CountersComponent {
         val current = getCount(type)
         // Saturating add: doubling a near-billion-counter permanent must clamp, never wrap to a
         // negative `Int` (which would corrupt state silently). See GameLimits.
-        return CountersComponent(counters + (type to com.wingedsheep.engine.core.GameLimits.addClamped(current, amount)))
+        return CountersComponent(
+            counters + (type to com.wingedsheep.engine.core.GameLimits.addClamped(current, amount)),
+            if (at == null || type.grantedKeyword == null) timestamps else timestamps + (type to at)
+        )
     }
 
     fun withRemoved(type: CounterType, amount: Int): CountersComponent {
         val current = getCount(type)
         val newCount = (current - amount).coerceAtLeast(0)
         return if (newCount == 0) {
-            CountersComponent(counters - type)
+            CountersComponent(counters - type, timestamps - type)
         } else {
-            CountersComponent(counters + (type to newCount))
+            copy(counters = counters + (type to newCount))
         }
     }
 
@@ -575,9 +611,9 @@ data class CountersComponent(
      */
     fun withCounters(type: CounterType, amount: Int): CountersComponent {
         return if (amount <= 0) {
-            CountersComponent(counters - type)
+            CountersComponent(counters - type, timestamps - type)
         } else {
-            CountersComponent(counters + (type to amount))
+            copy(counters = counters + (type to amount))
         }
     }
 }
@@ -598,29 +634,6 @@ data class CountersComponent(
 data class ProtectorComponent(
     val playerId: EntityId
 ) : Component
-
-/**
- * A Siege whose last defense counter was just removed *outside* the stack — i.e. by damage
- * (CR 310.6), the one path that empties a battle without a resolving spell or ability.
- *
- * This is the "has triggered but has not yet been put on the stack" window of CR 704.5v. Combat
- * damage is applied and state-based actions run *within the same engine action*, before the turn's
- * trigger-detection pass gets to see the damage events — so without this marker
- * [com.wingedsheep.engine.mechanics.sba.permanent.BattleDefenseCheck] would bin a Siege killed in
- * combat a moment before its own defeat trigger (CR 310.12b) could exile it, and the back face
- * would never be cast. Damage dealt by a *resolving* spell needs no marker: triggers from that
- * resolution are already detected before the next SBA pass.
- *
- * The marker lasts until the Settler's trigger-detection pass: `BattleDefenseCheck` reads it but
- * never clears it (an SBA pass can loop several times inside the combat damage step), and the
- * Settler removes it once triggers are queued ([com.wingedsheep.engine.mechanics.battle.Battles.disarmDefeatTriggers]).
- * From then on the queued defeat trigger is what spares the Siege; if none materialised (the
- * permanent stopped being a Siege) the next check puts the battle into its owner's graveyard. A Siege
- * that never had a defense counter is never marked, which is what makes the "you won't exile it or
- * cast the other face" ruling fall out.
- */
-@Serializable
-data object DefeatTriggerArmedComponent : Component
 
 /**
  * Damage marked on a creature (cleared at cleanup).

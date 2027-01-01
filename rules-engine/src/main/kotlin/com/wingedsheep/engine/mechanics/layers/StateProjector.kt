@@ -15,6 +15,7 @@ import com.wingedsheep.engine.state.components.battlefield.DashedComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.battlefield.chosenCreatureType
+import com.wingedsheep.engine.state.components.battlefield.grantedKeyword
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.copiableCardComponent
@@ -58,26 +59,6 @@ import com.wingedsheep.sdk.scripting.values.DynamicAmount
  *    d. Counters (+1/+1, -1/-1)
  *    e. Effects that switch P/T
  */
-/**
- * Mapping from keyword counter types to the keyword name they grant (Rule 122.1b).
- */
-private val KEYWORD_COUNTER_MAP = mapOf(
-    CounterType.FLYING to Keyword.FLYING.name,
-    CounterType.FIRST_STRIKE to Keyword.FIRST_STRIKE.name,
-    CounterType.DOUBLE_STRIKE to Keyword.DOUBLE_STRIKE.name,
-    CounterType.VIGILANCE to Keyword.VIGILANCE.name,
-    CounterType.LIFELINK to Keyword.LIFELINK.name,
-    CounterType.INDESTRUCTIBLE to Keyword.INDESTRUCTIBLE.name,
-    CounterType.DEATHTOUCH to Keyword.DEATHTOUCH.name,
-    CounterType.TRAMPLE to Keyword.TRAMPLE.name,
-    CounterType.HEXPROOF to Keyword.HEXPROOF.name,
-    CounterType.REACH to Keyword.REACH.name,
-    CounterType.HASTE to Keyword.HASTE.name,
-    CounterType.MENACE to Keyword.MENACE.name,
-    CounterType.EXALTED to Keyword.EXALTED.name,
-    CounterType.SHADOW to Keyword.SHADOW.name
-)
-
 class StateProjector {
     /**
      * Projection's own evaluators, built as one unit (see [PredicateEvaluator.conditions]).
@@ -367,34 +348,6 @@ class StateProjector {
             effectApplicator.applyEffect(effect, state, projectedValues,
                 restrictionSurvivesSourceAbilityRemoval = startedBeforeAbility)
         }
-        // Rule 122.1b: re-apply keyword counters after Layer 6.
-        // Counters that grant a keyword are themselves abilities of the object. When a "loses
-        // all abilities" effect (Layer 6) was applied above, those counter-granted keywords
-        // were wiped. Counter placement is generally later than (or part of the same effect as)
-        // the lose-all-abilities effect (e.g., Abigale, Eloquent First-Year), so the counter
-        // grant must win. Re-applying here is a pragmatic stand-in for proper Layer 6
-        // timestamp ordering of counter-granted keywords.
-        for ((entityId, values) in projectedValues) {
-            val countersComponent = state.getEntity(entityId)?.get<CountersComponent>() ?: continue
-            KEYWORD_COUNTER_MAP.forEach { (counterType, keywordName) ->
-                if (countersComponent.getCount(counterType) > 0 && keywordName !in values.prohibitedKeywords) {
-                    values.keywords.add(keywordName)
-                }
-            }
-            for ((kind, count) in countersComponent.counters) {
-                if (count > 0 && kind.name.startsWith("HEXPROOF_FROM_") &&
-                    kind.name !in values.prohibitedKeywords && Keyword.HEXPROOF.name !in values.prohibitedKeywords
-                ) {
-                    values.keywords.add(kind.name)
-                }
-            }
-            // Re-apply the decayed counter's Decayed grant after Layer 6 for the same reason
-            // (a "loses all abilities" effect must not wipe a counter-granted ability).
-            if (countersComponent.getCount(CounterType.DECAYED) > 0) {
-                values.keywords.add(Keyword.DECAYED.name)
-            }
-        }
-
         // CR 702.147a: Decayed's "can't block" half, realized off the final keyword set — so a
         // printed Decayed, a token created "with decayed", a decayed counter and a granted Decayed
         // all behave alike, and a creature that lost all abilities in Layer 6 can block again.
@@ -667,26 +620,6 @@ class StateProjector {
                     controllerId = container.get<ControllerComponent>()?.playerId,
                     isFaceDown = false
                 ).also { if (text != null) applyTextChanges(it, text, container) }
-
-                // Rule 122.1b: Keyword counters grant their keyword
-                val countersComponent = container.get<CountersComponent>()
-                if (countersComponent != null) {
-                    KEYWORD_COUNTER_MAP.forEach { (counterType, keywordName) ->
-                        if (countersComponent.getCount(counterType) > 0) {
-                            projectedValues[entityId]?.keywords?.add(keywordName)
-                        }
-                    }
-                    for ((kind, count) in countersComponent.counters) {
-                        if (count > 0 && kind.name.startsWith("HEXPROOF_FROM_")) {
-                            projectedValues[entityId]?.keywords?.add(kind.name)
-                        }
-                    }
-                    // CR 702.147a: a decayed counter grants the Decayed keyword ability, which is
-                    // realized off the projected keyword after Layer 6 like any other source of it.
-                    if (countersComponent.getCount(CounterType.DECAYED) > 0) {
-                        projectedValues[entityId]?.keywords?.add(Keyword.DECAYED.name)
-                    }
-                }
 
                 if (baseStats?.isDynamic == true) {
                     dynamicStatEntities.add(entityId to cardComponent)
@@ -1072,22 +1005,19 @@ class StateProjector {
         // [EffectApplicator]'s condition check both read, since a card outside the battlefield has
         // no projected controller of its own.
         //
-        // Timestamp: CR 613.7a gives the effect its object's timestamp, and CR 613.7d stamps an
-        // object as it enters a zone. The engine doesn't record graveyard or command-zone entry, so
-        // the current state timestamp stands in — every printed graveyard or command-zone layer
-        // static is a keyword or stat grant, whose order among same-layer effects doesn't change
-        // the result.
+        // Its timestamp is the card's (CR 613.7a), given as it entered the zone (CR 613.7d).
         for (zone in ZoneScopedStaticAbility.PLAYER_ZONES) for (playerId in state.turnOrder) {
             for (entityId in state.getZone(playerId, zone)) {
                 val container = state.getEntity(entityId) ?: continue
                 val zoneEffects = container.get<ZoneStaticEffectsComponent>()
                     ?.effectsByZone?.get(zone) ?: continue
                 val ownerId = container.get<CardComponent>()?.ownerId ?: playerId
+                val timestamp = LayerTimestamps.of(state, entityId)
                 for (effect in zoneEffects) {
                     effects.add(
                         ContinuousEffect(
                             sourceId = entityId,
-                            timestamp = state.timestamp,
+                            timestamp = timestamp,
                             modification = effect.modification,
                             affectedEntities = filterResolver.resolveAffectedEntities(
                                 state, entityId, effect.affectsFilter, projectedValues, youId = ownerId
@@ -1102,7 +1032,25 @@ class StateProjector {
             }
         }
 
-        // 1b. Hone counters (CR 122.1j): "A hone counter on an Equipment gives +1/+0 to any
+        // 1b. Keyword counters (CR 122.1b): each kind gives its keyword in layer 6, at the timestamp
+        // of the latest counter of that kind (CR 613.7c).
+        for (entityId in projectedValues.keys) {
+            val counters = state.getEntity(entityId)?.get<CountersComponent>() ?: continue
+            for ((type, count) in counters.counters) {
+                val keyword = type.grantedKeyword?.takeIf { count > 0 } ?: continue
+                effects.add(
+                    ContinuousEffect(
+                        sourceId = entityId,
+                        timestamp = counters.timestamps[type] ?: LayerTimestamps.of(state, entityId),
+                        modification = Modification.GrantKeyword(keyword, instances = count),
+                        affectedEntities = setOf(entityId),
+                        fromStaticAbility = false
+                    )
+                )
+            }
+        }
+
+        // 1c. Hone counters (CR 122.1j): "A hone counter on an Equipment gives +1/+0 to any
         // creature that Equipment is attached to." Synthesized here rather than lowered from a
         // static ability because the bonus belongs to the *counter*, not to the permanent holding
         // it — Dwalin, Weaponmaster puts a hone counter on *each* Equipment you control, and those

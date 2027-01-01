@@ -74,6 +74,7 @@ val VraskaGolgariQueen = card("Vraska, Golgari Queen") {
                 descriptionOverride = emblemText,
             ),
             descriptionOverride = emblemText,
+            emblem = true
         )
     }
 

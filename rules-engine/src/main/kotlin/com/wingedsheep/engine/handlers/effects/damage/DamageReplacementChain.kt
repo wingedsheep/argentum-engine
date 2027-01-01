@@ -85,11 +85,8 @@ object DamageReplacementChain {
             val controller = projected.getController(damage.targetId)
             if (!projected.isCreature(damage.targetId) || controller == null) listOf(damage)
             else {
-                val deathtouch = damage.sourceId?.let { DamageUtils.sourceHasDeathtouch(zones.cardRegistry, state, projected, it, sourceSnapshot = damage.sourceSnapshot) } == true
-                val marked = state.getEntity(damage.targetId)?.get<DamageComponent>()?.amount ?: 0
-                val lethal = if (deathtouch) 1 else (projected.lethalDamageThreshold(damage.targetId) - marked).coerceAtLeast(0)
-                val retained = minOf(damage.amount, lethal)
-                listOf(damage.copy(amount = retained), damage.copy(targetId = controller, amount = damage.amount - retained))
+                val excess = DamageUtils.excessDamage(zones.cardRegistry, state, damage.targetId, damage.amount, damage.sourceId, projected, damage.sourceSnapshot)
+                listOf(damage.copy(amount = damage.amount - excess), damage.copy(targetId = controller, amount = excess))
             }
         }
         return when (val result = resolve(zones, state, announced, inBatch = announced.size > 1)) {

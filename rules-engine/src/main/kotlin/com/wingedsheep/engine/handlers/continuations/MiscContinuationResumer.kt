@@ -920,13 +920,8 @@ class MiscContinuationResumer(
                     newState, targetId, counterType, amount, placerId = continuation.controllerId,
                     predicateEvaluator = services.predicateEvaluator, byEffect = true
                 )
-                val targetCounters = newState.getEntity(targetId)
-                    ?.get<com.wingedsheep.engine.state.components.battlefield.CountersComponent>()
-                    ?: com.wingedsheep.engine.state.components.battlefield.CountersComponent()
 
-                newState = newState.updateEntity(targetId) { container ->
-                    container.with(targetCounters.withAdded(counterType, modifiedAmount))
-                }
+                newState = newState.addCounters(targetId, counterType, modifiedAmount)
                 // The distributing effect's controller is the placer (CR 122.5 for the "move"
                 // shape, plain placement for the "distribute N new counters" one). Stamp every
                 // recipient with the kind and placer for the scoped readings of

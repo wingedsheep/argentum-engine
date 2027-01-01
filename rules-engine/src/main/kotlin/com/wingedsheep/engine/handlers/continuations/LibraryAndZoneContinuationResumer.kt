@@ -765,7 +765,7 @@ class LibraryAndZoneContinuationResumer(
             .exitZone(state, spellId, spellContainer, Zone.LIBRARY)
         if (exitZone != Zone.LIBRARY) {
             val (moved, event) = com.wingedsheep.engine.mechanics.stack.StackExitRider
-                .moveOffStack(asked, spellId, ownerId, exitZone) ?: return checkForMore(state, emptyList())
+                .moveOffStack(asked, spellId, ownerId, exitZone, services.cardRegistry) ?: return checkForMore(state, emptyList())
             return checkForMore(moved, listOf(event))
         }
 

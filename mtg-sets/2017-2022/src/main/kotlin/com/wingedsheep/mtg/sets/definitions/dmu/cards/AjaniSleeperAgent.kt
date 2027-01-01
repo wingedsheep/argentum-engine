@@ -66,7 +66,8 @@ val AjaniSleeperAgent = card("Ajani, Sleeper Agent") {
                 effect = Effects.AddCounters(CounterType.POISON, 2, opponent)
                 description = "Whenever you cast a creature or planeswalker spell, target opponent gets two poison counters."
             },
-            descriptionOverride = "Whenever you cast a creature or planeswalker spell, target opponent gets two poison counters."
+            descriptionOverride = "Whenever you cast a creature or planeswalker spell, target opponent gets two poison counters.",
+            emblem = true
         )
     }
 

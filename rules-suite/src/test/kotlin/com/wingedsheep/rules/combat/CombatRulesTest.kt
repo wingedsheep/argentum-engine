@@ -8,8 +8,11 @@ import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
 import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.filters.unified.*
 import com.wingedsheep.sdk.scripting.predicates.StatePredicate
+import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import io.kotest.matchers.shouldBe
 
 /** The combat phase itself: declaring, restrictions and requirements, and assigning damage. */
@@ -428,6 +431,34 @@ class CombatRulesTest : RulesTest({
             assign((trampler to opponent) to 3)
             combatDamage()
             (guard.damage to opponent.life) shouldBe (3 to 17)
+        }
+    }
+
+    section("What combat damage sets off") {
+        rule("603.10", "a creature that dies in combat was still there for what that damage did") {
+            val watcher = you.controls(creature(2, 2) {
+                countsEach(Triggers.you.gainsLife())
+                countsEach(Triggers.a(GameObjectFilter.Creature).dealsCombatDamage(Recipient.AnyPlayer))
+            })
+            val linker = you.controls(creature(2, 2, Keyword.LIFELINK))
+            val wall = opponent.controls(creature(3, 3))
+            attack(watcher, linker)
+            block(wall to watcher)
+            combatDamage()
+            (watcher.inGraveyard to you.counters(CounterType.ENERGY)) shouldBe (true to 2)
+        }
+        rule("704.3", "a player dealt lethal combat damage loses before anything it set off resolves") {
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.a(GameObjectFilter.Creature).dealsCombatDamage(Recipient.AnyPlayer)
+                    effect = Effects.GainLife(5, EffectTarget.PlayerRef(Player.EachOpponent))
+                }
+            })
+            attack(you.controls(creature(20, 20)))
+            block()
+            repeat(2) { pass() }
+            (state.gameOver to state.winnerId) shouldBe (true to you.id)
+            state.priorityPlayerId shouldBe null
         }
     }
 

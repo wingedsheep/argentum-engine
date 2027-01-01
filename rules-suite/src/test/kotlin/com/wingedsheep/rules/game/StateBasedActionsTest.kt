@@ -51,7 +51,8 @@ class StateBasedActionsTest : RulesTest({
         rule("104.1", "ends the game, and nobody does anything after that") {
             val card = you.holds(instant { effect = gainLife() })
             you.does(Effects.LoseLife(20, EffectTarget.PlayerRef(Player.Each)))
-            illegal { you.casts(card) }
+            state.priorityPlayerId shouldBe null
+            illegal { submit(CastSpell(you.id, card.id)) }
         }
         rule("104.2b", "not for an empty library if the same effect made you win") {
             you.does(Patterns.Library.mill(you.library.size))
@@ -150,6 +151,23 @@ class StateBasedActionsTest : RulesTest({
             giant.onBattlefield shouldBe true
             you.resolves(damageSpell(2), giant)
             giant.inGraveyard shouldBe true
+        }
+        rule("704.5h", "dealt damage with deathtouch are destroyed at the next check, or not for that at all") {
+            val biter = you.controls(creature(1, 1, Keyword.DEATHTOUCH))
+            val god = opponent.controls(creature(0, 4, Keyword.INDESTRUCTIBLE))
+            attack(biter)
+            block(god to biter)
+            combatDamage()
+            you.does(god) { Effects.RemoveKeyword(Keyword.INDESTRUCTIBLE, it) }
+            (god.onBattlefield to god.damage) shouldBe (true to 1)
+            you.does(biter, god) { from, to -> Effects.DealDamage(1, to, damageSource = from) }
+            god.inGraveyard shouldBe true
+        }
+        rule("704.5g", "that survived lethal damage by being indestructible are destroyed once they aren't") {
+            val god = opponent.controls(creature(0, 4, Keyword.INDESTRUCTIBLE))
+            you.resolves(damageSpell(4), god)
+            you.does(god) { Effects.RemoveKeyword(Keyword.INDESTRUCTIBLE, it) }
+            god.inGraveyard shouldBe true
         }
         rule("704.3", "all at once, so creatures that die together see each other die") {
             repeat(2) { you.controls(creature(1, 1) { triggeredAbility { trigger = Triggers.a(Filter.Creature).dies(); effect = gainLife() } }) }

@@ -87,6 +87,7 @@ val ChandraChillOfCompliance = card("Chandra, Chill of Compliance") {
                 descriptionOverride = "Whenever you cast a spell, draw a card.",
             ),
             descriptionOverride = "Whenever you cast a spell, draw a card.",
+            emblem = true
         )
         description = "You get an emblem with \"Whenever you cast a spell, draw a card.\""
     }

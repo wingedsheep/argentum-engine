@@ -750,14 +750,11 @@ class CostHandler(
                     predicateEvaluator = predicateEvaluator, byEffect = false
                 )
                 if (blightCounters <= 0) return CostPaymentResult.success(state, manaPool)
-                val counters = targetContainer.get<CountersComponent>() ?: CountersComponent()
                 val firstThisTurn = DamageUtils
                     .isFirstCounterThisTurn(state, targetId)
                 val firstOfTypeThisTurn = DamageUtils
                     .isFirstCounterOfTypeThisTurn(state, targetId, CounterType.MINUS_ONE_MINUS_ONE)
-                val withCounters = state.updateEntity(targetId) { c ->
-                    c.with(counters.withAdded(CounterType.MINUS_ONE_MINUS_ONE, blightCounters))
-                }
+                val withCounters = state.addCounters(targetId, CounterType.MINUS_ONE_MINUS_ONE, blightCounters)
                 val newState = DamageUtils
                     .markCounterPlacedOnCreature(
                         withCounters, controllerId, targetId, CounterType.MINUS_ONE_MINUS_ONE
@@ -1282,7 +1279,6 @@ class CostHandler(
             if (!state.projectedState.canReceiveCounters(sourceId, counterType)) {
                 CostPaymentResult.failure("Counters can't be put on this permanent")
             } else {
-                val current = state.getEntity(sourceId)?.get<CountersComponent>() ?: CountersComponent()
                 val modifiedCount = ReplacementEffectUtils.applyCounterPlacementModifiers(
                     state, sourceId, counterType, atom.count, placerId = controllerId,
                     predicateEvaluator = predicateEvaluator, byEffect = false
@@ -1294,9 +1290,7 @@ class CostHandler(
                 } else {
                     val firstThisTurn = DamageUtils.isFirstCounterThisTurn(state, sourceId)
                     val firstOfTypeThisTurn = DamageUtils.isFirstCounterOfTypeThisTurn(state, sourceId, counterType)
-                    val newState = state.updateEntity(sourceId) { c ->
-                        c.with(current.withAdded(counterType, modifiedCount))
-                    }.let {
+                    val newState = state.addCounters(sourceId, counterType, modifiedCount).let {
                         DamageUtils.markCounterPlacedOnCreature(
                             it, controllerId, sourceId, counterType
                         )
@@ -1870,7 +1864,6 @@ class CostHandler(
 
         val lookBack = if (fromZone == Zone.BATTLEFIELD) zones.freezeLookBack(state, toExile) else emptyMap()
         for (cardId in toExile) {
-            val owner = ownerOf.getValue(cardId)
             if (fromZone == Zone.STACK) {
                 // Exiled the way "exile target spell" exiles one: off the stack, not countered,
                 // so it never resolves; a spell's cast-time rider (bestow, prototype) ends with it.
@@ -1880,32 +1873,14 @@ class CostHandler(
                 events.addAll(exiled.events)
                 continue
             }
-            if (fromZone == Zone.BATTLEFIELD || !atom.exiles) {
-                // A permanent leaving the battlefield is a full zone transition (CR 400.7): its
-                // counters and Auras fall off, a copy reverts, and the departure carries the
-                // last-known snapshot the resolving ability reads "the exiled creature" from.
-                // A processor cost's card goes to its owner's graveyard the same way, so a
-                // graveyard replacement (Rest in Peace) still applies to it.
-                val transition = zones.moveToZone(newState, cardId, atom.destination, ZoneEntryOptions(lookBackGrants = lookBack[cardId]))
-                newState = transition.state
-                events.addAll(transition.events)
-                continue
-            }
-            val cardName = newState.getEntity(cardId)?.get<CardComponent>()?.name ?: "Card"
-            newState = newState.removeFromZone(ZoneKey(owner, fromZone), cardId)
-            val oldObjectRef = newState.objectRef(cardId)
-            newState = newState.addToZone(ZoneKey(owner, Zone.EXILE), cardId)
-            events.add(
-                ZoneChangeEvent(
-                    entityId = cardId,
-                    entityName = cardName,
-                    fromZone = fromZone,
-                    toZone = Zone.EXILE,
-                    ownerId = owner,
-                    oldObject = oldObjectRef,
-                    newObject = newState.objectRef(cardId)
-                )
-            )
+            // A full zone transition wherever it comes from (CR 400.7): a permanent's counters and
+            // Auras fall off, a copy reverts, and the departure carries the last-known snapshot the
+            // resolving ability reads "the exiled creature" from. A processor cost's card goes to its
+            // owner's graveyard the same way, so a graveyard replacement (Rest in Peace) applies.
+            val destination = if (atom.exiles) Zone.EXILE else atom.destination
+            val transition = zones.moveToZone(newState, cardId, destination, ZoneEntryOptions(lookBackGrants = lookBack[cardId]))
+            newState = transition.state
+            events.addAll(transition.events)
         }
 
         return CostPaymentResult.success(newState, manaPool, events)

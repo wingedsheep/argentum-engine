@@ -1,6 +1,8 @@
 package com.wingedsheep.engine.event
 
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.EventPattern
+import com.wingedsheep.sdk.scripting.TriggerBinding
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 
 /**
@@ -17,8 +19,7 @@ data class PendingTrigger(
      * The source as it last existed on the battlefield, when it left after this ability triggered
      * but before the ability is put on the stack (state-based actions run first, CR 704.3 / 603.3).
      * Set at detection by [DamageTriggerDetector] for a damage source or damaged permanent the same batch took off the
-     * battlefield — the combat damage step applies its state-based actions before triggers are
-     * detected, so a Permeating Mass dealt lethal damage in that combat is already gone — and by
+     * battlefield (an instruction that deals damage and then moves it), and by
      * [com.wingedsheep.engine.handlers.effects.ZoneTransitionService] when the visit named by
      * [sourceBattlefieldTimestamp] ends while this trigger waits in the queue. Carried onto
      * [com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent.lastKnownSourceSnapshot]
@@ -72,32 +73,36 @@ data class PendingTrigger(
      */
     val opponentTargetChooserId: EntityId? = null,
     /**
-     * True when this `Triggers.or(...)` ([com.wingedsheep.sdk.scripting.EventPattern.AnyOf])
-     * trigger fired through its enters-the-battlefield atom — "when this enters or is turned face
-     * up" triggered by the entry, not the face-up turn. Set at detection, where the matched event
-     * is known; read through [isEntryCaused]. A bare enters-shaped pattern needs no flag.
+     * The half of a `Triggers.or(...)` ([com.wingedsheep.sdk.scripting.EventPattern.AnyOf]) this trigger
+     * fired through, set at detection, where the event is known: "when this enters or dies" triggered
+     * by the death. Null when the ability watches a single event, which is then what fired. Read it
+     * through [firedPattern] and [firedBinding].
      */
-    val enteredViaAnyOfAtom: Boolean = false,
+    val firedAtom: TriggerAtom? = null,
     /**
-     * The "deals damage" event this trigger fired through: the ability's own pattern, or the matching
-     * atom of a `Triggers.or(...)`. Set at detection, where the damage event is known, so folding
-     * simultaneous hits and doubling damage triggers treat a disjunction like the bare atom.
-     * Null on every trigger that dealing damage didn't cause.
-     */
-    val dealsDamageAtom: DealsDamageAtom? = null,
-    /**
-     * The objects whose move into a graveyard caused this *batched* graveyard trigger ("one or more
-     * creatures you control die", "one or more cards are put into your graveyard"), stamped at
+     * The objects whose move caused this *batched* graveyard or leaves-the-battlefield trigger ("one or
+     * more creatures you control die", "one or more cards are put into your graveyard"), stamped at
      * detection. A batch trigger keeps no per-object triggering entity, so this is how a
-     * [com.wingedsheep.sdk.scripting.SuppressZoneChangeTriggers] dying lock (Hushbringer) tells
-     * which deaths caused it. Null on every other trigger.
+     * [com.wingedsheep.sdk.scripting.SuppressZoneChangeTriggers] dying lock (Hushbringer) and the
+     * "triggers an additional time" abilities ([CausedTriggerDoublers]) tell what caused it. Null on
+     * every other trigger.
      */
-    val graveyardBatchCauseIds: List<EntityId>? = null,
+    val batchCauseIds: List<EntityId>? = null,
     /** Frozen before stack-placement rewrites such as unwrapping a consent gate. */
     val rulesText: TriggeredAbility = ability,
     /** Provisional declaration taps; removed if their attack-tax payment is cancelled. */
     val attackDeclarationId: String? = null
-)
+) {
+    /** The event this trigger fired on: the ability's own, or the half of a `Triggers.or(...)` that matched. */
+    val firedPattern: EventPattern get() = firedAtom?.pattern ?: ability.trigger
+
+    /** Whose event [firedPattern] watches. */
+    val firedBinding: TriggerBinding get() = firedAtom?.binding ?: ability.binding
+}
+
+/** One event a triggered ability watches, with whose event it is. */
+@kotlinx.serialization.Serializable
+data class TriggerAtom(val pattern: EventPattern, val binding: TriggerBinding)
 
 /**
  * Identifies a Saga chapter ability and which chapter it is, carried from trigger detection
@@ -117,5 +122,4 @@ data class SagaChapterInfo(
  * or it is a disjunction that fired through its enters atom. Torpor Orb's suppression and the
  * Strict Proctor cause stamp both read this, so "caused by entering" means one thing.
  */
-internal fun PendingTrigger.isEntryCaused(): Boolean =
-    enteredViaAnyOfAtom || isEntersBattlefieldTrigger(ability.trigger)
+internal fun PendingTrigger.isEntryCaused(): Boolean = isEntersBattlefieldTrigger(firedPattern)

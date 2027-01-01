@@ -198,8 +198,7 @@ object MoveChosenCountersFlow {
                 predicateEvaluator = predicates, byEffect = true
             )
             if (placed <= 0) continue
-            val destCounters = newState.getEntity(move.destinationId)?.get<CountersComponent>() ?: CountersComponent()
-            newState = newState.updateEntity(move.destinationId) { it.with(destCounters.withAdded(kind, placed)) }
+            newState = newState.addCounters(move.destinationId, kind, placed)
             val (afterMark, firstThisTurn, firstOfTypeThisTurn) =
                 DamageUtils.recordCounterPlacement(newState, move.destinationId, kind, placerId = move.controllerId)
             newState = afterMark

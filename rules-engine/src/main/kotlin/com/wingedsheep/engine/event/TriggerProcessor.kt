@@ -1569,10 +1569,10 @@ class TriggerProcessor(
  */
 internal fun triggerCauseOf(trigger: PendingTrigger): AbilityTriggerCause? = when {
     trigger.sagaChapterInfo?.isFinalChapter == true -> AbilityTriggerCause.FINAL_SAGA_CHAPTER
-    trigger.ability.trigger is com.wingedsheep.sdk.scripting.EventPattern.AttackEvent &&
-        trigger.ability.binding == com.wingedsheep.sdk.scripting.TriggerBinding.SELF -> AbilityTriggerCause.ATTACK
-    trigger.ability.trigger is com.wingedsheep.sdk.scripting.EventPattern.CreatureTurnedFaceUpEvent ||
-        trigger.ability.trigger == com.wingedsheep.sdk.scripting.EventPattern.TurnFaceUpEvent ->
+    trigger.firedPattern is com.wingedsheep.sdk.scripting.EventPattern.AttackEvent &&
+        trigger.firedBinding == com.wingedsheep.sdk.scripting.TriggerBinding.SELF -> AbilityTriggerCause.ATTACK
+    trigger.firedPattern is com.wingedsheep.sdk.scripting.EventPattern.CreatureTurnedFaceUpEvent ||
+        trigger.firedPattern == com.wingedsheep.sdk.scripting.EventPattern.TurnFaceUpEvent ->
         AbilityTriggerCause.TURNED_FACE_UP
     trigger.isEntryCaused() -> AbilityTriggerCause.PERMANENT_ENTERING
     else -> null

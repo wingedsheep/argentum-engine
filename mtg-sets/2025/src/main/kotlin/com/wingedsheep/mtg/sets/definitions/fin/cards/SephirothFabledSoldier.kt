@@ -73,6 +73,7 @@ private val SephirothOneWingedAngel = card("Sephiroth, One-Winged Angel") {
             },
             descriptionOverride = "Whenever a creature dies, target opponent loses 1 life and you " +
                 "gain 1 life.",
+            emblem = true
         )
         description = "Super Nova — As this creature transforms into Sephiroth, One-Winged Angel, " +
             "you get an emblem with \"Whenever a creature dies, target opponent loses 1 life and " +

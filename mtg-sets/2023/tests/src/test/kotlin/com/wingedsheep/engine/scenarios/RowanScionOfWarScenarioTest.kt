@@ -94,7 +94,7 @@ class RowanScionOfWarScenarioTest : FunSpec({
     test("damage dealt to you counts toward the life lost this turn") {
         val driver = newDriver()
         driver.replaceState(
-            DamageUtils.trackDamageReceivedByPlayer(driver.state, driver.player1, 3)
+            DamageUtils.trackDamageReceivedByPlayer(driver.state, driver.player1, 3, lifeLost = 3)
         )
 
         lifeLostAmount(driver) shouldBe 3
@@ -104,7 +104,7 @@ class RowanScionOfWarScenarioTest : FunSpec({
         val driver = newDriver()
         loseLife(driver, 2)
         driver.replaceState(
-            DamageUtils.trackDamageReceivedByPlayer(driver.state, driver.player1, 3)
+            DamageUtils.trackDamageReceivedByPlayer(driver.state, driver.player1, 3, lifeLost = 3)
         )
         val (afterPayment, _) = DamageUtils.loseLife(
             driver.state, driver.player1, 1, LifeChangeReason.PAYMENT,

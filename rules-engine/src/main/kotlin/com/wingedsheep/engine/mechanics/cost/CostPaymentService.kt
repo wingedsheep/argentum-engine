@@ -9,7 +9,6 @@ import com.wingedsheep.engine.state.LifePaymentPurpose
 import com.wingedsheep.engine.mechanics.mana.withSpendingColors
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.engine.core.suspendForDecision
-import com.wingedsheep.engine.core.CardsDiscardedEvent
 import com.wingedsheep.engine.core.CardsRevealedEvent
 import com.wingedsheep.engine.core.CountersRemovedEvent
 import com.wingedsheep.engine.core.ChooseOptionDecision
@@ -20,7 +19,6 @@ import com.wingedsheep.engine.core.EngineServices
 import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.core.ManaSpentEvent
 import com.wingedsheep.engine.core.PermanentsSacrificedEvent
-import com.wingedsheep.engine.core.ZoneChangeEvent
 import com.wingedsheep.engine.core.tap
 import com.wingedsheep.engine.handlers.DecisionHandler
 import com.wingedsheep.engine.handlers.PredicateContext
@@ -35,8 +33,6 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.ExiledFromZoneComponent
-import com.wingedsheep.engine.state.components.identity.LifeTotalComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.ManaCost
@@ -412,7 +408,7 @@ class CostPaymentService(private val services: EngineServices) {
                 if (atom.random) discardRandom(state, payerId, atom.filter, atom.count)
                 else discardSelected(state, payerId, selected.keys.toList())
             is CostAtom.DiscardHand -> discardHand(state, payerId)
-            is CostAtom.ExileFrom -> exileSelected(state, payerId, selected.keys.toList(), atom.zone)
+            is CostAtom.ExileFrom -> exileSelected(state, selected.keys.toList())
             is CostAtom.CollectEvidence ->
                 when (
                     val result = com.wingedsheep.engine.handlers.costs.CollectEvidenceResolver.collect(
@@ -692,22 +688,9 @@ class CostPaymentService(private val services: EngineServices) {
         return CostPaymentExecution(result.state, result.events, success = true)
     }
 
-    private fun exileSelected(state: GameState, payerId: EntityId, selected: List<EntityId>, zone: Zone): CostPaymentExecution {
-        val fromZone = ZoneKey(payerId, zone)
-        val exileZone = ZoneKey(payerId, Zone.EXILE)
-        var newState = state
-        val events = mutableListOf<GameEvent>()
-        for (cardId in selected) {
-            val name = newState.getEntity(cardId)?.get<CardComponent>()?.name ?: "Unknown"
-            val oldObjectRef = newState.objectRef(cardId)
-            newState = newState.removeFromZone(fromZone, cardId).addToZone(exileZone, cardId)
-            // Record the origin zone the way ZoneTransitionService does, so a later CR 610.3
-            // "return it to its previous zone" (CardDestination.ToZoneExiledFrom) can put a card
-            // exiled as a *cost* back where it came from instead of taking the fallback.
-            newState = newState.updateEntity(cardId) { c -> c.with(ExiledFromZoneComponent(zone)) }
-            events.add(ZoneChangeEvent(cardId, name, zone, Zone.EXILE, payerId, oldObject = oldObjectRef, newObject = newState.objectRef(cardId)))
-        }
-        return CostPaymentExecution(newState, events, success = true)
+    private fun exileSelected(state: GameState, selected: List<EntityId>): CostPaymentExecution {
+        val result = services.zones.moveToZoneBatch(state, selected, Zone.EXILE)
+        return CostPaymentExecution(result.state, result.events, success = true)
     }
 
     private fun revealSelected(state: GameState, payerId: EntityId, selected: List<EntityId>): CostPaymentExecution {
@@ -767,9 +750,7 @@ class CostPaymentService(private val services: EngineServices) {
             // Read the counters inside the update so a repeated id accumulates rather than
             // clobbering — no printed cost selects the same permanent twice, but the loop shouldn't
             // depend on that.
-            newState = newState.updateEntity(permanentId) { c ->
-                c.with((c.get<CountersComponent>() ?: CountersComponent()).withAdded(counterType, placed))
-            }
+            newState = newState.addCounters(permanentId, counterType, placed)
             val (marked, firstThisTurn, firstOfTypeThisTurn) = com.wingedsheep.engine.handlers.effects.DamageUtils
                 .recordCounterPlacement(newState, permanentId, counterType, placerId = payerId)
             newState = marked

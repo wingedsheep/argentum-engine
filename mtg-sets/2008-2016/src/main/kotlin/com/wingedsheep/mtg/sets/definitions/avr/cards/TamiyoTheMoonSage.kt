@@ -86,7 +86,8 @@ val TamiyoTheMoonSage = card("Tamiyo, the Moon Sage") {
                 effect = Effects.May(Effects.ReturnToHandFromGraveyard(EffectTarget.TriggeringEntity))
             ),
             descriptionOverride = "Whenever a card is put into your graveyard from anywhere, you may " +
-                "return it to your hand."
+                "return it to your hand.",
+            emblem = true
         )
         description = "You get an emblem with \"You have no maximum hand size\" and \"Whenever a card " +
             "is put into your graveyard from anywhere, you may return it to your hand.\""

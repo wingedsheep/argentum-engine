@@ -20,7 +20,6 @@ import com.wingedsheep.engine.handlers.recordGuessOrPile
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
-import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.combat.AttackingComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
@@ -311,10 +310,7 @@ class MoveCollectionExecutor(
                 if (expectedZone == Zone.BATTLEFIELD || newState.zones.none { (key, ids) ->
                         key.zoneType == expectedZone && cardId in ids
                     }) continue
-                newState = newState.updateEntity(cardId) { c ->
-                    val existing = c.get<CountersComponent>() ?: CountersComponent()
-                    c.with(existing.withAdded(counterType, 1))
-                }
+                newState = newState.addCounters(cardId, counterType, 1)
                 counterEvents.add(CountersAddedEvent(cardId, counterType, 1,
                     newState.getEntity(cardId)?.get<CardComponent>()?.name.orEmpty()))
             }

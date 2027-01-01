@@ -105,6 +105,7 @@ import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
+import com.wingedsheep.engine.state.components.identity.hasHiddenText
 
 /**
  * Outcome of a chosen-source deflection/reflection shield matching an incoming damage instance.
@@ -226,6 +227,43 @@ object DamageUtils {
         )
     }
 
+    /**
+     * How much of [amount] damage to the permanent [targetId] is excess (CR 120.4a): what a creature is
+     * dealt above lethal damage, whether it is marked or comes as -1/-1 counters, a planeswalker above its
+     * loyalty and a battle above its defense. For a permanent that is more than one of those, the greatest
+     * of them (CR 120.10). Lethal damage is judged by toughness, or by power under a rule that says so
+     * (Zilortha), less the damage already marked (CR 120.6), and is 1 from a source with deathtouch.
+     */
+    internal fun excessDamage(
+        cardRegistry: CardRegistry, state: GameState, targetId: EntityId, amount: Int,
+        sourceId: EntityId?, sourceProjection: ProjectedState, sourceSnapshot: EntitySnapshot?,
+    ): Int {
+        val projected = state.projectedState
+        val target = state.getEntity(targetId)
+        fun counters(type: CounterType) = target?.get<CountersComponent>()?.getCount(type) ?: 0
+        val isPlaneswalker = projected.isPlaneswalker(targetId)
+        val isBattle = projected.isBattle(targetId)
+        var absorbed = Int.MAX_VALUE
+        if (isPlaneswalker) absorbed = minOf(absorbed, counters(CounterType.LOYALTY))
+        if (isBattle) absorbed = minOf(absorbed, counters(CounterType.DEFENSE))
+        if (projected.isCreature(targetId) || !isPlaneswalker && !isBattle) {
+            val deathtouch = sourceId != null && sourceHasDeathtouch(cardRegistry, state, sourceProjection, sourceId, sourceSnapshot)
+            val lethal = if (deathtouch) 1
+                else projected.lethalDamageThreshold(targetId) - (target?.get<DamageComponent>()?.amount ?: 0)
+            absorbed = minOf(absorbed, lethal.coerceAtLeast(0))
+        }
+        return (amount - absorbed).coerceAtLeast(0)
+    }
+
+    /** Take back [amount] life [playerId] was recorded as having lost this turn, all of it replaced after all. */
+    internal fun forgetLifeLost(state: GameState, playerId: EntityId, amount: Int): GameState = state.updateEntity(playerId) { container ->
+        val recorded = container.get<com.wingedsheep.engine.state.components.player.LifeLostAmountThisTurnComponent>()?.amount ?: 0
+        if (recorded > amount) container.with(
+            com.wingedsheep.engine.state.components.player.LifeLostAmountThisTurnComponent(recorded - amount))
+        else container.without<com.wingedsheep.engine.state.components.player.LifeLostAmountThisTurnComponent>()
+            .without<com.wingedsheep.engine.state.components.player.LifeLostThisTurnComponent>()
+    }
+
     /** Apply an instance whose replacements were completely resolved by DamageReplacementChain. */
     internal fun applyReplacedDamage(
         zones: ZoneTransitionService,
@@ -239,26 +277,32 @@ object DamageUtils {
         damageSourceRef: com.wingedsheep.engine.state.ObjectRef? = sourceId?.let(state::objectRef),
         sourceSnapshot: EntitySnapshot? = null,
         /** Players whose Phyrexian Unlife gate held as this damage event began; null reads it live. */
-        damagedAsThoughInfect: Set<EntityId>? = null
+        damagedAsThoughInfect: Set<EntityId>? = null,
+        /**
+         * The projection as this damage event began, which the source's characteristics are read from:
+         * damage dealt simultaneously can't change what the rest of it does (CR 510.2).
+         */
+        sourceProjection: ProjectedState = state.projectedState
     ): EffectResult {
         if (amount <= 0) return EffectResult.success(state)
-        var effectiveAmount = amount
+        val effectiveAmount = amount
         var newState = state
         val events = mutableListOf<EngineGameEvent>()
-        // Excess damage (CR 120.4a) is computed below for the creature branch (above lethal,
-        // whether the damage is marked or dealt as wither's -1/-1 counters), the planeswalker
-        // branch (above its loyalty) and the battle branch (above its defense).
-        var creatureExcessDamage = 0
 
-        // Check if target is a player, planeswalker, or creature
         val lifeComponent = newState.getEntity(targetId)?.get<LifeTotalComponent>()
+        // Measured before the damage has any result: counters coming off, or going on, change what is lethal.
+        val excessDamage = if (lifeComponent != null) 0
+            else excessDamage(zones.cardRegistry, state, targetId, effectiveAmount, sourceId, sourceProjection, sourceSnapshot)
         val projected = newState.projectedState
         // Infect works from any zone (CR 702.90e): a spell reaches it through the spell-grant
         // channels as well, the same split lifelink and deathtouch make.
         val hasInfect = sourceId != null && (
-            sourceHasInfect(state, projected, sourceId, sourceSnapshot) ||
+            sourceHasInfect(state, sourceProjection, sourceId, sourceSnapshot) ||
                 (sourceSnapshot == null && sourceHasGrantedDamageKeyword(zones.cardRegistry, state, sourceId, Keyword.INFECT))
         )
+        // Infect's poison (CR 120.3b) and toxic's (CR 120.3g) are results of the same damage, so a
+        // creature with both gives the sum.
+        var poison = if (lifeComponent != null && isCombatDamage && sourceId != null) toxicValue(newState, sourceProjection, sourceId) else 0
         if (lifeComponent != null && sourceId != null &&
             (hasInfect || (damagedAsThoughInfect?.contains(targetId)
                 ?: playerDealtDamageAsThoughInfect(newState, targetId, zones.predicateEvaluator)))
@@ -267,12 +311,9 @@ object DamageUtils {
             // loss; its controller gives the player that many poison counters instead. It is
             // still damage dealt to the player, so the damage tallies (and lifelink below) apply.
             newState = trackDamageReceivedByPlayer(
-                newState, targetId, effectiveAmount, sourceId, isCombatDamage, causedLifeLoss = false, sourceSnapshot = sourceSnapshot
+                newState, targetId, effectiveAmount, sourceId, isCombatDamage, lifeLost = 0, sourceSnapshot = sourceSnapshot
             )
-            newState = givePoisonCounters(
-                newState, targetId, effectiveAmount, damageResultPlayer(newState, projected, sourceId, sourceSnapshot),
-                events, zones.predicateEvaluator
-            )
+            poison += effectiveAmount
         } else if (lifeComponent != null) {
             // CR 120.3a: damage to a player by a source without infect causes that player
             // to lose that much life, so life-loss replacements (Bloodletter of Aclazotz)
@@ -287,20 +328,28 @@ object DamageUtils {
             val (written, newLife) = writeLifeReduction(newState, targetId, currentLife, GameLimits.subClamped(currentLife, lifeLossAmount), zones.predicateEvaluator)
             // A loss a floor or replacement cancelled isn't a loss: it mustn't spend "first time this turn".
             newState = trackDamageReceivedByPlayer(
-                written, targetId, effectiveAmount, sourceId, isCombatDamage, causedLifeLoss = newLife < currentLife, sourceSnapshot = sourceSnapshot
+                written, targetId, effectiveAmount, sourceId, isCombatDamage, lifeLost = currentLife - newLife, sourceSnapshot = sourceSnapshot
             )
             events.add(LifeChangedEvent(targetId, currentLife, newLife, LifeChangeReason.DAMAGE, firstLoss))
-        } else if (projected.isPlaneswalker(targetId)) {
-            // It's a planeswalker - remove loyalty counters equal to damage dealt
+        }
+        if (poison > 0 && sourceId != null) {
+            newState = givePoisonCounters(
+                newState, targetId, poison, damageResultPlayer(newState, sourceProjection, sourceId, sourceSnapshot),
+                events, zones.predicateEvaluator
+            )
+        }
+        // A permanent gets the result for each of its types (CR 120.3): damage to a planeswalker that
+        // is also a creature removes loyalty and is marked on it.
+        val isPlaneswalker = lifeComponent == null && projected.isPlaneswalker(targetId)
+        val isBattle = lifeComponent == null && projected.isBattle(targetId)
+        if (isPlaneswalker) {
+            // Remove loyalty counters equal to damage dealt
             if (sourceId != null) {
                 if (sourceSnapshot == null) newState = markDealtDamageToThisGame(newState, sourceId, targetId, effectiveAmount, isCombatDamage)
                 newState = trackDamageSourceLki(newState, sourceId, targetId, effectiveAmount, sourceSnapshot)
             }
             val counters = newState.getEntity(targetId)?.get<CountersComponent>() ?: CountersComponent()
             val currentLoyalty = counters.getCount(CounterType.LOYALTY)
-            // CR 120.4a — excess damage to a planeswalker is the amount above its loyalty,
-            // computed before the counters come off.
-            creatureExcessDamage = (effectiveAmount - currentLoyalty).coerceAtLeast(0)
             val loyaltyRemoved = loyaltyRemovedByDamage(
                 newState, targetId, currentLoyalty, effectiveAmount, sourceId, isCombatDamage, zones.predicateEvaluator
             )
@@ -315,14 +364,13 @@ object DamageUtils {
                     remainingCount = currentLoyalty - loyaltyRemoved
                 )
             )
-        } else if (projected.isBattle(targetId)) {
+        }
+        if (isBattle) {
             // CR 120.3h — damage dealt to a battle removes that many defense counters from it. The
             // battle isn't destroyed by the damage; state-based actions bin it once its defense
-            // reaches 0 (CR 120.5 / 704.5v/w). Excess damage is the amount above its defense
-            // (CR 120.4a / 120.10), computed before the counters come off.
+            // reaches 0 (CR 120.5 / 704.5v/w).
             val counters = newState.getEntity(targetId)?.get<CountersComponent>() ?: CountersComponent()
             val currentDefense = counters.getCount(CounterType.DEFENSE)
-            creatureExcessDamage = (effectiveAmount - currentDefense).coerceAtLeast(0)
             val removed = effectiveAmount.coerceAtMost(currentDefense)
             newState = newState.updateEntity(targetId) { container ->
                 container.with(counters.withRemoved(CounterType.DEFENSE, effectiveAmount))
@@ -336,10 +384,11 @@ object DamageUtils {
                     )
                 )
             }
-        } else {
+        }
+        if (lifeComponent == null && (projected.isCreature(targetId) || !isPlaneswalker && !isBattle)) {
             // It's a creature - mark damage (or place -1/-1 counters if source has wither)
             val hasWither = sourceId != null && (
-                sourceHasKeyword(state, projected, sourceId, Keyword.WITHER, sourceSnapshot) ||
+                sourceHasKeyword(state, sourceProjection, sourceId, Keyword.WITHER, sourceSnapshot) ||
                 // A spell isn't projected, so its wither — printed (Puncture Blast), stamped on
                 // the spell, or granted to its type — is read off the spell-grant channels.
                 (sourceSnapshot == null && sourceHasGrantedDamageKeyword(zones.cardRegistry, state, sourceId, Keyword.WITHER)) ||
@@ -350,19 +399,12 @@ object DamageUtils {
             if (hasWither) {
                 // Wither (CR 702.80) and infect (CR 702.90c): damage to creatures is dealt in the
                 // form of -1/-1 counters (CR 120.3d).
-                // It is still damage, so the excess (CR 120.4a) is measured against lethal damage
-                // exactly as for marked damage, before the counters change the toughness.
-                val witherLethalNeeded =
-                    if (sourceHasDeathtouch(zones.cardRegistry, newState, projected, sourceId, sourceSnapshot)) 1
-                    else (projected.lethalDamageThreshold(targetId) -
-                        (newState.getEntity(targetId)?.get<DamageComponent>()?.amount ?: 0)).coerceAtLeast(0)
-                creatureExcessDamage = (effectiveAmount - witherLethalNeeded).coerceAtLeast(0)
                 // CR 702.80a / 122.6a: the -1/-1 counters are put on the creature by the wither
                 // source's controller, so "whenever you put counters" triggers see them as yours —
                 // and, being a counter placement, they go through the placement replacements.
                 // A spell or a card off the battlefield has no projected controller; read it the way
                 // infect's poison does.
-                val witherPlacer = damageResultPlayer(newState, projected, sourceId, sourceSnapshot)
+                val witherPlacer = damageResultPlayer(newState, sourceProjection, sourceId, sourceSnapshot)
                 val witherCounters = ReplacementEffectUtils.applyCounterPlacementModifiers(
                     newState, targetId, CounterType.MINUS_ONE_MINUS_ONE, effectiveAmount,
                     placerId = witherPlacer, predicateEvaluator = zones.predicateEvaluator, byEffect = true
@@ -385,7 +427,7 @@ object DamageUtils {
                 // dealt damage by this source, so a deathtouch source still marks it for
                 // destruction as an SBA (CR 702.2b / 704.5h) even though nothing is marked as
                 // normal damage. Record the deathtouch flag without marking damage.
-                if (sourceHasDeathtouch(zones.cardRegistry, newState, projected, sourceId, sourceSnapshot)) {
+                if (sourceHasDeathtouch(zones.cardRegistry, newState, sourceProjection, sourceId, sourceSnapshot)) {
                     newState = newState.updateEntity(targetId) { container ->
                         val existing = container.get<DamageComponent>()
                         container.with((existing ?: DamageComponent(0)).copy(deathtouchDamageReceived = true))
@@ -393,17 +435,7 @@ object DamageUtils {
                 }
             } else {
                 val existingDamage = newState.getEntity(targetId)?.get<DamageComponent>()
-                val currentDamage = existingDamage?.amount ?: 0
-                val hasDeathtouch = sourceId != null && sourceHasDeathtouch(zones.cardRegistry, newState, projected, sourceId, sourceSnapshot)
-                // Excess damage (CR 120.4a) — damage in excess of what was needed to be
-                // lethal. With deathtouch, any amount of damage greater than 1 is excess —
-                // lethal collapses to a flat 1 regardless of marked damage (CR 120.4a refs
-                // 702.2).
-                // Lethal is judged by toughness, or by power under a lethal-damage-by-power rule
-                // modification (Zilortha) — CR 120.6.
-                val lethalNeeded = if (hasDeathtouch) 1
-                else (projected.lethalDamageThreshold(targetId) - currentDamage).coerceAtLeast(0)
-                creatureExcessDamage = (effectiveAmount - lethalNeeded).coerceAtLeast(0)
+                val hasDeathtouch = sourceId != null && sourceHasDeathtouch(zones.cardRegistry, newState, sourceProjection, sourceId, sourceSnapshot)
                 // Excess redirection was already split before the shared replacement chain.
                 val markedOnCreature = effectiveAmount
                 newState = newState.updateEntity(targetId) { container ->
@@ -417,7 +449,8 @@ object DamageUtils {
             // Track damage source for "creature dealt damage by this dies" triggers
             if (sourceId != null) {
                 if (sourceSnapshot == null) newState = trackDamageDealtToCreature(newState, sourceId, targetId)
-                newState = trackDamageSourceLki(newState, sourceId, targetId, dealtToCreature, sourceSnapshot)
+                // One that is also a planeswalker has this damage on record already.
+                if (!isPlaneswalker) newState = trackDamageSourceLki(newState, sourceId, targetId, dealtToCreature, sourceSnapshot)
                 if (sourceSnapshot == null) newState = applyDoomedRidersToDamagedCreature(newState, sourceId, targetId)
             }
             // Track per-player damage dealt to this entity this turn (Grothama LTB).
@@ -439,7 +472,8 @@ object DamageUtils {
         // above this is not battlefield-only: a resolving burn spell is a source that dealt damage
         // just as much as a creature is (Case of the Burning Masks).
         if (sourceId != null && effectiveAmount > 0) {
-            newState = trackDamageSourceForController(newState, sourceId, sourceSnapshot, effectiveAmount)
+            newState = trackDamageSourceForController(newState, sourceId, sourceSnapshot, effectiveAmount,
+                creatureHitPlayerInCombat = isCombatDamage && lifeComponent != null && newState.projectedState.isCreature(sourceId))
         }
 
         val sourceName = if (sourceSnapshot != null) sourceSnapshot.name.takeUnless { sourceSnapshot.wasFaceDown }
@@ -478,14 +512,14 @@ object DamageUtils {
                 sourceId,
                 targetId,
                 effectiveAmount,
-                false,
+                isCombatDamage,
                 sourceName = sourceName,
                 targetName = targetName,
                 targetIsPlayer = targetIsPlayer,
                 sourcesFirstToPlayersThisTurn = targetIsPlayer && isFirstDamageToPlayersThisTurn(state, sourceId),
                 targetWasFaceDown = targetIsFaceDown,
                 targetLastKnown = targetLastKnown,
-                excessAmount = creatureExcessDamage,
+                excessAmount = excessDamage,
                 targetToughnessAtDamage = targetToughnessAtDamage,
                 sourceTargetIdsAtDamage = sourceTargetIds,
                 sourceAttachmentIds = sourceSnapshot?.attachmentIds ?: attachmentIdsOf(state, sourceId),
@@ -496,7 +530,7 @@ object DamageUtils {
         )
         // A redirected excess (Gandalf's Sanction) never reaches the creature, so it wasn't dealt excess damage.
         newState = trackExcessDamageToPermanent(
-            newState, projected, targetId, creatureExcessDamage
+            newState, projected, targetId, excessDamage
         )
 
         // "An opponent was dealt noncombat damage this turn" (Whiplash Wordsmith, Command the Stage).
@@ -556,9 +590,10 @@ object DamageUtils {
      * Track that [playerId] received [amount] damage this turn.
      * Updates the DamageReceivedThisTurnComponent on the player entity.
      * Also marks the player as having lost life this turn (LifeLostThisTurnComponent) and
-     * accumulates [amount] onto LifeLostAmountThisTurnComponent — damage dealt to a player causes
-     * that much life loss (CR 120.3c), so it counts toward "the amount of life you lost this turn"
-     * (Rowan, Scion of War).
+     * accumulates [lifeLost] onto LifeLostAmountThisTurnComponent, which "the amount of life you lost
+     * this turn" (Rowan, Scion of War) reads. That is what the player actually lost: damage causes
+     * that much life loss (CR 120.3a), but a replacement may have made it more (Bloodletter of
+     * Aclazotz) or less, and damage from a source with infect causes none (CR 120.3b).
      * Used for Final Punishment: "Target player loses life equal to the damage
      * already dealt to that player this turn."
      */
@@ -568,15 +603,13 @@ object DamageUtils {
         amount: Int,
         sourceId: EntityId? = null,
         isCombatDamage: Boolean = false,
-        /** False for damage from a source with infect, which gives poison counters instead (CR 702.90b). */
-        causedLifeLoss: Boolean = true,
+        lifeLost: Int,
         sourceSnapshot: EntitySnapshot? = null
     ): GameState {
         if (amount <= 0) return state
         // Every path that deals damage to a player — combat and noncombat alike — funnels through
         // here, so it is the one place to record the source's "has dealt damage to this player this
-        // game" memory (The Fallen). Planeswalkers are recorded separately, at their own two
-        // loyalty-removal sites.
+        // game" memory (The Fallen). Planeswalkers are recorded where the damage removes their loyalty.
         val marked = sourceId?.takeIf { sourceSnapshot == null }?.let { markDealtDamageToThisGame(state, it, playerId, amount, isCombatDamage) } ?: state
         // Is the source an artifact at the moment it dealt the damage? For a source still on the
         // battlefield, its projected types are authoritative (a continuous effect may have added or
@@ -606,12 +639,12 @@ object DamageUtils {
                         noncombatAmount = existing.noncombatAmount + if (isCombatDamage) 0 else amount,
                     )
                 )
-            if (causedLifeLoss) {
+            if (lifeLost > 0) {
                 updated = updated
                     .with(com.wingedsheep.engine.state.components.player.LifeLostThisTurnComponent)
                     .with(
                         com.wingedsheep.engine.state.components.player.LifeLostAmountThisTurnComponent(
-                            existingLifeLost.amount + amount
+                            existingLifeLost.amount + lifeLost
                         )
                     )
             }
@@ -909,7 +942,7 @@ object DamageUtils {
      * [placerId] gives [playerId] [amount] poison counters as the result of damage — infect
      * (CR 120.3b) or toxic (CR 120.3g). A counter placement, so placement replacements apply.
      */
-    fun givePoisonCounters(
+    private fun givePoisonCounters(
         state: GameState,
         playerId: EntityId,
         amount: Int,
@@ -931,6 +964,15 @@ object DamageUtils {
         return ReplacementEffectUtils.recordCounterPlacementLock(
             newState, playerId, CounterType.POISON, placed, predicateEvaluator
         )
+    }
+
+    /**
+     * The total toxic value of [sourceId] (CR 702.164b). Printed and granted toxic both reach the
+     * projection as `TOXIC_<n>` keywords; a bare `TOXIC` without a number adds nothing.
+     */
+    private fun toxicValue(state: GameState, projected: ProjectedState, sourceId: EntityId): Int {
+        if (sourceId !in state.getBattlefield() || state.getEntity(sourceId)?.hasHiddenText != false) return 0
+        return projected.getKeywords(sourceId).sumOf { it.substringAfter("TOXIC_", "").toIntOrNull() ?: 0 }
     }
 
     private fun sourceHasGrantedDamageKeyword(
@@ -1278,7 +1320,7 @@ object DamageUtils {
      * effect) is credited correctly. Battles don't count. Backs
      * `TurnTracker.PERMANENT_DEALT_EXCESS_DAMAGE` (Rith, Liberated Primeval).
      */
-    fun trackExcessDamageToPermanent(
+    private fun trackExcessDamageToPermanent(
         state: GameState,
         projected: ProjectedState,
         targetId: EntityId,
@@ -1465,7 +1507,7 @@ object DamageUtils {
      * battlefield at death time, so it is a printed `RedirectZoneChange` over
      * `StatePredicate.WasDealtDamageBySourceThisTurn`, answered by the zone-change redirect path.
      */
-    fun applyDoomedRidersToDamagedCreature(
+    private fun applyDoomedRidersToDamagedCreature(
         state: GameState,
         sourceId: EntityId,
         targetCreatureId: EntityId
@@ -1508,7 +1550,7 @@ object DamageUtils {
      * by the controller of [sourceId]. Read at LTB time for "each player draws cards equal
      * to the damage dealt to ~ this turn by sources they controlled" (Grothama).
      */
-    fun trackDamageDealtByPlayer(
+    private fun trackDamageDealtByPlayer(
         state: GameState,
         sourceId: EntityId,
         targetId: EntityId,
@@ -2095,7 +2137,7 @@ object DamageUtils {
      * damage itself is unchanged — only the counter removal is floored (CR 120.3c, CR 614.1a).
      * Multiple matching floors pick the strictest (most counters kept).
      */
-    fun loyaltyRemovedByDamage(
+    private fun loyaltyRemovedByDamage(
         state: GameState,
         targetId: EntityId,
         currentLoyalty: Int,

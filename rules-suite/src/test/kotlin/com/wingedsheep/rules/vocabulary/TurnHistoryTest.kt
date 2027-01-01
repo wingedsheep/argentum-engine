@@ -45,6 +45,24 @@ class TurnHistoryTest : RulesTest({
             repeat(2) { you.does(Effects.LoseLife(1, EffectTarget.Controller)) }
             opponent.resolves(damageSpell(3), you)
         }
+        rule("120.3a", "life lost to damage is what was lost, not what was dealt") {
+            you.controls(replacing(ModifyLifeLoss(2)))
+            you.does(Effects.LoseLife(1, EffectTarget.Controller))
+            opponent.resolves(damageSpell(2), you)
+            count(DynamicAmounts.lifeLostThisTurn()) shouldBe 6
+            opponent.controls(replacing(LifeLossFloor()))
+            attack(you.controls(creature(25, 25)))
+            combatDamage()
+            count(DynamicAmounts.lifeLostThisTurn(Player.EachOpponent)) shouldBe 20 - opponent.life
+            count(DynamicAmounts.damageReceivedThisTurn(Player.EachOpponent)) shouldBe 25
+        }
+        rule("510.2", "life a player would have lost to all combat damage at once isn't lost when something else happens instead") {
+            opponent.controls(replacing(ReplaceLifeReductionToZero(Effects.GainLife(1))))
+            opponent.does(Effects.SetLifeTotal(5))
+            attack(you.controls(creature(3, 3)), you.controls(creature(4, 4)))
+            combatDamage()
+            (opponent.life to count(DynamicAmounts.lifeLostThisTurn(Player.EachOpponent))) shouldBe (6 to 15)
+        }
         tallies("opponents who lost life", TurnTracker.OPPONENTS_WHO_LOST_LIFE to 1, players = 3) { repeat(2) { you.resolves(damageSpell(1), opponent) } }
         tallies("damage a player was dealt", TurnTracker.DAMAGE_RECEIVED to 5, TurnTracker.NONCOMBAT_DAMAGE_RECEIVED to 3,
             TurnTracker.DAMAGE_RECEIVED_FROM_ARTIFACTS to 2, TurnTracker.DEALT_NONCOMBAT_DAMAGE to 1,
@@ -197,6 +215,64 @@ class TurnHistoryTest : RulesTest({
         }
         tallies("leaving a graveyard, for exile", TurnTracker.CARDS_LEFT_GRAVEYARD to 1, TurnTracker.CARDS_PUT_INTO_EXILE to 1) {
             you.does(you.hasInGraveyard(bear)) { Effects.Exile(it) }
+        }
+        val leftForExile = { cards: Int -> arrayOf(TurnTracker.CARDS_LEFT_GRAVEYARD to cards, TurnTracker.CARDS_PUT_INTO_EXILE to cards) }
+        tallies("a spell cast from the graveyard and exiled as it resolves", *leftForExile(1), TurnTracker.CARDS_PUT_INTO_GRAVEYARD to 0) {
+            val card = you.hasInGraveyard(instant("{1}", text = { keywordAbility(KeywordAbility.flashback("{2}")) }) { effect = Effects.Nothing })
+            you.casts(card, paying = "{2}", with = via(AlternativeCostType.FLASHBACK))
+        }
+        tallies("cards delved", *leftForExile(2)) {
+            val cards = List(2) { you.hasInGraveyard(land()) }
+            you.casts(creature(1, 1, Keyword.DELVE, cost = "{2}"), paying = "") {
+                copy(alternativePayment = AlternativePaymentChoice(delvedCards = cards.map { it.id }))
+            }
+        }
+        tallies("cards exiled to activate an ability", *leftForExile(2)) {
+            val cards = List(2) { you.hasInGraveyard(bear) }
+            you.activates(you.controls(artifact { activatedAbility { cost = Costs.ExileFromGraveyard(2); effect = Effects.Nothing } })) {
+                copy(costPayment = costs(exiling = cards))
+            }
+        }
+        tallies("cards exiled to cast a spell", *leftForExile(1)) {
+            val card = you.hasInGraveyard(bear)
+            you.casts(creature(1, 1) { additionalCost(Costs.additional.ExileCards()) }) { copy(additionalCostPayment = costs(exiling = listOf(card))) }
+        }
+        tallies("a graveyard swept into exile", *leftForExile(2)) {
+            repeat(2) { you.hasInGraveyard(bear) }
+            opponent.does(Effects.ExileOpponentsGraveyards())
+        }
+        tallies("a land played from the graveyard", TurnTracker.CARDS_LEFT_GRAVEYARD to 1, TurnTracker.CARDS_PUT_INTO_EXILE to 0) {
+            you.controls(static(MayPlayLandsFromGraveyard))
+            you.plays(you.hasInGraveyard(land()))
+        }
+        val costlyLand = land { replacementEffect(EntersOnlyIfPaid(cost = Costs.pay.Sacrifice(creatures), paymentOptional = false)) }
+        tallies("a land played from the graveyard that stays there, its price unpaid", TurnTracker.CARDS_LEFT_GRAVEYARD to 0, TurnTracker.CARDS_PUT_INTO_GRAVEYARD to 0) {
+            you.controls(static(MayPlayLandsFromGraveyard))
+            you.plays(you.hasInGraveyard(costlyLand))
+        }
+        tallies("a land put into the graveyard instead, its price unpaid", TurnTracker.CARDS_PUT_INTO_GRAVEYARD to 1) { you.plays(you.holds(costlyLand)) }
+        tallies("a land exiled instead, its price unpaid", TurnTracker.CARDS_PUT_INTO_EXILE to 1, TurnTracker.CARDS_PUT_INTO_GRAVEYARD to 0) {
+            you.controls(replacing(RedirectZoneChange(Zone.EXILE, EventPattern.ZoneChangeEvent(Filter.Any, to = Zone.GRAVEYARD))))
+            you.plays(you.holds(costlyLand))
+        }
+        tallies("a creature card cast from the graveyard as an Aura", TurnTracker.CREATURE_CARDS_LEFT_GRAVEYARD to 1) {
+            you.controls(static(MayCastFromGraveyard(Filter.Any)))
+            val nymph = you.hasInGraveyard(creature(2, 2, cost = "{5}", type = "Enchantment Creature — Nymph") { keywordAbility(KeywordAbility.bestow("{1}")) })
+            you.casts(nymph, you.controls(bear), paying = "{1}", with = via(AlternativeCostType.BESTOW))
+        }
+        tallies("a copy cast of a card that stays in the graveyard", TurnTracker.CARDS_LEFT_GRAVEYARD to 0) {
+            val card = you.hasInGraveyard(instant("{4}") { effect = gainLife() })
+            you.does(card) { Effects.Pipeline { run(Effects.CastFromCollectionWithoutPayingCost(copyCard(it))) } }
+            resolve()
+            you.life shouldBe 21
+        }
+        tallies("cards plotted, foretold and suspended, and a spell exiled from the stack", TurnTracker.CARDS_PUT_INTO_EXILE to 4, TurnTracker.CARDS_LEFT_GRAVEYARD to 0) {
+            fun holding(ability: KeywordAbility) = you.holds(creature(2, 2, cost = "{4}") { keywordAbility(ability) })
+            val (plotted, foretold, suspended) = Triple(holding(KeywordAbility.plot("{1}")), holding(KeywordAbility.foretell("{1}")), holding(KeywordAbility.suspend("{1}", 3)))
+            you.takes("{1}") { PlotCard(it, plotted.id, PaymentStrategy.FromPool) }
+            you.takes("{2}") { ForetellCard(it, foretold.id, PaymentStrategy.FromPool) }
+            you.takes("{1}") { SuspendCardFromHand(it, suspended.id, PaymentStrategy.FromPool) }
+            you.casts(targeting(TargetFilter.SpellOnStack) { Effects.ExileTargetSpell() }, you.casts(bear))
         }
         tallies("whether you scried or surveiled", TurnTracker.SCRIED_OR_SURVEILED to 1, TurnTracker.SURVEILED to 1) {
             you.does(Effects.Scry(1)); choose(); resolve()
