@@ -484,131 +484,6 @@ data class CreateAuraTokenEffect(
 }
 
 /**
- * Create a token that's a copy of the source permanent.
- * "Create a token that's a copy of Mishra's Self-Replicator."
- *
- * The token copies the source's copiable values (name, mana cost, colors, types,
- * abilities, power/toughness) from its CardComponent and CardDefinition. The token
- * enters with summoning sickness and is marked as a token (TokenComponent).
- *
- * The source is determined by [EffectTarget.Self] — the permanent that has this ability.
- */
-@SerialName("CreateTokenCopyOfSource")
-@Serializable
-data class CreateTokenCopyOfSourceEffect(
-    val count: Int = 1,
-    /** Override the token's base power (null = copy source's power) */
-    val overridePower: Int? = null,
-    /** Override the token's base toughness (null = copy source's toughness) */
-    val overrideToughness: Int? = null,
-    /** If set, create delayed triggers to exile the created tokens at this step. */
-    val exileAtStep: Step? = null,
-    /**
-     * Extra card types to union onto the token's type line on top of the source's types.
-     * Use the [com.wingedsheep.sdk.core.CardType] `name` (e.g. `"ARTIFACT"`).
-     *
-     * Models the "except it's a [type] in addition to its other types" copy clause —
-     * the token has every type the source had, plus the listed types. First used for
-     * Vaultborn Tyrant's death trigger ("create a token that's a copy of it, except
-     * it's an artifact in addition to its other types"); any future copy-token effect
-     * with the same shape can reuse the same field.
-     */
-    val addCardTypes: Set<String> = emptySet(),
-    /**
-     * If true, the token copy is not legendary — the "except it's not legendary" copy clause
-     * (e.g. Ran and Shaw's "create a token that's a copy of Ran and Shaw, except it's not
-     * legendary"). Mirrors [CreateTokenCopyOfEquippedCreatureEffect.removeLegendary].
-     */
-    val removeLegendary: Boolean = false,
-    /**
-     * The "except …" clause in the shared [CopyExceptions] vocabulary — the authoring surface for
-     * anything the flat riders above can't say (a name, added subtypes or colors, a half-specified
-     * P/T). Layered over those riders by [copyExceptions], so the two can be combined and neither
-     * silently drops the other.
-     *
-     * The riders stay for the cards that already use them; **new copy exceptions go here.**
-     */
-    val exceptions: CopyExceptions = CopyExceptions.None,
-) : Effect {
-    /**
-     * This effect's copy exceptions (CR 707.9) in the shared [CopyExceptions] vocabulary, exactly as
-     * [CreateTokenCopyOfTargetEffect.copyExceptions] does for the targeted sibling — so the
-     * self-copy path runs the same engine-side arithmetic instead of a third hand-rolled version.
-     *
-     * [exceptions] layered over the legacy flat riders, which are projected into the same type here.
-     */
-    val copyExceptions: CopyExceptions
-        get() = exceptions.over(
-            CopyExceptions(
-                removedSupertypes = if (removeLegendary) setOf(Supertype.LEGENDARY) else emptySet(),
-                // The legacy field is `Set<String>` of CardType names; unparseable entries are
-                // dropped exactly as the executor used to drop them.
-                addedCardTypes = addCardTypes.mapNotNull { name ->
-                    runCatching { CardType.valueOf(name.uppercase()) }.getOrNull()
-                }.toSet(),
-                // Historically this path applied a P/T override only when *both* halves were given;
-                // keeping that pairing avoids re-interpreting any existing card.
-                powerOverride = overridePower?.takeIf { overrideToughness != null },
-                toughnessOverride = overrideToughness?.takeIf { overridePower != null },
-            )
-        )
-
-    override val description: String = buildString {
-        append("Create ")
-        if (count == 1) append("a token that's a copy of this creature")
-        else append("$count tokens that are copies of this creature")
-        val excepts = mutableListOf<String>()
-        if (overridePower != null && overrideToughness != null) {
-            excepts.add("it's $overridePower/$overrideToughness")
-        }
-        if (removeLegendary) {
-            excepts.add("it's not legendary")
-        }
-        if (addCardTypes.isNotEmpty()) {
-            val typeWords = addCardTypes.map { it.lowercase() }
-            excepts.add("it's ${if (count == 1) "an " else ""}${typeWords.joinToString(" ")} in addition to its other types")
-        }
-        if (excepts.isNotEmpty()) {
-            append(", except ")
-            append(excepts.joinToString(" and "))
-        }
-        if (exileAtStep != null) {
-            append(". Exile ${if (count == 1) "it" else "them"} at the beginning of the next ${exileAtStep.displayName}")
-        }
-    }
-
-    override fun applyTextReplacement(replacer: TextReplacer): Effect {
-        val newExceptions = exceptions.applyTextReplacement(replacer)
-        return if (newExceptions !== exceptions) copy(exceptions = newExceptions) else this
-    }
-
-}
-
-/**
- * Create a token that's a copy of an equipped/attached creature.
- * Used for equipment cards like Helm of the Host that create copies of the equipped creature.
- *
- * The source (this equipment) looks up its attached creature via [AttachedToComponent]
- * and creates a token copy of that creature. The token can optionally have legendary
- * removed and gain haste.
- *
- * @property removeLegendary If true, the token copy is not legendary
- * @property grantHaste If true, the token gains haste
- */
-@SerialName("CreateTokenCopyOfEquippedCreature")
-@Serializable
-data class CreateTokenCopyOfEquippedCreatureEffect(
-    val removeLegendary: Boolean = false,
-    val grantHaste: Boolean = false
-) : Effect {
-    override val description: String = buildString {
-        append("Create a token that's a copy of equipped creature")
-        if (removeLegendary) append(", except the token isn't legendary")
-        if (grantHaste) append(". That token gains haste")
-    }
-}
-
-/**
  * Choose a permanent you control matching [filter], then create a token that's a copy of it.
  * "Choose an artifact or creature you control. Create a token that's a copy of it."
  *
@@ -636,10 +511,12 @@ data class CreateTokenCopyOfChosenPermanentEffect(
  * Create token copies of a targeted permanent.
  * "Create X tokens that are copies of target token you control."
  *
- * The target is chosen at cast time via [EffectTarget.ContextTarget]. At resolution,
- * creates [count] token copies of that targeted permanent.
+ * The one effect behind every "create a token that's a copy of X" whose X is known as it resolves: a
+ * target ([EffectTarget.ContextTarget]), the source itself ([EffectTarget.Self]), the equipped
+ * creature ([EffectTarget.EquippedCreature]), the triggering creature, a card exiled as a cost. An
+ * object that has left is copied as it last existed on the battlefield (CR 608.2h).
  *
- * @property target The targeted permanent to copy (usually ContextTarget(0))
+ * @property target The permanent to copy
  * @property count Number of copies to create (supports DynamicAmount for X spells)
  * @property overridePower Override the token's base power (null = copy source's power)
  * @property overrideToughness Override the token's base toughness (null = copy source's toughness)
@@ -729,8 +606,7 @@ data class CreateTokenCopyOfTargetEffect(
      * types. Use the [com.wingedsheep.sdk.core.CardType] `name` (e.g. `"ARTIFACT"`).
      *
      * Models the "except it's a [type] in addition to its other types" copy clause — the token
-     * has every type the copied permanent had, plus the listed types. The targeted sibling of
-     * [CreateTokenCopyOfSourceEffect.addCardTypes]. First used for Molten Duplication ("a copy of
+     * has every type the copied permanent had, plus the listed types. First used for Molten Duplication ("a copy of
      * target artifact or creature you control, except it's an artifact in addition to its other
      * types"); any future targeted copy-token effect with the same shape can reuse the field.
      */
@@ -900,7 +776,12 @@ data class CreateTokenCopyOfTargetEffect(
         )
 
     override val description: String = buildString {
-        append("Create ${count.description} token copies of target permanent")
+        val copied = when (target) {
+            is EffectTarget.ContextTarget, is EffectTarget.BoundVariable -> "target permanent"
+            else -> target.description
+        }
+        if (count == DynamicAmount.Fixed(1)) append("Create a token that's a copy of $copied")
+        else append("Create ${count.description} tokens that are copies of $copied")
         // Merge any copiable-value overrides into one clause, e.g. "except it's a 5/5 black Demon".
         val pt = if (overridePower != null && overrideToughness != null) "$overridePower/$overrideToughness" else null
         val color = overrideColors?.joinToString(" ") { it.displayName.lowercase() }

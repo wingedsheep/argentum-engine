@@ -982,6 +982,27 @@ export interface CoinFlipAnimation {
   laneCount?: number
 }
 
+/** One die of a [DiceRoll], as the server resolved it. */
+export interface RolledDie {
+  playerId: EntityId
+  isYours: boolean
+  sides: number
+  /** The face that came up. */
+  natural: number
+  /** What the roll counts as, once modifiers are in. */
+  result: number
+  /** Rolled, but discarded by "roll an extra die and ignore the lowest". */
+  ignored: boolean
+  sourceName: string
+}
+
+/** The dice of one state update, thrown together. */
+export interface DiceRoll {
+  id: string
+  dice: readonly RolledDie[]
+  createdAt: number
+}
+
 /**
  * A target reselection animation (Grip of Chaos, etc.).
  */
@@ -1453,6 +1474,7 @@ export type GameStore = {
   damageAnimations: readonly DamageAnimation[]
   revealAnimations: readonly RevealAnimation[]
   coinFlipAnimations: readonly CoinFlipAnimation[]
+  diceRolls: readonly DiceRoll[]
   flipShow: FlipShow | null
   targetReselectedAnimations: readonly TargetReselectedAnimation[]
   /**
@@ -1578,6 +1600,7 @@ export type GameStore = {
   removeRevealAnimation: (id: string) => void
   addCoinFlipAnimation: (animation: CoinFlipAnimation) => void
   removeCoinFlipAnimation: (id: string) => void
+  removeDiceRoll: (id: string) => void
   setFlipShow: (show: FlipShow | null) => void
   addTargetReselectedAnimation: (animation: TargetReselectedAnimation) => void
   removeTargetReselectedAnimation: (id: string) => void

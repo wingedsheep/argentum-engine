@@ -9,6 +9,8 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 
 /**
@@ -24,7 +26,8 @@ val PathOfPeace = card("Path of Peace") {
     oracleText = "Destroy target creature. Its owner gains 4 life."
     spell {
         val t = target(TargetFilter.Creature)
-        effect = Effects.Move(t, Zone.GRAVEYARD, byDestruction = true) then Effects.OwnerGainsLife(4)
+        effect = Effects.Move(t, Zone.GRAVEYARD, byDestruction = true) then
+            Effects.GainLife(4, EffectTarget.PlayerRef(Player.OwnerOf("target creature")))
     }
     metadata {
         rarity = Rarity.COMMON

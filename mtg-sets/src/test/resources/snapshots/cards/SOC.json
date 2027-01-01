@@ -3340,7 +3340,10 @@
                     }
                 },
                 "binding": "ANY",
-                "effect": "CreateTokenCopyOfSource"
+                "effect": {
+                    "type": "CreateTokenCopyOfTarget",
+                    "target": "Self"
+                }
             }
         ],
         "activatedAbilities": [

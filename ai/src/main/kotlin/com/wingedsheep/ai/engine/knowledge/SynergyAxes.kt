@@ -70,7 +70,6 @@ import com.wingedsheep.sdk.scripting.effects.CopyNextSpellCastEffect
 import com.wingedsheep.sdk.scripting.effects.CopyTargetSpellEffect
 import com.wingedsheep.sdk.scripting.effects.CopyTargetSpellOrAbilityEffect
 import com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfChosenPermanentEffect
-import com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfSourceEffect
 import com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfTargetEffect
 import com.wingedsheep.sdk.scripting.effects.CreateTokenEffect
 import com.wingedsheep.sdk.scripting.effects.PreventDamageEffect
@@ -1183,7 +1182,7 @@ object SynergyAxes {
             if (leaf.devour?.let(::entersWithPlusCounters) == true)
                 setOf(SynergyAxis.TOKENS, SynergyAxis.CREATURES_ENTER, SynergyAxis.DEATH, SynergyAxis.PLUS_COUNTERS)
             else setOf(SynergyAxis.TOKENS, SynergyAxis.CREATURES_ENTER, SynergyAxis.DEATH)
-        is CreateTokenCopyOfSourceEffect, is CreateTokenCopyOfTargetEffect ->
+        is CreateTokenCopyOfTargetEffect ->
             setOf(SynergyAxis.TOKENS, SynergyAxis.CREATURES_ENTER, SynergyAxis.DEATH)
         // Populate-style copies a chosen permanent; only a creature copy is a body (Calix copies enchantments).
         is CreateTokenCopyOfChosenPermanentEffect ->

@@ -4608,7 +4608,10 @@
                         "type": "IterationSpace.Players",
                         "players": "EachTeammate"
                     },
-                    "body": "CreateTokenCopyOfSource"
+                    "body": {
+                        "type": "CreateTokenCopyOfTarget",
+                        "target": "Self"
+                    }
                 },
                 "interveningIf": {
                     "type": "EntityMatches",

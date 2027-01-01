@@ -4252,7 +4252,10 @@
                     "step": "BEGIN_COMBAT"
                 },
                 "binding": "ANY",
-                "effect": "CreateTokenCopyOfSource",
+                "effect": {
+                    "type": "CreateTokenCopyOfTarget",
+                    "target": "Self"
+                },
                 "interveningIf": {
                     "type": "PlayerCastSpellsThisTurn",
                     "filter": "noncreature",

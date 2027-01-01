@@ -162,13 +162,17 @@ class RollDiceExecutor(
                     if (chooser != null) {
                         return ask("Choose a roll to ignore", kept.map { DieChoice("Ignore ${label(it)}", it) }, chooser)
                     }
-                    // Ignore the forced portion in one pass. Choosing between tied dice
-                    // can affect the order of the kept results, even with equal faces.
+                    // Ignore the forced portion in one pass. Choosing between tied dice (CR 706.6)
+                    // matters only when another kept die lies between them: it changes the order
+                    // of the kept results. Side by side they are interchangeable, so don't ask.
                     val amount = frame.ignoring.takeWhile { it == null }.size.coerceAtMost(kept.size)
                     val cutoff = kept.map { frame.dice[it].natural }.sorted()[amount - 1]
                     val tied = kept.filter { frame.dice[it].natural == cutoff }
                     val below = kept.filter { frame.dice[it].natural < cutoff }
-                    val forced = if (below.size + tied.size == amount) below + tied else below
+                    val rest = kept - below.toSet()
+                    val first = rest.indexOf(tied.first())
+                    val interchangeable = rest.subList(first, first + tied.size) == tied
+                    val forced = if (interchangeable) below + tied.takeLast(amount - below.size) else below
                     if (forced.isEmpty()) {
                         return ask("Choose a lowest roll to ignore", tied.map { DieChoice("Ignore ${label(it)}", it) })
                     }

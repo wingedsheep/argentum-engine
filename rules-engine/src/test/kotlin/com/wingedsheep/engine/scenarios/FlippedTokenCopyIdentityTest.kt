@@ -5,7 +5,6 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.effects.copy.CopyExceptionApplier
 import com.wingedsheep.engine.handlers.effects.permanent.types.FlipEffectExecutor
-import com.wingedsheep.engine.handlers.effects.token.CreateTokenCopyOfEquippedCreatureExecutor
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
@@ -17,10 +16,11 @@ import com.wingedsheep.sdk.dsl.*
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.model.Deck
+import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.effects.CopyExceptions
-import com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfEquippedCreatureEffect
 import com.wingedsheep.sdk.scripting.effects.FlipEffect
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
@@ -65,9 +65,9 @@ class FlippedTokenCopyIdentityTest : FunSpec({
         val equipment = d.putPermanentOnBattlefield(d.player1, "Grizzly Bears")
         d.replaceState(d.state.updateEntity(equipment) { it.with(AttachedToComponent(source)) })
         val before = d.state.getBattlefield().toSet()
-        val result = CreateTokenCopyOfEquippedCreatureExecutor(d.cardRegistry,
-            predicateEvaluator = PredicateEvaluator(cardRegistry = d.cardRegistry)).execute(d.state,
-            CreateTokenCopyOfEquippedCreatureEffect(removeLegendary = true, grantHaste = true),
+        val result = d.services.effectExecutorRegistry.execute(d.state,
+            Effects.CreateTokenCopyOfTarget(EffectTarget.EquippedCreature, removedSupertypes = setOf(Supertype.LEGENDARY)) then
+                Effects.ForEachInCollection(CollectionSlot.CreatedTokens, Effects.GrantKeyword(Keyword.HASTE, EffectTarget.IterationEntity, Duration.Permanent)),
             EffectContext(sourceId = equipment, controllerId = d.player1))
         result.error shouldBe null
         d.replaceState(result.state)

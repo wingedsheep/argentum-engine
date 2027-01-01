@@ -21,8 +21,6 @@ import com.wingedsheep.sdk.scripting.effects.CreatePredefinedTokenEffect
 import com.wingedsheep.sdk.scripting.effects.CreateRandomCreatureTokenWithManaValueEffect
 import com.wingedsheep.sdk.scripting.effects.CreateTokenBatchEffect
 import com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfChosenPermanentEffect
-import com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfEquippedCreatureEffect
-import com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfSourceEffect
 import com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfTargetEffect
 import com.wingedsheep.sdk.scripting.effects.CreateTokenEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
@@ -133,8 +131,7 @@ internal object TokenEntryGroups {
 
     private val TOKEN_EFFECT_TYPES = setOf(
         CreateTokenBatchEffect::class, CreateTokenEffect::class, CreatePredefinedTokenEffect::class,
-        InvestigateEffect::class, CreateAuraTokenEffect::class, CreateTokenCopyOfSourceEffect::class,
-        CreateTokenCopyOfEquippedCreatureEffect::class, CreateTokenCopyOfChosenPermanentEffect::class,
+        InvestigateEffect::class, CreateAuraTokenEffect::class, CreateTokenCopyOfChosenPermanentEffect::class,
         CreateTokenCopyOfTargetEffect::class, CreateRandomCreatureTokenWithManaValueEffect::class,
     )
 

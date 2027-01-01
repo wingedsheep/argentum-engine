@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.core.Step
 
@@ -33,7 +34,7 @@ val KaronaFalseGod = card("Karona, False God") {
     // At the beginning of each player's upkeep, that player untaps Karona and gains control of it.
     triggeredAbility {
         trigger = Triggers.anyPlayer.beginningOf(Step.UPKEEP)
-        effect = Effects.Untap(EffectTarget.Self) then Effects.GainControlByActivePlayer(EffectTarget.Self)
+        effect = Effects.Untap(EffectTarget.Self) then Effects.GiveControl(EffectTarget.Self, EffectTarget.PlayerRef(Player.ActivePlayer))
     }
 
     // Whenever Karona attacks, creatures of the creature type of your choice get +3/+3 until end of turn.

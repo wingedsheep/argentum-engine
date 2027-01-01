@@ -1148,7 +1148,7 @@ object CardLinter {
             // Token executors publish the created tokens' ids under this well-known name so
             // sibling steps can address them via PipelineTarget(CREATED_TOKENS, i).
             type == "CreateToken" || type == "CreatePredefinedToken" ||
-                type == "CreateTokenCopyOfTarget" || type == "CreateTokenCopyOfSource" ->
+                type == "CreateTokenCopyOfTarget" || type == "CreateTokenCopyOfChosenPermanent" ->
                 listOf(Kind.WRITE to (Space.COLLECTION to "createdTokens"))
             // Amass publishes the Army it chose under this well-known name (CR 701.47c), so a
             // sibling step can address "the amassed Army" as EffectTarget.AmassedArmy — to read

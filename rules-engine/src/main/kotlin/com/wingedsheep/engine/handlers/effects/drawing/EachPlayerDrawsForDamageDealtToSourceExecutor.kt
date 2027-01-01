@@ -1,11 +1,14 @@
 package com.wingedsheep.engine.handlers.effects.drawing
 
 import com.wingedsheep.engine.core.EffectResult
-import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.sdk.scripting.effects.EachPlayerDrawsForDamageDealtToSourceEffect
+import com.wingedsheep.sdk.scripting.effects.CompositeEffect
+import com.wingedsheep.sdk.scripting.effects.DrawCardsEffect
+import com.wingedsheep.sdk.scripting.effects.Effect
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import kotlin.reflect.KClass
 
 /**
@@ -17,7 +20,7 @@ import kotlin.reflect.KClass
  * therefore draw nothing. Used for Grothama, All-Devouring's LTB ability.
  */
 class EachPlayerDrawsForDamageDealtToSourceExecutor(
-    private val drawCardsExecutor: DrawCardsExecutor
+    private val executeEffect: (GameState, Effect, EffectContext) -> EffectResult
 ) : EffectExecutor<EachPlayerDrawsForDamageDealtToSourceEffect> {
 
     override val effectType: KClass<EachPlayerDrawsForDamageDealtToSourceEffect> =
@@ -31,21 +34,10 @@ class EachPlayerDrawsForDamageDealtToSourceExecutor(
         val perPlayer = context.triggerContext?.lastKnownDamageDealtByPlayers ?: emptyMap()
         if (perPlayer.isEmpty()) return EffectResult.success(state, emptyList())
 
-        // Resolve in turn order so APNAP-ish ordering is deterministic.
-        val ordered = state.turnOrder.filter { perPlayer.containsKey(it) && (perPlayer[it] ?: 0) > 0 }
-
-        var currentState = state
-        val events = mutableListOf<GameEvent>()
-        for (playerId in ordered) {
-            val baseCount = perPlayer[playerId] ?: continue
-            if (baseCount <= 0) continue
-            val result = drawCardsExecutor.executeDraws(currentState, playerId, baseCount, context = context)
-            currentState = result.state
-            events.addAll(result.events)
-            if (result.pendingDecision != null) {
-                return EffectResult.propagatePause(currentState, events)
-            }
+        val draws = state.apnapOrder.mapNotNull { playerId ->
+            val amount = perPlayer[playerId]?.takeIf { it > 0 } ?: return@mapNotNull null
+            DrawCardsEffect(amount, EffectTarget.SpecificEntity(playerId))
         }
-        return EffectResult.success(currentState, events)
+        return if (draws.isEmpty()) EffectResult.success(state) else executeEffect(state, CompositeEffect(draws), context)
     }
 }

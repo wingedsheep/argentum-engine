@@ -29,14 +29,12 @@ class DrawingExecutors(
 ) : ExecutorModule {
     private val drawCardsExecutor = DrawCardsExecutor(amountEvaluator, cardRegistry, effectExecutor, replacementProcessor)
 
-    private val eachPlayerReturnsPermanentToHandExecutor = EachPlayerReturnsPermanentToHandExecutor(effectExecutor)
 
     override fun executors(): List<EffectExecutor<*>> = listOf(
         drawCardsExecutor,
         DrawUpToExecutor(DrawCardPrimitive(cardRegistry, amountEvaluator.predicates), decisionHandler),
-        eachPlayerReturnsPermanentToHandExecutor,
         EachPlayerDiscardsOrLoseLifeExecutor(effectExecutor),
         ReplaceNextDrawWithExecutor(),
-        EachPlayerDrawsForDamageDealtToSourceExecutor(drawCardsExecutor),
+        EachPlayerDrawsForDamageDealtToSourceExecutor(effectExecutor),
     )
 }

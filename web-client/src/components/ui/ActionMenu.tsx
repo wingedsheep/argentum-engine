@@ -36,15 +36,8 @@ export function ActionMenu() {
     [cardInfo, cardActions]
   )
 
-  // Which printed face the big image shows. A double-faced card that offers its back face here
-  // (Pinnacle Monk // Mystic Peak) shows the face of the option under the pointer, and otherwise
-  // the face of the first option that can actually be taken — so a menu whose only live choice is
-  // "Play Mystic Peak" opens on Mystic Peak, not on the creature that can't be cast.
-  const [pointedFace, setPointedFace] = useState<'front' | 'back' | null>(null)
-  useEffect(() => setPointedFace(null), [selectedCardId])
-  const defaultFace =
-    actionOptions.find((o) => o.face && o.isAvailable)?.face ?? actionOptions.find((o) => o.face)?.face ?? 'front'
-  const shownFace = pointedFace ?? defaultFace
+  // A card offering its back face here (Mila // Lukka, Pinnacle Monk // Mystic Peak) shows both
+  // faces side by side, each over the options that play it.
   const offersBothFaces = actionOptions.some((o) => o.face === 'back')
 
   // Check if we should show the modal
@@ -104,18 +97,18 @@ export function ActionMenu() {
 
   // Show floating action panel (subtle, no full overlay)
   if (shouldShowModal) {
-    // Get card image URL — of the face being chosen, when the menu offers both
-    const showBack = offersBothFaces && shownFace === 'back' && cardInfo.backFaceName != null
-    const shownName = showBack ? cardInfo.backFaceName! : cardInfo.name
-    const cardImageUrl = showBack
-      ? getCardImageUrl(shownName, cardInfo.backFaceImageUri ?? null, 'large')
-      : getCardImageUrl(cardInfo.name, cardInfo.imageUri, 'large')
-    const imageRotation = showBack
-      ? (cardInfo.backFaceIsLandscape ? 90 : 0)
-      : (cardInfo.cardFaces?.length === 2 ? 90 : 0)
+    const cardImageUrl = getCardImageUrl(cardInfo.name, cardInfo.imageUri, 'large')
+    const imageRotation = cardInfo.cardFaces?.length === 2 ? 90 : 0
 
     const rowCount = actionOptions.length + (showViewCard ? 1 : 0)
-    const layout = actionMenuLayout(width, height, rowCount)
+    const layout = offersBothFaces ? 'faces' : actionMenuLayout(width, height, rowCount)
+
+    const runOption = (option: ActionOption) => {
+      if (option.isAvailable && option.action) executeAction(option.action)
+    }
+    const renderOption = (option: ActionOption) => (
+      <ActionOptionButton key={option.key} option={option} onClick={() => runOption(option)} />
+    )
 
     return (
       <div className={styles.container}>
@@ -123,48 +116,42 @@ export function ActionMenu() {
           {/* Large card image — rotated landscape for split-layout cards (CR 709):
               Rooms and classic split spells like Pain // Suffering are printed portrait
               with the two halves stacked. */}
-          {cardImageUrl && (
+          {!offersBothFaces && cardImageUrl && (
             <div className={styles.cardImageColumn} data-card-surface="">
               <CardImage
                 imageUrl={cardImageUrl}
-                cardName={shownName}
+                cardName={cardInfo.name}
                 rotateDeg={imageRotation}
               />
-              {/* Front / back switch: the image is the face the highlighted option plays, and on a
-                  touch screen (no hover) this is how the other face gets read before choosing. */}
-              {offersBothFaces && (
-                <div className={styles.faceToggle} role="group" aria-label="Card face">
-                  {(['front', 'back'] as const).map((face) => (
-                    <button
-                      key={face}
-                      type="button"
-                      aria-pressed={shownFace === face}
-                      className={`${styles.faceToggleButton} ${shownFace === face ? styles.faceToggleButtonActive : ''}`}
-                      onClick={() => setPointedFace(face)}
-                    >
-                      {face === 'front' ? cardInfo.name : cardInfo.backFaceName}
-                    </button>
-                  ))}
-                </div>
-              )}
             </div>
           )}
 
           <div className={styles.actionsColumn}>
           {/* Action buttons */}
           <ScrollableActions resetKey={selectedCardId}>
-            {actionOptions.map((option) => (
-              <ActionOptionButton
-                key={option.key}
-                option={option}
-                onPoint={option.face ? () => setPointedFace(option.face!) : undefined}
-                onClick={() => {
-                  if (option.isAvailable && option.action) {
-                    executeAction(option.action)
-                  }
-                }}
-              />
-            ))}
+            {offersBothFaces && (
+              <div className={styles.faces}>
+                <CardFaceColumn
+                  name={cardInfo.name}
+                  imageUri={cardInfo.imageUri ?? null}
+                  options={actionOptions.filter((o) => o.face === 'front')}
+                  clickable={hasHover}
+                  onChoose={runOption}
+                  renderOption={renderOption}
+                />
+                <CardFaceColumn
+                  name={cardInfo.backFaceName ?? cardInfo.name}
+                  imageUri={cardInfo.backFaceImageUri ?? null}
+                  options={actionOptions.filter((o) => o.face === 'back')}
+                  clickable={hasHover}
+                  onChoose={runOption}
+                  renderOption={renderOption}
+                />
+              </div>
+            )}
+
+            {/* Everything that isn't one particular face: cycling, foretell, morph… */}
+            {actionOptions.filter((o) => !offersBothFaces || !o.face).map(renderOption)}
 
             {/* The touch stand-in for desktop hover. The menu deliberately stays open underneath
                 the preview (which sits on the tooltip layer, above it): dismissing the zoomed card
@@ -338,18 +325,65 @@ function getActionStyleClass(actionType: ActionOption['actionType'], isAvailable
 }
 
 /**
+ * One printed face of a double-faced card, over the options that play it. Where a mouse is present
+ * the picture is itself the button when the face has exactly one way to be played; on touch a tap on
+ * the art is how people try to read it, so there it does nothing.
+ */
+function CardFaceColumn({
+  name,
+  imageUri,
+  options,
+  clickable,
+  onChoose,
+  renderOption,
+}: {
+  name: string
+  imageUri: string | null
+  options: readonly ActionOption[]
+  clickable: boolean
+  onChoose: (option: ActionOption) => void
+  renderOption: (option: ActionOption) => React.ReactNode
+}) {
+  const setAutoTapPreview = useGameStore((state) => state.setAutoTapPreview)
+  const available = options.filter((o) => o.isAvailable)
+  const choice = clickable && available.length === 1 ? available[0]! : null
+  const imageUrl = getCardImageUrl(name, imageUri, 'large')
+
+  return (
+    <div className={styles.face} role="group" aria-label={name}>
+      {/* Pointer-only shortcut: keyboard and screen readers use the labelled button below. */}
+      <div
+        className={styles.faceArt}
+        data-card-surface=""
+        data-unavailable={available.length === 0 || undefined}
+        data-clickable={choice !== null || undefined}
+        onClick={choice ? () => onChoose(choice) : undefined}
+        onMouseEnter={() => {
+          if (choice?.action?.autoTapPreview) setAutoTapPreview(choice.action.autoTapPreview)
+        }}
+        onMouseLeave={() => setAutoTapPreview(null)}
+      >
+        <CardImage imageUrl={imageUrl} cardName={name} />
+      </div>
+      <div className={styles.faceOptions}>
+        {options.length > 0
+          ? options.map(renderOption)
+          : <span className={styles.faceUnavailable}>Not available now</span>}
+      </div>
+    </div>
+  )
+}
+
+/**
  * Action option button for the cast method selection.
  * Compact design with mana costs.
  */
 function ActionOptionButton({
   option,
   onClick,
-  onPoint,
 }: {
   option: ActionOption
   onClick: () => void
-  /** Pointer or keyboard focus landed on this option — the menu shows the face it plays. */
-  onPoint?: (() => void) | undefined
 }) {
   const setAutoTapPreview = useGameStore((state) => state.setAutoTapPreview)
   const startManaSelection = useGameStore((state) => state.startManaSelection)
@@ -386,12 +420,10 @@ function ActionOptionButton({
         className={`${styles.actionButton} ${styleClass} ${option.inert ? styles.actionInert : ''}`}
         style={hasManaSelection ? { borderTopRightRadius: 0, borderBottomRightRadius: 0 } : undefined}
         onMouseEnter={() => {
-          onPoint?.()
           if (option.action?.autoTapPreview) {
             setAutoTapPreview(option.action.autoTapPreview)
           }
         }}
-        onFocus={onPoint}
         onMouseLeave={() => {
           setAutoTapPreview(null)
         }}
@@ -551,7 +583,7 @@ function CardImage({
 }) {
   const [imageLoaded, setImageLoaded] = useState(false)
   const [imageError, setImageError] = useState(false)
-  // The menu swaps faces in place; a failed front image must not blank the back one.
+  // The menu can move to another card in place; one failed image must not blank the next.
   useEffect(() => setImageError(false), [imageUrl])
 
   // For sideways-printed layouts (Rooms), swap the container to landscape and absolutely

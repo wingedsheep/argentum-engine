@@ -29769,7 +29769,10 @@
                             "action": "EXILED"
                         }
                     },
-                    "then": "CreateTokenCopyOfSource"
+                    "then": {
+                        "type": "CreateTokenCopyOfTarget",
+                        "target": "Self"
+                    }
                 },
                 "targetRequirement": {
                     "type": "TargetObject",

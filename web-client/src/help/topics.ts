@@ -1240,7 +1240,23 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { kind: 'p', text: 'The server decides where it lands from your flick, so every player sees the same flight. If it turned over, it affects everything it came to rest on, yours included: Chaos Orb destroys each nontoken permanent it touches and then itself; Falling Star deals 3 damage to each creature it lands on and taps them. Your opponent watches the same flip from their side of the table.' },
       { kind: 'tip', text: 'Flick at the seam between two cards to take both. Wind the spin a little past the gold before you flick — it bleeds away as you swipe. Esc or a right-click drops the wind-up without throwing.' },
     ],
-    related: ['decisions', 'game-table'],
+    related: ['decisions', 'game-table', 'dice-rolls'],
+  },
+  {
+    id: 'dice-rolls',
+    section: 'playing',
+    title: 'Dice rolls',
+    summary:
+      'When a card rolls dice, they tumble across the board from the side of the player who rolled, and the result appears below them.',
+    body: [
+      { kind: 'ul', items: [
+        'Colours — in a two-player game your dice are blue and your opponent’s are red. With more players, each player’s dice match their seat colour.',
+        'Ignored — a die greyed out with this label was rolled but doesn’t count, as with Pixie Guide’s extra die.',
+        'Counts as — the card changed the roll. The die shows what came up; the label and the large number show the result the card uses.',
+      ] },
+      { kind: 'p', text: 'The server rolls, so every player sees the same numbers. A prompt that follows the roll opens once the dice are gone, and clicking anywhere hurries them along. If your device is set to reduce motion, the dice appear already at rest.' },
+    ],
+    related: ['game-log', 'dexterity-flips'],
   },
   {
     id: 'emotes',
@@ -1474,7 +1490,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     body: [
       { kind: 'p', text: 'When choosing a card from your graveyard, hold to read it and lift to close the preview. Tap to select, or tap the same card again to deselect. For a single target you can tap a different card to switch before confirming.' },
       { kind: 'p', text: 'The preview shows what is true right now, not just what is printed: power and toughness broken into base, effects and damage, counters, granted types and abilities, who controls it, what protects it, and the ways you can currently play it. Hold the hover for a moment and the card’s rulings appear.' },
-      { kind: 'p', text: 'The preview is read-only; nothing you do to it changes the game. Press F while a double-faced card is open to see its other face.' },
+      { kind: 'p', text: 'The preview is read-only; nothing you do to it changes the game. Press F while a double-faced card is open to see its other face, or on a touch screen pick “View card” and then “Flip card”.' },
     ],
     shortcuts: ['flip-dfc'],
     related: ['targeting-and-combat', 'zone-browsers', 'card-badges', 'preferences'],
@@ -1486,6 +1502,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     summary:
       'Drag a card from your hand onto the battlefield to cast it, drag an attacker onto a defender to attack, and drag a blocker onto an attacker to block. Clicking works everywhere dragging does.',
     body: [
+      { kind: 'p', text: 'Clicking a double-faced card you can play from either side shows both faces next to each other, with the button that plays each one under it. With a mouse you can also click the face itself. A side you can’t play right now is dimmed.' },
       { kind: 'p', text: 'When everyone chooses permanents to keep, look for the Chosen badge on earlier players’ picks. All permanents stay on the battlefield until everyone has chosen. Choices from hands stay private.' },
       { kind: 'p', text: 'Some abilities require one card from each eligible graveyard. The target prompt shows the total required; after you select a card, the other cards from that graveyard cannot be selected. Deselect it to choose a different card there, then confirm once every required graveyard is covered.' },
       { kind: 'p', text: 'Clicking a card with more than one way to play opens its action menu — Cast, Play, Turn Face-Up, an activated ability, or View card. Dragging or double-clicking plays a card at once only when there is nothing to choose; otherwise it opens the same menu, where a play you can’t make right now is grayed out. A permanent’s abilities are in the same menu. On a phone held sideways, the actions sit beside the card. Tap “View card” for a closer look. A long menu — a planeswalker such as Nicol Bolas, Dragon-God that borrows other planeswalkers’ loyalty abilities — scrolls, with a fade at the edge that hides more choices; Cancel always stays in view.' },
@@ -1575,7 +1592,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { kind: 'p', text: 'Open it with the Log (N) toggle; N counts the entries. For a complete look back after the game, the replay steps through every action.' },
       { kind: 'p', text: 'Dice are rolled automatically when an ability resolves. Mr. House counts the Treasure mana spent on that activation, including mana you floated before activating him. The log shows each die’s size and result beside the card that rolled it; all players see the same results.' },
     ],
-    related: ['replays'],
+    related: ['replays', 'dice-rolls'],
   },
   {
     id: 'game-over',

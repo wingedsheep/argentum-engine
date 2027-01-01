@@ -12,7 +12,6 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.ProtectionScope
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
-import com.wingedsheep.sdk.scripting.conditions.SourceDealtDamageToPlayer
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -24,10 +23,8 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * At the beginning of each end step, if this creature dealt damage to an opponent this turn,
  * put a +1/+1 counter on it.
  *
- * The colour-shifted Whirling Dervish. "An opponent" is existential over every opponent of the
- * current controller: `CountPlayersWith` rebinds `Player.You` to each opponent in turn, so
- * `SourceDealtDamageToPlayer(Player.You)` asks whether the Outlaw dealt damage to *that*
- * opponent — at most one counter however many opponents were hit.
+ * The colour-shifted Whirling Dervish. The damage is summed over every opponent of the current
+ * controller, one who has since left the game included, and gives at most one counter.
  */
 val DuneriderOutlaw = card("Dunerider Outlaw") {
     manaCost = "{B}{B}"
@@ -43,7 +40,7 @@ val DuneriderOutlaw = card("Dunerider Outlaw") {
     triggeredAbility {
         trigger = Triggers.anyPlayer.beginningOf(Step.END)
         interveningIf = Conditions.CompareAmounts(
-            DynamicAmounts.countPlayersWith(Player.EachOpponent, SourceDealtDamageToPlayer(Player.You)),
+            DynamicAmounts.damageDealtBySourceThisTurn(Player.EachOpponent),
             ComparisonOperator.GTE,
             1
         )

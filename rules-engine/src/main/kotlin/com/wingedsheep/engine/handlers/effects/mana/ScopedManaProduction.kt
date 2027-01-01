@@ -14,9 +14,8 @@ fun finishScopedManaProduction(
     pipeline: ManaAbilityResolutionPipeline,
 ): ExecutionResult {
     val before = state.updateEntity(frame.playerId) { it.with(frame.poolBefore) }
-    val dampening = if (frame.costsTap) pipeline.applyLandManaDampening(before, state, frame.sourceCard, frame.playerId,
-        sourceIsLand = com.wingedsheep.sdk.core.CardType.LAND in frame.sourceTag.cardTypes)
-        else ManaAbilityResolutionPipeline.Dampening(state, false)
+    val dampening = pipeline.applyLandManaDampening(before, state, frame.playerId,
+        landTapped = frame.costsTap && com.wingedsheep.sdk.core.CardType.LAND in frame.sourceTag.cardTypes)
     val pool = dampening.state.getEntity(frame.playerId)?.get<ManaPoolComponent>() ?: ManaPoolComponent()
     fun amount(color: Color): Int = pool.getAmount(color) - frame.poolBefore.getAmount(color) +
         pool.restrictedMana.count { it.color == color } - frame.poolBefore.restrictedMana.count { it.color == color }

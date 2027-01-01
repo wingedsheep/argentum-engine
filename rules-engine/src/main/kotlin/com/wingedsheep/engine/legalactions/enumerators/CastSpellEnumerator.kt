@@ -228,7 +228,7 @@ class CastSpellEnumerator(
             // fields. (MODAL_DFC, ADVENTURE, and OMEN differ only at resolution — exile-then-recast
             // for Adventure, shuffle-into-library for Omen, plain graveyard for modal DFC — which
             // is handled in StackResolver, not here.)
-            // When true, the secondary (spell) face of an Adventure/Omen/modal-DFC card is
+            // When true, the other castable face of an Adventure/Omen/modal-DFC card is
             // affordable. The primary-face logic below reads this so that, when the primary
             // (creature) face itself is unaffordable, it can still surface a grayed-out
             // placeholder — keeping both faces in the drag-to-play action menu.
@@ -265,7 +265,7 @@ class CastSpellEnumerator(
             // offer: cast the card transformed for the back face's own mana cost. Falls through to
             // the primary face below, exactly like the branch above — both faces stay castable.
             if (ModalDfcCasts.castFace(cardDef) != null) {
-                enumerateModalBackFace(context, cardId, cardDef, result)
+                secondaryFaceAffordable = enumerateModalBackFace(context, cardId, cardDef, result)
             }
 
             if (cardDef.layout == com.wingedsheep.sdk.model.CardLayout.SPLIT && cardDef.cardFaces.isNotEmpty()) {
@@ -3809,18 +3809,21 @@ class CastSpellEnumerator(
      * `castRestrictions` — and skipped this card entirely if either failed, so neither is re-checked
      * here. Per CR 712.11c only the face being cast is evaluated, so a back face with a cast
      * restriction of its own would need its own check; none of the cycle has one.
+     *
+     * @return True if an *affordable* back-face cast was emitted, so the caller knows to grey out an
+     *        unaffordable front face instead of dropping it.
      */
     private fun enumerateModalBackFace(
         context: EnumerationContext,
         cardId: EntityId,
         cardDef: CardDefinition,
         result: MutableList<LegalAction>,
-    ) {
-        val back = ModalDfcCasts.castFace(cardDef) ?: return
+    ): Boolean {
+        val back = ModalDfcCasts.castFace(cardDef) ?: return false
         val state = context.state
         val playerId = context.playerId
 
-        if (!context.castTimingAllows(cardId, back)) return
+        if (!context.castTimingAllows(cardId, back)) return false
 
         val description = "Cast ${back.name}"
         val backAction = CastSpell(
@@ -3852,7 +3855,7 @@ class CastSpellEnumerator(
                     sourceZone = "HAND"
                 )
             )
-            return
+            return false
         }
 
         val targetReqs = buildList {
@@ -3877,11 +3880,11 @@ class CastSpellEnumerator(
                     sourceZone = "HAND"
                 )
             )
-            return
+            return true
         }
 
         val targetInfos = context.targetUtils.buildSpellTargetInfos(state, playerId, targetReqs, cardId)
-        if (!context.targetUtils.allRequirementsSatisfied(targetInfos)) return
+        if (!context.targetUtils.allRequirementsSatisfied(targetInfos)) return false
         val firstInfo = targetInfos.first()
         result.add(
             LegalAction(
@@ -3900,6 +3903,7 @@ class CastSpellEnumerator(
                 sourceZone = "HAND"
             )
         )
+        return true
     }
 
     private fun enumerateSecondaryFace(

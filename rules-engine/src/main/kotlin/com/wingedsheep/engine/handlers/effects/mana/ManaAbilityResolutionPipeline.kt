@@ -73,17 +73,19 @@ class ManaAbilityResolutionPipeline(
      * ([stateBeforeEffect] → [state]) rather than reading the effect, so it catches every shape of
      * multi-mana land — including one whose amount was only decided at resolution.
      *
+     * [landTapped]: the source was a land as the ability was activated, whatever its card says
+     * (Ashaya, Soul of the Wild), and the ability's cost includes {T} (CR 106.12).
+     *
      * The caller is responsible for reporting the replacement: when [Dampening.dampened] is true
      * the produced mana is one colorless, whatever the ability said it would be.
      */
     fun applyLandManaDampening(
         stateBeforeEffect: GameState,
         state: GameState,
-        sourceCard: CardComponent?,
         tapperId: EntityId,
-        sourceIsLand: Boolean = sourceCard?.typeLine?.isLand == true,
+        landTapped: Boolean,
     ): Dampening {
-        if (!sourceIsLand) return Dampening(state, false)
+        if (!landTapped) return Dampening(state, false)
         if (!hasDampLandManaProduction(state)) return Dampening(state, false)
 
         val oldPool = stateBeforeEffect.getEntity(tapperId)?.get<ManaPoolComponent>() ?: ManaPoolComponent()

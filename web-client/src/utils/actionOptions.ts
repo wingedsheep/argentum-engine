@@ -59,9 +59,11 @@ export interface ActionOption {
    * Which printed face of a double-faced card this option puts onto the stack or battlefield.
    * Set only when the card offers its back face somewhere in the menu — a back-face land play
    * (Mystic Peak behind Pinnacle Monk, CR 712.12) or a back-face cast (CR 712.8c) — so the menu
-   * can show the face being chosen instead of always the front. Undefined for every other card.
+   * can put each option under the face it plays. Undefined for every other card.
    */
   face?: 'front' | 'back'
+  /** Names [face] and its type line, for surfaces that list options without showing both faces. */
+  faceHint?: string
 }
 
 /**
@@ -769,8 +771,8 @@ export function buildActionOptions(
 
 /**
  * Whether [action] plays or casts the card's **back** face: a modal DFC's back-face land play
- * (CR 712.12) or a cast the server flags as putting the card on the stack back face up
- * (CR 712.8c — a modal DFC's permanent back, or disturb). Server-decided either way.
+ * (CR 712.12) or a cast the server flags as the back face's (a modal DFC's back, CR 712.11b, or
+ * disturb, CR 702.146a). Server-decided either way.
  */
 function playsBackFace(action: LegalActionInfo): boolean {
   return (action.action.type === 'PlayLand' && action.action.asBackFace === true) ||
@@ -781,7 +783,8 @@ function playsBackFace(action: LegalActionInfo): boolean {
  * Marks which face each cast / land-play option is for, once any option reaches the back face.
  * A spell-front // land-back card otherwise reads as two unrelated buttons under one picture of
  * the front — "Cast Pinnacle Monk" next to "Play Mystic Peak" with nothing saying the land is
- * the same card turned over. The hint names the face and its type line; the menu swaps the image.
+ * the same card turned over. The menu lays the two faces side by side with each one's options
+ * under it; the hover preview shows one face, so it prints `faceHint` instead.
  */
 function tagFaces(cardInfo: ClientCard, options: ActionOption[]): ActionOption[] {
   const isBack = (o: ActionOption) => o.action != null && playsBackFace(o.action)
@@ -791,7 +794,6 @@ function tagFaces(cardInfo: ClientCard, options: ActionOption[]): ActionOption[]
     const face = isBack(o) ? 'back' : 'front'
     const typeLine = face === 'back' ? cardInfo.backFaceTypeLine : cardInfo.typeLine
     const faceLabel = face === 'back' ? 'Back face' : 'Front face'
-    const faceHint = typeLine ? `${faceLabel} — ${typeLine}` : faceLabel
-    return { ...o, face, hint: o.hint ? `${faceHint} · ${o.hint}` : faceHint }
+    return { ...o, face, faceHint: typeLine ? `${faceLabel} — ${typeLine}` : faceLabel }
   })
 }

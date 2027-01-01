@@ -10,12 +10,10 @@ import com.wingedsheep.engine.handlers.effects.CoinFlipService
 import com.wingedsheep.engine.handlers.effects.permanent.counters.scheduleCounterRemoval
 import com.wingedsheep.engine.handlers.effects.ReplacementEffectUtils
 import com.wingedsheep.engine.handlers.effects.composite.FlipCoinExecutor
-import com.wingedsheep.engine.handlers.effects.composite.FlipTwoCoinsExecutor
 import com.wingedsheep.engine.handlers.effects.composite.RepeatWhileExecutor
 import com.wingedsheep.sdk.scripting.effects.FlipCoinEffect
 import com.wingedsheep.sdk.scripting.effects.FlipCoinsEffect
 import com.wingedsheep.sdk.scripting.effects.FlipCoinsUntilLossEffect
-import com.wingedsheep.sdk.scripting.effects.FlipTwoCoinsEffect
 import com.wingedsheep.sdk.scripting.effects.PossibleTargetCopies
 import com.wingedsheep.engine.handlers.effects.life.LifePaymentService
 import com.wingedsheep.engine.handlers.effects.permanent.counters.ProliferateExecutor
@@ -566,11 +564,6 @@ class MiscContinuationResumer(
                 runSubEffect(settled.state, subEffect, context, settled.events, checkForMore)
             }
 
-            is FlipTwoCoinsEffect -> {
-                val subEffect = FlipTwoCoinsExecutor.subEffectFor(effect, settled.results)
-                runSubEffect(settled.state, subEffect, context, settled.events, checkForMore)
-            }
-
             is FlipCoinsEffect -> {
                 // The heads tally goes to the frame beneath, not this resumer's return value: its
                 // consumer is the sibling effect in the same composite, and that is where a pipeline
@@ -886,7 +879,10 @@ class MiscContinuationResumer(
 
         val counterType = continuation.counterType
 
-        val distribution = response.distribution
+        // CR 122.5: a counter the recipient can't have isn't removed from the source either.
+        val distribution = response.distribution.filter { (targetId, amount) ->
+            amount > 0 && state.projectedState.canReceiveCounters(targetId, counterType)
+        }
         val totalMoved = distribution.values.sum()
 
         if (totalMoved <= 0) {
@@ -915,27 +911,26 @@ class MiscContinuationResumer(
 
         // Add counters to each target (applying replacement effects like Hardened Scales)
         for ((targetId, amount) in distribution) {
-            if (amount > 0) {
-                val modifiedAmount = ReplacementEffectUtils.applyCounterPlacementModifiers(
-                    newState, targetId, counterType, amount, placerId = continuation.controllerId,
-                    predicateEvaluator = services.predicateEvaluator, byEffect = true
-                )
+            val modifiedAmount = ReplacementEffectUtils.applyCounterPlacementModifiers(
+                newState, targetId, counterType, amount, placerId = continuation.controllerId,
+                predicateEvaluator = services.predicateEvaluator, byEffect = true
+            )
+            if (modifiedAmount <= 0) continue
 
-                newState = newState.addCounters(targetId, counterType, modifiedAmount)
-                // The distributing effect's controller is the placer (CR 122.5 for the "move"
-                // shape, plain placement for the "distribute N new counters" one). Stamp every
-                // recipient with the kind and placer for the scoped readings of
-                // ReceivedCounterThisTurn, and credit "you put a counter on a creature this turn"
-                // when the recipient is a creature.
-                val (afterMark, firstThisTurn, firstOfTypeThisTurn) = com.wingedsheep.engine.handlers.effects.DamageUtils
-                    .recordCounterPlacement(newState, targetId, counterType, placerId = continuation.controllerId)
-                newState = com.wingedsheep.engine.handlers.effects.DamageUtils
-                    .markCounterPlacedOnCreature(afterMark, continuation.controllerId, targetId, counterType)
+            newState = newState.addCounters(targetId, counterType, modifiedAmount)
+            // The distributing effect's controller is the placer (CR 122.5 for the "move"
+            // shape, plain placement for the "distribute N new counters" one). Stamp every
+            // recipient with the kind and placer for the scoped readings of
+            // ReceivedCounterThisTurn, and credit "you put a counter on a creature this turn"
+            // when the recipient is a creature.
+            val (afterMark, firstThisTurn, firstOfTypeThisTurn) = com.wingedsheep.engine.handlers.effects.DamageUtils
+                .recordCounterPlacement(newState, targetId, counterType, placerId = continuation.controllerId)
+            newState = com.wingedsheep.engine.handlers.effects.DamageUtils
+                .markCounterPlacedOnCreature(afterMark, continuation.controllerId, targetId, counterType)
 
-                val targetName = newState.getEntity(targetId)
-                    ?.get<com.wingedsheep.engine.state.components.identity.CardComponent>()?.name ?: ""
-                events.add(CountersAddedEvent(targetId, continuation.counterType, modifiedAmount, targetName, firstThisTurn, firstOfTypeThisTurn = firstOfTypeThisTurn, placedBy = continuation.controllerId))
-            }
+            val targetName = newState.getEntity(targetId)
+                ?.get<com.wingedsheep.engine.state.components.identity.CardComponent>()?.name ?: ""
+            events.add(CountersAddedEvent(targetId, continuation.counterType, modifiedAmount, targetName, firstThisTurn, firstOfTypeThisTurn = firstOfTypeThisTurn, placedBy = continuation.controllerId))
         }
 
         val scheduled = scheduleCounterRemoval(

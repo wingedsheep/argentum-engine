@@ -601,8 +601,6 @@ CreatePermanentEmblemEffect — Effect
 CreatePredefinedTokenEffect — Effect
 CreateRandomCreatureTokenWithManaValueEffect — Effect
 CreateTokenCopyOfChosenPermanentEffect — Effect
-CreateTokenCopyOfEquippedCreatureEffect — Effect
-CreateTokenCopyOfSourceEffect — Effect
 CreateTokenCopyOfTargetEffect — Effect
 CreateTokenEffect — Effect
 DamageCantBePreventedThisTurnEffect — Effect
@@ -625,7 +623,6 @@ EachPermanentBecomesCopyOfTargetEffect — Effect
 EachPlayerChoosesCreatureTypeEffect — Effect
 EachPlayerDiscardsOrLoseLifeEffect — Effect
 EachPlayerDrawsForDamageDealtToSourceEffect — Effect
-EachPlayerReturnsPermanentToHandEffect — Effect
 EmitBendEventEffect — Effect
 EmitChampionedEventEffect — Effect
 EmitClashedEventEffect — Effect
@@ -658,7 +655,6 @@ FlipCoinEffect — Effect
 FlipCoinsEffect — Effect
 FlipCoinsUntilLossEffect — Effect
 FlipEffect — Effect
-FlipTwoCoinsEffect — Effect
 ForEachCapturedControllerEffect — Effect
 ForEachEffect — Effect
 ForagedEffect — Effect
@@ -668,7 +664,6 @@ ForcePlayEffect — Effect
 ForceSacrificeEffect — Effect
 GainAllActivatedAbilitiesOfEffect — Effect
 GainCitysBlessingEffect — Effect
-GainControlByActivePlayerEffect — Effect
 GainControlByRankEffect — Effect
 GainControlEffect — Effect
 GainLifeEffect — Effect
@@ -753,7 +748,6 @@ MustBeBlockedEffect — Effect
 NoteCreatureTypeEffect — Effect
 OpenLifeBidEffect — Effect
 OpponentGuessesTopCardKindEffect — Effect
-OwnerGainsLifeEffect — Effect
 PairWithSourceEffect — Effect
 PayAnyAmountOfLifeAsEntersEffect — Effect
 PayCountersEffect — Effect

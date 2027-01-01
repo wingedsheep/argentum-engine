@@ -27,9 +27,8 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * recent turn began. Any change of control breaks that chain, so the engine must
  * stamp a new SummoningSicknessComponent onto the permanent on every transfer.
  *
- * This covers all five control-change executors:
+ * This covers all four control-change executors:
  *   - GainControlExecutor (Blatant Thievery)
- *   - GainControlByActivePlayerExecutor       (covered indirectly — same fix shape)
  *   - GainControlByMostExecutor               (covered indirectly — same fix shape)
  *   - GiveControlToTargetPlayerExecutor (Custody Battle suffer branch)
  *   - ExchangeControlExecutor (Exchange Ritual — minimal sorcery wrapper)

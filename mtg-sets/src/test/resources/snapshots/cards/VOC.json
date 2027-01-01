@@ -2291,7 +2291,8 @@
                     },
                     "binding": "ANY",
                     "effect": {
-                        "type": "CreateTokenCopyOfSource",
+                        "type": "CreateTokenCopyOfTarget",
+                        "target": "Self",
                         "exileAtStep": "END_COMBAT",
                         "exceptions": {
                             "addedKeywords": [

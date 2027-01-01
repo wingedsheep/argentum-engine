@@ -2318,8 +2318,13 @@ class DynamicAmountEvaluator(
  * sums them and [DynamicAmount.GreatestAmongPlayers] compares them, so both must widen the same ones.
  */
 private val COUNTS_DEPARTED_OPPONENTS = setOf(
+    TurnTracker.LIFE_LOST,
+    TurnTracker.LIFE_LOST_AMOUNT,
+    TurnTracker.LIFE_LOST_LAST_TURN,
     TurnTracker.DAMAGE_RECEIVED,
     TurnTracker.NONCOMBAT_DAMAGE_RECEIVED,
+    TurnTracker.DAMAGE_RECEIVED_FROM_SOURCE,
     TurnTracker.DEALT_COMBAT_DAMAGE,
     TurnTracker.CARDS_DISCARDED,
+    TurnTracker.CARDS_DRAWN,
 )

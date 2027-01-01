@@ -11,6 +11,7 @@ import type {
   DamageAnimation,
   RevealAnimation,
   CoinFlipAnimation,
+  DiceRoll,
   FlipShow,
   TargetReselectedAnimation,
   MatchIntro,
@@ -53,6 +54,8 @@ export interface AnimationSliceState {
   damageAnimations: readonly DamageAnimation[]
   revealAnimations: readonly RevealAnimation[]
   coinFlipAnimations: readonly CoinFlipAnimation[]
+  /** Rolls waiting to be shown, oldest first; the first is on screen. */
+  diceRolls: readonly DiceRoll[]
   flipShow: FlipShow | null
   targetReselectedAnimations: readonly TargetReselectedAnimation[]
   beholdPulses: readonly { cardId: EntityId; sourceName: string; floorUntil: number }[]
@@ -77,6 +80,7 @@ export interface AnimationSliceActions {
   removeRevealAnimation: (id: string) => void
   addCoinFlipAnimation: (animation: CoinFlipAnimation) => void
   removeCoinFlipAnimation: (id: string) => void
+  removeDiceRoll: (id: string) => void
   setFlipShow: (show: FlipShow | null) => void
   addTargetReselectedAnimation: (animation: TargetReselectedAnimation) => void
   removeTargetReselectedAnimation: (id: string) => void
@@ -101,6 +105,7 @@ export const createAnimationSlice: SliceCreator<AnimationSlice> = (set, get) => 
   damageAnimations: [],
   revealAnimations: [],
   coinFlipAnimations: [],
+  diceRolls: [],
   flipShow: null,
   targetReselectedAnimations: [],
   beholdPulses: [],
@@ -219,6 +224,10 @@ export const createAnimationSlice: SliceCreator<AnimationSlice> = (set, get) => 
   },
 
   setFlipShow: (show) => set({ flipShow: show }),
+
+  removeDiceRoll: (id) => {
+    set((state) => ({ diceRolls: state.diceRolls.filter((r) => r.id !== id) }))
+  },
 
   removeCoinFlipAnimation: (id) => {
     set((state) => ({

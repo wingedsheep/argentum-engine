@@ -1,20 +1,15 @@
 package com.wingedsheep.engine.handlers.effects.player
 
 import com.wingedsheep.engine.handlers.costs.CostAtomAmounts
-import com.wingedsheep.engine.mechanics.cost.CostPaymentService
 import com.wingedsheep.engine.state.LifePaymentPurpose
 
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.DecisionHandler
 import com.wingedsheep.engine.handlers.EffectContext
-import com.wingedsheep.engine.handlers.PipelineState
-import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
-import com.wingedsheep.engine.handlers.effects.BattlefieldFilterUtils
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.LifeTotalComponent
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
@@ -132,7 +127,7 @@ class AnyPlayerMayPayExecutor(
         var index = currentIndex
         while (index < playerOrder.size) {
             val playerId = playerOrder[index]
-            if (canPlayerPay(state, playerId, effect.cost, sourceId)) {
+            if (canPlayerPay(state, playerId, effect.cost, sourceId, context.controllerId)) {
                 break
             }
             index++
@@ -144,25 +139,24 @@ class AnyPlayerMayPayExecutor(
         }
 
         val playerId = playerOrder[index]
-        if (effect.cost == null) {
-            return askPlayerToChoose(state, effect, context, sourceId, sourceName, playerId, playerOrder, index)
-        }
-        return when (val atom = (effect.cost as? PayCost.Atom)?.atom) {
+        val cost = effect.cost
+            ?: return askPlayerToChoose(state, effect, context, sourceId, sourceName, playerId, playerOrder, index)
+        return when (val atom = (cost as? PayCost.Atom)?.atom) {
             is CostAtom.Sacrifice -> askPlayerToSelect(
                 state, effect, context, atom, atom.count, atom.filter,
-                findValidPermanentsOnBattlefield(state, playerId, atom, sourceId),
+                AnyPlayerMayPayPrompt.candidates(state, playerId, cost, sourceId, context.controllerId, predicateEvaluator),
                 sourceId, sourceName, playerId, playerOrder, index
             )
             is CostAtom.TapPermanents -> askPlayerToSelect(
                 state, effect, context, atom, atom.count, atom.filter,
-                tapCandidates(state, playerId, effect.cost, sourceId),
+                AnyPlayerMayPayPrompt.candidates(state, playerId, cost, sourceId, context.controllerId, predicateEvaluator),
                 sourceId, sourceName, playerId, playerOrder, index
             )
             is CostAtom.PayLife -> askPlayerToPayLife(
                 state, effect, context, atom, sourceId, sourceName,
                 playerId, playerOrder, index
             )
-            else -> EffectResult.error(state, "Unsupported cost type for AnyPlayerMayPay: ${effect.cost?.let { it::class.simpleName }}")
+            else -> EffectResult.error(state, "Unsupported cost type for AnyPlayerMayPay: ${cost::class.simpleName}")
         }
     }
 
@@ -170,16 +164,14 @@ class AnyPlayerMayPayExecutor(
         state: GameState,
         playerId: EntityId,
         cost: PayCost?,
-        sourceId: EntityId
+        sourceId: EntityId,
+        effectControllerId: EntityId
     ): Boolean {
         // A free choice costs nothing, so every eligible player can accept it.
         if (cost == null) return true
         return when (val atom = (cost as? PayCost.Atom)?.atom) {
-            is CostAtom.Sacrifice -> {
-                val validPermanents = findValidPermanentsOnBattlefield(state, playerId, atom, sourceId)
-                validPermanents.size >= atom.count
-            }
-            is CostAtom.TapPermanents -> tapCandidates(state, playerId, cost, sourceId).size >= atom.count
+            is CostAtom.Sacrifice, is CostAtom.TapPermanents ->
+                AnyPlayerMayPayPrompt.candidates(state, playerId, cost, sourceId, effectControllerId, predicateEvaluator).size >= atom.selectionCount
             // CR 119.4: a player may pay life only if their life total is at least the amount.
             is CostAtom.PayLife -> {
                 CostAtomAmounts.canPayLife( // CR 810.9a / 119.8
@@ -343,32 +335,4 @@ class AnyPlayerMayPayExecutor(
         val executor = executeEffect ?: return EffectResult.success(state)
         return executor(state, consequence, context)
     }
-
-    /**
-     * The permanents [playerId] may sacrifice to pay a [CostAtom.Sacrifice] whose source is
-     * [sourceId] — the same source-relative rule the resumer applies when it asks the *next* player
-     * (see `SacrificeAndPayContinuationResumer.askNextPlayerForAnyPlayerMayPay`): the atom's own
-     * `excludeSelf` decides whether the source is in the pool, and nothing else does.
-     */
-    private fun findValidPermanentsOnBattlefield(
-        state: GameState,
-        playerId: EntityId,
-        cost: CostAtom.Sacrifice,
-        sourceId: EntityId
-    ): List<EntityId> =
-        BattlefieldFilterUtils.findMatchingOnBattlefield(
-            state,
-            cost.filter.youControl(),
-            PredicateContext(controllerId = playerId),
-            excludeSelfId = if (cost.excludeSelf) sourceId else null,
-            predicateEvaluator = predicateEvaluator
-        )
-
-    /**
-     * The untapped permanents [playerId] may tap to pay a [CostAtom.TapPermanents] [cost] — the one
-     * pool the cost-payment service uses everywhere else, so the resumer's next-player prompt and
-     * this first prompt can't disagree.
-     */
-    private fun tapCandidates(state: GameState, playerId: EntityId, cost: PayCost?, sourceId: EntityId): List<EntityId> =
-        cost?.let { CostPaymentService.selectionCandidates(state, playerId, it, sourceId, predicateEvaluator) }.orEmpty()
 }

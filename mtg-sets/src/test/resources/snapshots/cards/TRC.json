@@ -4461,7 +4461,10 @@
                                 "name": "t0"
                             }
                         },
-                        "CreateTokenCopyOfSource"
+                        {
+                            "type": "CreateTokenCopyOfTarget",
+                            "target": "Self"
+                        }
                     ]
                 },
                 "targetRequirement": {

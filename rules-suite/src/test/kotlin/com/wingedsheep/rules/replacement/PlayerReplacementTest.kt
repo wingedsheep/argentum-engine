@@ -238,7 +238,7 @@ class PlayerReplacementTest : RulesTest({
             if (decision is SelectCardsDecision) choose(model)
         }
         twoCopies("copies of the equipped creature") { model ->
-            val sword = you.controls(equipment { activatedAbility { cost = Costs.Free; effect = Effects.CreateTokenCopyOfEquippedCreature() } })
+            val sword = you.controls(equipment { activatedAbility { cost = Costs.Free; effect = Effects.CreateTokenCopyOfTarget(EffectTarget.EquippedCreature) } })
             you.does(sword, model) { e, c -> Effects.AttachTargetEquipmentToCreature(e, c) }
             you.activates(sword, index = 1)
             resolve()
@@ -547,6 +547,13 @@ class PlayerReplacementTest : RulesTest({
         life("lose twice as much", ModifyLifeLoss(2), Effects.LoseLife(2, EffectTarget.Controller), life = 16)
         life("lose twice as much, when they pay it", ModifyLifeLoss(2), Effects.PayLife(2), life = 16)
         life("lose twice as much, when it's set lower", ModifyLifeLoss(2), Effects.SetLifeTotal(15, EffectTarget.Controller), life = 10)
+        rule("608.2h", "gain twice as much when everyone's is set to the highest, which the others don't follow") {
+            you.controls(replacing(ModifyLifeGain()))
+            you.life = 10
+            you.does(Effects.SetLifeTotal(
+                DynamicAmounts.greatestAmongPlayers(DynamicAmounts.lifeTotal(Player.You), Player.Each), EffectTarget.PlayerRef(Player.Each)))
+            listOf(you.life, opponent.life) shouldBe listOf(30, 20)
+        }
         fact("gain what radiation would take") {
             you.controls(replacing(GainLifeInsteadOfLosingLife(LifeLossOrigin.RADIATION)))
             opponent.does(you) { Effects.AddCounters(CounterType.RAD, 1, it) }
@@ -789,7 +796,7 @@ class PlayerReplacementTest : RulesTest({
             resolve()
         }
         instead("is lost by the owner of what it exiles, only when that's its controller", life = 16 to 24) {
-            for (owner in seats) you.does(owner.controls(bear)) { Effects.OwnerGainsLife(4) }
+            for (owner in seats) you.does(owner.controls(bear)) { Effects.GainLife(4, EffectTarget.PlayerRef(Player.OwnerOf("target creature"))) }
         }
         instead("is lost, when it drains", life = 17 to 17) { you.does(Effects.DrainLife(3)) }
         instead("is lost, when it sets their life total higher", life = 10 to 20, cr = "119.5") {

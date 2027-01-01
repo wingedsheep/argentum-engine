@@ -38,10 +38,11 @@ export function CardPreview() {
   const cardActions = useCardLegalActions(hoveredCardId)
   // Preview the face the card would be *cast* as, so a disturb card in the graveyard previews as
   // the spirit it becomes (CR 712.8c) — matching the ghost card offered in hand. Press F still
-  // flips to the printed front, which `castOfferFace` leaves in the back-face slots.
+  // flips to the printed front, which `castOfferFace` leaves in the back-face slots. A card in hand
+  // is always previewed as the front it shows there, even if only its back is on offer.
   const rawCard = hoveredCardId && gameState ? gameState.cards[hoveredCardId] ?? null : null
   const card = useMemo(
-    () => (rawCard ? castOfferFace(rawCard, cardActions) : null),
+    () => (rawCard && rawCard.zone?.zoneType !== ZoneType.HAND ? castOfferFace(rawCard, cardActions) : rawCard),
     [rawCard, cardActions]
   )
 
@@ -316,8 +317,10 @@ export function CardPreview() {
                   )}
                 </span>
               </div>
-              {option.hint && (
-                <div style={styles.cardPreviewCostHint}>{option.hint}</div>
+              {(option.faceHint || option.hint) && (
+                <div style={styles.cardPreviewCostHint}>
+                  {[option.faceHint, option.hint].filter(Boolean).join(' · ')}
+                </div>
               )}
             </div>
           ))}
@@ -499,12 +502,25 @@ export function CardPreview() {
 /**
  * Mobile fullscreen card preview overlay (game-specific).
  */
+const previewButtonStyle: React.CSSProperties = {
+  color: 'white', background: '#222', border: '1px solid #888',
+  minHeight: 44, paddingInline: 24, borderRadius: 10, whiteSpace: 'nowrap',
+}
+
 function MobileCardPreview({ card, dismissible = false }: { card: import('@/types').ClientCard; dismissible?: boolean }) {
   const hoverCard = useGameStore((state) => state.hoverCard)
   const isRevealedFaceDown = card.isFaceDown && !!card.revealedName
-  const cardImageUrl = isRevealedFaceDown
-    ? getCardImageUrl(card.revealedName!, card.revealedImageUri ?? undefined, 'large')
-    : getCardImageUrl(card.name, card.imageUri, 'large')
+  // The touch counterpart of desktop's F key. Only an explicitly opened preview can take the tap.
+  const canFlip = dismissible && !card.isFaceDown && card.isDoubleFaced === true && !!card.backFaceName
+  const [flipped, setFlipped] = useState(false)
+  useEffect(() => setFlipped(false), [card.id])
+  const showBack = canFlip && flipped
+  const shownName = isRevealedFaceDown ? card.revealedName! : showBack ? card.backFaceName! : card.name
+  const cardImageUrl = getCardImageUrl(
+    shownName,
+    isRevealedFaceDown ? card.revealedImageUri : showBack ? card.backFaceImageUri : card.imageUri,
+    'large',
+  )
 
   // As wide as the desktop preview wherever the viewport allows, shrinking to fit narrow or short
   // screens — the point of opening it is to read the rules text, which 200px can't carry.
@@ -574,9 +590,9 @@ function MobileCardPreview({ card, dismissible = false }: { card: import('@/type
           ) : (
             <img
               src={cardImageUrl}
-              alt={isRevealedFaceDown ? card.revealedName! : card.name}
+              alt={shownName}
               style={styles.cardPreviewImage}
-              onError={(e) => handleImageError(e, isRevealedFaceDown ? card.revealedName! : card.name, 'large')}
+              onError={(e) => handleImageError(e, shownName, 'large')}
             />
           )}
           {/* Same marker as on the battlefield card: a token that copies a real card shows that
@@ -602,10 +618,19 @@ function MobileCardPreview({ card, dismissible = false }: { card: import('@/type
           )}
         </div>
         {dismissible && (
-          <button type="button" style={{
-            color: 'white', background: '#222', border: '1px solid #888',
-            minHeight: 44, paddingInline: 24, borderRadius: 10,
-          }}>Close preview</button>
+          <div style={{ display: 'flex', gap: 8 }}>
+            {canFlip && (
+              <button
+                type="button"
+                style={previewButtonStyle}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setFlipped((prev) => !prev)
+                }}
+              >Flip card</button>
+            )}
+            <button type="button" style={previewButtonStyle}>Close preview</button>
+          </div>
         )}
       </div>
     </div>,

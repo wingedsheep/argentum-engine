@@ -5495,7 +5495,10 @@
                         "player": "Any"
                     }
                 },
-                "effect": "CreateTokenCopyOfSource"
+                "effect": {
+                    "type": "CreateTokenCopyOfTarget",
+                    "target": "Self"
+                }
             }
         ]
     },

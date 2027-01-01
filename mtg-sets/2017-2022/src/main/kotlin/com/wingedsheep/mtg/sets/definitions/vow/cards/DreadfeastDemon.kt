@@ -28,8 +28,8 @@ import com.wingedsheep.sdk.core.Step
  *   - exactly one non-Demon → auto-selected (no prompt) → sacrificed → copy;
  *   - several → controller must pick one to sacrifice → copy.
  * The `notSubtype(Demon)` filter keeps Dreadfeast Demon itself (and any Demon token copies it
- * spawns) out of the fodder pool. The copy reuses the general [CreateTokenCopyOfSourceEffect]
- * "copy of this creature" primitive.
+ * spawns) out of the fodder pool. The copy is the general
+ * [Effects.CreateTokenCopyOfSelf].
  */
 val DreadfeastDemon = card("Dreadfeast Demon") {
     manaCost = "{5}{B}{B}"

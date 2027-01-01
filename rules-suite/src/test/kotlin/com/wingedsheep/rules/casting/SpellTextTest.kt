@@ -1,6 +1,7 @@
 package com.wingedsheep.rules.casting
 
 import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.view.LegalActionEnricher
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
@@ -376,6 +377,17 @@ class SpellTextTest : RulesTest({
             you.resolves(front)
             you.resolves(back, paying = "{1}", with = { copy(faceIndex = 0) })
             Triple(front.onBattlefield, back.zone, you.life) shouldBe Triple(true, Zone.GRAVEYARD, 21)
+        }
+        for ((kind, celebrant) in listOf(
+            "spell" to creature(2, 1, cost = "{2}") { modalBack("Silence") { manaCost = "{1}"; typeLine = "Instant"; spell { effect = gainLife() } } },
+            "permanent" to CardDefinition.modalDoubleFacedPermanent(creature(2, 1, cost = "{2}"), artifact("{1}")),
+        )) rule("712.11b", "either face is offered, a $kind back marked as the back, and an unaffordable face still listed") {
+            val card = you.holds(celebrant)
+            you.addMana("{1}")
+            val offers = LegalActionEnricher(driver.services.manaSolver, driver.cardRegistry)
+                .enrich(driver.legalActions(you.id), state, you.id)
+                .filter { (it.action as? CastSpell)?.cardId == card.id }
+            offers.associate { it.castsTransformed to it.isAffordable } shouldBe mapOf(true to true, false to false)
         }
         rule("702.102d", "fused halves are done in order, so the second sees what the first did") {
             val card = you.holds(card("Turn // Burn") {

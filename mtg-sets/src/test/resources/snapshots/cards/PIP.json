@@ -14086,7 +14086,10 @@
             {
                 "id": "Watchful Radstag:2",
                 "trigger": "EvolvedEvent",
-                "effect": "CreateTokenCopyOfSource"
+                "effect": {
+                    "type": "CreateTokenCopyOfTarget",
+                    "target": "Self"
+                }
             }
         ]
     },

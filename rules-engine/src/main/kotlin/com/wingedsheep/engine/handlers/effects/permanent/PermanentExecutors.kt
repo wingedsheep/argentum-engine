@@ -31,7 +31,6 @@ import com.wingedsheep.engine.handlers.effects.permanent.attachments.BecomeAuraE
 import com.wingedsheep.engine.handlers.effects.permanent.attachments.EnchantPutOntoBattlefieldExecutor
 import com.wingedsheep.engine.handlers.effects.permanent.attachments.GrantExileOnLeaveExecutor
 import com.wingedsheep.engine.handlers.effects.permanent.control.ExchangeControlExecutor
-import com.wingedsheep.engine.handlers.effects.permanent.control.GainControlByActivePlayerExecutor
 import com.wingedsheep.engine.handlers.effects.permanent.control.GainControlByRankExecutor
 import com.wingedsheep.engine.handlers.effects.permanent.control.GainControlExecutor
 import com.wingedsheep.engine.handlers.effects.permanent.control.GiveControlToTargetPlayerExecutor
@@ -180,7 +179,6 @@ class PermanentExecutors(
         // control
         ExchangeControlExecutor(),
         GainControlExecutor(),
-        GainControlByActivePlayerExecutor(),
         GainControlByRankExecutor(recursion),
         GiveControlToTargetPlayerExecutor(),
         // types

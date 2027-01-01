@@ -37,9 +37,10 @@ class SetLifeTotalExecutor(
         var newState = state
         val events = mutableListOf<EngineGameEvent>()
 
+        // Determined once, before anyone's total moves (CR 608.2h).
+        val newLife = amountEvaluator.evaluate(state, effect.amount, context)
         for (playerId in playerIds) {
             if (newState.getEntity(playerId)?.get<LifeTotalComponent>() == null) continue
-            val newLife = amountEvaluator.evaluate(newState, effect.amount, context)
             val (moved, event) = DamageUtils.moveLifeTotalTo(newState, playerId, newLife,
                 context.causeControllerId, amountEvaluator.predicates)
             newState = moved

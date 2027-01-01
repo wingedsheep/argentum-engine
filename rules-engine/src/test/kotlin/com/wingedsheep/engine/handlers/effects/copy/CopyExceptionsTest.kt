@@ -11,7 +11,6 @@ import com.wingedsheep.sdk.core.TypeLine
 import com.wingedsheep.sdk.model.CharacteristicValue
 import com.wingedsheep.sdk.model.CreatureStats
 import com.wingedsheep.sdk.scripting.effects.CopyExceptions
-import com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfSourceEffect
 import com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfTargetEffect
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import io.kotest.core.spec.style.FunSpec
@@ -244,8 +243,16 @@ class CopyExceptionsTest : FunSpec({
         effect.copyExceptions.toughnessOverride shouldBe null
     }
 
-    test("the self-copy token effect's flat riders map onto the same vocabulary") {
-        val effect = CreateTokenCopyOfSourceEffect(
+    fun selfCopy(
+        overridePower: Int? = null, overrideToughness: Int? = null, addCardTypes: Set<String> = emptySet(),
+        removeLegendary: Boolean = false, exceptions: CopyExceptions = CopyExceptions.None,
+    ) = com.wingedsheep.sdk.dsl.Effects.CreateTokenCopyOfSelf(
+        overridePower = overridePower, overrideToughness = overrideToughness, addCardTypes = addCardTypes,
+        removeLegendary = removeLegendary, exceptions = exceptions,
+    ) as CreateTokenCopyOfTargetEffect
+
+    test("the self-copy's riders map onto the same vocabulary") {
+        val effect = selfCopy(
             overridePower = 1,
             overrideToughness = 1,
             addCardTypes = setOf("ARTIFACT"),
@@ -303,7 +310,7 @@ class CopyExceptionsTest : FunSpec({
     }
 
     test("the self-copy effect takes an exceptions field too") {
-        val effect = CreateTokenCopyOfSourceEffect(
+        val effect = selfCopy(
             removeLegendary = true,
             exceptions = CopyExceptions(nameOverride = "Absorbing Man"),
         )
@@ -337,7 +344,7 @@ class CopyExceptionsTest : FunSpec({
     test("the self-copy 'except it isn't legendary' clause strips the supertype through the applier") {
         val result = CopyExceptionApplier.apply(
             legendaryArtifactBear(),
-            CreateTokenCopyOfSourceEffect(removeLegendary = true).copyExceptions,
+            selfCopy(removeLegendary = true).copyExceptions,
         )
         result.typeLine.isLegendary shouldBe false
         result.typeLine.cardTypes shouldBe setOf(CardType.ARTIFACT, CardType.CREATURE)

@@ -47,7 +47,6 @@ class CompositeExecutors(
     private val flipCoinExecutor = FlipCoinExecutor(cardRegistry, effectExecutor, decisionHandler)
     private val repeatWhileExecutor = RepeatWhileExecutor(effectExecutor, conditionEvaluator = amountEvaluator.conditions)
     private val conditionalOnCollectionExecutor = ConditionalOnCollectionExecutor(effectExecutor, predicateEvaluator = amountEvaluator.predicates)
-    private val flipTwoCoinsExecutor = FlipTwoCoinsExecutor(cardRegistry, effectExecutor, decisionHandler)
     private val flipCoinsExecutor = FlipCoinsExecutor(cardRegistry, amountEvaluator, decisionHandler)
     private val flipCoinsUntilLossExecutor = FlipCoinsUntilLossExecutor(cardRegistry, amountEvaluator, decisionHandler)
     private val chooseActionEffectExecutor = ChooseActionEffectExecutor(effectExecutor, cardRegistry, predicateEvaluator = amountEvaluator.predicates)
@@ -70,7 +69,6 @@ class CompositeExecutors(
         payManaCostRepeatedlyExecutor,
         reflexiveTriggerEffectExecutor,
         flipCoinExecutor,
-        flipTwoCoinsExecutor,
         flipCoinsExecutor,
         RollDiceExecutor(amountEvaluator, cardRegistry),
         FlipOntoBattlefieldExecutor(amountEvaluator.predicates),

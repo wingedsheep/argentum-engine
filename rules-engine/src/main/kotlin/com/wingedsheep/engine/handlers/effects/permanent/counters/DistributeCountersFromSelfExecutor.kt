@@ -48,10 +48,11 @@ class DistributeCountersFromSelfExecutor : EffectExecutor<DistributeCountersFrom
         }
 
         // Find all other creatures on the battlefield, by their current types: a manifested
-        // noncreature card is a creature, an animated land is one too (CR 708.2, 613.1d).
+        // noncreature card is a creature, an animated land is one too (CR 708.2, 613.1d). One that
+        // can't have the counters can't be moved any (CR 122.5).
         val projected = state.projectedState
         val otherCreatures = state.getBattlefield()
-            .filter { it != sourceId && projected.isCreature(it) }
+            .filter { it != sourceId && projected.isCreature(it) && projected.canReceiveCounters(it, counterType) }
 
         if (otherCreatures.isEmpty()) {
             return EffectResult.success(state, emptyList())
