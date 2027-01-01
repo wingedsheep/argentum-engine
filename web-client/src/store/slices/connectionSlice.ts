@@ -17,6 +17,7 @@ import {
   clearDeckState,
 } from './shared'
 import { createMessageHandlers } from './handlers'
+import { createRandomPickGate } from './handlers/randomPickGate'
 import { CLEARED_GAME } from './clearedGame'
 import { useTableTalkStore } from '@/store/tableTalkStore'
 import type { ActiveGame } from '@/components/table/activeGames'
@@ -179,7 +180,7 @@ export const createConnectionSlice: SliceCreator<ConnectionSlice> = (set, get) =
 
     const ws = new GameWebSocket({
       url: getWebSocketUrl(),
-      onMessage: (msg) => handleServerMessage(msg, wrappedHandlers),
+      onMessage: createRandomPickGate((msg) => handleServerMessage(msg, wrappedHandlers), set, get),
       onStatusChange: (status) => {
         const wasConnected = get().connectionStatus === 'connected'
         set({

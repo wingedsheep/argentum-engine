@@ -1112,6 +1112,19 @@ sealed interface ClientEvent {
         override val description: String = "$sourceName changed $spellOrAbilityName's target from $oldTargetName to $newTargetName"
     ) : ClientEvent
 
+    /** The game picked [chosenId] at random out of [candidateIds]; clients animate the draw. */
+    @Serializable
+    @SerialName("randomTargetChosen")
+    data class RandomTargetChosen(
+        val controllerId: EntityId,
+        val sourceId: EntityId?,
+        val sourceName: String,
+        val candidateIds: List<EntityId>,
+        val chosenId: EntityId,
+        val chosenName: String,
+        override val description: String = "$sourceName: $chosenName was chosen at random"
+    ) : ClientEvent
+
     // =========================================================================
     // Room Events (CR 709.5)
     // =========================================================================
@@ -1982,6 +1995,15 @@ is PermanentsSacrificedEvent -> {
                 newTargetId = event.newTargetId,
                 newTargetName = event.newTargetName,
                 sourceName = event.sourceName
+            )
+
+            is RandomTargetChosenEvent -> ClientEvent.RandomTargetChosen(
+                controllerId = event.controllerId,
+                sourceId = event.sourceId,
+                sourceName = event.sourceName,
+                candidateIds = event.candidateIds,
+                chosenId = event.chosenId,
+                chosenName = event.chosenName
             )
 
             is TeamBlockerChoiceEvent -> ClientEvent.DecisionMade(

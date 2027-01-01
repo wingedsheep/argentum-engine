@@ -72,10 +72,10 @@ class AttachToChosenHostExecutor(
         }
         if (legalHosts.isEmpty()) return EffectResult.success(state)
         if (effect.random) {
-            val (index, afterRoll) = state.nextRandom { nextInt(legalHosts.size) }
-            val host = legalHosts[index]
-            var current = afterRoll
-            val events = mutableListOf<com.wingedsheep.engine.core.GameEvent>()
+            val draw = com.wingedsheep.engine.handlers.effects.RandomTargetDraw.draw(state, context.controllerId, context.sourceId, legalHosts)
+            val host = draw.chosenId
+            var current = draw.state
+            val events = mutableListOf<com.wingedsheep.engine.core.GameEvent>(draw.event)
             for (attachment in attachments) {
                 val (moved, changes) = AttachmentMover.attach(current, attachment, host, context.controllerId)
                 current = moved

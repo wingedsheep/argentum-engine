@@ -229,9 +229,14 @@ class WhoChoosesTest : RulesTest({
         }
         fact("chance") {
             val gun = you.controls(artifact { activatedAbility { cost = Costs.Free; effect = Effects.DealDamage(2, target(AnyTarget(chooser = TargetChooser.Random))) } })
-            you.controls(creature(1, 9)); opponent.controls(creature(1, 9))
+            val creatures = listOf(you.controls(creature(1, 9)), opponent.controls(creature(1, 9)))
             you.activates(gun)
             decision shouldBe null
+            // The event names everything that could have been picked, so a client can show the draw.
+            val draw = driver.events.filterIsInstance<RandomTargetChosenEvent>().first()
+            draw.sourceId shouldBe gun.id
+            draw.candidateIds shouldContainExactlyInAnyOrder seats.map { it.id } + creatures.map { it.id }
+            (draw.chosenId in draw.candidateIds) shouldBe true
             resolve()
             val hurt = seats.sumOf { 20 - it.life } + seats.flatMap { it.creatures }.sumOf { it.damage }
             hurt shouldBe 2
@@ -243,6 +248,7 @@ class WhoChoosesTest : RulesTest({
                 run(Effects.GiveControl(gather(CardSource.BattlefieldMatching(Filter.Artifact)).asTarget, player.asTarget))
             })
             decision shouldBe null
+            driver.events.filterIsInstance<RandomTargetChosenEvent>().single().candidateIds shouldContainExactlyInAnyOrder seats.map { it.id }
             gem.onBattlefield shouldBe true
         }
         rule("601.2c", "as part of a trigger's effect, a creature with hexproof can't be it") {

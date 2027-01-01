@@ -213,6 +213,7 @@ val engineSerializersModule = SerializersModule {
         subclass(ChampionedEvent::class)
         subclass(StatsModifiedEvent::class)
         subclass(TargetReselectedEvent::class)
+        subclass(RandomTargetChosenEvent::class)
         subclass(TurnFaceUpEvent::class)
         subclass(MutatedEvent::class)
         subclass(TurnedFaceDownEvent::class)

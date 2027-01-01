@@ -45,15 +45,19 @@ class ChooseOpponentForSourceExecutor : EffectExecutor<ChooseOpponentForSourceEf
 
         // A forced pick never advances the game RNG, even on a random choice.
         if (opponents.size == 1 || effect.random) {
-            val (index, advanced) = if (opponents.size == 1) 0 to state else state.nextRandom { nextInt(opponents.size) }
-            val chosen = opponents[index]
+            val draw = if (opponents.size == 1) null
+                else com.wingedsheep.engine.handlers.effects.RandomTargetDraw.draw(state, context.controllerId, sourceId, opponents)
+            val chosen = draw?.chosenId ?: opponents.single()
+            val advanced = draw?.state ?: state
+            // A secret pick is never announced, not even as an event.
+            val events = listOfNotNull(draw?.event.takeUnless { effect.secret })
             val newState = if (source != null && context.objectReferences.isCurrent(context.objectReferences.source, state)) {
                 advanced.updateEntity(sourceId) { container ->
                     if (effect.secret) container.with(NotedOpponentComponent(chosen, context.controllerId))
                     else container.withCastChoice(ChoiceSlot.OPPONENT, ChoiceValue.EntityChoice(chosen))
                 }
             } else advanced
-            return EffectResult.success(newState).copy(updatedCollections = mapOf(
+            return EffectResult.success(newState, events).copy(updatedCollections = mapOf(
                 com.wingedsheep.engine.handlers.RESOLUTION_CHOSEN_OPPONENT to listOf(chosen),
             ))
         }

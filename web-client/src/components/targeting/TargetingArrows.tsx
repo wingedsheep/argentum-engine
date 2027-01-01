@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useGameStore } from '@/store/gameStore.ts'
 import { useStackCards } from '@/store/selectors.ts'
+import { cardAnchorElement, playerAnchorElement } from '@/utils/cardAnchor.ts'
 import { divisionKind } from '@/utils/divisionUnit.ts'
 import type { EntityId, ClientChosenTarget, ClientGameState } from '@/types'
 
@@ -145,11 +146,7 @@ function Arrow({ start, end, color, damageLabel, distributionUnit }: ArrowProps)
   )
 }
 
-/**
- * Get the center position of a card element by its ID.
- */
-function getCardCenter(cardId: EntityId): Point | null {
-  const element = document.querySelector(`[data-card-id="${cardId}"]`)
+function centerOf(element: Element | null): Point | null {
   if (!element) return null
 
   const rect = element.getBoundingClientRect()
@@ -160,63 +157,22 @@ function getCardCenter(cardId: EntityId): Point | null {
 }
 
 /**
- * Find the battlefield permanent that "owns" this card — either the creature the card
- * is attached to (auras, equipment), or the permanent whose linked-exile list contains
- * the card (e.g., Keen-Eyed Curator). Returns null if the card isn't parented.
+ * Get the center position of a card element by its ID.
  */
-function findParentHost(cardId: EntityId, gameState: ClientGameState | null): EntityId | null {
-  if (!gameState) return null
-  const card = gameState.cards[cardId]
-  if (card?.attachedTo) return card.attachedTo
-  // Linked exile has no reverse pointer on the exiled card — scan the cards map.
-  for (const c of Object.values(gameState.cards)) {
-    if (c.linkedExile?.includes(cardId)) return c.id
-  }
-  return null
+function getCardCenter(cardId: EntityId): Point | null {
+  return centerOf(document.querySelector(`[data-card-id="${cardId}"]`))
 }
 
-/**
- * Multiplayer: a card on a slid-away opponent board has an off-viewport anchor —
- * remap it to its controller's rail chip (which carries `data-player-id`) so the
- * arrow says "whose spell, at whom" instead of pointing off the screen edge.
- * In a 2-player game nothing is off-screen and this is a no-op.
- */
-function remapOffscreenAnchor(p: Point, cardId: EntityId, gameState: ClientGameState | null): Point {
-  if (!gameState || gameState.players.length <= 2) return p
-  if (p.x >= -4 && p.x <= window.innerWidth + 4) return p
-  const controller = gameState.cards[cardId]?.controllerId
-  if (!controller) return p
-  return getPlayerCenter(controller) ?? p
-}
-
-/**
- * Resolve a card to an arrow anchor point. Falls back to the card's parent host when the
- * attachment/linked-exile is collapsed and not rendered directly in the DOM — without the
- * fallback, arrows silently drop for targets inside a collapsed stack.
- */
+/** Where an arrow to this card ends; see [cardAnchorElement] for cards that aren't drawn themselves. */
 function resolveCardAnchor(cardId: EntityId, gameState: ClientGameState | null): Point | null {
-  const direct = getCardCenter(cardId)
-  if (direct) return remapOffscreenAnchor(direct, cardId, gameState)
-  const parentId = findParentHost(cardId, gameState)
-  if (parentId) {
-    const parent = getCardCenter(parentId)
-    if (parent) return remapOffscreenAnchor(parent, parentId, gameState)
-  }
-  return null
+  return centerOf(cardAnchorElement(cardId, gameState))
 }
 
 /**
  * Get the center position of a player's life display by their ID.
  */
 function getPlayerCenter(playerId: EntityId): Point | null {
-  const element = document.querySelector(`[data-player-id="${playerId}"]`)
-  if (!element) return null
-
-  const rect = element.getBoundingClientRect()
-  return {
-    x: rect.left + rect.width / 2,
-    y: rect.top + rect.height / 2,
-  }
+  return centerOf(playerAnchorElement(playerId))
 }
 
 /**

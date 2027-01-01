@@ -6,6 +6,7 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.TargetFinder
 import com.wingedsheep.engine.handlers.TargetingSourceType
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
+import com.wingedsheep.engine.handlers.effects.RandomTargetDraw
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
@@ -78,21 +79,21 @@ class ReselectTargetRandomlyExecutor(
         }
 
         // 4. Randomly pick one (may be the same as current — per ruling)
-        val (chosenTargetId, stateAfterPick) = state.nextRandom { pick(legalTargets) }
-
-        // 5. Build the new ChosenTarget based on what was chosen
-        val newTarget = ContestedRetargetLogic.rebuildTarget(stateAfterPick, chosenTargetId, currentTarget)
-
-        // 6. Update the target on the stack entity
-        val retargeted = StackRetargeting.replaceTargets(
-            stateAfterPick, triggeringEntityId, listOf(newTarget), keptSlots = emptySet()
-        )
-
-        // 7. Emit event for the game log
         val spellName = stackEntity.get<CardComponent>()?.name
             ?: stackEntity.get<TriggeredAbilityOnStackComponent>()?.sourceName
             ?: stackEntity.get<ActivatedAbilityOnStackComponent>()?.sourceName
             ?: "spell or ability"
+        val draw = RandomTargetDraw.draw(state, context.controllerId, triggeringEntityId, legalTargets, sourceName = spellName)
+
+        // 5. Build the new ChosenTarget based on what was chosen
+        val newTarget = ContestedRetargetLogic.rebuildTarget(draw.state, draw.chosenId, currentTarget)
+
+        // 6. Update the target on the stack entity
+        val retargeted = StackRetargeting.replaceTargets(
+            draw.state, triggeringEntityId, listOf(newTarget), keptSlots = emptySet()
+        )
+
+        // 7. Emit event for the game log
         val oldTargetId = getTargetEntityId(currentTarget)
         val newTargetId = getTargetEntityId(newTarget)
         val oldTargetName = oldTargetId?.let { resolveEntityName(state, it) } ?: "unknown"
@@ -114,7 +115,7 @@ class ReselectTargetRandomlyExecutor(
             emptyList()
         }
 
-        return EffectResult.success(retargeted.state, events + retargeted.events +
+        return EffectResult.success(retargeted.state, listOf(draw.event) + events + retargeted.events +
             com.wingedsheep.engine.core.PlayerActionTakenEvent(context.controllerId, "Selected a target at random", randomChoice = true))
     }
 

@@ -66,6 +66,7 @@ export type ClientEvent =
   | AbilityFizzledEvent
   | PermanentsSacrificedEvent
   | TargetReselectedEvent
+  | RandomTargetChosenEvent
   | DecisionMadeEvent
 
 // ============================================================================
@@ -662,6 +663,19 @@ export interface TargetReselectedEvent {
   readonly newTargetId: EntityId | null
   readonly newTargetName: string
   readonly sourceName: string
+  readonly description: string
+}
+
+/** The game picked `chosenId` at random out of `candidateIds` (which includes it). */
+export interface RandomTargetChosenEvent {
+  readonly type: 'randomTargetChosen'
+  readonly controllerId: EntityId
+  /** What the choice was made for: a permanent, or a spell or ability on the stack. */
+  readonly sourceId: EntityId | null
+  readonly sourceName: string
+  readonly candidateIds: readonly EntityId[]
+  readonly chosenId: EntityId
+  readonly chosenName: string
   readonly description: string
 }
 

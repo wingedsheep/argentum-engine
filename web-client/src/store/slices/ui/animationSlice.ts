@@ -13,6 +13,7 @@ import type {
   CoinFlip,
   DiceRoll,
   FlipShow,
+  RandomPickShow,
   TargetReselectedAnimation,
   MatchIntro,
   SubgameTransition,
@@ -57,6 +58,7 @@ export interface AnimationSliceState {
   /** Rolls waiting to be shown, oldest first; the first is on screen. */
   diceRolls: readonly DiceRoll[]
   flipShow: FlipShow | null
+  randomPickShow: RandomPickShow | null
   targetReselectedAnimations: readonly TargetReselectedAnimation[]
   beholdPulses: readonly { cardId: EntityId; sourceName: string; floorUntil: number }[]
   matchIntro: MatchIntro | null
@@ -106,6 +108,7 @@ export const createAnimationSlice: SliceCreator<AnimationSlice> = (set, get) => 
   coinFlips: [],
   diceRolls: [],
   flipShow: null,
+  randomPickShow: null,
   targetReselectedAnimations: [],
   beholdPulses: [],
   matchIntro: null,

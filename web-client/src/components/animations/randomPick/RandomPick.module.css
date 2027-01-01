@@ -1,0 +1,179 @@
+/* "Chosen at random": a highlight runs over the possible targets and lands on one. Positions come
+ * from the animation loop; this file is the light. */
+
+.stage {
+  --pick: 255, 186, 92;
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-animation);
+  /* The board underneath is about to change, so clicks don't reach it until it has. */
+  pointer-events: auto;
+  cursor: default;
+  overflow: hidden;
+  transition: opacity 0.42s ease-out;
+}
+
+.stage[data-phase='released'] {
+  pointer-events: none;
+  opacity: 0;
+}
+
+/* The board is about to close the gap the target may leave, and a frame that stays would be around
+ * whichever card slides into it. So the pointing goes first and only the dimmed board eases back. */
+.stage:not([data-phase='picking']) > :not(:first-child) {
+  opacity: 0 !important;
+  animation: none;
+  transition: opacity 0.11s ease-out;
+}
+
+/* Nor may a lit gap stay behind where the target was. */
+.stage:not([data-phase='picking']) .hole {
+  opacity: 0 !important;
+  transition: opacity 0.11s ease-out;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+}
+
+.dim {
+  fill: #05060c;
+  fill-opacity: 0.5;
+  transition: fill-opacity 0.3s ease-out;
+}
+
+.dim[data-landed='true'] {
+  fill-opacity: 0.66;
+}
+
+.heat {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  border: 1.5px solid rgba(var(--pick), 0.75);
+  background: rgba(var(--pick), 0.13);
+  box-shadow: 0 0 18px rgba(var(--pick), 0.3);
+  will-change: opacity;
+}
+
+/* The arrow's own orange: when the real targeting arrow appears it takes over from this one. */
+.beam,
+.beamGlow {
+  fill: none;
+  stroke: #ff8800;
+  stroke-linecap: round;
+}
+
+.beam {
+  stroke-width: 2.5;
+  stroke-opacity: 0.9;
+}
+
+.beamGlow {
+  stroke-width: 9;
+  stroke-opacity: 0.22;
+}
+
+.frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  border: 2.5px solid rgb(255, 222, 168);
+  box-shadow:
+    0 0 10px rgba(var(--pick), 0.85),
+    0 0 34px rgba(var(--pick), 0.45),
+    inset 0 0 14px rgba(var(--pick), 0.35);
+  will-change: transform, width, height;
+  transition: box-shadow 0.2s ease-out, border-color 0.2s ease-out;
+}
+
+.frame[data-landed='true'] {
+  border-color: #fff4dd;
+  box-shadow:
+    0 0 14px rgba(var(--pick), 1),
+    0 0 56px rgba(var(--pick), 0.7),
+    inset 0 0 18px rgba(var(--pick), 0.35);
+}
+
+.pulse {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid rgba(255, 232, 190, 0.9);
+  animation: pulse 0.62s cubic-bezier(0.16, 0.8, 0.3, 1) both;
+}
+
+@keyframes pulse {
+  from { transform: scale(1); opacity: 0.9; }
+  to { transform: scale(1.38); opacity: 0; }
+}
+
+.shine {
+  position: absolute;
+  overflow: hidden;
+}
+
+.shine::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(112deg, transparent 32%, rgba(255, 246, 226, 0.5) 50%, transparent 68%);
+  animation: shine 0.55s cubic-bezier(0.3, 0.1, 0.3, 1) both;
+}
+
+@keyframes shine {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+.caption {
+  position: absolute;
+  display: flex;
+  justify-content: center;
+  animation: caption 0.26s 0.06s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+.captionPlate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 7px 16px 9px;
+  text-align: center;
+  background: rgba(10, 12, 20, 0.92);
+  border: 1px solid rgba(var(--pick), 0.4);
+  border-radius: 10px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+}
+
+.captionSource {
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(255, 222, 176, 0.9);
+}
+
+.captionName {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #fff;
+}
+
+@keyframes caption {
+  from { transform: translateY(6px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+:global(html[data-motion='reduce']) .pulse,
+:global(html[data-motion='reduce']) .shine {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse,
+  .shine {
+    display: none;
+  }
+}

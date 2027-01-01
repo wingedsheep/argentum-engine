@@ -1,0 +1,81 @@
+{
+  "player1Name": "Alice",
+  "player2Name": "Bob",
+  "mode": "AI",
+  "player1": {
+    "lifeTotal": 20,
+    "hand": [
+      "Scab-Clan Giant"
+    ],
+    "battlefield": [
+      {
+        "name": "Goblin Test Pilot"
+      },
+      {
+        "name": "Centaur Courser"
+      },
+      {
+        "name": "Mountain"
+      },
+      {
+        "name": "Mountain"
+      },
+      {
+        "name": "Mountain"
+      },
+      {
+        "name": "Forest"
+      },
+      {
+        "name": "Forest"
+      },
+      {
+        "name": "Forest"
+      }
+    ],
+    "graveyard": [],
+    "library": [
+      "Mountain",
+      "Forest",
+      "Mountain"
+    ]
+  },
+  "player2": {
+    "lifeTotal": 20,
+    "hand": [],
+    "battlefield": [
+      {
+        "name": "Grizzly Bears"
+      },
+      {
+        "name": "Hill Giant"
+      },
+      {
+        "name": "Serra Angel"
+      },
+      {
+        "name": "Llanowar Elves",
+        "tapped": true
+      },
+      {
+        "name": "Plains"
+      },
+      {
+        "name": "Plains"
+      },
+      {
+        "name": "Forest"
+      }
+    ],
+    "graveyard": [],
+    "library": [
+      "Plains",
+      "Forest",
+      "Plains"
+    ]
+  },
+  "phase": "PRECOMBAT_MAIN",
+  "activePlayer": 1,
+  "priorityPlayer": 1,
+  "aiPlayer": 2
+}

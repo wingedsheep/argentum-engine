@@ -121,6 +121,7 @@ internal object SpellCopyTargets {
         val source = Preview(state, spellId, card, spell.casterId, spell.xValue)
         val selected = mutableListOf<ChosenTarget>()
         val retained = mutableSetOf<Int>()
+        val draws = mutableListOf<com.wingedsheep.engine.core.GameEvent>()
         var next = state
         current.targets.forEachIndexed { index, target ->
             val legal = slots.getOrNull(index)?.let { requirement ->
@@ -134,14 +135,15 @@ internal object SpellCopyTargets {
                 retained.add(index)
                 selected.add(target)
             } else {
-                val (id, after) = next.nextRandom { pick(legal) }
-                next = after
-                selected.add(entityIdToChosenTarget(state, id))
+                val draw = com.wingedsheep.engine.handlers.effects.RandomTargetDraw.draw(next, spell.casterId, spellId, legal)
+                next = draw.state
+                draws.add(draw.event)
+                selected.add(entityIdToChosenTarget(state, draw.chosenId))
             }
         }
         if (retained.size == selected.size) return EffectResult.success(state)
         val result = StackRetargeting.replaceTargets(next, spellId, selected, retained)
-        return EffectResult.success(result.state, result.events +
+        return EffectResult.success(result.state, draws + result.events +
             PlayerActionTakenEvent(spell.casterId, "Selected targets at random", randomChoice = true))
     }
 
