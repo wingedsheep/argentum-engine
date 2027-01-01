@@ -54,6 +54,8 @@ export interface ConnectionSliceState {
   activeGames: readonly ActiveGame[]
   /** Whether the player's lobby and tournament come to this tab. */
   isHomeTab: boolean
+  /** Connected only to watch: a player of its own, who must leave no trace in the real one's storage. */
+  isSpectatorTab: boolean
   /** Why this tab's address names a game it isn't showing. */
   tableStatus: TableStatus | null
   /** Set while the server is restarting (see `serverRestart.ts`). */
@@ -98,6 +100,7 @@ export const createConnectionSlice: SliceCreator<ConnectionSlice> = (set, get) =
   sessionReplaced: false,
   activeGames: [],
   isHomeTab: true,
+  isSpectatorTab: false,
   tableStatus: null,
   serverRestart: loadServerRestart(),
   serverBackAt: null,
@@ -111,7 +114,7 @@ export const createConnectionSlice: SliceCreator<ConnectionSlice> = (set, get) =
       return
     }
 
-    set({ sessionReplaced: false, ...(options?.home === false ? { isHomeTab: false } : {}) })
+    set({ sessionReplaced: false, isSpectatorTab: spectator, ...(options?.home === false ? { isHomeTab: false } : {}) })
 
     const existingWs = getWebSocket()
     if (existingWs) {
@@ -161,7 +164,8 @@ export const createConnectionSlice: SliceCreator<ConnectionSlice> = (set, get) =
       const gameSessionId = tableIdFromPath(window.location.pathname) ??
         (hasOwnGame(state) && !state.gameOverState ? state.sessionId : null)
       if (gameSessionId && gameSessionId !== state.sessionId) {
-        set({ tableStatus: { gameId: gameSessionId, state: 'opening' } })
+        // Any other game here isn't asked for, so it has to be opened again.
+        set({ ...CLEARED_GAME, tableStatus: { gameId: gameSessionId, state: 'opening' } })
       }
       // A dev scenario link (`/?token=`) names a player but no game. Without a tab id the server puts
       // the connection straight into that player's game.

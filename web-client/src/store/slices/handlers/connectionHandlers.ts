@@ -35,7 +35,7 @@ type ConnectionHandlerKeys =
 
 export function createConnectionHandlers(set: SetState, get: GetState): Pick<MessageHandlers, ConnectionHandlerKeys> {
   function confirmConnection(token: string) {
-    localStorage.setItem('argentum-token', token)
+    if (!get().isSpectatorTab) localStorage.setItem('argentum-token', token)
     endServerRestart(set, get)
     if (get().lastError?.source === 'websocket') get().clearError()
   }
@@ -92,7 +92,7 @@ export function createConnectionHandlers(set: SetState, get: GetState): Pick<Mes
         // Set when the user clicked Spectate on the landing page before being connected.
         set({ pendingSpectateGameId: null })
         getWebSocket()?.send(createSpectateGameMessage(pendingSpectateGameId))
-      } else {
+      } else if (!get().isSpectatorTab) {
         clearLobbyId()
       }
     },
