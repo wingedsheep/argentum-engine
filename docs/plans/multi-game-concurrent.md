@@ -77,8 +77,10 @@ tabs, each showing one game.
 - **In the background.** Leaving the table inside a tab keeps its game and socket: the home screen and
   other pages show over it, with a way back. A game no tab shows gets a notice with its countdown.
 - **Home tab.** A tab that isn't the home tab claims it (`viewHome`) when its home screen has focus.
-- **Dev-scenario links** (`/?token=…`) connect without a `connectionId`, so the server still puts them
-  straight into the game; the token stays in the address because it says which player the tab is.
+- **Scenario links** (`/?token=…`: Learn missions, the Scenario Builder) make the tab they open in a
+  different player, kept in `sessionStorage` (`store/playerToken.ts`) so the player's other tabs stay
+  who they are. They connect without a `connectionId`, so the server puts them straight into the game.
+  Once that game is closed the tab is the player themselves again.
 
 ## Phase 7 — Tournament: notify-don't-hijack
 - On match start (`TournamentMatchHandler.startSingleMatch` ~`:412-560`): still create the

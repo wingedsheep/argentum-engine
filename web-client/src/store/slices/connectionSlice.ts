@@ -1,6 +1,7 @@
 /**
  * Connection slice - handles WebSocket connection state and authentication.
  */
+import { adoptScenarioLink, forgetPlayer, forgetScenario, linkedScenarioToken, playerToken } from '../playerToken'
 import type { SliceCreator, EntityId } from './types'
 import type { ConnectionStatus } from '@/network/websocket.ts'
 import type { AvailableSet } from '@/types'
@@ -77,6 +78,8 @@ export interface ConnectionSliceActions {
   retryConnection: () => void
   /** Show one of the player's own games in this tab, in place of any it was showing. */
   openTable: (gameSessionId: string) => void
+  /** The scenario this tab was opened for is over: be the player themselves again. */
+  leaveScenario: () => void
   /** The address moved on from the game {@link tableStatus} is about. */
   forgetTableStatus: () => void
   setPendingTournamentId: (lobbyId: string | null) => void
@@ -134,14 +137,10 @@ export const createConnectionSlice: SliceCreator<ConnectionSlice> = (set, get) =
     // and registered as the re-auth handler so a server NOT_CONNECTED error (server no
     // longer recognizes this socket, e.g. after a restart) recovers automatically.
     const sendAuth = () => {
-      // Check URL ?token= param first (for dev scenario links), then localStorage
-      const urlToken = new URLSearchParams(window.location.search).get('token')
-      if (urlToken) {
-        localStorage.setItem('argentum-token', urlToken)
-      }
+      if (!spectator) adoptScenarioLink()
       // Spectator sessions connect tokenless (fresh identity every time) so a new spectate tab
       // never reconnects as an existing identity and gets its old spectating game restored.
-      const token = spectator ? undefined : (urlToken ?? localStorage.getItem('argentum-token') ?? undefined)
+      const token = spectator ? undefined : (playerToken() ?? undefined)
       // When signed in, the account's profile display name is the source of truth for the player's
       // name — prefer it over a (possibly stale) locally-stored name so games show the profile name.
       // The server is authoritative and re-applies this too, but sending it keeps the local UI aligned.
@@ -165,7 +164,7 @@ export const createConnectionSlice: SliceCreator<ConnectionSlice> = (set, get) =
       }
       // A dev scenario link (`/?token=`) names a player but no game. Without a tab id the server puts
       // the connection straight into that player's game.
-      const scenarioLink = urlToken != null && !gameSessionId
+      const scenarioLink = linkedScenarioToken() != null && !gameSessionId
       getWebSocket()?.send(createConnectMessage(connectName, token, authToken,
         scenarioLink ? undefined : {
           connectionId: CONNECTION_ID,
@@ -228,12 +227,23 @@ export const createConnectionSlice: SliceCreator<ConnectionSlice> = (set, get) =
 
   forgetTableStatus: () => set({ tableStatus: null }),
 
+  leaveScenario: () => {
+    forgetScenario()
+    getWebSocket()?.disconnect()
+    setWebSocket(null)
+    setReauthHandler(null)
+    set({ connectionStatus: 'disconnected', connectionLostAt: null, playerId: null, activeGames: [], tableStatus: null })
+    const name = useAuthStore.getState().user?.displayName?.trim() || localStorage.getItem('argentum-player-name')
+    // Another tab may have the player's lobby. This one asks for it when they use its home screen.
+    if (name) get().connect(name, { home: false })
+  },
+
   disconnect: () => {
     const ws = getWebSocket()
     ws?.disconnect()
     setWebSocket(null)
     setReauthHandler(null)
-    localStorage.removeItem('argentum-token')
+    forgetPlayer()
     localStorage.removeItem('argentum-player-name')
     clearLobbyId()
     clearDeckState()

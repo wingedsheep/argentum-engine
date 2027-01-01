@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react'
+import { playerToken } from '@/store/playerToken'
 import { useGameStore, type FfaState } from '@/store/gameStore.ts'
 import { ReplayViewer, type GameSummary } from '../admin/ReplayViewer'
 import type { ReplayData } from '@/replay/reconstructSnapshots.ts'
@@ -30,7 +31,7 @@ export function FreeForAllOverlay({ ffaState }: { ffaState: FfaState }) {
   }
 
   const fetchPodGames = useCallback(async (): Promise<GameSummary[]> => {
-    const token = localStorage.getItem('argentum-token')
+    const token = playerToken()
     if (!token) throw new Error('No player token')
     const res = await fetch(`/api/replays/tournament/${ffaState.lobbyId}`, {
       headers: { 'X-Player-Token': token },
@@ -40,7 +41,7 @@ export function FreeForAllOverlay({ ffaState }: { ffaState: FfaState }) {
   }, [ffaState.lobbyId])
 
   const fetchPodReplay = useCallback(async (gameId: string): Promise<ReplayData> => {
-    const token = localStorage.getItem('argentum-token')
+    const token = playerToken()
     if (!token) throw new Error('No player token')
     const res = await fetch(`/api/replays/${gameId}?lobbyId=${ffaState.lobbyId}`, {
       headers: { 'X-Player-Token': token },

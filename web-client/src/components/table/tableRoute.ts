@@ -4,6 +4,7 @@
  *
  * `/table`, not `/game`: everything under `/game` is proxied to the WebSocket endpoint.
  */
+import { scenarioToken } from '@/store/playerToken'
 import type { GameStore } from '@/store/slices/types'
 
 /** The game `/table/<id>` names, or null on any other path. */
@@ -18,11 +19,10 @@ export function tableIdFromPath(pathname: string): string | null {
 }
 
 /**
- * The address of a game, or of the home screen for null. Keeps the `?token=` of a dev scenario link:
- * it says which of two players in the same browser this tab is.
+ * The address of a game, or of the home screen for null. In a scenario's tab it keeps the link's
+ * `?token=`, so that it opens as the same player in a new tab too.
  */
-export function tablePath(gameSessionId: string | null, search: string = window.location.search): string {
-  const token = new URLSearchParams(search).get('token')
+export function tablePath(gameSessionId: string | null, token: string | null = scenarioToken()): string {
   const path = gameSessionId ? `/table/${encodeURIComponent(gameSessionId)}` : '/'
   return token ? `${path}?token=${encodeURIComponent(token)}` : path
 }

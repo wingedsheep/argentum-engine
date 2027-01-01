@@ -1,6 +1,7 @@
 /**
  * Gameplay slice - handles game state, actions, events, and core game mechanics.
  */
+import { leaveFinishedScenario } from './leaveFinishedScenario'
 import { decisionInteractionEpoch } from '@/network/liveAction'
 import type { SliceCreator, EntityId, LogEntry, MulliganState, GameOverState, ErrorState } from './types'
 import type { ClientGameState, GameAction, LegalActionInfo, PendingDecision, OpponentDecisionStatus } from '@/types'
@@ -676,6 +677,7 @@ export const createGameplaySlice: SliceCreator<GameplaySlice> = (set, get) => ({
       lobbyState: keepsLobby ? state.lobbyState : null,
       tournamentState: isInTournament ? state.tournamentState : null,
     })
+    leaveFinishedScenario(get())
   },
 
   setError: (error: ErrorState) => {

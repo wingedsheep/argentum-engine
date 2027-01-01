@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { playerToken } from '@/store/playerToken'
 import { useGameStore, type TournamentState } from '@/store/gameStore.ts'
 import type { SealedCardInfo } from '@/types'
 import { getCardImageUrl } from '@/utils/cardImages.ts'
@@ -124,7 +125,7 @@ export function TournamentOverlay({
   }, [isSpectator, isWaitingForReady, tournamentState.nextRoundHasBye, isPlayerReady, tournamentState.currentRound, readyForNextRound])
 
   const fetchTournamentGames = useCallback(async (): Promise<GameSummary[]> => {
-    const token = localStorage.getItem('argentum-token')
+    const token = playerToken()
     if (!token) throw new Error('No player token')
     const res = await fetch(`/api/replays/tournament/${tournamentState.lobbyId}`, {
       headers: { 'X-Player-Token': token },
@@ -134,7 +135,7 @@ export function TournamentOverlay({
   }, [tournamentState.lobbyId])
 
   const fetchTournamentReplay = useCallback(async (gameId: string): Promise<ReplayData> => {
-    const token = localStorage.getItem('argentum-token')
+    const token = playerToken()
     if (!token) throw new Error('No player token')
     const res = await fetch(`/api/replays/${gameId}?lobbyId=${tournamentState.lobbyId}`, {
       headers: { 'X-Player-Token': token },

@@ -1,6 +1,8 @@
 /**
  * Handlers for connection and reconnection messages.
  */
+import { rememberPlayerToken, scenarioToken } from '../../playerToken'
+import { leaveFinishedScenario } from '../leaveFinishedScenario'
 import type { MessageHandlers } from '@/network/messageHandlers.ts'
 import { entityId, createJoinLobbyMessage, createSpectateGameMessage, createSetTriggerOrderingMessage } from '@/types'
 import { getPreferences } from '@/store/preferencesStore'
@@ -35,7 +37,7 @@ type ConnectionHandlerKeys =
 
 export function createConnectionHandlers(set: SetState, get: GetState): Pick<MessageHandlers, ConnectionHandlerKeys> {
   function confirmConnection(token: string) {
-    localStorage.setItem('argentum-token', token)
+    rememberPlayerToken(token)
     endServerRestart(set, get)
     if (get().lastError?.source === 'websocket') get().clearError()
   }
@@ -53,6 +55,12 @@ export function createConnectionHandlers(set: SetState, get: GetState): Pick<Mes
 
   return {
     onConnected: (msg) => {
+      // A player the server doesn't know: the scenario behind this tab's link is long gone.
+      if (scenarioToken()) {
+        set(CLEARED_GAME)
+        get().leaveScenario()
+        return
+      }
       confirmConnection(msg.token)
       // A plain Connected (not Reconnected) after an auto-reconnect means the server has
       // no memory of this identity (e.g. it restarted while the tab was backgrounded) —
@@ -183,6 +191,7 @@ export function createConnectionHandlers(set: SetState, get: GetState): Pick<Mes
           deadline: game.secondsToOpen != null ? now + game.secondsToOpen * 1000 : null,
         })),
       })
+      leaveFinishedScenario(get())
     },
 
     onGameOpened: (msg) => {
