@@ -257,10 +257,6 @@ class PlayLandHandler(
             ZoneKey(action.playerId, fromZone)
         }
         newState = newState.removeFromZone(sourceZoneKey, action.cardId)
-        if (fromZone == Zone.GRAVEYARD) {
-            newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
-                .recordLeftGraveyard(newState, action.cardId, sourceZoneKey.ownerId, printedCardComponent)
-        }
 
         // A land played from a face-down exile enters face up as the real land, never as a face-down
         // 2/2. Black Cat, Cunning Thief exiles cards face down (HIDDEN) and lets you play them; lands
@@ -418,6 +414,11 @@ class PlayLandHandler(
                     ).destinationZone
             }
         }
+        // A land that stays in the graveyard, its price unpaid, never left it.
+        if (fromZone == Zone.GRAVEYARD && destination != Zone.GRAVEYARD) {
+            newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
+                .recordLeftGraveyard(newState, action.cardId, sourceZoneKey.ownerId, printedCardComponent)
+        }
         if (destination != Zone.BATTLEFIELD) {
             val ownerId = printedCardComponent.ownerId ?: action.playerId
             newState = spendPlayAllowances(state, newState, action, fromZone)
@@ -429,6 +430,8 @@ class PlayLandHandler(
                 .updateEntity(action.playerId) { c ->
                     c.with((c.get<LandDropsComponent>() ?: LandDropsComponent()).use())
                 }
+            newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
+                .recordArrival(newState, action.cardId, ownerId, fromZone, destination, cardRegistry)
             val redirectedEvent = com.wingedsheep.engine.core.ZoneChangeEvent(
                 action.cardId,
                 newState.getEntity(action.cardId)?.get<CardComponent>()?.name ?: printedCardComponent.name,

@@ -146,7 +146,7 @@ class SpellCounterer(
         newState = com.wingedsheep.engine.mechanics.SplitSpellCasts.end(newState, spellId)
         newState = restoreDfcFrontFace(newState, cardRegistry, spellId)
         newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
-            .recordSpellArrival(newState, spellId, ownerId, destZone, cardRegistry)
+            .recordArrival(newState, spellId, ownerId, Zone.STACK, destZone, cardRegistry)
         newState = newState.updateEntity(spellId) { c ->
             c.without<SpellOnStackComponent>()
                 .without<TextReplacementComponent>()
@@ -359,7 +359,7 @@ class SpellCounterer(
         newState = com.wingedsheep.engine.mechanics.SplitSpellCasts.end(newState, spellId)
         newState = restoreDfcFrontFace(newState, cardRegistry, spellId)
         newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
-            .recordSpellArrival(newState, spellId, ownerId, destZone, cardRegistry)
+            .recordArrival(newState, spellId, ownerId, Zone.STACK, destZone, cardRegistry)
         newState = newState.updateEntity(spellId) { c ->
             c.without<SpellOnStackComponent>()
                 .without<TextReplacementComponent>()
@@ -436,7 +436,7 @@ class SpellCounterer(
         newState = com.wingedsheep.engine.mechanics.SplitSpellCasts.end(newState, spellId)
         newState = restoreDfcFrontFace(newState, cardRegistry, spellId)
         newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
-            .recordSpellArrival(newState, spellId, ownerId, Zone.EXILE, cardRegistry)
+            .recordArrival(newState, spellId, ownerId, Zone.STACK, Zone.EXILE, cardRegistry)
 
         // Remove stack components and optionally grant the counter's controller a free recast
         // (Kheru Spellsnatcher).
@@ -528,7 +528,7 @@ class SpellCounterer(
         newState = com.wingedsheep.engine.mechanics.SplitSpellCasts.end(newState, spellId)
         newState = restoreDfcFrontFace(newState, cardRegistry, spellId)
         newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
-            .recordSpellArrival(newState, spellId, ownerId, Zone.EXILE, cardRegistry)
+            .recordArrival(newState, spellId, ownerId, Zone.STACK, Zone.EXILE, cardRegistry)
         newState = newState.updateEntity(spellId) { c ->
             c.without<SpellOnStackComponent>()
                 .without<TextReplacementComponent>()
@@ -695,7 +695,7 @@ class SpellCounterer(
         newState = com.wingedsheep.engine.mechanics.SplitSpellCasts.end(newState, spellId)
         newState = restoreDfcFrontFace(newState, cardRegistry, spellId)
         newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
-            .recordSpellArrival(newState, spellId, ownerId, Zone.EXILE, cardRegistry)
+            .recordArrival(newState, spellId, ownerId, Zone.STACK, Zone.EXILE, cardRegistry)
         newState = newState.updateEntity(spellId) { c ->
             c.without<SpellOnStackComponent>()
                 .without<TextReplacementComponent>()

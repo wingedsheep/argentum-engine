@@ -169,7 +169,7 @@ internal class PermanentSpellResolver(
             oldObject = state.objectRef(spellId), newObject = newState.objectRef(spellId)
         )
         newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
-            .recordSpellArrival(newState, spellId, ownerId, destZone, cardRegistry)
+            .recordArrival(newState, spellId, ownerId, Zone.STACK, destZone, cardRegistry)
         if (destZone == Zone.EXILE && redirect.linkSourceId != null) {
             newState = com.wingedsheep.engine.handlers.effects.ZoneMovementUtils
                 .linkExiledToSource(newState, spellId, redirect.linkSourceId)

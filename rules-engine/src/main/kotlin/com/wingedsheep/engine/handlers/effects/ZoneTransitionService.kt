@@ -41,6 +41,7 @@ import com.wingedsheep.engine.state.components.identity.MorphDataComponent
 import com.wingedsheep.engine.state.components.identity.PlayWithFixedAlternativeManaCostComponent
 import com.wingedsheep.engine.state.components.identity.PutIntoGraveyardThisTurnComponent
 import com.wingedsheep.engine.state.components.identity.RevealedToComponent
+import com.wingedsheep.engine.state.components.identity.isCopyOfSpell
 import com.wingedsheep.engine.state.components.identity.TextReplacementComponent
 import com.wingedsheep.engine.state.components.identity.TokenComponent
 import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
@@ -2475,26 +2476,27 @@ class ZoneTransitionService(
          * Cleared per-player at the start of each turn by `TurnManager`.
          */
         /**
-         * What is remembered of a spell the stack itself just put into its owner's graveyard or exile
-         * (resolved, countered, fizzled or exiled); nothing for any other [zone]. A copy of a spell
+         * What is remembered of a card just put into its owner's graveyard or exile without
+         * [moveToZone]: a spell the stack is done with (resolved, countered, fizzled or exiled), and a
+         * land that was played but can't enter. Nothing for any other [toZone]. A copy of a spell
          * isn't a card (CR 707.10) and is skipped; the state-based sweep removes it. Call it after the
          * cast-mode `end` hooks (bestow, prototype, split), so the card is recorded with its own
          * characteristics.
          */
-        fun recordSpellArrival(
+        fun recordArrival(
             state: GameState,
-            spellId: EntityId,
+            cardId: EntityId,
             ownerId: EntityId,
-            zone: Zone,
+            fromZone: Zone,
+            toZone: Zone,
             cardRegistry: CardRegistry,
         ): GameState {
-            val container = state.getEntity(spellId) ?: return state
-            val copy = container.get<com.wingedsheep.engine.state.components.identity.CopyOfComponent>()
-            if (copy != null && copy.originalCardComponent == null) return state
+            val container = state.getEntity(cardId) ?: return state
+            if (container.isCopyOfSpell()) return state
             val card = container.get<CardComponent>() ?: return state
-            return when (zone) {
-                Zone.GRAVEYARD -> recordGraveyardArrival(state, spellId, ownerId, Zone.STACK, card, isToken = false)
-                Zone.EXILE -> recordCardExiled(state, card, ownerId, Zone.STACK, cardRegistry)
+            return when (toZone) {
+                Zone.GRAVEYARD -> recordGraveyardArrival(state, cardId, ownerId, fromZone, card, isToken = false)
+                Zone.EXILE -> recordCardExiled(state, card, ownerId, fromZone, cardRegistry)
                 else -> state
             }
         }

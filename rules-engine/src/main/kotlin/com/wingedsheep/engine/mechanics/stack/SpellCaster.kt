@@ -24,6 +24,7 @@ import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.HasMorphAbilityComponent
 import com.wingedsheep.engine.state.components.identity.PlayWithoutPayingCostComponent
 import com.wingedsheep.engine.state.components.identity.RevealedToComponent
+import com.wingedsheep.engine.state.components.identity.isCopyOfSpell
 import com.wingedsheep.engine.state.components.stack.*
 import com.wingedsheep.engine.state.nameVisibleToAll
 import com.wingedsheep.engine.state.permissions.spendCappedMayPlayFor
@@ -855,7 +856,11 @@ internal class SpellCaster(
                     grantedStaticAbilities = state.grantedStaticAbilities
                         .filter { it.entityId != cardId }
                 )
-            val card = state.getEntity(cardId)?.get<CardComponent>() ?: return removed
+            // A copy of a card isn't a card. The card itself counts as what it was there: a creature
+            // card, though it is cast for its bestow cost.
+            if (state.getEntity(cardId)?.isCopyOfSpell() == true) return removed
+            val card = com.wingedsheep.engine.mechanics.CastCharacteristics.end(state, cardId)
+                .getEntity(cardId)?.get<CardComponent>() ?: return removed
             return com.wingedsheep.engine.handlers.effects.ZoneTransitionService
                 .recordLeftGraveyard(removed, cardId, graveyardZone.ownerId, card)
         }

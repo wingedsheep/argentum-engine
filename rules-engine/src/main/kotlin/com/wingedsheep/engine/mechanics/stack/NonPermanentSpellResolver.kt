@@ -426,7 +426,7 @@ internal class NonPermanentSpellResolver(
         newState = restoreDfcFrontFace(newState, cardRegistry, spellId)
         newState = com.wingedsheep.engine.mechanics.SplitSpellCasts.end(newState, spellId)
         newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
-            .recordSpellArrival(newState, spellId, ownerId, destinationZone, cardRegistry)
+            .recordArrival(newState, spellId, ownerId, Zone.STACK, destinationZone, cardRegistry)
         val destinationObject = newState.objectRef(spellId)
         newState = applyOwnDestinationRiders(
             state, newState, spellId, spellComponent, cardComponent, ownerId, resolvedScript, destinationZone,
@@ -1005,7 +1005,7 @@ internal class NonPermanentSpellResolver(
         // zone [returnDfcFace] is built to flip-and-return from.
         working = working.addToZone(ZoneKey(ownerId, Zone.EXILE), spellId)
         working = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
-            .recordSpellArrival(working, spellId, ownerId, Zone.EXILE, cardRegistry)
+            .recordArrival(working, spellId, ownerId, Zone.STACK, Zone.EXILE, cardRegistry)
 
         // A DFC spell on the stack carries no DoubleFacedComponent yet (it's stamped on ETB); add
         // one on its front face so returnDfcFace can flip it to the back face.

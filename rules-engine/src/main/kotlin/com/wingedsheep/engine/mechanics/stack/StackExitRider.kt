@@ -73,7 +73,7 @@ object StackExitRider {
         }
         newState = newState.addToZone(ZoneKey(ownerId, zone), spellId)
         newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
-            .recordSpellArrival(newState, spellId, ownerId, zone, cardRegistry)
+            .recordArrival(newState, spellId, ownerId, Zone.STACK, zone, cardRegistry)
         return newState to ZoneChangeEvent(
             spellId, name, Zone.STACK, zone, ownerId,
             oldObject = state.objectRef(spellId),

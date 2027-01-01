@@ -224,7 +224,7 @@ internal class SpellResolver(
         newState = com.wingedsheep.engine.mechanics.PrototypeCasts.end(newState, spellId)
         newState = com.wingedsheep.engine.mechanics.SplitSpellCasts.end(newState, spellId)
         newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
-            .recordSpellArrival(newState, spellId, ownerId, destZone, cardRegistry)
+            .recordArrival(newState, spellId, ownerId, Zone.STACK, destZone, cardRegistry)
         val destinationObject = newState.objectRef(spellId)
         // A card-intrinsic redirect into the library shuffles the card in (Progenitus).
         val shuffledIn = fizzleRedirect.libraryPlacementFor(destZone) ==

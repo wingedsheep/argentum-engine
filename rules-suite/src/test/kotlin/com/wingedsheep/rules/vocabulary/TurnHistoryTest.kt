@@ -227,6 +227,27 @@ class TurnHistoryTest : RulesTest({
             you.controls(static(MayPlayLandsFromGraveyard))
             you.plays(you.hasInGraveyard(land()))
         }
+        val costlyLand = land { replacementEffect(EntersOnlyIfPaid(cost = Costs.pay.Sacrifice(creatures), paymentOptional = false)) }
+        tallies("a land played from the graveyard that stays there, its price unpaid", TurnTracker.CARDS_LEFT_GRAVEYARD to 0, TurnTracker.CARDS_PUT_INTO_GRAVEYARD to 0) {
+            you.controls(static(MayPlayLandsFromGraveyard))
+            you.plays(you.hasInGraveyard(costlyLand))
+        }
+        tallies("a land put into the graveyard instead, its price unpaid", TurnTracker.CARDS_PUT_INTO_GRAVEYARD to 1) { you.plays(you.holds(costlyLand)) }
+        tallies("a land exiled instead, its price unpaid", TurnTracker.CARDS_PUT_INTO_EXILE to 1, TurnTracker.CARDS_PUT_INTO_GRAVEYARD to 0) {
+            you.controls(replacing(RedirectZoneChange(Zone.EXILE, EventPattern.ZoneChangeEvent(Filter.Any, to = Zone.GRAVEYARD))))
+            you.plays(you.holds(costlyLand))
+        }
+        tallies("a creature card cast from the graveyard as an Aura", TurnTracker.CREATURE_CARDS_LEFT_GRAVEYARD to 1) {
+            you.controls(static(MayCastFromGraveyard(Filter.Any)))
+            val nymph = you.hasInGraveyard(creature(2, 2, cost = "{5}", type = "Enchantment Creature — Nymph") { keywordAbility(KeywordAbility.bestow("{1}")) })
+            you.casts(nymph, you.controls(bear), paying = "{1}", with = via(AlternativeCostType.BESTOW))
+        }
+        tallies("a copy cast of a card that stays in the graveyard", TurnTracker.CARDS_LEFT_GRAVEYARD to 0) {
+            val card = you.hasInGraveyard(instant("{4}") { effect = gainLife() })
+            you.does(card) { Effects.Pipeline { run(Effects.CastFromCollectionWithoutPayingCost(copyCard(it))) } }
+            resolve()
+            you.life shouldBe 21
+        }
         tallies("cards plotted, foretold and suspended, and a spell exiled from the stack", TurnTracker.CARDS_PUT_INTO_EXILE to 4, TurnTracker.CARDS_LEFT_GRAVEYARD to 0) {
             fun holding(ability: KeywordAbility) = you.holds(creature(2, 2, cost = "{4}") { keywordAbility(ability) })
             val (plotted, foretold, suspended) = Triple(holding(KeywordAbility.plot("{1}")), holding(KeywordAbility.foretell("{1}")), holding(KeywordAbility.suspend("{1}", 3)))
