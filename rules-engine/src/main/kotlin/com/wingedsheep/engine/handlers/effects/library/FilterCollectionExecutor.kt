@@ -13,6 +13,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.LastKnownPermanentComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.view.Visibility
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CollectionFilter
@@ -68,15 +69,19 @@ class FilterCollectionExecutor(
         }
 
         // How many cards each half holds is hidden when hidden cards decided the input, or when this
-        // step read a card some player can't see (#5535). Zone, owner and position are public, and a
-        // card with undefined characteristics is never read. See [HiddenPools].
+        // step read a card some player can't see (#5535). Zone, owner and position are public, a
+        // face-down permanent is read by its public face-down characteristics (CR 708.2), and a card
+        // with undefined characteristics is never read. See [HiddenPools].
         val stored = context.pipeline.storedCollections
         val readsCards = readsCharacteristics || undefinedFilter != effect.filter
         val excludedPool = (effect.collectionFilter as? CollectionFilter.ExcludeOtherCollection)?.otherCollectionName
         val deciders = buildSet {
             addAll(HiddenPools.deciders(stored, effect.from))
             if (excludedPool != null) addAll(HiddenPools.deciders(stored, excludedPool))
-            if (readsCards) addAll(HiddenPools.hiddenOwners(state, cards.filterNot { it in unknown }, visibility, stored))
+            if (readsCards) {
+                val read = cards.filter { it !in unknown && state.logicalZone(it)?.zoneType != Zone.BATTLEFIELD }
+                addAll(HiddenPools.hiddenOwners(state, read, visibility, stored))
+            }
         }.toList()
         updatedCollections += HiddenPools.marks(listOfNotNull(effect.storeMatching, storeNonMatching), deciders, stored)
 

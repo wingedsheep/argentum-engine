@@ -60,6 +60,14 @@ class SphinxAmbassadorScenarioTest : FunSpec({
             .error shouldBe null
     }
 
+    /** Only the searcher knows the card, so the offer is made whether or not it qualifies. */
+    fun GameTestDriver.offersNothing() {
+        val offer = state.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>()
+        offer.playerId shouldBe player1
+        offer.options shouldBe emptyList()
+        submitDecision(player1, CardsSelectedResponse(offer.id, emptyList())).error shouldBe null
+    }
+
     test("a creature card that escapes the name may be put onto the battlefield under your control") {
         val d = driver()
         val sphinx = d.putCreatureOnBattlefield(d.player1, "Sphinx Ambassador")
@@ -109,6 +117,7 @@ class SphinxAmbassadorScenarioTest : FunSpec({
         d.search(giant)
         d.name("Hill Giant")
 
+        d.offersNothing()
         d.state.pendingDecision shouldBe null
         d.state.getBattlefield() shouldNotContain giant
         d.state.getLibrary(d.player2) shouldContain giant
@@ -124,6 +133,7 @@ class SphinxAmbassadorScenarioTest : FunSpec({
         d.search(plains)
         d.name("Grizzly Bears")
 
+        d.offersNothing()
         d.state.pendingDecision shouldBe null
         d.state.getBattlefield() shouldNotContain plains
         d.state.getLibrary(d.player2) shouldContain plains

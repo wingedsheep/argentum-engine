@@ -443,6 +443,8 @@ class CollectionTest : RulesTest({
             asked { filter(gather(Zone.GRAVEYARD), planeswalkers) } shouldBe false
             asked { filter(gather(Zone.HAND), Filter.Any.currentlyIn(Zone.GRAVEYARD)) } shouldBe false
             asked { filter(gather(top, revealed = true), planeswalkers) } shouldBe false
+            you.does(opponent.controls(creature(1, 1))) { Effects.TurnFaceDown(it) }
+            asked { filter(gather(Filter.Creature), planeswalkers) } shouldBe false
         }
         fact("only what this very permanent exiled can be its target") {
             val sage = you.controls(artifact {
