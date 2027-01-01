@@ -4,7 +4,6 @@ import com.wingedsheep.engine.core.ChooseOptionDecision
 import com.wingedsheep.engine.core.DecisionContext
 import com.wingedsheep.engine.core.DecisionPhase
 import com.wingedsheep.engine.core.GameEvent
-import com.wingedsheep.engine.core.LifeChangeReason
 import com.wingedsheep.engine.core.RedistributeLifeTotalsContinuation
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
@@ -179,18 +178,8 @@ object LifeRedistribution {
         var newState = state
         val events = mutableListOf<GameEvent>()
         progress.players.forEachIndexed { i, playerId ->
-            val from = progress.originalTotals[i]
-            val to = progress.assigned[i]
-            val (next, event) = when {
-                to > from -> DamageUtils.gainLife(newState, playerId, to - from, progress.effectContext.causeControllerId, predicateEvaluator = predicateEvaluator)
-                to < from -> DamageUtils.loseLife(
-                    newState, playerId, from - to,
-                    reason = LifeChangeReason.LIFE_LOSS,
-                    applyLifeLossModification = true,
-                    predicateEvaluator = predicateEvaluator,
-                )
-                else -> newState to null
-            }
+            val (next, event) = DamageUtils.moveLifeTotalTo(
+                newState, playerId, progress.assigned[i], progress.effectContext.causeControllerId, predicateEvaluator)
             newState = next
             if (event != null) events.add(event)
         }

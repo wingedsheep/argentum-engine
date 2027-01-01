@@ -55,7 +55,8 @@ object LifePaymentService {
 
         exileFromLibraryInstead(zones, state, payerId, amount)?.let { return it }
 
-        val (newState, event) = DamageUtils.loseLife(state, payerId, amount, LifeChangeReason.PAYMENT, predicateEvaluator = zones.predicateEvaluator)
+        val (newState, event) = DamageUtils.loseLife(state, payerId, amount, LifeChangeReason.PAYMENT,
+            applyLifeLossModification = true, predicateEvaluator = zones.predicateEvaluator)
         return newState to listOfNotNull(event)
     }
 

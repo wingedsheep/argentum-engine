@@ -545,6 +545,8 @@ class PlayerReplacementTest : RulesTest({
         life("gain something else", ReplaceLifeGainWith(Effects.LoseLife(1, EffectTarget.Controller)), gainLife(2), life = 19)
         life("not be set higher, when they gain none", PreventLifeGain(), Effects.SetLifeTotal(30, EffectTarget.Controller), life = 20)
         life("lose twice as much", ModifyLifeLoss(2), Effects.LoseLife(2, EffectTarget.Controller), life = 16)
+        life("lose twice as much, when they pay it", ModifyLifeLoss(2), Effects.PayLife(2), life = 16)
+        life("lose twice as much, when it's set lower", ModifyLifeLoss(2), Effects.SetLifeTotal(15, EffectTarget.Controller), life = 10)
         fact("gain what radiation would take") {
             you.controls(replacing(GainLifeInsteadOfLosingLife(LifeLossOrigin.RADIATION)))
             opponent.does(you) { Effects.AddCounters(CounterType.RAD, 1, it) }
@@ -670,6 +672,26 @@ class PlayerReplacementTest : RulesTest({
             opponent.does(gainLife())
             you.does(opponent) { Effects.ExchangeLifeTotals(target = it) }
             listOf(you.life, opponent.life) shouldBe listOf(10, 10)
+        }
+        fun Game.exchangesWithToughness(toughness: Int): Pair<Int, Int?> {
+            val tree = you.controls(creature(0, toughness) {
+                activatedAbility { cost = Costs.Free; effect = Effects.ExchangeLifeAndStat(stat = CreatureStat.TOUGHNESS) }
+            })
+            you.activates(tree)
+            resolve()
+            return you.life to tree.toughness
+        }
+        rule("701.12g", "lost twice over, when exchanged for a lower toughness") {
+            you.controls(replacing(ModifyLifeLoss(2)))
+            exchangesWithToughness(13) shouldBe (6 to 20)
+        }
+        rule("119.7", "not exchanged for a higher toughness, when it can't be gained") {
+            you.controls(replacing(PreventLifeGain()))
+            exchangesWithToughness(25) shouldBe (20 to 25)
+        }
+        rule("119.8", "not exchanged for a lower toughness, when it can't be lost") {
+            you.controls(static(PlayersCantLoseLife()))
+            exchangesWithToughness(13) shouldBe (20 to 13)
         }
         rule("616.1", "from a lifelink spell too, in the order its controller picks") {
             you.controls(replacing(ModifyLifeGain(multiplier = 2)))
