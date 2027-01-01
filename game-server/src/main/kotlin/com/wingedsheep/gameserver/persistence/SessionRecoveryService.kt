@@ -106,7 +106,7 @@ class SessionRecoveryService(
 
     /**
      * Register a player identity if one doesn't already exist with that token.
-     * If the token already exists, merge any additional context (lobbyId, spectatingGameId)
+     * If the token already exists, merge any additional context (games, lobbyId, spectatingGameId)
      * from the new identity into the existing one. This handles the case where
      * game session recovery and lobby recovery each provide partial state.
      *
@@ -131,17 +131,15 @@ class SessionRecoveryService(
             if (identity.currentLobbyId != null && existing.currentLobbyId == null) {
                 existing.currentLobbyId = identity.currentLobbyId
             }
-            if (identity.currentGameSessionId != null && existing.currentGameSessionId == null) {
-                existing.currentGameSessionId = identity.currentGameSessionId
-            }
+            identity.gameSessionIds.forEach(existing::joinGame)
             if (identity.currentSpectatingGameId != null && existing.currentSpectatingGameId == null) {
                 existing.currentSpectatingGameId = identity.currentSpectatingGameId
             }
             logger.info(
-                "Merged player identity: {} ({}) — game={}, lobby={}, spectating={}",
+                "Merged player identity: {} ({}) — games={}, lobby={}, spectating={}",
                 existing.playerName,
                 existing.playerId.value,
-                existing.currentGameSessionId,
+                existing.gameSessionIds,
                 existing.currentLobbyId,
                 existing.currentSpectatingGameId
             )

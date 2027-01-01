@@ -37,7 +37,9 @@ class EmoteService(
 
     fun handle(session: WebSocketSession, message: ClientMessage.SendEmote) {
         val identity = sessionRegistry.getIdentityByWsId(session.id) ?: return
-        val game = identity.currentGameSessionId?.let { gameRepository.findById(it) } ?: return
+        // The game this tab is showing: a player can have others open elsewhere.
+        val game = sessionRegistry.getPlayerSession(session.id)?.currentGameSessionId
+            ?.let { gameRepository.findById(it) } ?: return
         if (game.isGameOver()) return
         if (game.getPlayers().none { it.playerId == identity.playerId }) return
         if (!allow(identity.playerId, System.currentTimeMillis())) return

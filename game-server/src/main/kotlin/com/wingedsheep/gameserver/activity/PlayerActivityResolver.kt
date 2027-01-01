@@ -73,7 +73,8 @@ class PlayerActivityResolver(
     }
 
     private fun gameActivity(identity: PlayerIdentity): Activity? {
-        val session = identity.currentGameSessionId?.let { gameRepository.findById(it) } ?: return null
+        val session = identity.gameSessionIds.mapNotNull { gameRepository.findById(it) }
+            .lastOrNull { !it.isGameOver() } ?: return null
         val snapshot = session.adminSnapshot()
         if (snapshot.gameOver) return null
         val others = snapshot.seats.filter { it.name != identity.playerName }

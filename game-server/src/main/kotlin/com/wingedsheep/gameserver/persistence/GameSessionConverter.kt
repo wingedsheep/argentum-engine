@@ -110,7 +110,7 @@ fun restoreGameSession(
             isAi = info.isAi,
             aiModelOverride = info.aiModelOverride
         ).also {
-            it.currentGameSessionId = persistent.sessionId
+            it.joinGame(persistent.sessionId)
             it.currentLobbyId = persistent.lobbyId
         }
     }

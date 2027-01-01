@@ -399,6 +399,7 @@ class LobbyHandler(
             sender.sendError(session, ErrorCode.NOT_CONNECTED, "Not connected")
             return
         }
+        if (gamePlayHandler.seats.refuseAtGameLimit(session)) return
 
         if (message.setCodes.isEmpty()) {
             sender.sendError(session, ErrorCode.INVALID_ACTION, "At least one set code is required")
@@ -462,6 +463,7 @@ class LobbyHandler(
             sender.sendError(session, ErrorCode.GAME_FULL, "Sealed game is full")
             return
         }
+        if (gamePlayHandler.seats.refuseAtGameLimit(session)) return
 
         sealedSession.addPlayer(playerSession)
 
@@ -645,7 +647,7 @@ class LobbyHandler(
             val token = sessionRegistry.getTokenByWsId(playerState.session.webSocketSession.id)
             if (token != null) {
                 gameSession.setPlayerPersistenceInfo(playerId, playerState.session.playerName, token)
-                sessionRegistry.getIdentityByToken(token)?.currentGameSessionId = gameSession.sessionId
+                sessionRegistry.getIdentityByToken(token)?.joinGame(gameSession.sessionId)
             }
         }
 
@@ -701,6 +703,7 @@ class LobbyHandler(
             sender.sendError(session, ErrorCode.NOT_CONNECTED, "Not connected")
             return
         }
+        if (gamePlayHandler.seats.refuseAtGameLimit(session)) return
 
         // Validate all set codes. Random-set placeholders (RANDOM_SET_CODE) are deferred — they're
         // kept in the selection as-is and rolled to a concrete set at start (see resolveRandomSets).
@@ -887,6 +890,7 @@ class LobbyHandler(
             sender.sendError(session, ErrorCode.GAME_FULL, "Lobby is full")
             return
         }
+        if (gamePlayHandler.seats.refuseAtGameLimit(session)) return
 
         // Leave current lobby if in one
         leaveCurrentLobbyIfPresent(identity)
@@ -1090,9 +1094,9 @@ class LobbyHandler(
             activeMatch != null -> {
                 val (matchRound, activePlayerMatch) = activeMatch
                 val gs = gameRepository.findById(activePlayerMatch.gameSessionId!!)
-                if (gs != null && gs.isStarted && !gs.isGameOver() && playerSession != null) {
-                    identity.currentGameSessionId = activePlayerMatch.gameSessionId
-                    playerSession.currentGameSessionId = activePlayerMatch.gameSessionId
+                if (gs != null && gs.isStarted && !gs.isGameOver() && playerSession != null &&
+                    !gamePlayHandler.seats.isOpenInAnotherTab(gs, identity, session)
+                ) {
                     val opponentId = if (activePlayerMatch.player1Id == identity.playerId) activePlayerMatch.player2Id else activePlayerMatch.player1Id
                     val opponentName = lobby.players[opponentId]?.identity?.playerName ?: "Unknown"
                     sender.send(session, ServerMessage.TournamentMatchStarting(
@@ -1101,26 +1105,8 @@ class LobbyHandler(
                         gameSessionId = activePlayerMatch.gameSessionId!!,
                         opponentName = opponentName
                     ))
-                    // Reseat in place — un-seating first would drop the submitted deck and sideboard,
-                    // blanking this seat's deck in match history and breaking sideboarding.
-                    gs.associatePlayer(playerSession)
-                    when {
-                        gs.isAwaitingBottomCards(identity.playerId) -> {
-                            gs.getChooseBottomCardsMessage(identity.playerId)?.let { sender.send(session, it) }
-                        }
-                        gs.isMulliganPhase && !gs.hasMulliganComplete(identity.playerId) -> {
-                            val decision = gs.getMulliganDecision(identity.playerId)
-                            sender.send(session, decision)
-                        }
-                        gs.isMulliganPhase -> {
-                            sender.send(session, ServerMessage.WaitingForOpponentMulligan)
-                        }
-                        else -> {
-                            // Clear delta cache so reconnecting player gets full state
-                            gs.clearLastSentState(identity.playerId)
-                            gamePlayHandler.broadcastStateUpdate(gs, emptyList())
-                        }
-                    }
+                    gamePlayHandler.seats.open(session, identity, playerSession, gs)
+                    gamePlayHandler.seats.resume(session, identity, gs)
                 }
             }
 

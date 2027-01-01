@@ -36,62 +36,40 @@ connections; each connection is bound to one context (a game id) derived from th
 
 ---
 
-## Phase 1 — Server: multi-connection identity (highest risk)
-`PlayerIdentity` (`session/PlayerIdentity.kt`):
-- Replace `webSocketSession: WebSocketSession?` with
-  `connections: ConcurrentHashMap<String /*connectionId*/, Connection>` where
-  `Connection(connectionId, ws, boundGameId: String?)`.
-- `isConnected = isAi || connections.values.any { it.ws.isOpen }`.
-- Replace scalar `currentGameSessionId` with derivation from connections (or keep an
-  `activeGameSessionIds: MutableSet<String>` maintained on game start/over for the home list).
-- Keep `toPlayerSession()` working (used by GameSession/SealedSession) — build from the relevant
-  connection's socket.
+## Phases 1–4 — Server: shipped
 
-`SessionRegistry`:
-- `register`/`mapWsToToken` already keyed by wsId — keep. Add helper to add a connection to an
-  identity without evicting siblings. Keep `removeOldWsMapping` but scope it to a single connectionId,
-  not "every wsId for this token."
+What was built differs from the sketch above in one way: tabs are not all alike. A player has one
+*home* tab, which follows their lobby, tournament, draft and matchmaking, and any number of *game*
+tabs, each showing one game.
 
-`ClientMessage.Connect`: add `connectionId: String?` and `viewContext` (gameId/lobbyId from URL, optional).
-
-`handleConnect` / `handleReconnect` (`ConnectionHandler.kt`):
-- If identity exists AND `connectionId` matches an existing connection → reconnect *that* connection
-  (swap socket, resume its bound game). **Do not** send `SessionReplaced` to sibling connections.
-- If identity exists but `connectionId` is new → add a new connection; bind to `viewContext`; leave
-  siblings alone.
-- Only send `SessionReplaced` when the *same* connectionId reconnects on a different live socket
-  (true single-tab takeover) — or drop the concept entirely for the multi-game case.
-
-## Phase 2 — Server: URL-driven game binding
-- New `ClientMessage.ViewGame(gameSessionId)` (or fold into Connect's `viewContext`): bind this
-  connection to a game.
-  - Validate `identity.playerId` is a seat in that `GameSession` (or a permitted spectator).
-  - Set the registry `PlayerSession(ws.id).currentGameSessionId = gameSessionId` (inbound routing).
-  - `gameSession.associatePlayer(thisTabsPlayerSession)` so outbound broadcasts reach *this* socket.
-  - Send full state (clear delta cache for this player) like the existing reconnect-to-game path
-    (`ConnectionHandler.kt:226-275`).
-- This replaces auto-resume-from-scalar with explicit, validated, link-driven binding.
-
-## Phase 3 — Server: fan-out fixes for identity-level broadcasts
-Audit every `identity.webSocketSession` send site and fan out to all of the identity's open
-connections (or the subset bound to the relevant lobby):
-- `broadcastOnlinePlayersCount`, tournament reconnect/disconnect broadcasts, lobby updates
-  (`ConnectionHandler.kt:95-104, 124-131, 337-344, 524-531, 619-624`), and similar in
-  `LobbyHandler`/`TournamentMatchHandler`.
-- Game-state broadcasts already go through `GameSession` sockets — leave as-is.
-
-## Phase 4 — Server: per-connection disconnect / auto-concede (delicate)
-Today disconnect is identity-level and may auto-concede the single game. Re-express per connection:
-- On socket close, find the connection's `boundGameId`. Remove that connection.
-- Only start the 2-min in-game auto-concede timer for that game if **no other open connection of this
-  identity is bound to that game**.
-- Online-count "offline" only when the identity has zero open connections.
-- Carefully port the existing stale-reconnect guards (`ConnectionHandler.kt:289-322`) to the
-  per-connection model. **This is the main correctness risk** — preserve every race guard.
+- **Identity.** `PlayerIdentity` tracks every open socket (`Tab(socket, connectionId)`), the home
+  one (`webSocketSession`), and the set of games the player sits in (`joinGame` / `leaveGame`), so
+  finishing one game never detaches the others.
+- **Seats.** `SeatConnections` is the only place that moves a socket between games. A tab shows at
+  most one game and a game is shown by at most one tab; opening it in a second tab moves it there
+  and the first gets `gameOpenedElsewhere`.
+- **Connecting.** `connect` carries `connectionId` (per tab) and `gameSessionId` (from the URL).
+  With a game id the tab shows that game and leaves the others alone. Without one it is the home
+  tab: it takes over from the previous home tab (`sessionReplaced`), unless that one is showing an
+  unfinished game, which stays open. A client that sends no `connectionId` behaves as before: one
+  connection, resumed into its current game.
+- **On a live socket.** `viewGame` switches a tab to another game (`gameOpened` /
+  `gameUnavailable`); `viewHome` makes it the home tab.
+- **Away seats.** A seat no tab is showing has 2 minutes before it concedes, and the table is told.
+  The timer belongs to the seat (`PlayerIdentity.awayTimers`), not the player, so closing one
+  game's tab leaves the others running.
+- **Starting a game** never takes over a tab that is showing an unfinished game. The seat starts
+  away, and every tab of that player gets `gameReady`.
+- **Limit.** A player can have 3 unfinished games at once (`game.max-games-per-player`). At the limit,
+  creating or joining a game or a lobby, a rematch and Play Again are refused with an `error`.
+  Tournament matches count, but always start.
+- **Account-level pushes** (online count, friends, messages, matchmaking, restart notice) go to
+  every open tab. Lobby, draft and tournament messages go to the home tab.
 
 ## Phase 5 — Client: deep-linkable game route + per-tab binding
 - Add route `/game/:gameSessionId` (`main.tsx`) → renders the existing GameBoard for that id.
-- Per-tab `connectionId`: generate once, store in `sessionStorage`; send on `Connect`.
+- Per-tab `connectionId`: generate once, store in `sessionStorage`; send on `Connect`. Duplicating a
+  tab copies `sessionStorage`, so a duplicate must get an id of its own or the two evict each other.
 - On `/game/:id` mount: ensure connected (shared `argentum-token`), send `ViewGame(id)`, set store
   `sessionId = id` from the URL (not from handlers).
 - Keep URL in sync (already done for tournaments, `App.tsx:102-113`).
@@ -118,12 +96,11 @@ Today disconnect is identity-level and may auto-concede the single game. Re-expr
 - Server: connection-model unit coverage where feasible (game-server is E2E-heavy).
 
 ## Risks / edge cases
-- **Disconnect/concede race rewrite (Phase 4)** — highest risk; many existing guards to preserve.
 - **Same game opened in two tabs** — `associatePlayer` is last-writer-wins for the live socket.
   v1: accept last-wins (or guard the route to one tab per game). Fanning out to a *set* of sockets
   per seat is a possible follow-up, not v1.
-- **Backward compat** — `Connect` without `connectionId` (old clients / dev-scenario links) must keep
-  working: synthesize a connectionId server-side and behave as today (single connection).
+- **Dev-scenario links** (`/?token=…`) rely on the server resuming the player's game. A client that
+  sends a `connectionId` has to open the game itself.
 - AI games (`AiWebSocketSession`) and spectating (`currentSpectatingGameId`, already separate) are
   unaffected.
 - Account/auth linking happens per identity, not per connection — unchanged.

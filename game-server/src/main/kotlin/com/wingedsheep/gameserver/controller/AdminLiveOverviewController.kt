@@ -167,7 +167,7 @@ class AdminLiveOverviewController(
 
         val identities = sessionRegistry.getAllIdentities()
         activityTracker.retainOnly(identities.mapTo(HashSet()) { it.token })
-        val online = identities.filter { !it.isAi && it.webSocketSession?.isOpen == true }
+        val online = identities.filter { !it.isAi && it.isConnected }
         val players = online.map { identity ->
             val p = activityResolver.resolve(identity)
             OnlinePlayerDto(

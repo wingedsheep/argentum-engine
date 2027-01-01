@@ -18,8 +18,7 @@ class UserSockets(
     fun send(userId: UUID, message: ServerMessage) {
         sessionRegistry.getAllIdentities().forEach { identity ->
             if (!identity.isAi && identity.userId == userId) {
-                val ws = identity.webSocketSession
-                if (ws != null && ws.isOpen) sender.send(ws, message)
+                identity.openSockets().forEach { sender.send(it, message) }
             }
         }
     }

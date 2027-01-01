@@ -14,6 +14,7 @@ import com.wingedsheep.gameserver.protocol.ServerMessage
 import com.wingedsheep.gameserver.repository.GameRepository
 import com.wingedsheep.gameserver.repository.LobbyRepository
 import com.wingedsheep.engine.limited.BoosterGenerator
+import com.wingedsheep.gameserver.session.GameSession
 import com.wingedsheep.gameserver.session.PlayerIdentity
 import com.wingedsheep.gameserver.session.PlayerSession
 import com.wingedsheep.gameserver.session.SessionRegistry
@@ -40,6 +41,7 @@ class ConnectionHandler(
     private val magicLinkService: ObjectProvider<MagicLinkService>,
     private val friendPresenceBroadcaster: ObjectProvider<FriendPresenceBroadcaster>,
     private val restartNotice: com.wingedsheep.gameserver.session.ServerRestartNotice,
+    private val seats: SeatConnections,
 ) {
     private val logger = LoggerFactory.getLogger(ConnectionHandler::class.java)
 
@@ -104,7 +106,7 @@ class ConnectionHandler(
                 linkAccount(existingIdentity, message.authToken)
                 // Refresh the IP — the player may be reconnecting from a different network.
                 clientIpOf(session)?.let { existingIdentity.clientIp = it }
-                handleReconnect(session, existingIdentity)
+                handleReconnect(session, existingIdentity, message)
                 return
             }
         }
@@ -127,7 +129,7 @@ class ConnectionHandler(
             avatar = identity.avatar,
         )
 
-        sessionRegistry.register(identity, session, playerSession)
+        sessionRegistry.register(identity, session, playerSession, message.connectionId)
 
         logger.info("Player connected: ${identity.playerName} (${playerId.value}), token: ${identity.token.take(8)}...")
         sender.send(session, ServerMessage.Connected(
@@ -136,23 +138,50 @@ class ConnectionHandler(
             aiEnabled = aiGameManager.isEnabled,
             availableSets = buildAvailableSetsList()
         ))
+        message.gameSessionId?.let { sender.send(session, ServerMessage.GameUnavailable(it)) }
         broadcastOnlinePlayersCount()
         broadcastFriendPresence(identity)
     }
 
     private fun broadcastOnlinePlayersCount() {
         val identities = sessionRegistry.getAllIdentities()
-        val count = identities.count { !it.isAi && it.webSocketSession?.isOpen == true }
+        val count = identities.count { !it.isAi && it.isConnected }
         val msg = ServerMessage.OnlinePlayersCount(count)
         identities.forEach { identity ->
-            if (identity.isAi) return@forEach
-            val ws = identity.webSocketSession
-            if (ws != null && ws.isOpen) sender.send(ws, msg)
+            if (!identity.isAi) identity.openSockets().forEach { sender.send(it, msg) }
         }
     }
 
-    private fun handleReconnect(session: WebSocketSession, identity: PlayerIdentity) {
+    /**
+     * A known player connects: a new tab, or one they already had that refreshed or lost its network.
+     *
+     * A tab opened for one of their games (its URL names it) just shows that game. Any other is the
+     * home tab, of which there is one: it takes over from the previous home tab, unless that one is
+     * showing an unfinished game, which stays open as a game tab.
+     */
+    private fun handleReconnect(session: WebSocketSession, identity: PlayerIdentity, message: ClientMessage.Connect) {
         logger.info("Player reconnecting: ${identity.playerName} (${identity.playerId.value})")
+
+        val requestedGame = message.gameSessionId?.let { seats.liveGame(identity, it) }
+        val replaced: List<WebSocketSession>
+        synchronized(identity.seatLock) {
+            val sameTab = identity.tabs().filter { message.connectionId != null && it.connectionId == message.connectionId }
+            sameTab.forEach { if (identity.webSocketSession?.id == it.socket.id) identity.webSocketSession = null }
+            // With no home tab open, the tab of a tournament match doubles as one, as it does for a
+            // player who never opens a second tab.
+            val takesHome = message.gameSessionId == null || requestedGame != null &&
+                identity.webSocketSession?.isOpen != true && isGameOfCurrentLobby(identity, requestedGame)
+            val previousHome = if (takesHome) takeHome(session, identity, keepGameTab = message.connectionId != null) else null
+            replaced = sameTab.map { it.socket } + listOfNotNull(previousHome)
+            replaced.forEach {
+                identity.removeTab(it.id)
+                sessionRegistry.removeByWsId(it.id)
+            }
+            identity.addTab(session, message.connectionId)
+            sessionRegistry.mapWsToToken(session.id, identity.token)
+            sessionRegistry.setPlayerSession(session.id, identity.toPlayerSession(session))
+        }
+        replaced.forEach(::closeReplaced)
 
         identity.disconnectTimer?.cancel(false)
         identity.disconnectTimer = null
@@ -181,77 +210,59 @@ class ConnectionHandler(
             }
         }
 
-        // Cancel in-game disconnect timer and notify every other seat — opponents and, in a team
-        // game, the returning player's partner (2-player = the one opponent)
-        if (identity.gameDisconnectTimer != null) {
-            identity.gameDisconnectTimer?.cancel(false)
-            identity.gameDisconnectTimer = null
-
-            val gameSessionId = identity.currentGameSessionId
-            if (gameSessionId != null) {
-                val gameSession = gameRepository.findById(gameSessionId)
-                if (gameSession != null) {
-                    gameSession.getOtherPlayerIds(identity.playerId).forEach { opponentId ->
-                        val opponentSession = gameSession.getPlayerSession(opponentId)
-                        if (opponentSession?.isConnected == true) {
-                            sender.send(opponentSession.webSocketSession, ServerMessage.OpponentReconnected)
-                        }
-                    }
-                }
-            }
-        }
-
-        // If the identity is still attached to a different live socket (same player opened
-        // another tab/device), tell that socket it lost the session and close it. Without
-        // this the old tab silently loses its mapping and every message it sends gets a
-        // confusing NOT_CONNECTED error — or worse, fights this socket for the session.
-        val replacedWs = identity.webSocketSession
-        sessionRegistry.removeOldWsMapping(identity.token)
-
-        identity.webSocketSession = session
-        sessionRegistry.mapWsToToken(session.id, identity.token)
-
-        if (replacedWs != null && replacedWs.id != session.id && replacedWs.isOpen) {
-            logger.info("Session for ${identity.playerName} replaced by a new connection; notifying old socket ${replacedWs.id}")
-            sender.send(replacedWs, ServerMessage.SessionReplaced)
-            runCatching { replacedWs.close(CloseStatus.NORMAL) }
-        }
-
-        val playerSession = PlayerSession(
-            webSocketSession = session,
-            playerId = identity.playerId,
-            playerName = identity.playerName,
-            currentGameSessionId = identity.currentGameSessionId,
-            avatar = identity.avatar,
-        )
-        sessionRegistry.setPlayerSession(session.id, playerSession)
-
-        val context: String?
-        val contextId: String?
-        val lobbyId = identity.currentLobbyId
-        val gameSessionId = identity.currentGameSessionId
-        val quickLobbyId = identity.currentQuickGameLobbyId
-
+        val playerSession = sessionRegistry.getPlayerSession(session.id) ?: return
+        val isHome = identity.webSocketSession?.id == session.id
         when {
-            lobbyId != null -> {
-                val lobby = lobbyRepository.findLobbyById(lobbyId)
-                when {
-                    lobby == null -> { context = null; contextId = null }
-                    lobby.state == LobbyState.WAITING_FOR_PLAYERS -> { context = "lobby"; contextId = lobbyId }
-                    lobby.state == LobbyState.DRAFTING -> { context = "drafting"; contextId = lobbyId }
-                    lobby.state == LobbyState.DECK_BUILDING -> { context = "deckBuilding"; contextId = lobbyId }
-                    lobby.state == LobbyState.TOURNAMENT_ACTIVE -> { context = "tournament"; contextId = lobbyId }
-                    lobby.state == LobbyState.TOURNAMENT_COMPLETE -> { context = "tournament"; contextId = lobbyId }
-                    else -> { context = null; contextId = null }
-                }
+            isHome -> sendHome(session, identity, playerSession, requestedGame, resumeGame = message.connectionId == null)
+            requestedGame != null -> {
+                sendReconnected(session, identity, "game", requestedGame.sessionId, requestedGame)
+                seats.open(session, identity, playerSession, requestedGame)
+                seats.resume(session, identity, requestedGame)
             }
-            gameSessionId != null && gameRepository.findById(gameSessionId) != null -> {
-                context = "game"; contextId = gameSessionId
+            else -> {
+                sendReconnected(session, identity, null, null)
+                sender.send(session, ServerMessage.GameUnavailable(message.gameSessionId!!))
             }
-            else -> { context = null; contextId = null }
         }
+        seats.startMissingAwayTimers(identity)
+        broadcastOnlinePlayersCount()
+        broadcastFriendPresence(identity)
+    }
 
-        logger.info("Sending Reconnected message: context=$context, contextId=$contextId, gameSessionId=${identity.currentGameSessionId}")
+    /**
+     * Make [session] the home tab. Returns the previous one's socket when it has to close, or null when
+     * there was none or [keepGameTab] lets it stay open on the unfinished game it is showing. A client
+     * that doesn't tell its tabs apart can't have two, so it passes false.
+     */
+    private fun takeHome(session: WebSocketSession, identity: PlayerIdentity, keepGameTab: Boolean): WebSocketSession? {
+        val previous = identity.webSocketSession?.takeIf { it.id != session.id }
+        identity.webSocketSession = session
+        if (previous == null || (keepGameTab && previous.isOpen && seats.gameShownOn(previous, identity) != null)) return null
+        return previous
+    }
+
+    /** Tell a tab another one took over from it, and close it, so it doesn't fight for the session. */
+    private fun closeReplaced(socket: WebSocketSession) {
+        if (!socket.isOpen) return
+        sender.send(socket, ServerMessage.SessionReplaced)
+        runCatching { socket.close(CloseStatus.NORMAL) }
+    }
+
+    private fun isGameOfCurrentLobby(identity: PlayerIdentity, game: GameSession): Boolean {
+        val lobbyId = identity.currentLobbyId ?: return true
+        return gameRepository.getLobbyForGame(game.sessionId) == lobbyId
+    }
+
+    private fun sendReconnected(
+        session: WebSocketSession,
+        identity: PlayerIdentity,
+        context: String?,
+        contextId: String?,
+        game: GameSession? = null,
+    ) {
+        logger.info("Sending Reconnected message: context=$context, contextId=$contextId, games=${identity.gameSessionIds}")
+        // The account may have been linked on this very connect, so note its avatar first.
+        game?.rememberAvatar(identity.toPlayerSession(session))
         sender.send(session, ServerMessage.Reconnected(
             playerId = identity.playerId.value,
             token = identity.token,
@@ -259,70 +270,85 @@ class ConnectionHandler(
             contextId = contextId,
             aiEnabled = aiGameManager.isEnabled,
             availableSets = buildAvailableSetsList(),
-            players = if (context == "game") {
-                // The account may have been linked on this very connect, so note its avatar first.
-                gameRepository.findById(contextId!!)
-                    ?.apply { rememberAvatar(playerSession) }
-                    ?.seatInfos(identity.playerId).orEmpty()
-            } else emptyList(),
+            players = game?.seatInfos(identity.playerId).orEmpty(),
         ))
-        broadcastOnlinePlayersCount()
-        broadcastFriendPresence(identity)
+    }
 
-        // Quick-game lobby reconnect is independent of the main context: even if the player has
-        // a stale `currentGameSessionId` or no other context, we still want to put them back in
-        // their lobby. The callback short-circuits with QuickGameLobbyClosed if the lobby is gone.
-        if (quickLobbyId != null && context == null) {
-            quickGameLobbyReconnectCallback?.invoke(session, identity.playerId, quickLobbyId)
+    /**
+     * Send the home tab the lobby or tournament the player is in. Outside one it shows [game], or with
+     * [resumeGame] the player's current game; otherwise their games wait for a tab to open them.
+     */
+    private fun sendHome(
+        session: WebSocketSession,
+        identity: PlayerIdentity,
+        playerSession: PlayerSession,
+        game: GameSession?,
+        resumeGame: Boolean,
+    ) {
+        val lobbyId = identity.currentLobbyId
+        val lobbyContext = when (lobbyId?.let { lobbyRepository.findLobbyById(it) }?.state) {
+            null -> null
+            LobbyState.WAITING_FOR_PLAYERS -> "lobby"
+            LobbyState.DRAFTING -> "drafting"
+            LobbyState.DECK_BUILDING -> "deckBuilding"
+            LobbyState.TOURNAMENT_ACTIVE, LobbyState.TOURNAMENT_COMPLETE -> "tournament"
+        }
+        if (lobbyContext != null) {
+            sendReconnected(session, identity, lobbyContext, lobbyId)
+            lobbyReconnectCallback?.invoke(session, identity, playerSession, lobbyId!!)
+            if (game != null && seats.gameShownOn(session, identity) == null) {
+                seats.open(session, identity, playerSession, game)
+                seats.resume(session, identity, game)
+            }
+            return
         }
 
-        when (context) {
-            "lobby", "drafting", "deckBuilding", "tournament" -> {
-                lobbyReconnectCallback?.invoke(session, identity, playerSession, lobbyId!!)
-            }
-            "game" -> {
-                val gameSession = gameRepository.findById(gameSessionId!!)
-                logger.info("Reconnecting to game: found=${gameSession != null}, isStarted=${gameSession?.isStarted}, seats=${gameSession?.getPlayers()?.map { it.playerId.value }}")
-                if (gameSession != null) {
-                    // Swap the live socket into the seat this player already has. Don't un-seat them
-                    // first — that would hand back their deck and sideboard mid-game.
-                    gameSession.associatePlayer(playerSession)
+        val gameToShow = game ?: if (resumeGame && lobbyId == null) seats.liveGames(identity).lastOrNull() else null
+        sendReconnected(session, identity, gameToShow?.let { "game" }, gameToShow?.sessionId, gameToShow)
+        if (gameToShow != null) {
+            seats.open(session, identity, playerSession, gameToShow)
+            seats.resume(session, identity, gameToShow)
+            return
+        }
+        // If the lobby is gone the callback answers QuickGameLobbyClosed.
+        identity.currentQuickGameLobbyId?.let { quickGameLobbyReconnectCallback?.invoke(session, identity.playerId, it) }
+    }
 
-                    // Re-sync the spectator-count badge for the reconnecting player.
-                    // Spectator joins/leaves only push to currently-connected players, so a
-                    // mid-game reconnect would otherwise see count = 0 until the next change.
-                    sender.send(session, gameSession.spectatorCountMessage())
+    /** Switch this tab to one of the player's games. */
+    fun handleViewGame(session: WebSocketSession, message: ClientMessage.ViewGame) {
+        val identity = sessionRegistry.getIdentityByWsId(session.id)
+        val playerSession = sessionRegistry.getPlayerSession(session.id)
+        if (identity == null || playerSession == null) {
+            sender.sendError(session, ErrorCode.NOT_CONNECTED, "Not connected")
+            return
+        }
+        val game = seats.liveGame(identity, message.gameSessionId)
+        if (game == null) {
+            sender.send(session, ServerMessage.GameUnavailable(message.gameSessionId))
+            return
+        }
+        sender.send(session, ServerMessage.GameOpened(game.sessionId, game.seatInfos(identity.playerId)))
+        seats.open(session, identity, playerSession, game)
+        seats.resume(session, identity, game)
+    }
 
-                    if (gameSession.isStarted) {
-                        when {
-                            // Player needs to choose cards to put on bottom
-                            gameSession.isAwaitingBottomCards(identity.playerId) -> {
-                                gameSession.getChooseBottomCardsMessage(identity.playerId)?.let { sender.send(session, it) }
-                            }
-                            // Player hasn't made mulligan decision yet
-                            gameSession.isMulliganPhase && !gameSession.hasMulliganComplete(identity.playerId) -> {
-                                val decision = gameSession.getMulliganDecision(identity.playerId)
-                                sender.send(session, decision)
-                            }
-                            // Player finished but opponent still in mulligan
-                            gameSession.isMulliganPhase -> {
-                                sender.send(session, ServerMessage.WaitingForOpponentMulligan)
-                            }
-                            // Normal game in progress
-                            else -> {
-                                // Clear delta cache so reconnecting player gets full state
-                                gameSession.clearLastSentState(identity.playerId)
-                                // Use broadcastStateUpdate to trigger auto-pass loop for both players
-                                logger.info("Sending state update for game $gameSessionId")
-                                broadcastStateUpdateCallback?.invoke(gameSession, emptyList())
-                            }
-                        }
-                    } else {
-                        logger.info("Game not started yet, not sending state update")
-                    }
-                }
+    /** Switch this tab to the player's lobby. A game it is showing stays with it until it opens another. */
+    fun handleViewHome(session: WebSocketSession) {
+        val identity = sessionRegistry.getIdentityByWsId(session.id)
+        val playerSession = sessionRegistry.getPlayerSession(session.id)
+        if (identity == null || playerSession == null) {
+            sender.sendError(session, ErrorCode.NOT_CONNECTED, "Not connected")
+            return
+        }
+        val replaced = synchronized(identity.seatLock) {
+            takeHome(session, identity, keepGameTab = true)?.also {
+                identity.removeTab(it.id)
+                sessionRegistry.removeByWsId(it.id)
             }
         }
+        replaced?.let(::closeReplaced)
+        sendHome(session, identity, playerSession, game = null, resumeGame = false)
+        seats.startMissingAwayTimers(identity)
     }
 
     fun handleDisconnect(session: WebSocketSession) {
@@ -343,12 +369,16 @@ class ConnectionHandler(
                     return
                 }
 
-                // If the player has already reconnected with a new WebSocket session,
-                // this disconnect is stale (from the old session). Skip disconnect logic
-                // to avoid overwriting the new session and starting spurious timers.
-                val currentWs = identity.webSocketSession
-                if (currentWs != null && currentWs.id != session.id && currentWs.isOpen) {
-                    logger.info("Player ${identity.playerName} already reconnected on a new session, ignoring stale disconnect for ${session.id}")
+                val stillOnline = synchronized(identity.seatLock) {
+                    identity.removeTab(session.id)
+                    if (identity.webSocketSession?.id == session.id) identity.webSocketSession = null
+                    identity.isConnected
+                }
+                // The seats this socket was playing go away whatever else is open. A tab that already
+                // reconnected took its seat with it, so a late close of its old socket changes nothing.
+                seats.leaveSeats(session, identity)
+                if (stillOnline) {
+                    logger.info("${identity.playerName} closed a tab; still online in another")
                     return
                 }
 
@@ -363,22 +393,18 @@ class ConnectionHandler(
                 }
 
                 logger.info("Player disconnected: ${identity.playerName} (starting ${gracePeriodMinutes}m grace period, tournament=$isInTournament)")
-                // Only clear the WebSocket session if it still matches the disconnecting session.
-                // If handleReconnect already swapped in a new session, don't overwrite it.
-                if (identity.webSocketSession == null || identity.webSocketSession?.id == session.id) {
-                    identity.webSocketSession = null
-                    broadcastOnlinePlayersCount()
-                    broadcastFriendPresence(identity)
-                } else {
-                    logger.info("Player ${identity.playerName} reconnected during disconnect processing (session changed), ignoring stale disconnect")
-                    return
-                }
+                broadcastOnlinePlayersCount()
+                broadcastFriendPresence(identity)
 
                 val gracePeriodSeconds = gracePeriodMinutes * 60
-                identity.disconnectExpiresAt = System.currentTimeMillis() + gracePeriodSeconds * 1000
-                identity.disconnectTimer = sessionRegistry.disconnectScheduler.schedule({
-                    handleDisconnectTimeout(token)
-                }, gracePeriodMinutes, TimeUnit.MINUTES)
+                synchronized(identity.seatLock) {
+                    // Back already: the reconnect found no timer to cancel, so don't start one now.
+                    if (identity.isConnected) return
+                    identity.disconnectExpiresAt = System.currentTimeMillis() + gracePeriodSeconds * 1000
+                    identity.disconnectTimer = sessionRegistry.disconnectScheduler.schedule({
+                        handleDisconnectTimeout(token)
+                    }, gracePeriodMinutes, TimeUnit.MINUTES)
+                }
 
                 // Broadcast to tournament lobby so other players can see disconnect + add time
                 if (isInTournament) {
@@ -394,28 +420,6 @@ class ConnectionHandler(
                     for ((_, spectatorIdentity) in lobby.spectators) {
                         val ws = spectatorIdentity.webSocketSession
                         if (ws != null && ws.isOpen) sender.send(ws, msg)
-                    }
-                }
-
-                // Start 2-minute in-game auto-concede timer and notify opponent
-                val gameSessionId = identity.currentGameSessionId
-                if (gameSessionId != null) {
-                    val gameSession = gameRepository.findById(gameSessionId)
-                    if (gameSession != null && !gameSession.isGameOver()) {
-                        // Notify every other seat that this one dropped — a Two-Headed Giant partner
-                        // needs to know at least as much as an opponent does, since their team
-                        // forfeits with them if the timer runs out (2-player = the one opponent)
-                        gameSession.getOtherPlayerIds(identity.playerId).forEach { opponentId ->
-                            val opponentSession = gameSession.getPlayerSession(opponentId)
-                            if (opponentSession?.isConnected == true) {
-                                sender.send(opponentSession.webSocketSession,
-                                    ServerMessage.OpponentDisconnected(secondsRemaining = GAME_DISCONNECT_SECONDS))
-                            }
-                        }
-
-                        identity.gameDisconnectTimer = sessionRegistry.disconnectScheduler.schedule({
-                            handleGameDisconnectTimeout(token)
-                        }, GAME_DISCONNECT_SECONDS.toLong(), TimeUnit.SECONDS)
                     }
                 }
 
@@ -486,61 +490,8 @@ class ConnectionHandler(
             }
         }
 
-        val gameSessionId = identity.currentGameSessionId
-        if (gameSessionId != null) {
-            val gameSession = gameRepository.findById(gameSessionId)
-            if (gameSession != null) {
-                if (gameSession.getOpponentIds(identity.playerId).isNotEmpty()) {
-                    forfeitFromGame(gameSession, identity.playerId)
-                } else {
-                    gameRepository.remove(gameSessionId)
-                }
-            }
-        }
-    }
-
-    /**
-     * Forfeit [playerId] from [gameSession] on disconnect abandonment. Concedes the seat; if that
-     * ends the game (≤1 player remains, CR 104.2a) it is finalized, otherwise the game continues
-     * for the remaining seats (CR 800.4a) and we rebroadcast so they see the seat leave. In a
-     * 2-player game this always ends it — the degenerate case.
-     */
-    private fun forfeitFromGame(
-        gameSession: com.wingedsheep.gameserver.session.GameSession,
-        playerId: EntityId,
-    ) {
-        gameSession.playerConcedes(playerId)
-        if (gameSession.isGameOver()) {
-            handleGameOverCallback?.invoke(gameSession, GameOverReason.DISCONNECTION)
-        } else {
-            broadcastStateUpdateCallback?.invoke(gameSession, emptyList())
-        }
-    }
-
-    /**
-     * Handles the in-game 2-minute disconnect timer expiring.
-     * Forces the disconnected player to concede.
-     */
-    private fun handleGameDisconnectTimeout(token: String) {
-        val identity = sessionRegistry.getIdentityByToken(token) ?: return
-        identity.gameDisconnectTimer = null
-
-        // Only concede if still disconnected and still in a game.
-        // Check both the identity's WebSocket AND the game session's player session,
-        // to guard against a race where handleDisconnect overwrote the identity's
-        // webSocketSession after handleReconnect had already restored it.
-        if (identity.isConnected) return
-        val gameSessionId = identity.currentGameSessionId ?: return
-        val gameSession = gameRepository.findById(gameSessionId) ?: return
-        if (gameSession.isGameOver()) return
-        val playerSession = gameSession.getPlayerSession(identity.playerId)
-        if (playerSession?.isConnected == true) {
-            logger.info("Game disconnect timeout for ${identity.playerName} — player is connected in game session, skipping auto-concede")
-            return
-        }
-
-        logger.info("Game disconnect timeout for ${identity.playerName} — auto-conceding")
-        forfeitFromGame(gameSession, identity.playerId)
+        seats.liveGames(identity).forEach { seats.forfeit(it, identity.playerId) }
+        identity.cancelAwayTimers()
     }
 
     /**
@@ -642,8 +593,7 @@ class ConnectionHandler(
         // Cancel existing timers and immediately trigger timeout
         identity.disconnectTimer?.cancel(false)
         identity.disconnectTimer = null
-        identity.gameDisconnectTimer?.cancel(false)
-        identity.gameDisconnectTimer = null
+        identity.cancelAwayTimers()
 
         handleDisconnectTimeout(token)
     }
@@ -694,8 +644,6 @@ class ConnectionHandler(
     }
 
     // Callbacks set by GameWebSocketHandler to avoid circular dependencies
-    var handleGameOverCallback: ((com.wingedsheep.gameserver.session.GameSession, GameOverReason) -> Unit)? = null
-    var broadcastStateUpdateCallback: ((com.wingedsheep.gameserver.session.GameSession, List<com.wingedsheep.engine.core.GameEvent>) -> Unit)? = null
     var sendActiveMatchesToPlayerCallback: ((PlayerIdentity, WebSocketSession) -> Unit)? = null
     var handleAbandonCallback: ((String, EntityId) -> Unit)? = null
     /** Returns false when the lobby has no draft seat to keep, so the player is removed the usual way. */
@@ -705,9 +653,6 @@ class ConnectionHandler(
     var quickGameLobbyReconnectCallback: ((WebSocketSession, EntityId, String) -> Unit)? = null
 
     companion object {
-        /** Time in seconds before a disconnected player auto-concedes their game */
-        const val GAME_DISCONNECT_SECONDS = 120
-
         /** Time in seconds added per "Add Time" click */
         const val ADD_DISCONNECT_TIME_SECONDS = 60
 

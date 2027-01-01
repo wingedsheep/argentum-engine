@@ -1,5 +1,6 @@
 package com.wingedsheep.gameserver.session
 
+import com.wingedsheep.sdk.model.EntityId
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.DisposableBean
 import org.springframework.stereotype.Component
@@ -48,8 +49,15 @@ class SessionRegistry : DisposableBean {
     /** Grace period for tournament players before treating as abandonment */
     val tournamentDisconnectGracePeriodMinutes = 5L
 
-    fun register(identity: PlayerIdentity, session: WebSocketSession, playerSession: PlayerSession) {
+    fun register(
+        identity: PlayerIdentity,
+        session: WebSocketSession,
+        playerSession: PlayerSession,
+        connectionId: String? = null,
+    ) {
         identity.webSocketSession = session
+        // An AI's virtual socket is replaced per game rather than closed, so it is never a tab.
+        if (!identity.isAi) identity.addTab(session, connectionId)
         playerIdentities[identity.token] = identity
         wsToToken[session.id] = identity.token
         playerSessions[session.id] = playerSession
@@ -65,6 +73,9 @@ class SessionRegistry : DisposableBean {
         val token = wsToToken[wsId] ?: return null
         return playerIdentities[token]
     }
+
+    fun getIdentityByPlayerId(playerId: EntityId): PlayerIdentity? =
+        playerIdentities.values.firstOrNull { it.playerId == playerId }
 
     fun getTokenByWsId(wsId: String): String? = wsToToken[wsId]
 
@@ -96,7 +107,7 @@ class SessionRegistry : DisposableBean {
     fun refreshAccountAvatar(userId: UUID, avatar: String?) {
         playerIdentities.values.filter { !it.isAi && it.userId == userId }.forEach { identity ->
             identity.avatar = avatar
-            identity.webSocketSession?.id?.let { playerSessions[it]?.avatar = avatar }
+            identity.openSockets().forEach { playerSessions[it.id]?.avatar = avatar }
         }
     }
 
@@ -115,18 +126,8 @@ class SessionRegistry : DisposableBean {
         if (existing != null) {
             existing.disconnectTimer?.cancel(false)
             existing.disconnectTimer = null
-            existing.gameDisconnectTimer?.cancel(false)
-            existing.gameDisconnectTimer = null
+            existing.cancelAwayTimers()
             existing.disconnectExpiresAt = null
-        }
-    }
-
-    fun removeOldWsMapping(token: String) {
-        val oldWsId = wsToToken.entries.find { it.value == token }?.key
-        if (oldWsId != null) {
-            playerSessions.remove(oldWsId)
-            wsToToken.remove(oldWsId)
-            sessionLocks.remove(oldWsId)
         }
     }
 

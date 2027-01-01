@@ -3,13 +3,20 @@ package com.wingedsheep.gameserver.session
 import com.wingedsheep.sdk.model.EntityId
 import org.springframework.web.socket.WebSocketSession
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ScheduledFuture
 
 /**
  * Stable player identity that survives WebSocket disconnects and reconnects.
  *
- * The token is a UUID that the client stores in sessionStorage. On reconnect,
- * the client sends the token to re-associate with their existing identity.
+ * The token is a UUID that the client stores in localStorage, so every tab of one browser is the
+ * same player. On connect, the client sends the token to re-associate with their existing identity.
+ *
+ * A player can have several tabs open at once, each on its own socket ([addTab]). One of them is the
+ * *home* tab ([webSocketSession]): it follows the player's lobby, tournament and matchmaking. Any
+ * number of others each show one game. Which socket plays which game is recorded on the game's own
+ * seat ([GameSession.getPlayerSession]), and managed by
+ * [com.wingedsheep.gameserver.handler.SeatConnections].
  */
 class PlayerIdentity(
     val token: String = UUID.randomUUID().toString(),
@@ -43,13 +50,56 @@ class PlayerIdentity(
     @Volatile
     var clientIp: String? = null
 
-    /** Current WebSocket session — swapped on reconnect */
+    /**
+     * The home tab's socket — swapped on reconnect. Lobby, tournament and draft messages go here. Null
+     * while no open tab is home, which can be true of a player who is online in a game tab.
+     */
     @Volatile
     var webSocketSession: WebSocketSession? = null
 
-    /** Current game session ID the player is in */
-    @Volatile
-    var currentGameSessionId: String? = null
+    /** One open browser tab. [connectionId] is the client's own per-tab id; null for a client that sends none. */
+    class Tab(val socket: WebSocketSession, val connectionId: String?)
+
+    private val tabs = ConcurrentHashMap<String, Tab>()
+
+    /** Guards moves of sockets between seats and the home role, and the timers that go with them. */
+    val seatLock = Any()
+
+    fun addTab(socket: WebSocketSession, connectionId: String?) {
+        tabs[socket.id] = Tab(socket, connectionId)
+    }
+
+    fun removeTab(socketId: String) {
+        tabs.remove(socketId)
+    }
+
+    fun tabOf(socketId: String): Tab? = tabs[socketId]
+
+    fun tabs(): List<Tab> = tabs.values.toList()
+
+    /** Every socket this player can be reached on, the home tab included. */
+    fun openSockets(): List<WebSocketSession> =
+        (tabs.values.map { it.socket } + listOfNotNull(webSocketSession)).distinctBy { it.id }.filter { it.isOpen }
+
+    private val games = LinkedHashSet<String>()
+
+    /** The games this player holds a seat in, oldest first. May name one that has since ended. */
+    val gameSessionIds: List<String> get() = synchronized(games) { games.toList() }
+
+    /** The game joined most recently, or null. A player in several games has more: [gameSessionIds]. */
+    val currentGameSessionId: String? get() = synchronized(games) { games.lastOrNull() }
+
+    fun joinGame(gameSessionId: String) {
+        synchronized(games) { games.add(gameSessionId) }
+    }
+
+    /** Only this game: a player who finishes one game keeps their seat in the others. */
+    fun leaveGame(gameSessionId: String) {
+        synchronized(games) { games.remove(gameSessionId) }
+    }
+
+    /** Games that play on without this player, whose seat a tab may still be watching from. */
+    val watchedGameIds: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     /** Current lobby ID the player is in */
     @Volatile
@@ -67,27 +117,28 @@ class PlayerIdentity(
     @Volatile
     var disconnectTimer: ScheduledFuture<*>? = null
 
-    /** Scheduled in-game disconnect timer — auto-concedes after 2 minutes */
-    @Volatile
-    var gameDisconnectTimer: ScheduledFuture<*>? = null
+    /** A seat no tab is showing, which concedes at [expiresAt] (epoch millis) unless one opens it. */
+    class AwayTimer(val task: ScheduledFuture<*>, val expiresAt: Long)
+
+    /** Running [AwayTimer]s by game session id. */
+    val awayTimers = ConcurrentHashMap<String, AwayTimer>()
+
+    fun cancelAwayTimers() {
+        awayTimers.keys.toList().forEach { awayTimers.remove(it)?.task?.cancel(false) }
+    }
 
     /** Timestamp (epoch millis) when the disconnect timer expires */
     @Volatile
     var disconnectExpiresAt: Long? = null
 
-    val isConnected: Boolean get() = isAi || webSocketSession?.isOpen == true
+    val isConnected: Boolean get() = isAi || openSockets().isNotEmpty()
 
-    /**
-     * Create a legacy PlayerSession for compatibility with GameSession/SealedSession.
-     */
-    fun toPlayerSession(): PlayerSession {
-        val ws = webSocketSession ?: throw IllegalStateException("No WebSocket session for player $playerName")
-        return PlayerSession(
-            webSocketSession = ws,
+    /** A session for a seat this player takes, on [socket] — [DetachedSocket] when no tab is showing it. */
+    fun toPlayerSession(socket: WebSocketSession = webSocketSession ?: DetachedSocket): PlayerSession =
+        PlayerSession(
+            webSocketSession = socket,
             playerId = playerId,
             playerName = playerName,
-            currentGameSessionId = currentGameSessionId,
             avatar = avatar,
         )
-    }
 }

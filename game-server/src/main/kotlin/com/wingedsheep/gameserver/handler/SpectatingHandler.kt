@@ -174,7 +174,8 @@ class SpectatingHandler(
             val ws = identity.webSocketSession ?: continue
             if (!ws.isOpen) continue
 
-            if (identity.currentGameSessionId != null) continue
+            // Only the home tab matters: a player with a game in another tab still follows the lobby here.
+            if (ctx.sessionRegistry.getPlayerSession(ws.id)?.currentGameSessionId != null) continue
             if (identity.currentSpectatingGameId != null) continue
 
             ctx.sender.send(ws, message)

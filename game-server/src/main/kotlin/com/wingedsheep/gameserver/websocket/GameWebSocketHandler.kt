@@ -28,6 +28,7 @@ class GameWebSocketHandler(
     private val sender: MessageSender,
     private val llmTournamentService: com.wingedsheep.gameserver.tournament.llm.LlmTournamentService,
     private val sessionRegistry: com.wingedsheep.gameserver.session.SessionRegistry,
+    private val seats: com.wingedsheep.gameserver.handler.SeatConnections,
     private val activityTracker: com.wingedsheep.gameserver.activity.PlayerActivityTracker,
     private val restartNotice: com.wingedsheep.gameserver.session.ServerRestartNotice,
 ) : TextWebSocketHandler() {
@@ -47,10 +48,10 @@ class GameWebSocketHandler(
         gamePlayHandler.postGameCallback = { gameSession -> postGameService.onGameOver(gameSession) }
         gamePlayHandler.joinSealedGameCallback = { session, msg -> lobbyHandler.handleJoinSealedGame(session, msg) }
         gamePlayHandler.joinLobbyCallback = { session, msg -> lobbyHandler.handleJoinLobby(session, msg) }
-        connectionHandler.handleGameOverCallback = { gameSession, reason -> gamePlayHandler.handleGameOver(gameSession, reason) }
+        seats.forfeitCallback = { gameSession, playerId -> gamePlayHandler.forfeitAwaySeat(gameSession, playerId) }
+        seats.broadcastStateUpdateCallback = { gameSession -> gamePlayHandler.broadcastStateUpdate(gameSession, emptyList()) }
         connectionHandler.handleAbandonCallback = { lobbyId, playerId -> lobbyHandler.handleAbandon(lobbyId, playerId) }
         connectionHandler.vacateDraftSeatCallback = { lobby, playerId -> lobbyHandler.vacateDraftSeat(lobby, playerId) }
-        connectionHandler.broadcastStateUpdateCallback = { gameSession, events -> gamePlayHandler.broadcastStateUpdate(gameSession, events) }
         connectionHandler.sendActiveMatchesToPlayerCallback = { identity, wsSession -> lobbyHandler.sendActiveMatchesToPlayer(identity, wsSession) }
         connectionHandler.restoreSpectatingCallback = { identity, playerSession, wsSession, gameSessionId ->
             lobbyHandler.restoreSpectating(identity, playerSession, wsSession, gameSessionId)
@@ -89,6 +90,8 @@ class GameWebSocketHandler(
                 is ClientMessage.Ping -> sender.send(session, ServerMessage.Pong)
 
                 is ClientMessage.Connect -> connectionHandler.handleConnect(session, clientMessage)
+                is ClientMessage.ViewGame -> connectionHandler.handleViewGame(session, clientMessage)
+                is ClientMessage.ViewHome -> connectionHandler.handleViewHome(session)
 
                 is ClientMessage.CreateGame,
                 is ClientMessage.JoinGame,

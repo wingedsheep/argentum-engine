@@ -95,7 +95,7 @@ class ScenarioSessionFactory(
 
         fun preRegister(token: String, playerId: com.wingedsheep.sdk.model.EntityId, name: String): PlayerIdentity =
             PlayerIdentity(token = token, playerId = playerId, playerName = name)
-                .apply { currentGameSessionId = gameSession.sessionId }
+                .apply { joinGame(gameSession.sessionId) }
                 .also { sessionRegistry.preRegisterIdentity(it) }
 
         return when (mode) {
@@ -210,7 +210,7 @@ class ScenarioSessionFactory(
 
         fun preRegister(token: String, playerId: com.wingedsheep.sdk.model.EntityId, name: String) =
             PlayerIdentity(token = token, playerId = playerId, playerName = name)
-                .apply { currentGameSessionId = gameSession.sessionId }
+                .apply { joinGame(gameSession.sessionId) }
                 .also { sessionRegistry.preRegisterIdentity(it) }
 
         return if (mode == ScenarioMode.TWO_PLAYER) {
