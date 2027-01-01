@@ -239,11 +239,23 @@ Related recovery contracts:
 - A `NOT_CONNECTED` error (server) means the socket is open but not associated with an
   authenticated session (e.g. the server restarted). The client recovers by re-sending `connect`
   with its stored token rather than surfacing the error.
-- `{"type": "sessionReplaced"}` (server) is sent to the *previous* socket when the same identity
-  (token) authenticates from a new socket — i.e. the player opened the game in another tab or
-  device. The server closes that socket right after sending; the receiving client stops all
-  auto-reconnect (reconnecting would steal the session straight back) and shows a takeover
-  overlay whose "Use here" button reclaims the session explicitly.
+- `{"type": "connect", "playerName", "token", "authToken", "connectionId", "gameSessionId"}` (client)
+  opens a tab. `connectionId` identifies the browser tab and `gameSessionId` the game its URL names,
+  if any. A tab with a `gameSessionId` shows that game and leaves the player's other tabs alone; one
+  without is their *home* tab, which follows their lobby and tournament. Without a `connectionId` the
+  player gets a single connection, resumed into their current game.
+- `{"type": "viewGame", "gameSessionId"}` (client) switches a connected tab to one of the player's own
+  unfinished games: answered with `{"type": "gameOpened", "gameSessionId", "players"}` and the game's
+  state, or `{"type": "gameUnavailable", "gameSessionId"}`. `{"type": "viewHome"}` makes the tab the
+  home tab: answered with `reconnected` and the lobby's state.
+- `{"type": "gameOpenedElsewhere", "gameSessionId"}` (server) tells a tab that another one now shows
+  its game. The socket stays open.
+- `{"type": "gameReady", "gameSessionId", "opponentNames", "lobbyId", "secondsRemaining"}` (server) is
+  sent to every tab when a game starts that none of them shows, because the tab it would open in is
+  busy with another game. The seat concedes unless one sends `viewGame` in time.
+- `{"type": "sessionReplaced"}` (server) is sent to a socket another one of the same player took over
+  from: a second home tab, or the same tab reconnecting. A home tab showing an unfinished game is left
+  alone. The server closes the socket right after; the client must not auto-reconnect.
 - `{"type": "serverRestarting", "expectedDowntimeSeconds": 60}` (server) is sent to every connected
   socket when the server shuts down (SIGTERM, i.e. a deploy), and each socket is then closed with
   code **1012** (Service Restart). While shutting down the server skips its disconnect reactions —
