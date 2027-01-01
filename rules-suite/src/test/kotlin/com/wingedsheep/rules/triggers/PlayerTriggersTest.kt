@@ -30,6 +30,29 @@ class PlayerTriggersTest : RulesTest({
 
     section("Cards") {
         fires("you draw your second card each turn", Triggers.you.drawsNth(2)) { you.does(Effects.DrawCards(3)) }
+        for (draws in 2..3) {
+            fires("a player draws their second card each turn, once, when one resolution draws $draws one at a time",
+                Triggers.anyPlayer.drawsNth(2), theirs = 1) {
+                you.does(Effects.Composite(List(draws) { Effects.DrawCards(1) }))
+            }
+        }
+        fires("either half of an \"or\" that counts draws, when one resolution draws one at a time",
+            Triggers.or(Triggers.you.drawsNth(2), Triggers.you.gainsLife())) {
+            you.does(Effects.Composite(List(3) { Effects.DrawCards(1) }))
+        }
+        fact("a card in a graveyard sees you draw your third card when one resolution draws one at a time") {
+            val watcher = creature(1, 1) {
+                triggeredAbility {
+                    trigger = Triggers.you.drawsNth(3)
+                    effect = Effects.GetEnergy(1)
+                    triggerZones = setOf(Zone.GRAVEYARD)
+                }
+            }
+            you.hasInGraveyard(watcher)
+            you.does(Effects.Composite(List(4) { Effects.DrawCards(1) }))
+            resolve()
+            you.counters(CounterType.ENERGY) shouldBe 1
+        }
         fires("you reveal the first card you draw", Triggers.you.revealsFirstDraw(), times = 0) { you.does(Effects.DrawCards(1)) }
         fact("you reveal the first card you draw with this") {
             you.controls(enchantment { staticAbility { ability = RevealFirstDrawEachTurn() }; countsEach(Triggers.you.revealsFirstDraw()) })
