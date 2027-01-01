@@ -1,6 +1,7 @@
 /**
  * Shared types for store slices.
  */
+import type { ClashInfo } from './handlers/clash'
 import type { SupplementaryDecks } from '@/types/supplementaryDecks'
 import type { DraftSelections } from '@/types'
 import type { StateCreator } from 'zustand'
@@ -1447,6 +1448,7 @@ export type GameStore = {
   } | null
   opponentAttackerTargets: { selectedAttackers: readonly EntityId[]; attackerTargets: Record<EntityId, EntityId> } | null
   opponentBlockerAssignments: Record<EntityId, EntityId[]> | null
+  clashInfo: ClashInfo | null
   drawAnimations: readonly DrawAnimation[]
   damageAnimations: readonly DamageAnimation[]
   revealAnimations: readonly RevealAnimation[]
@@ -1567,6 +1569,7 @@ export type GameStore = {
   dismissRevealedHand: () => void
   showRevealedCards: (cardIds: readonly EntityId[], cardNames: readonly string[], imageUris: readonly (string | null)[], source: string | null, isYourReveal: boolean) => void
   dismissRevealedCards: () => void
+  dismissClash: () => void
   addDrawAnimation: (animation: DrawAnimation) => void
   removeDrawAnimation: (id: string) => void
   addDamageAnimation: (animation: DamageAnimation) => void

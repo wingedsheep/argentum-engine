@@ -1,5 +1,7 @@
 package com.wingedsheep.rules.effects
 
+import com.wingedsheep.engine.core.ClashRevealedEvent
+import com.wingedsheep.engine.core.ClashedEvent
 import com.wingedsheep.engine.state.components.identity.RevealedToComponent
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.CardType
@@ -34,6 +36,30 @@ class LibraryAndEntryTest : RulesTest({
             you.does(Patterns.Library.seek(GameObjectFilter.Creature, count = 2, top = 2))
             (near in you.hand) shouldBe true
             (deep in you.library) shouldBe true
+        }
+    }
+
+    section("Clash") {
+        fun Game.reveal() = driver.events.filterIsInstance<ClashRevealedEvent>().single()
+        fun Game.ends() = driver.events.filterIsInstance<ClashedEvent>()
+
+        rule("701.30c", "both cards and the winner are announced before anyone chooses top or bottom") {
+            val mine = you.hasOnTopOfLibrary(creature(1, 1, cost = "{3}"))
+            val theirs = opponent.hasOnTopOfLibrary(creature(1, 1, cost = "{1}"))
+            you.does(Patterns.Mechanic.clash())
+            reveal().sides.map { Triple(it.playerId, it.cardId, it.manaValue) } shouldBe
+                listOf(Triple(you.id, mine.id, 3), Triple(opponent.id, theirs.id, 1))
+            reveal().winnerId shouldBe you.id
+            ends() shouldBe emptyList()
+            choose(mine)
+            choose()
+            ends().map { it.playerId to it.putOnBottom } shouldBe listOf(you.id to true, opponent.id to false)
+        }
+        rule("701.30d", "equal mana values are announced as won by nobody") {
+            listOf(you, opponent).forEach { it.hasOnTopOfLibrary(creature(1, 1, cost = "{2}")) }
+            you.does(Patterns.Mechanic.clash())
+            reveal().winnerId shouldBe null
+            repeat(2) { choose() }
         }
     }
 
