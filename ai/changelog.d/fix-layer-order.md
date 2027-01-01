@@ -1,0 +1,1 @@
+- #5595 Exalted from counters no longer counts on a creature that lost all its abilities afterwards, and every granted instance of exalted does
