@@ -24,6 +24,7 @@ import { SplitPilesUI } from './SplitPilesUI'
 import { ManaSourceSelectionUI } from './ManaSourceSelectionUI'
 import { isLoneTargetRequirement, partitionTargetsByZone } from '@/utils/targeting.ts'
 import styles from './DecisionUI.module.css'
+import { clashDecision } from '@/store/slices/handlers/clash'
 import { PlayCardDecisionUI } from './PlayCardDecisionUI'
 
 /**
@@ -50,6 +51,7 @@ export function DecisionUI() {
   const pendingDecision = useGameStore((state) => state.pendingDecision)
   const gameState = useGameStore((state) => state.gameState)
   const flipShow = useGameStore((state) => state.flipShow)
+  const clashInfo = useGameStore((state) => state.clashInfo)
   const responsive = useResponsive()
   const [decisionMinimized, setDecisionMinimized] = useState(false)
   // A prompt that follows a dice roll would give the result away and sit under the dice, so it
@@ -68,6 +70,8 @@ export function DecisionUI() {
   }, [pendingDecision?.id])
 
   if (awaitingDice || !pendingDecision) return null
+  // The clash screen asks its own top-or-bottom question.
+  if (clashDecision(clashInfo, pendingDecision)) return null
   if (pendingDecision.type === 'PlayCardDecision') return <PlayCardDecisionUI />
 
   // A prompt raised once per object names its subject on the minimized button too, so a player

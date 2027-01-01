@@ -51,6 +51,8 @@ export type ClientEvent =
   | TransformedEvent
   | DieRolledEvent
   | VariantDeckEvent
+  | ClashRevealedEvent
+  | ClashEndedEvent
   | CoinFlippedEvent
   | CardFlippedOntoBattlefieldEvent
   | TurnChangedEvent
@@ -466,6 +468,34 @@ export interface CardFlippedOntoBattlefieldEvent {
 // ============================================================================
 // Coin Flip Events
 // ============================================================================
+
+/** Both cards of a clash are face up and scored; top-or-bottom choices follow. */
+export interface ClashRevealedEvent {
+  readonly type: 'clashRevealed'
+  /** The player who started the clash first. Card fields are null when that library was empty. */
+  readonly sides: readonly [ClashRevealedSide, ClashRevealedSide]
+  /** Null on a tie. */
+  readonly winnerId: EntityId | null
+  readonly sourceName: string
+  readonly description: string
+}
+
+export interface ClashRevealedSide {
+  readonly playerId: EntityId
+  readonly cardId: EntityId | null
+  readonly cardName: string | null
+  readonly imageUri: string | null
+  readonly manaValue: number | null
+}
+
+/** One player's half of a clash is over; sent once per clashing player. */
+export interface ClashEndedEvent {
+  readonly type: 'clashEnded'
+  readonly playerId: EntityId
+  readonly won: boolean
+  readonly putOnBottom: boolean
+  readonly description: string
+}
 
 export interface CoinFlippedEvent {
   readonly type: 'coinFlipped'

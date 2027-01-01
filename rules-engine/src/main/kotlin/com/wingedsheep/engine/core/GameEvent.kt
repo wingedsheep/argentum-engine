@@ -563,6 +563,33 @@ data class ProliferatedEvent(
 ) : GameEvent
 
 /**
+ * Two players just revealed their top cards for a clash (CR 701.30), before either decides where
+ * their card goes. Display only: it tells the table whose card is whose and who wins, which the
+ * [CardsRevealedEvent]s beside it can't. Triggers watch [ClashedEvent], once the clash has ended.
+ *
+ * @property sides The two clashing players, the one who started the clash first.
+ * @property winnerId Who revealed the strictly greater mana value (CR 701.30d); null on a tie.
+ * @property sourceName The card/ability that caused the clash.
+ */
+@Serializable
+@SerialName("ClashRevealedEvent")
+data class ClashRevealedEvent(
+    val sides: List<ClashSide>,
+    val winnerId: EntityId?,
+    val sourceName: String
+) : GameEvent
+
+/** What one player revealed for a clash; every card field is null when their library was empty. */
+@Serializable
+data class ClashSide(
+    val playerId: EntityId,
+    val cardId: EntityId? = null,
+    val cardName: String? = null,
+    val imageUri: String? = null,
+    val manaValue: Int? = null
+)
+
+/**
  * A player just finished clashing (CR 701.30), after both cards were revealed, both top-or-bottom
  * decisions were made and both moves resolved. Drives "Whenever you clash" and "Whenever you clash
  * and win" triggers; see [com.wingedsheep.sdk.scripting.EventPattern.ClashedEvent].
@@ -577,6 +604,8 @@ data class ProliferatedEvent(
  *   other card revealed. A tie means this is false for both players, and so does an empty library
  *   (nothing revealed can't be the greatest).
  * @property sourceName The card/ability that caused the clash (for display).
+ * @property putOnBottom Whether [playerId] put their card on the bottom of their library.
+ * @property cardName The card [playerId] revealed; null when their library was empty.
  */
 @Serializable
 @SerialName("ClashedEvent")
@@ -584,7 +613,9 @@ data class ClashedEvent(
     val playerId: EntityId,
     val opponentId: EntityId,
     val won: Boolean,
-    val sourceName: String
+    val sourceName: String,
+    val putOnBottom: Boolean = false,
+    val cardName: String? = null
 ) : GameEvent
 
 /**

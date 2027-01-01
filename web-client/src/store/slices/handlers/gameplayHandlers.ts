@@ -1,6 +1,7 @@
 /**
  * Handlers for gameplay messages: state updates, mulligan, game lifecycle, and errors.
  */
+import { nextClash } from './clash'
 import type { MessageHandlers } from '@/network/messageHandlers.ts'
 import { ErrorCode, ZoneType } from '@/types'
 import type { EntityId } from '@/types'
@@ -32,7 +33,7 @@ import type {
 /**
  * Extract the relevant player ID from an event for log coloring.
  */
-function getEventPlayerId(event: { type: string; playerId?: string; casterId?: string; controllerId?: string; attackingPlayerId?: string; viewingPlayerId?: string; revealingPlayerId?: string; activePlayerId?: string; newControllerId?: string; startingPlayerId?: string; newHolderId?: string; newOwnerId?: string }): EntityId | null {
+function getEventPlayerId(event: { type: string; sides?: readonly { playerId: EntityId }[]; playerId?: string; casterId?: string; controllerId?: string; attackingPlayerId?: string; viewingPlayerId?: string; revealingPlayerId?: string; activePlayerId?: string; newControllerId?: string; startingPlayerId?: string; newHolderId?: string; newOwnerId?: string }): EntityId | null {
   switch (event.type) {
     case 'lifeChanged': return event.playerId as EntityId
     case 'cardDrawn': return event.playerId as EntityId
@@ -45,6 +46,8 @@ function getEventPlayerId(event: { type: string; playerId?: string; casterId?: s
     case 'handLookedAt': return event.viewingPlayerId as EntityId
     case 'handRevealed': return event.revealingPlayerId as EntityId
     case 'cardsRevealed': return event.revealingPlayerId as EntityId
+    case 'clashRevealed': return event.sides?.[0]?.playerId ?? null
+    case 'clashEnded': return event.playerId as EntityId
     case 'turnedFaceUp': return event.controllerId as EntityId
     case 'mutated': return event.controllerId as EntityId
     case 'transformed': return event.controllerId as EntityId
@@ -843,6 +846,7 @@ function processStateUpdate(
     // carries both a reveal to the caster AND a SelectCards decision covering every
     // revealed card, the selection modal is the reveal for them — suppress the
     // overlay entirely so it doesn't appear before or after the selection resolves.
+    clashInfo: suppressAnimations ? null : nextClash(state.clashInfo, msg.events, msg.pendingDecision ?? null, Date.now()),
     revealedCardsInfo: filteredReveal
       ? (filteredReveal.revealingPlayerId === playerId &&
          msg.pendingDecision?.type === 'SelectCardsDecision' &&

@@ -28,6 +28,7 @@ export const CLEARED_GAME = {
   draggingCardId: null,
   revealedHandCardIds: null,
   revealedCardsInfo: null,
+  clashInfo: null,
   fullControl: false,
   priorityMode: 'auto' as PriorityModeValue,
   nextResponseArmed: false,
