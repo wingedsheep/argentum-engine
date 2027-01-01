@@ -3,6 +3,7 @@ package com.wingedsheep.gameserver.replay
 import com.wingedsheep.gameserver.ScenarioTestBase
 import com.wingedsheep.gameserver.session.GameSession
 import com.wingedsheep.gameserver.session.PlayerSession
+import com.wingedsheep.gameserver.session.passEmptyOpeningHands
 import com.wingedsheep.sdk.model.EntityId
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.nulls.shouldBeNull
@@ -37,6 +38,7 @@ class ReplayFileTest : ScenarioTestBase() {
         session.startGame()
         session.keepHand(p1)
         session.keepHand(p2)
+        session.passEmptyOpeningHands()
         repeat(40) {
             val state = session.getStateForTesting() ?: return@repeat
             if (state.gameOver) return@repeat

@@ -855,6 +855,10 @@ unchanged as an ordinary `SubmitDecision`: at once under *Answer instantly* (`'i
 other seats still see the decision status while it waits. AI seats get no `autoAnswer`; they answer
 through `TrivialDecisions` directly.
 
+`SelectCardsDecision.openingHand` marks the question every player gets once all hands are kept. With
+no options, the client submits its `autoAnswer` after the same delay and shows no notice, whatever
+`gameplay.forcedChoices` says; `gameplay.emptyOpeningHandPrompt = true` shows the question instead.
+
 `autoAnswerPublic: true` travels with an `autoAnswer` whose forcedness everyone can already see, and
 the client then sends it at once in both answering modes. `ForcedDecisionAutoAnswer.isPublic`
 decides it and fails closed: only a target or card-selection question qualifies, and only when the
@@ -1074,6 +1078,10 @@ This differs from `selectionGroups`, where *all* selected cards must belong to o
 `SelectCardsDecision` may carry the same `selectionGroups` shape (Illuminated Folio's "reveal two
 cards from your hand that share a color" sends one group per color): every pick must sit in one
 group, a card may belong to several, and the server rejects a selection no single group holds.
+
+`SelectCardsDecision.optionHints` maps a card ID to the line shown under that card, for a question whose
+picks do different things (the opening-hand question carries each card's own ability text). The server
+drops the hints of cards the recipient may not see. With `ordered`, the picks are used in the order sent.
 
 A legal action's per-slot `targetRequirements` may carry `validTargetsByPrefix`.
 This maps the comma-joined entity IDs selected for earlier slots, in order, to the

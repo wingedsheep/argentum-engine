@@ -28,6 +28,12 @@ class StartingTheGameTest : RulesTest({
     fun Game.mulligans(seat: Seat) = submit(TakeMulligan(seat.id))
     fun Game.keeps(vararg keeping: Seat) = keeping.forEach { submit(KeepHand(it.id)) }
 
+    /** Everyone is asked about their opening hand. Answers for the next players who have nothing in it to use. */
+    fun Game.nothingToUse(vararg asked: Seat) = asked.forEach { seat ->
+        pending<SelectCardsDecision>().let { it.playerId to it.options } shouldBe (seat.id to emptyList())
+        choose()
+    }
+
     section("Mulligans") {
         rule("103.5", "each player starts with seven cards", openingHands = true) {
             seats.map { it.hand.size } shouldBe listOf(7, 7)
@@ -84,6 +90,7 @@ class StartingTheGameTest : RulesTest({
             repeat(2) { mulligans(opponent) }
             keeps(you, opponent)
             submit(BottomCards(you.id, listOf(you.hand.first().id)))
+            nothingToUse(you, opponent)
             seats.map { it.hand.size } shouldBe listOf(6, 7)
             state.step shouldBe Step.UPKEEP
         }
@@ -96,6 +103,7 @@ class StartingTheGameTest : RulesTest({
             format = Format.Commander(freeMulligans = Format.UNLIMITED_MULLIGANS), openingHands = true) {
             repeat(20) { mulligans(you) }
             keeps(you, opponent)
+            nothingToUse(you, opponent)
             you.hand.size shouldBe 7
             state.step shouldBe Step.UPKEEP
             illegal { mulligans(you) }
@@ -103,19 +111,74 @@ class StartingTheGameTest : RulesTest({
         rule("103.5c", "with more than two players the first one is free", players = 3, openingHands = true) {
             mulligans(you)
             keeps(*seats.toTypedArray())
+            nothingToUse(*seats.toTypedArray())
             you.hand.size shouldBe 7
             state.step shouldBe Step.UPKEEP
         }
     }
 
     section("Opening hands") {
+        rule("103.6", "each player is asked once, in turn order, whatever their hand holds", openingHands = true) {
+            you.holds(leyline)
+            you.holds(leyline)
+            keeps(you, opponent)
+            pending<SelectCardsDecision>().let { Triple(it.playerId, it.options.size, it.minSelections) } shouldBe Triple(you.id, 2, 0)
+            choose()
+            nothingToUse(opponent)
+            (decision to state.step) shouldBe (null to Step.UPKEEP)
+        }
+        rule("103.6", "a player uses their cards in the order they choose", openingHands = true) {
+            val first = you.holds(permanent("Enchantment") { mayBeginGameOnBattlefield(); replacementEffect(EntersWithChoice(ChoiceType.COLOR)) })
+            val second = you.holds(permanent("Enchantment") {
+                mayBeginGameOnBattlefield()
+                triggeredAbility { trigger = Triggers.self.enters(); effect = gainLife() }
+            })
+            keeps(you, opponent)
+            choose(second, first)
+            (second.onBattlefield to first.onBattlefield) shouldBe (true to true)
+            // The first to enter still triggers, though the next one stops to ask for a color.
+            chooseColor(Color.RED)
+            nothingToUse(opponent)
+            advanceTo(Step.PRECOMBAT_MAIN)
+            you.life shouldBe 21
+        }
+        rule("103.6", "a card that left the hand before its turn came stays where it went", openingHands = true) {
+            val caverns = you.holds(permanent("Artifact") { mayBeginGameOnBattlefield(then = Patterns.Hand.exileFromHand(1, EffectTarget.Controller)) })
+            val card = you.holds(leyline)
+            keeps(you, opponent)
+            choose(caverns, card)
+            choose(card)
+            (caverns.onBattlefield to card.zone) shouldBe (true to Zone.EXILE)
+            nothingToUse(opponent)
+        }
+        rule("103.6", "nobody may use a card that has no such ability", openingHands = true) {
+            you.holds(leyline)
+            keeps(you, opponent)
+            illegal { choose(you.hand.first()) }
+        }
+        rule("800.4a", "a player who leaves instead of answering doesn't stop the game from starting", players = 3, openingHands = true) {
+            val card = thirdPlayer.holds(leyline)
+            keeps(*seats.toTypedArray())
+            nothingToUse(you)
+            driver.submit(Concede(opponent.id)).error shouldBe null
+            decision!!.playerId shouldBe thirdPlayer.id
+            choose(card)
+            Triple(card.onBattlefield, state.step, decision) shouldBe Triple(true, Step.UPKEEP, null)
+        }
+        rule("800.4a", "nor does the last one asked, or the starting player", players = 3, openingHands = true) {
+            keeps(*seats.toTypedArray())
+            driver.submit(Concede(you.id)).error shouldBe null
+            nothingToUse(opponent)
+            driver.submit(Concede(thirdPlayer.id)).error shouldBe null
+            state.winnerId shouldBe opponent.id
+        }
         rule("103.6a", "a card may begin the game on the battlefield", openingHands = true) {
             val card = you.holds(leyline)
             val other = opponent.holds(leyline)
             keeps(you, opponent)
             decision!!.playerId shouldBe you.id
-            yes()
-            no()
+            choose(card)
+            choose()
             (card.onBattlefield to other.zone) shouldBe (true to Zone.HAND)
         }
         rule("103.6a", "with counters, and with something to choose or do as it does", openingHands = true) {
@@ -124,7 +187,7 @@ class StartingTheGameTest : RulesTest({
                 replacementEffect(EntersWithChoice(ChoiceType.COLOR))
             })
             keeps(you, opponent)
-            yes()
+            choose(card)
             chooseColor(Color.RED)
             Triple(card.onBattlefield, card.counters(CounterType.CHARGE), you.life) shouldBe Triple(true, 2, 21)
         }
@@ -132,14 +195,16 @@ class StartingTheGameTest : RulesTest({
             val gemstone = enchantment { mayBeginGameOnBattlefield(onlyIf = Conditions.IsNotYourTurn) }
             val (first, second) = you.holds(gemstone) to opponent.holds(gemstone)
             keeps(you, opponent)
+            nothingToUse(you)
             decision!!.playerId shouldBe opponent.id
-            yes()
+            choose(second)
             (first.zone to second.onBattlefield) shouldBe (Zone.HAND to true)
         }
         rule("103.6b", "a card may be revealed for something later", openingHands = true) {
             val card = you.holds(artifact { revealFromOpeningHand(Effects.CreateDelayedTrigger(step = Step.UPKEEP, effect = gainLife(6))) })
             keeps(you, opponent)
-            yes()
+            choose(card)
+            nothingToUse(opponent)
             card.zone shouldBe Zone.HAND
             advanceTo(Step.PRECOMBAT_MAIN)
             you.life shouldBe 26
@@ -148,9 +213,9 @@ class StartingTheGameTest : RulesTest({
             val card = you.holds(artifact { revealFromOpeningHand(Effects.GrantKeyword(Keyword.FLYING, EffectTarget.Self)) })
             opponent.holds(leyline)
             keeps(you, opponent)
-            yes()
+            choose(card)
             decision!!.playerId shouldBe opponent.id
-            no()
+            choose()
             card.zone shouldBe Zone.HAND
             advanceTo(Step.PRECOMBAT_MAIN)
         }
@@ -159,6 +224,7 @@ class StartingTheGameTest : RulesTest({
     section("The first turn") {
         rule("103.8a", "whoever plays first skips their first draw", openingHands = true) {
             keeps(you, opponent)
+            nothingToUse(you, opponent)
             advanceTo(Step.PRECOMBAT_MAIN)
             you.hand.size shouldBe 7
             advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
@@ -166,6 +232,7 @@ class StartingTheGameTest : RulesTest({
         }
         rule("103.8c", "with more than two players nobody does", players = 3, openingHands = true) {
             keeps(*seats.toTypedArray())
+            nothingToUse(*seats.toTypedArray())
             advanceTo(Step.PRECOMBAT_MAIN)
             you.hand.size shouldBe 8
         }

@@ -69,7 +69,14 @@ class DecisionMasker(private val visibility: Visibility) {
                     },
                 )
             }
-            is SelectCardsDecision -> decision.copy(context = context, cardInfo = maskInfo(decision.cardInfo))
+            is SelectCardsDecision -> decision.copy(
+                context = context,
+                cardInfo = maskInfo(decision.cardInfo),
+                // A card's own text names it as surely as its name does.
+                optionHints = decision.optionHints?.filterKeys {
+                    !hidden(it) && !liesHiddenFrom(it, state, viewerId, isSpectator)
+                },
+            )
             // Built for the controller, who may look at their own face-down sources; anyone else
             // shown it sees the label and no art.
             is OrderTriggersDecision -> decision.copy(context = context, triggers = decision.triggers.map {
@@ -140,9 +147,14 @@ class DecisionMasker(private val visibility: Visibility) {
     ): Boolean {
         val sourceId = decision.context.sourceId
         if (!decision.context.sourceIsPrivate || sourceId == null) return false
-        // A source that has left every zone was put somewhere public or ceased to exist.
-        val zoneKey = state.zones.entries.firstOrNull { sourceId in it.value }?.key ?: return false
-        return !visibility.isCardIdentityVisibleTo(state, zoneKey, sourceId, viewerId, isSpectator)
+        return liesHiddenFrom(sourceId, state, viewerId, isSpectator)
+    }
+
+    /** Whether [cardId] lies in a zone where [viewerId] may not see what it is. */
+    private fun liesHiddenFrom(cardId: EntityId, state: GameState, viewerId: EntityId, isSpectator: Boolean): Boolean {
+        // A card that has left every zone was put somewhere public or ceased to exist.
+        val zoneKey = state.zones.entries.firstOrNull { cardId in it.value }?.key ?: return false
+        return !visibility.isCardIdentityVisibleTo(state, zoneKey, cardId, viewerId, isSpectator)
     }
 
     /** What a face-down object shows: its label and nothing of the card underneath (CR 708.2a). */

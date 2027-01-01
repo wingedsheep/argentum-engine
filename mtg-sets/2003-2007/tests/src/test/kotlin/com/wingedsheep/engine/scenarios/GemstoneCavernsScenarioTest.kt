@@ -2,7 +2,6 @@ package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.KeepHand
 import com.wingedsheep.engine.core.SelectCardsDecision
-import com.wingedsheep.engine.core.YesNoDecision
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -57,11 +56,12 @@ class GemstoneCavernsScenarioTest : FunSpec({
         d.moveToOpeningHand(d.player2, "Gemstone Caverns")
         d.submit(KeepHand(d.player1)).error shouldBe null
         d.submit(KeepHand(d.player2)).error shouldBe null
+        d.passEmptyOpeningHands()
 
         val offer = d.pendingDecision
-        offer.shouldBeInstanceOf<YesNoDecision>()
+        offer.shouldBeInstanceOf<SelectCardsDecision>()
         offer.playerId shouldBe d.player2
-        d.submitYesNo(d.player2, true).error shouldBe null
+        d.submitCardSelection(d.player2, offer.options).error shouldBe null
 
         val exile = d.pendingDecision
         exile.shouldBeInstanceOf<SelectCardsDecision>()

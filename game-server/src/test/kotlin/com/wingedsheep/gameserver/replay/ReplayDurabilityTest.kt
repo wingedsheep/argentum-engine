@@ -4,13 +4,17 @@ import com.wingedsheep.engine.core.ActionProcessor
 import com.wingedsheep.engine.core.EngineServices
 import com.wingedsheep.engine.core.GameConfig
 import com.wingedsheep.engine.core.GameInitializer
+import com.wingedsheep.engine.core.KeepHand
 import com.wingedsheep.engine.core.PlayerConfig
+import com.wingedsheep.engine.core.SelectCardsDecision
+import com.wingedsheep.engine.core.YesNoDecision
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.OwnerComponent
 import com.wingedsheep.gameserver.ScenarioTestBase
 import com.wingedsheep.gameserver.session.GameSession
 import com.wingedsheep.gameserver.session.PlayerSession
+import com.wingedsheep.gameserver.session.passEmptyOpeningHands
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.AttackMode
 import com.wingedsheep.sdk.core.Format
@@ -24,6 +28,7 @@ import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.serialization.json.Json
@@ -68,6 +73,7 @@ class ReplayDurabilityTest : ScenarioTestBase() {
         session.startGame()
         session.keepHand(p1)
         session.keepHand(p2)
+        session.passEmptyOpeningHands()
         repeat(40) {
             val state = session.getStateForTesting() ?: return@repeat
             if (state.gameOver) return@repeat
@@ -310,7 +316,7 @@ class ReplayDurabilityTest : ScenarioTestBase() {
                     )
                     // Mulligans are skipped, so the recorded game begins its first turn at once.
                     val expected = GameInitializer(cardRegistry).initializeGame(
-                        config.copy(shuffledTeamSeats = version >= 4)
+                        config.copy(shuffledTeamSeats = version >= 4, openingHandQuestionPerCard = setup.openingHandQuestionPerCard)
                     ).state.let { ActionProcessor(EngineServices(cardRegistry)).beginGame(it).state }
                     val actual = reconstructor.initialState(ReplayCodec.decode(ReplayCodec.encode(replay)))
                     actual.turnOrder shouldBe expected.turnOrder
@@ -322,6 +328,34 @@ class ReplayDurabilityTest : ScenarioTestBase() {
                 }
                 states[0].rng shouldNotBe states[1].rng
             }
+        }
+
+        test("a replay from before every player was asked about their opening hand asks as its game did") {
+            val leylines = Deck(List(40) { "Leyline of Sanctity" })
+            val current = setupWithDeck(mapOf("Forest" to 40)).let { setup ->
+                setup.copy(
+                    players = setup.players.take(1) + setup.players.last().copy(playerId = "leylines", deck = leylines),
+                    openingHandQuestionPerCard = false,
+                )
+            }
+            fun questionIn(replay: CompactReplay) =
+                ReplayReconstructor(cardRegistry, null).reconstructStateAt(replay, replay.actions.size).shouldNotBeNull().pendingDecision.shouldNotBeNull()
+            fun replayOf(setup: ReplaySetup) = CompactReplay(
+                gameId = "opening-hands",
+                players = setup.players.map { ReplayPlayerInfo(it.playerId, it.name) },
+                startedAt = Instant.now().toString(),
+                endedAt = Instant.now().toString(),
+                winnerName = null,
+                setup = setup,
+                actions = setup.players.map { KeepHand(EntityId.of(it.playerId)) },
+            )
+
+            questionIn(replayOf(current)).shouldBeInstanceOf<SelectCardsDecision>()
+            // A stored replay from then has no such field at all, and only the Leylines' owner was asked.
+            val json = ReplayCodec.encodeJson(replayOf(current)).replace(Regex(",?\"openingHandQuestionPerCard\":false"), "")
+            val old = ReplayCodec.decodeJson(json)
+            old.setup.openingHandQuestionPerCard shouldBe true
+            questionIn(old).shouldBeInstanceOf<YesNoDecision>().playerId shouldBe EntityId.of("leylines")
         }
 
         test("a v1 record (no checkpoints) still reconstructs, reported as unverified") {

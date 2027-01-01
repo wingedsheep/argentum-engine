@@ -81,6 +81,12 @@ export interface Preferences {
      * saved before the change still carry; [parsePreferences] reads it.
      */
     forcedChoices: ForcedChoiceMode
+    /**
+     * Ask about the opening hand even when it holds no card to use before the game begins. Off, the
+     * default, answers that question without showing anything, whatever [forcedChoices] says; the
+     * opponent sees the same either way.
+     */
+    emptyOpeningHandPrompt: boolean
     /** Multiplayer: move the camera to the board where the action is. */
     followAction: boolean
   }
@@ -131,6 +137,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
     autoOrderTriggers: true,
     triggerOrderTip: true,
     forcedChoices: 'delayed',
+    emptyOpeningHandPrompt: false,
     followAction: true,
   },
   battlefield: {
@@ -216,6 +223,7 @@ export function parsePreferences(raw: unknown): Preferences {
       autoOrderTriggers: bool(g.autoOrderTriggers, D.gameplay.autoOrderTriggers),
       triggerOrderTip: bool(g.triggerOrderTip, D.gameplay.triggerOrderTip),
       forcedChoices: forcedChoices(g),
+      emptyOpeningHandPrompt: bool(g.emptyOpeningHandPrompt, D.gameplay.emptyOpeningHandPrompt),
       followAction: bool(g.followAction, D.gameplay.followAction),
     },
     battlefield: {

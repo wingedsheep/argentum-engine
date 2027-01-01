@@ -247,6 +247,8 @@ object PlayerLeavesGameProcessor {
      *   leaves the stack and reports resolving exactly once. One that already left (with the
      *   leaver, or moved by its own effect) didn't resolve and is dropped.
      * - [EndResolutionControlContinuation], which ends the resolution's player-control window.
+     * - [com.wingedsheep.engine.core.LeylinePhaseContinuation], when the leaver was choosing from
+     *   their opening hand: the others still have to, and then the first turn begins.
      *
      * Triggers that were waiting to be put on the stack after the abandoned decision
      * ([GameState.triggersBeingPlaced] — the rest of a wave whose trigger was choosing targets)
@@ -275,6 +277,9 @@ object PlayerLeavesGameProcessor {
             state.isCurrentObject(ref) && state.logicalZone(ref.entityId)?.zoneType == com.wingedsheep.sdk.core.Zone.STACK
         val finalPart = state.continuationStack.filter {
             when (it) {
+                // Nothing was resolving: the game hasn't begun. Ask the next player about their
+                // opening hand, or start the first turn if the leaver was the last.
+                is com.wingedsheep.engine.core.LeylinePhaseContinuation -> true
                 is FinishResolvingSpellContinuation -> onStack(it.spellObject)
                 is FinishResolvingAbilityContinuation -> onStack(it.abilityObject)
                 is EndResolutionControlContinuation -> true

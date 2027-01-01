@@ -11,6 +11,7 @@ import com.wingedsheep.gameserver.ScenarioTestBase
 import com.wingedsheep.gameserver.persistence.persistenceJson
 import com.wingedsheep.gameserver.session.GameSession
 import com.wingedsheep.gameserver.session.PlayerSession
+import com.wingedsheep.gameserver.session.passEmptyOpeningHands
 import com.wingedsheep.mtg.sets.MtgSetCatalog
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
@@ -68,6 +69,7 @@ class CompactReplaySizeBenchmark : ScenarioTestBase() {
                 session.startGame()
                 session.keepHand(p1)
                 session.keepHand(p2)
+                session.passEmptyOpeningHands()
 
                 val outcome = playRandomGame(session, enumerator, rng, maxTurns = 80)
 

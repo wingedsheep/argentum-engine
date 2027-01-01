@@ -30,7 +30,9 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.core.test.TestCase
 import io.kotest.engine.test.TestResult
 import io.kotest.matchers.ints.shouldBeGreaterThan
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import jakarta.websocket.WebSocketContainer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -276,7 +278,8 @@ abstract class ProtocolTestBase : FunSpec() {
             client1.send(ClientMessage.KeepHand())
             client2.send(ClientMessage.KeepHand())
             eventually(5.seconds) {
-                (client1.latestState() != null) shouldBe true
+                // Past the opening-hand questions and into the first turn.
+                client1.latestState().shouldNotBeNull().currentStep shouldNotBe Step.UNTAP
             }
 
             // Now inject our scenario state
@@ -441,6 +444,7 @@ abstract class ProtocolTestBase : FunSpec() {
                                         resolvedPendingDecision = serverMessage.pendingDecision
                                         resolvedInteractionEpoch = serverMessage.interactionEpoch
                                         stateUpdateCounter.incrementAndGet()
+                                        answerEmptyOpeningHand(serverMessage.pendingDecision, serverMessage.autoAnswer, serverMessage.interactionEpoch)
                                     }
                                     is ServerMessage.StateDeltaUpdate -> {
                                         val prev = resolvedState
@@ -451,6 +455,7 @@ abstract class ProtocolTestBase : FunSpec() {
                                             resolvedInteractionEpoch = serverMessage.interactionEpoch
                                         }
                                         stateUpdateCounter.incrementAndGet()
+                                        answerEmptyOpeningHand(serverMessage.pendingDecision, serverMessage.autoAnswer, serverMessage.interactionEpoch)
                                     }
                                     else -> {}
                                 }
@@ -475,6 +480,22 @@ abstract class ProtocolTestBase : FunSpec() {
             }
         }
 
+        /**
+         * Every game opens by asking each player about their opening hand (CR 103.6). Like the browser,
+         * pass on the server's answer when there is nothing in it to use.
+         */
+        private fun answerEmptyOpeningHand(
+            decision: com.wingedsheep.engine.core.PendingDecision?,
+            autoAnswer: com.wingedsheep.engine.core.DecisionResponse?,
+            interactionEpoch: String?,
+        ) {
+            if (autoAnswer == null || (decision as? com.wingedsheep.engine.core.SelectCardsDecision)?.openingHand != true) return
+            val answer = com.wingedsheep.engine.core.SubmitDecision(decision.playerId, autoAnswer)
+            send(ClientMessage.SubmitAction(answer, interactionEpoch = interactionEpoch))
+        }
+
+        /** Synchronized: the socket's own thread answers opening-hand questions while a test sends. */
+        @Synchronized
         fun send(message: ClientMessage) {
             check(!closed.get()) { "Cannot send on closed connection" }
             check(session?.isOpen == true) { "WebSocket session is not open" }

@@ -56,6 +56,7 @@ class GameSessionAdminSnapshotTest : ScenarioTestBase() {
             session.lastActionAt.shouldNotBeNull().isAfter(startedAt) shouldBe true
 
             session.keepHand(p2)
+            session.passEmptyOpeningHands()
             val snapshot = session.adminSnapshot()
             snapshot.started shouldBe true
             snapshot.gameOver shouldBe false

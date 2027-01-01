@@ -39,6 +39,7 @@ class GameSessionBackstopTest : ScenarioTestBase() {
         session.startGame()
         session.keepHand(p1)
         session.keepHand(p2)
+        session.passEmptyOpeningHands()
         return session
     }
 

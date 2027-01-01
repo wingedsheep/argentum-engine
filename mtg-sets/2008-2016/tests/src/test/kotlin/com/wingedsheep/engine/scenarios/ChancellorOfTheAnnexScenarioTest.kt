@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.KeepHand
+import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.core.YesNoDecision
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -46,6 +47,7 @@ class ChancellorOfTheAnnexScenarioTest : FunSpec({
         }
         d.submit(KeepHand(d.player2)).error shouldBe null
         d.submit(KeepHand(d.player1)).error shouldBe null
+        d.passEmptyOpeningHands()
         return d
     }
 
@@ -58,8 +60,8 @@ class ChancellorOfTheAnnexScenarioTest : FunSpec({
 
     test("revealed: the opponent's first spell is countered when they can't pay {1}; the second is not taxed") {
         val d = openingHandWithChancellor()
-        d.pendingDecision.shouldBeInstanceOf<YesNoDecision>()
-        d.submitYesNo(d.player1, true).error shouldBe null
+        d.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>()
+        d.answerOpeningHand(d.player1, use = true).error shouldBe null
         d.passPriorityUntil(Step.PRECOMBAT_MAIN)
         d.activePlayer shouldBe d.player2
 
@@ -81,7 +83,7 @@ class ChancellorOfTheAnnexScenarioTest : FunSpec({
 
     test("revealed: the opponent may pay {1} and the first spell resolves") {
         val d = openingHandWithChancellor()
-        d.submitYesNo(d.player1, true).error shouldBe null
+        d.answerOpeningHand(d.player1, use = true).error shouldBe null
         d.passPriorityUntil(Step.PRECOMBAT_MAIN)
 
         d.opponentBolts(2)
@@ -94,7 +96,7 @@ class ChancellorOfTheAnnexScenarioTest : FunSpec({
 
     test("not revealed: the opponent's first spell is not taxed") {
         val d = openingHandWithChancellor()
-        d.submitYesNo(d.player1, false).error shouldBe null
+        d.answerOpeningHand(d.player1, use = false).error shouldBe null
         d.passPriorityUntil(Step.PRECOMBAT_MAIN)
 
         d.opponentBolts(1)

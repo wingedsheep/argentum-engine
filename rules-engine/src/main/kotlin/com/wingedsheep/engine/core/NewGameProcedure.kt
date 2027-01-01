@@ -209,6 +209,7 @@ internal class NewGameProcedure(private val cardRegistry: CardRegistry) {
                 hasKept = skipMulligans,
                 freeMulligans = mulligans?.freeMulligans ?: 0,
                 skipped = skipMulligans,
+                openingHandQuestionPerCard = mulligans?.openingHandQuestionPerCard == true,
             ),
         )
         old.get<TeamComponent>()?.let { container = container.with(it) }

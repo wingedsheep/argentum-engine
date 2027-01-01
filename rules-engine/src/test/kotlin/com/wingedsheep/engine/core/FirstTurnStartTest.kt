@@ -50,11 +50,13 @@ class FirstTurnStartTest : FunSpec({
     /** What a host does after [GameInitializer.initializeGame]. */
     fun GameTestDriver.beginGame() {
         replaceState(ActionProcessor(services).beginGame(state).state)
+        passEmptyOpeningHands()
     }
 
     fun GameTestDriver.keepBoth() {
         submit(KeepHand(player1)).error shouldBe null
         submit(KeepHand(player2)).error shouldBe null
+        passEmptyOpeningHands()
     }
 
     fun GameTestDriver.leylineOnBattlefield() =
@@ -84,11 +86,11 @@ class FirstTurnStartTest : FunSpec({
         d.beginGame()
 
         val prompt = d.pendingDecision
-        prompt.shouldBeInstanceOf<YesNoDecision>()
+        prompt.shouldBeInstanceOf<SelectCardsDecision>()
         prompt.playerId shouldBe d.player1
         d.state.step shouldBe Step.UNTAP
 
-        d.submitYesNo(d.player1, true).error shouldBe null
+        d.answerOpeningHand(d.player1, use = true).error shouldBe null
         d.leylineOnBattlefield() shouldContain "Test Leyline"
         d.state.step shouldBe Step.UPKEEP
         d.state.priorityPlayerId shouldBe d.player1
@@ -110,9 +112,9 @@ class FirstTurnStartTest : FunSpec({
         d.moveToOpeningHand(d.player1, "Test Leyline")
         d.keepBoth()
 
-        d.pendingDecision.shouldBeInstanceOf<YesNoDecision>()
+        d.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>()
         d.state.step shouldBe Step.UNTAP
-        d.submitYesNo(d.player1, false).error shouldBe null
+        d.answerOpeningHand(d.player1, use = false).error shouldBe null
         d.leylineOnBattlefield() shouldNotContain "Test Leyline"
         d.state.step shouldBe Step.UPKEEP
     }
@@ -124,6 +126,7 @@ class FirstTurnStartTest : FunSpec({
 
         d.submit(PassPriority(d.player1)).error shouldBe "Opening hands are still being decided"
         d.submit(BottomCards(d.player1, listOf(d.state.getHand(d.player1).first()))).error shouldBe null
+        d.passEmptyOpeningHands()
         d.state.step shouldBe Step.UPKEEP
     }
 })
