@@ -1,5 +1,6 @@
 package com.wingedsheep.rules.combat
 
+import com.wingedsheep.engine.core.Concede
 import com.wingedsheep.engine.core.CombatResolutionDecision
 import com.wingedsheep.engine.core.DeclareAttackers
 import com.wingedsheep.engine.core.DeclareBlockers
