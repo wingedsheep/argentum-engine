@@ -37,7 +37,7 @@ type ConnectionHandlerKeys =
 
 export function createConnectionHandlers(set: SetState, get: GetState): Pick<MessageHandlers, ConnectionHandlerKeys> {
   function confirmConnection(token: string) {
-    rememberPlayerToken(token)
+    if (!get().isSpectatorTab) rememberPlayerToken(token)
     endServerRestart(set, get)
     if (get().lastError?.source === 'websocket') get().clearError()
   }
@@ -56,7 +56,7 @@ export function createConnectionHandlers(set: SetState, get: GetState): Pick<Mes
   return {
     onConnected: (msg) => {
       // A player the server doesn't know: the scenario behind this tab's link is long gone.
-      if (scenarioToken()) {
+      if (scenarioToken() && !get().isSpectatorTab) {
         set(CLEARED_GAME)
         get().leaveScenario()
         return
@@ -100,7 +100,7 @@ export function createConnectionHandlers(set: SetState, get: GetState): Pick<Mes
         // Set when the user clicked Spectate on the landing page before being connected.
         set({ pendingSpectateGameId: null })
         getWebSocket()?.send(createSpectateGameMessage(pendingSpectateGameId))
-      } else {
+      } else if (!get().isSpectatorTab) {
         clearLobbyId()
       }
     },

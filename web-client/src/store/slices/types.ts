@@ -1104,6 +1104,8 @@ export type GameStore = {
   activeGames: readonly ActiveGame[]
   /** Whether the player's lobby and tournament come to this tab. */
   isHomeTab: boolean
+  /** Connected only to watch: a player of its own, who must leave no trace in the real one's storage. */
+  isSpectatorTab: boolean
   /** Why this tab's address names a game it isn't showing. */
   tableStatus: TableStatus | null
   /** Set while the server is restarting (see `serverRestart.ts`). */
