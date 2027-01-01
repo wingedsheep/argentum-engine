@@ -26,8 +26,8 @@ import com.wingedsheep.sdk.scripting.targets.TargetSpellOrPermanent
  *      a spell on the stack is removed from the stack to its owner's hand (it does not resolve,
  *      and this is not a counter), a permanent is bounced normally.
  *   3. Gather instant/sorcery cards in your hand, keep only those with MV ≤ the stored cap.
- *   4. `Effects.May(CastFromCollectionWithoutPayingCost)` — optional free cast; only prompted when
- *      a legal castable card exists, so a too-expensive spell is never offered.
+ *   4. Choose up to one of those and cast it for free. The choice is asked even when none
+ *      qualifies, so that the opponent can't tell what is in your hand.
  */
 val PressTheEnemy = card("Press the Enemy") {
     manaCost = "{2}{U}{U}"
@@ -58,9 +58,8 @@ val PressTheEnemy = card("Press the Enemy") {
             )
             val castable = filter(handSpells, GameObjectFilter.Any.manaValueAtMostDynamic(bouncedMv.amount))
             // You may cast one of them without paying its mana cost.
-            ifNotEmpty(castable) {
-                run(Effects.May(Effects.CastFromCollectionWithoutPayingCost(castable)))
-            }
+            val chosen = chooseUpTo(1, from = castable, selectedLabel = "Cast without paying its mana cost")
+            run(Effects.CastFromCollectionWithoutPayingCost(chosen))
         }
     }
 
