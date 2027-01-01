@@ -309,8 +309,8 @@ data class ForceSacrificeEffect(
  * The state-preserving half of a blink that remembers counters and Auras (Tawnos's Coffin:
  * "Exile target creature and all Auras attached to it. Note the number and kind of counters that
  * were on that creature."). Pair with [ReturnNotedExileTappedWithAurasEffect] on the source's
- * leaves-the-battlefield and becomes-untapped triggers. No-op if the source has already left the
- * battlefield, or the target is gone, when this resolves.
+ * leaves-the-battlefield and becomes-untapped triggers. If the source has already left the
+ * battlefield when this resolves, the cards stay exiled for good.
  */
 @SerialName("ExileWithAurasNotingCounters")
 @Serializable
@@ -326,8 +326,7 @@ data class ExileWithAurasNotingCountersEffect(
  * [com.wingedsheep.engine.state.components.battlefield.NotedExileComponent]) to the battlefield
  * **tapped under its owner's control** with its noted number and kind of counters restored, then
  * return the source's other linked-exiled cards (the creature's Auras) attached to that permanent.
- * Auras that can't legally re-attach are put into their owners' graveyards by the unattached-Aura
- * state-based action (CR 704.5m).
+ * An Aura that can't enchant it stays in exile, as they all do if the creature doesn't return.
  *
  * The return half of [ExileWithAurasNotingCountersEffect] — Tawnos's Coffin's "When this artifact
  * leaves the battlefield or becomes untapped, return that exiled card …". A no-op when nothing is

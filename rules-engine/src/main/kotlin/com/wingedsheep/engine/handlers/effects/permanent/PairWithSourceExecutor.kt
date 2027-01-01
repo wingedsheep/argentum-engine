@@ -10,6 +10,7 @@ import com.wingedsheep.engine.state.components.battlefield.PairedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.effects.PairWithSourceEffect
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import kotlin.reflect.KClass
 
 /**
@@ -43,7 +44,8 @@ class PairWithSourceExecutor : EffectExecutor<PairWithSourceEffect> {
         val sourceId = context.sourceId ?: return EffectResult.success(state)
         val controllerId = context.controllerId
 
-        // CR 702.95c, source half.
+        // CR 702.95c, source half. One that left and came back is another creature (CR 400.7).
+        if (context.isUnavailableBattlefieldSource(EffectTarget.Self, state)) return EffectResult.success(state)
         if (!isPairableCreature(state, sourceId, controllerId)) return EffectResult.success(state)
         // CR 702.95d — the source picking up a second partner is not a thing. Asked through
         // SoulbondPairing so a component left over from a pair that has already broken (its other

@@ -26,8 +26,8 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  *    creature's counters ([Effects.ExileWithAurasNotingCounters]).
  *  - Both the leaves-the-battlefield and the becomes-untapped triggers run
  *    [Effects.ReturnNotedExileTappedWithAuras], which returns the creature tapped under its owner's
- *    control with the noted counters, then re-attaches the Auras (Auras that can't legally
- *    re-attach go to their owners' graveyards via the unattached-Aura SBA). The return effect is a
+ *    control with the noted counters, then re-attaches the Auras (an Aura that
+ *    can't enchant it remains exiled). The return effect is a
  *    no-op when nothing is noted, so the two triggers are safe to share.
  */
 val TawnossCoffin = card("Tawnos's Coffin") {

@@ -430,6 +430,36 @@ class TransformationTest : RulesTest({
             bear.stats shouldBe (4 to 4)
             bear.isTapped shouldBe true
         }
+        rule("400.7", "a creature exiled for good, when what would return it left first, even if it is back") {
+            for (after in listOf<(EffectTarget) -> Effect>({ Effects.Destroy(it) }, { Effects.Exile(it) then Effects.Move(it, Zone.BATTLEFIELD) })) {
+                val bear = opponent.controls(creature(1, 1))
+                val coffin = you.controls(artifact {
+                    activatedAbility { cost = Costs.Free; val t = target(TargetFilter.Creature); effect = Effects.ExileWithAurasNotingCounters(t) }
+                    triggeredAbility { trigger = Triggers.self.leaves(); effect = Effects.ReturnNotedExileTappedWithAuras() }
+                })
+                you.activates(coffin, bear)
+                opponent.does(coffin, after)
+                resolve()
+                if (coffin.onBattlefield) you.does(coffin) { Effects.Destroy(it) }
+                bear.zone shouldBe Zone.EXILE
+            }
+        }
+        fact("an Aura that can't enchant the returned creature stays exiled") {
+            val wall = opponent.controls(creature(0, 4))
+            val aura = you.resolves(aura {
+                auraTarget = TargetObject(filter = TargetFilter(Filter.Creature.powerAtLeast(1)))
+                staticAbility { ability = ModifyStats(1, 1) }
+            }, wall.withCounters(CounterType.PLUS_ONE_PLUS_ONE, 1))
+            val coffin = you.controls(artifact {
+                activatedAbility { cost = Costs.Free; val t = target(TargetFilter.Creature); effect = Effects.ExileWithAurasNotingCounters(t) }
+                triggeredAbility { trigger = Triggers.self.leaves(); effect = Effects.ReturnNotedExileTappedWithAuras() }
+            })
+            you.does(wall) { Effects.RemoveCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, it) }
+            you.activates(coffin, wall)
+            resolve()
+            you.does(coffin) { Effects.Destroy(it) }
+            (wall.onBattlefield to aura.zone) shouldBe (true to Zone.EXILE)
+        }
         fact("all permanents exiled, then back one at a time") {
             val bears = List(2) { you.controls(creature(1, 1)) }
             you.resolves(instant {
