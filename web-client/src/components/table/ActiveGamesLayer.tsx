@@ -9,7 +9,7 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { useHomeVisible } from '@/hooks/useHomeVisible'
+import { isAppRoute, useHomeVisible } from '@/hooks/useHomeVisible'
 import { useGameStore } from '@/store/gameStore.ts'
 import { getWebSocket } from '@/store/slices/shared'
 import type { GameStore } from '@/store/slices/types'
@@ -20,6 +20,7 @@ import styles from './ActiveGames.module.css'
 export default function ActiveGamesLayer() {
   useTableAddress()
   useHomeTab()
+  useReconnectForGames()
   useTableTitle()
   return <GameNotices />
 }
@@ -70,6 +71,36 @@ function useHomeTab() {
     window.addEventListener('focus', claim)
     return () => window.removeEventListener('focus', claim)
   }, [wanted])
+}
+
+const GAMES_KEY = 'argentum-games-running'
+
+/**
+ * Pages other than the table and the home screen don't connect by themselves. One reloaded with a game
+ * in its background would leave that game to its countdown unannounced, so a tab that knew of running
+ * games connects again, and the notice follows.
+ */
+function useReconnectForGames() {
+  const { pathname } = useLocation()
+  const status = useGameStore((s) => s.connectionStatus)
+  const connect = useGameStore((s) => s.connect)
+  const known = useGameStore((s) => s.connectionStatus === 'connected' && s.playerId != null)
+  const running = useGameStore((s) => s.activeGames.length > 0)
+
+  useEffect(() => {
+    if (!known) return
+    if (running) sessionStorage.setItem(GAMES_KEY, '1')
+    else sessionStorage.removeItem(GAMES_KEY)
+  }, [known, running])
+
+  const connectsItself = isAppRoute(pathname) || /^\/(play|join|tournament)\//.test(pathname)
+  const attempted = useRef(false)
+  useEffect(() => {
+    if (attempted.current) return
+    attempted.current = true
+    const name = localStorage.getItem('argentum-player-name')
+    if (!connectsItself && status === 'disconnected' && name && sessionStorage.getItem(GAMES_KEY)) connect(name)
+  }, [connectsItself, status, connect])
 }
 
 const isYourMove = (s: GameStore) =>
