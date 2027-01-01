@@ -231,6 +231,8 @@ data class ContinuousEffect(
      * tracks every flavor of control-changing effect.
      */
     val sourceControllerGate: EntityId? = null,
+    /** The permanent [sourceControllerGate] watches when that isn't [sourceId]: a granted ability is its holder's. */
+    val gatedSourceId: EntityId? = null,
     /**
      * Controller captured when the effect was created, used as a fallback when the source has
      * left the battlefield (so its [ControllerComponent] is gone). Needed for floating effects

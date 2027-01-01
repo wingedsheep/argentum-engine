@@ -4,19 +4,11 @@ import com.wingedsheep.engine.core.ControlChangedEvent
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
-import com.wingedsheep.engine.mechanics.layers.Layer
-import com.wingedsheep.engine.mechanics.layers.SerializableModification
-import com.wingedsheep.engine.mechanics.layers.addFloatingEffect
-import com.wingedsheep.engine.mechanics.layers.isSourceKeyed
-import com.wingedsheep.engine.mechanics.sba.permanent.EndedDurationExpiryCheck
-import com.wingedsheep.engine.mechanics.monarch.DesignationDurations
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.battlefield.SummoningSicknessComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.sdk.model.EntityId
-import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.effects.GainControlEffect
 import kotlin.reflect.KClass
@@ -51,29 +43,6 @@ class GainControlExecutor : EffectExecutor<GainControlEffect> {
             return gainControlOfSpell(state, targetId, spell, cardComponent, context.controllerId)
         }
 
-        // "Other players can't gain control of it" (Guardian Beast): a different player can't take
-        // control. The controller keeping control of their own permanent is a no-op anyway.
-        if (state.projectedState.hasKeyword(targetId, AbilityFlag.CANT_GAIN_CONTROL) &&
-            state.projectedState.getController(targetId) != context.controllerId
-        ) {
-            return EffectResult.success(state)
-        }
-
-        if (targetId !in state.getBattlefield() && targetId !in state.stack) return EffectResult.success(state)
-        if (!DesignationDurations.begins(state, effect.duration, context)) return EffectResult.success(state)
-
-        val newControllerId = context.controllerId
-
-        // Use projected controller so floating-effect-based control changes are respected
-        val currentControllerId = state.projectedState.getController(targetId)
-            ?: targetContainer.get<ControllerComponent>()?.playerId
-        // Controlling it already makes this a no-op only when nothing can take that control away: a
-        // permanent held "until end of turn" (Threaten) and then gained for good (Brand) stays.
-        val alreadyControls = currentControllerId == newControllerId
-        if (alreadyControls && targetContainer.get<ControllerComponent>()?.playerId == newControllerId &&
-            state.floatingEffects.none { it.effect.layer == Layer.CONTROL && targetId in it.effect.affectedEntities }
-        ) return EffectResult.success(state)
-
         // "for as long as that Aura is attached to it" (Eriette): the control effect's duration
         // tracks the *attachment* (the Aura/Equipment), not the card whose ability granted control.
         // Source the floating effect from the triggering attachment so
@@ -83,89 +52,7 @@ class GainControlExecutor : EffectExecutor<GainControlEffect> {
                 context.copy(sourceId = context.triggeringEntityId ?: context.sourceId)
             } else context
 
-        // Remove any previous Layer.CONTROL floating effects from the same source on the same target,
-        // unless one of them may be what gives this player control for longer than the new one.
-        val filteredEffects = state.floatingEffects.filter { floating ->
-            alreadyControls || !(floating.sourceId == floatingContext.sourceId &&
-              floating.effect.layer == Layer.CONTROL &&
-              targetId in floating.effect.affectedEntities)
-        }
-
-        val shouldStampSummoningSickness = effect.duration !is Duration.WhileSourceTappedAndAffectedPowerAtMostSource
-
-        val stateWithControlEffect = state.copy(floatingEffects = filteredEffects)
-            .addFloatingEffect(
-                layer = Layer.CONTROL,
-                modification = SerializableModification.ChangeController(newControllerId),
-                affectedEntities = setOf(targetId),
-                duration = effect.duration,
-                context = floatingContext
-            )
-
-        // CR 611.2b: a "for as long as …" duration that ended before the effect would begin means
-        // the effect does nothing — Dragonlord Silumgar left the battlefield, came back as a new
-        // object, or changed hands before its enters trigger resolved. Asked of the very gate the
-        // expiry SBA latches on, so the two can never disagree.
-        if (durationAlreadyEnded(stateWithControlEffect, effect.duration, floatingContext)) {
-            return EffectResult.success(state)
-        }
-
-        // Control didn't change hands, so nothing that follows from a change of controller does.
-        if (alreadyControls) return EffectResult.success(stateWithControlEffect)
-
-        // Ordinary control changes make the creature unable to attack/tap this turn. Old Man of
-        // the Sea's duration is the long-lived exception in this engine: keeping the source tapped
-        // preserves the stolen creature as usable under the new controller.
-        val stateWithSickness = if (shouldStampSummoningSickness) {
-            stateWithControlEffect.updateEntity(targetId) { it.with(SummoningSicknessComponent) }
-        } else {
-            stateWithControlEffect
-        }
-
-        val newState = stateWithSickness
-            .let { afterControlChange(it, targetId, newControllerId) }
-
-        val events = listOf(
-            ControlChangedEvent(
-                permanentId = targetId,
-                permanentName = cardComponent.name,
-                oldControllerId = currentControllerId ?: context.controllerId,
-                newControllerId = newControllerId
-            )
-        )
-
-        return EffectResult.success(newState, events)
-    }
-
-    /**
-     * Whether the control effect just appended to [stateWithEffect] is already over. A
-     * source-keyed duration also ends when the source returned as a new object since the ability
-     * began resolving: its entity id is back on the battlefield, but it is not the permanent the
-     * duration names (CR 400.7).
-     */
-    private fun durationAlreadyEnded(
-        stateWithEffect: GameState,
-        duration: Duration,
-        context: EffectContext
-    ): Boolean {
-        if (!duration.canEndEarly()) return false
-        if (context.sourceReferenceLost && duration.isSourceKeyed()) return true
-        // addFloatingEffect appends, so the effect just created is the last one.
-        val floating = stateWithEffect.floatingEffects.last()
-        return EndedDurationExpiryCheck.activeAffectedEntities(
-            stateWithEffect, stateWithEffect.projectedState, floating
-        ).isEmpty()
-    }
-
-    /** The "for as long as …" durations [EndedDurationExpiryCheck] gates; any other can't have ended yet. */
-    private fun Duration.canEndEarly(): Boolean = isSourceKeyed() || when (this) {
-        Duration.WhileSourceAttachedToAffected,
-        Duration.WhileAffectedAttachedToSource,
-        Duration.WhileControlledByController,
-        Duration.WhileAffectedTapped,
-        Duration.WhileAffectedEnchanted,
-        is Duration.WhileAffectedHasCounter -> true
-        else -> false
+        return gainControlOfPermanent(state, targetId, context.controllerId, effect.duration, floatingContext)
     }
 
     /**

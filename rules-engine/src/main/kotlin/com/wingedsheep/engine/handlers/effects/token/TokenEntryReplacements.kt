@@ -1,9 +1,13 @@
 package com.wingedsheep.engine.handlers.effects.token
 
-import com.wingedsheep.engine.state.components.identity.entryChoices
+import com.wingedsheep.engine.core.GameEvent
+import com.wingedsheep.engine.core.ZoneChangeEvent
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.handlers.effects.BattlefieldEntry
+import com.wingedsheep.engine.handlers.effects.EnterTappedReplacements
 import com.wingedsheep.engine.handlers.effects.EntersWithReplacements
 import com.wingedsheep.engine.handlers.effects.ReplacementEffectUtils
+import com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy
 import com.wingedsheep.engine.mechanics.ReadAheadSynthesis
 import com.wingedsheep.engine.mechanics.RiotSynthesis
 import com.wingedsheep.engine.registry.CardRegistry
@@ -11,14 +15,26 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.ReceivedCountersThisTurnComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.ControllerComponent
+import com.wingedsheep.engine.state.components.identity.entryChoices
+import com.wingedsheep.engine.state.components.identity.entryReplacements
 import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.EntersWithChoice
 
 /**
  * The "as-enters" replacement pipeline shared by every path that puts a **token** onto the
- * battlefield — [TokenFromDefinition.mint] (a token minted from a bare card definition) and the four
- * token-copy executors ([CreateTokenCopyOfTargetExecutor], [CreateTokenCopyOfSourceExecutor],
+ * battlefield. Tokens an effect describes itself ([CreateTokenExecutor]), predefined ones
+ * ([CreatePredefinedTokenExecutor]), and "those tokens plus …" ones and copies made instead of other
+ * tokens ([TokenCreationReplacementHelper]) all go through [place] and [enter], and
+ * [TokenCreationEvent] asks what they have to choose. An Aura token ([CreateAuraTokenExecutor]) is
+ * placed attached to its host, and goes through [enter].
+ *
+ * Tokens with a card's abilities are placed one at a time, each asking its own questions:
+ * [TokenFromDefinition.mint] (a token minted from a bare card definition) and the four token-copy
+ * executors ([CreateTokenCopyOfTargetExecutor], [CreateTokenCopyOfSourceExecutor],
  * [CreateTokenCopyOfChosenPermanentExecutor], [CreateTokenCopyOfEquippedCreatureExecutor]).
  *
  * Those executors place their tokens via the ad-hoc [com.wingedsheep.engine.handlers.effects.BattlefieldEntry.place]
@@ -41,6 +57,106 @@ import com.wingedsheep.sdk.scripting.EntersWithChoice
  * triggers.
  */
 object TokenEntryReplacements {
+
+    /** The outcome of [place]: [diverted] is the creation of a token sent elsewhere than the battlefield. */
+    data class Placement(val state: GameState, val diverted: ZoneChangeEvent?)
+
+    /**
+     * Put the finished token [tokenId] onto the battlefield as its creation event does: as a copy if
+     * something has it enter as one, or elsewhere if a replacement sends it there (Hallowed
+     * Moonlight), and tapped or untapped as it is created ([tapped]) and others have it enter.
+     * [beforeEntry] is the board before the event ([TokenEntryGroups.boardBefore]). [entering] is what
+     * happens as it enters but before it stands there, such as what it devours. The whole batch then
+     * goes through [enter].
+     */
+    fun place(
+        state: GameState,
+        tokenId: EntityId,
+        controllerId: EntityId,
+        beforeEntry: GameState,
+        tapped: Boolean,
+        attacking: Boolean = false,
+        cardRegistry: CardRegistry?,
+        predicateEvaluator: PredicateEvaluator,
+        entering: (GameState) -> GameState = { it },
+    ): Placement {
+        val built = if (cardRegistry == null) state
+            else GrantedEntryCopy.applyBeforeEntry(state, tokenId, cardRegistry, predicateEvaluator, beforeEntry)
+        TokenEntryRedirect.divert(built, tokenId, beforeEntry, predicateEvaluator, cardRegistry)
+            ?.let { return Placement(it.state, it.event) }
+        val placed = BattlefieldEntry.place(entering(built), controllerId, tokenId)
+        return Placement(
+            EnterTappedReplacements.applyCreatedTokenEntryTap(
+                placed, tokenId, controllerId, beforeEntry = beforeEntry,
+                definedTapped = tapped, attacking = attacking, predicateEvaluator = predicateEvaluator
+            ),
+            diverted = null,
+        )
+    }
+
+    /**
+     * The tokens of one batch as they entered. Those [choosing] how they enter have no entry event
+     * among [events]: it comes once [TokenCreationEvent] has asked, when every token of the event exists.
+     */
+    data class Entered(val state: GameState, val events: List<GameEvent>, val choosing: List<EntityId>)
+
+    /**
+     * The rest of the entry of [tokens], all of them placed ([place]) under [controllerId]'s control:
+     * the counters they enter with (CR 614.1c), and which of them owe an "as this enters, choose …"
+     * (CR 614.12) — a riot they were granted, or the choice of a card they enter as a copy of.
+     * Nothing is left to choose outside a token-creation event, when [group] is null.
+     */
+    fun enter(
+        state: GameState,
+        tokens: List<EntityId>,
+        controllerId: EntityId,
+        group: String?,
+        beforeEntry: GameState,
+        cardRegistry: CardRegistry?,
+        predicateEvaluator: PredicateEvaluator,
+    ): Entered {
+        var newState = state
+        val counterEvents = mutableListOf<GameEvent>()
+        for (tokenId in tokens) {
+            val (countered, events) = if (cardRegistry != null && definitionOf(newState, tokenId, cardRegistry) != null) {
+                EntersWithReplacements.applyOnEntry(
+                    newState, tokenId, controllerId, cardRegistry,
+                    predicateEvaluator = predicateEvaluator, replacementSourceState = beforeEntry
+                )
+            } else EntersWithReplacements.applyGlobal(
+                newState, tokenId, controllerId, cardRegistry,
+                predicateEvaluator = predicateEvaluator, replacementSourceState = beforeEntry
+            )
+            newState = countered
+            counterEvents += events
+        }
+        val choosing = if (group == null || cardRegistry == null) emptyList() else {
+            val granted = RiotSynthesis.anyEntryChoiceGranted(beforeEntry, cardRegistry)
+            tokens.filter { tokenId ->
+                (granted || definitionOf(newState, tokenId, cardRegistry).entryReplacements(newState, tokenId).any { it is EntersWithChoice }) &&
+                    firstEntersWithChoice(newState, tokenId, beforeEntry, cardRegistry, predicateEvaluator) != null
+            }
+        }
+        return Entered(newState, (tokens - choosing.toSet()).map { entryEvent(newState, it) } + counterEvents, choosing)
+    }
+
+    private fun definitionOf(state: GameState, tokenId: EntityId, cardRegistry: CardRegistry): CardDefinition? =
+        state.getEntity(tokenId)?.get<CardComponent>()?.let { cardRegistry.getCard(it.cardDefinitionId) }
+
+    /** The creation of [tokenId], which stands on the battlefield. Its owner is who created it (CR 111.2). */
+    internal fun entryEvent(state: GameState, tokenId: EntityId): ZoneChangeEvent {
+        val token = state.getEntity(tokenId)!!
+        val card = token.get<CardComponent>()!!
+        return ZoneChangeEvent(
+            entityId = tokenId,
+            entityName = card.name,
+            fromZone = null,
+            toZone = Zone.BATTLEFIELD,
+            ownerId = card.ownerId ?: token.get<ControllerComponent>()!!.playerId,
+            oldObject = null,
+            newObject = state.objectRef(tokenId)
+        )
+    }
 
     /**
      * Give a just-placed token the counters its creating effect says it is created / enters with —

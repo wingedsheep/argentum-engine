@@ -44,12 +44,12 @@ object KeepTappedChoice {
                 effect.effect.affectedEntities.any { it in battlefield }
         }
         if (floating) return true
-        fun grantLive(entityId: EntityId, grantSource: EntityId?, duration: Duration) =
+        fun grantLive(entityId: EntityId, grantSource: EntityId?, duration: Duration, controllerId: EntityId?) =
             grantSource == sourceId && duration.endsWhenSourceUntaps() && entityId in battlefield &&
-                GrantDurationGate.holds(state, entityId, grantSource, duration)
-        return state.grantedStaticAbilities.any { grantLive(it.entityId, it.sourceId, it.duration) } ||
-            state.grantedTriggeredAbilities.any { grantLive(it.entityId, it.sourceId, it.duration) } ||
-            state.grantedActivatedAbilities.any { grantLive(it.entityId, it.sourceId, it.duration) }
+                GrantDurationGate.holds(state, entityId, grantSource, duration, controllerId)
+        return state.grantedStaticAbilities.any { grantLive(it.entityId, it.sourceId, it.duration, it.controllerId) } ||
+            state.grantedTriggeredAbilities.any { grantLive(it.entityId, it.sourceId, it.duration, it.controllerId) } ||
+            state.grantedActivatedAbilities.any { grantLive(it.entityId, it.sourceId, it.duration, it.controllerId) }
     }
 
     private fun holdsOpponentsExiledCard(state: GameState, sourceId: EntityId, playerId: EntityId): Boolean {

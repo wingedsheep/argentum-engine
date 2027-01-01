@@ -6,13 +6,18 @@ import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.core.Outcome
 import com.wingedsheep.engine.core.ZoneChangeEvent
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.PipelineOutputs
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.handlers.continuations.exposeOutputsToNextFrame
+import com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements
+import com.wingedsheep.engine.handlers.pipelineOutputs
 import com.wingedsheep.engine.mechanics.layers.StaticAbilityHandler
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.replacement.ActiveReplacements
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.BattlefieldEntryTimestampComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.TokenComponent
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
@@ -54,37 +59,95 @@ internal class TokenCreationEvent(
             group, state.nextEntityId, riders, definedTapped(instruction), BoardBeforeTokens.of(state))
         val created = create(opened.pushContinuation(finish), scoped)
         if (created.outcome is Outcome.Paused) return created
-        val done = created.copy(state = created.state.popContinuation().second)
+        val (top, closed) = created.state.popContinuation()
+        val done = created.copy(state = closed)
         if (created.error != null) return done
-        val added = finish(done.state, finish)
-        return done.copy(state = added.state, events = entriesLast(done.events, group) + added.events)
+        val added = finish(closed, top as AdditionalTokensContinuation, done.pipelineOutputs)
+        val events = entriesLast(done.events, group) + added.events
+        return if (added.outcome is Outcome.Paused) added.copy(events = events) else done.copy(state = added.state, events = events)
     }
 
     /**
-     * Add the additional tokens of the event [frame] belongs to. They enter with the tokens created
-     * (same entry group), but aren't "those tokens": the result publishes no collection.
-     * [state] no longer has the frame on its continuation stack.
+     * Finish the event [frame] belongs to: add its additional tokens, then ask each token what it has
+     * to choose as it enters. The additional tokens enter with the tokens created (same entry group),
+     * but aren't "those tokens": the result publishes no collection. [state] no longer has the frame on
+     * its continuation stack. [outputs] is what the creation stored for the steps after it, which a
+     * question hands to the frame beneath.
      */
-    fun finish(
+    private fun finish(
         state: GameState,
         frame: AdditionalTokensContinuation,
+        outputs: PipelineOutputs = PipelineOutputs(),
     ): EffectResult {
-        if (frame.riders.isEmpty()) return EffectResult.success(state)
-        val board = frame.before?.over(state) ?: TokenEntryGroups.withoutEntrants(state, frame.group)
+        val (added, choosing) = withAdditionalTokens(state, frame)
+        return askEntryChoices(added, frame.copy(riders = emptyList(), heldEntries = emptyList()), frame.choosing + choosing, outputs)
+    }
+
+    /** The additional tokens of the event, and those of them that have a choice to make as they enter. */
+    private fun withAdditionalTokens(state: GameState, frame: AdditionalTokensContinuation): Pair<EffectResult, List<EntityId>> {
+        if (frame.riders.isEmpty()) return EffectResult.success(state) to emptyList()
+        val board = boardBefore(state, frame)
+        val choosing = mutableListOf<EntityId>()
         var current = state
         val events = mutableListOf<GameEvent>()
         // The player who creates a token owns it (CR 111.2), also one that went elsewhere instead.
         for ((playerId, tokens) in createdIn(state, frame).groupBy { state.getEntity(it)?.get<CardComponent>()?.ownerId }) {
             if (playerId == null) continue
-            val (after, added) = TokenCreationReplacementHelper.applyAdditionalTokenReplacements(
+            val added = TokenCreationReplacementHelper.applyAdditionalTokenReplacements(
                 current, playerId, tokens, frame.tapped, frame.riders, cardRegistry, staticAbilityHandler,
-                predicateEvaluator, board,
+                predicateEvaluator, board, frame.group,
             )
-            current = after
-            events += added
+            current = added.state
+            events += added.events
+            choosing += added.choosing
         }
-        return TokenEntryGroups.finishEntries(EffectResult.success(current, events), frame.group, cardRegistry, predicateEvaluator)
+        return finishEntries(current, events, frame) to choosing
     }
+
+    /**
+     * Ask the tokens in [choosing], which entered with the others, what each has to choose as it
+     * enters (CR 614.12), one question at a time. [frame] waits beneath the question with the tokens
+     * still to ask, so the event isn't over, and no entry seen, until the last one has answered.
+     */
+    private fun askEntryChoices(
+        entered: EffectResult, frame: AdditionalTokensContinuation, choosing: List<EntityId>, outputs: PipelineOutputs,
+    ): EffectResult {
+        var state = entered.state
+        val events = entered.events.toMutableList()
+        for ((index, tokenId) in choosing.withIndex()) {
+            // Its controller left the game while another token's choice was being made.
+            if (tokenId !in state.getBattlefield()) continue
+            val token = state.getEntity(tokenId) ?: continue
+            val plan = TokenEntryReplacements.firstEntersWithChoice(
+                state, tokenId, boardBefore(state, frame), cardRegistry, predicateEvaluator)
+            val asked = plan?.let {
+                PermanentEntryReplacements.pauseForEntersWithChoice(
+                    state = exposeOutputsToNextFrame(state, outputs)
+                        .pushContinuation(frame.copy(choosing = choosing.drop(index + 1))),
+                    entityId = tokenId,
+                    controllerId = token.get<ControllerComponent>()!!.playerId,
+                    cardComponent = token.get<CardComponent>()!!,
+                    choice = it.choice,
+                    fromZone = null,
+                    syntheticRiot = it.syntheticRiot,
+                    syntheticRiotRemaining = it.syntheticRiotRemaining,
+                    simultaneousEntryGroup = frame.group,
+                )
+            }
+            if (asked != null) return EffectResult.from(asked).let { it.copy(events = events + it.events) }
+            // There is nothing to choose from: it simply enters.
+            val finished = finishEntries(state, listOf(TokenEntryReplacements.entryEvent(state, tokenId)), frame)
+            state = finished.state
+            events += finished.events
+        }
+        return entered.copy(state = state, events = events)
+    }
+
+    private fun boardBefore(state: GameState, frame: AdditionalTokensContinuation): GameState =
+        frame.before?.over(state) ?: TokenEntryGroups.withoutEntrants(state, frame.group)
+
+    private fun finishEntries(state: GameState, events: List<GameEvent>, frame: AdditionalTokensContinuation): EffectResult =
+        TokenEntryGroups.finishEntries(EffectResult.success(state, events), frame.group, cardRegistry, predicateEvaluator)
 
     /**
      * The tokens created in the event, oldest first: those on the battlefield carry its entry group.

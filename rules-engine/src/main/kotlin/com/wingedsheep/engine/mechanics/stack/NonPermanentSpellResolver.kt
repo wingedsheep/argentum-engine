@@ -866,9 +866,7 @@ internal class NonPermanentSpellResolver(
         val granted = container.get<com.wingedsheep.engine.state.components.stack.SpellGrantedKeywordsComponent>()
         if (granted?.keywords?.contains(com.wingedsheep.sdk.core.Keyword.REBOUND.name) == true) return true
         if (cardDef == null) return false
-        val controllerId = container.get<com.wingedsheep.engine.state.components.identity.ControllerComponent>()?.playerId
-            ?: container.get<SpellOnStackComponent>()?.casterId
-            ?: return false
+        val controllerId = container.get<SpellOnStackComponent>()?.casterId ?: return false
         return com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver(cardRegistry)
             .findGrant(state, controllerId, cardDef, com.wingedsheep.sdk.core.Keyword.REBOUND, spellId) != null
     }

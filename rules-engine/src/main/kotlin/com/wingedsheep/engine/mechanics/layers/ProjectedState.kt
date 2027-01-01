@@ -395,7 +395,7 @@ class ProjectedState(
         val card = container.get<com.wingedsheep.engine.state.components.identity.CardComponent>() ?: return null
         val spell = container.get<com.wingedsheep.engine.state.components.stack.SpellOnStackComponent>()
         val player = if (spell != null) {
-            container.get<com.wingedsheep.engine.state.components.identity.ControllerComponent>()?.playerId ?: spell.casterId
+            spell.casterId
         } else {
             if (entityId in baseState.getBattlefield()) return null
             card.ownerId
@@ -499,10 +499,7 @@ class ProjectedState(
         val card = container.get<CardComponent>() ?: return emptyList()
 
         return if (state.isSpellOnStack(entityId)) {
-            // A spell's controller is its ControllerComponent if present, else its caster.
-            val controller = container.get<ControllerComponent>()?.playerId
-                ?: container.get<SpellOnStackComponent>()?.casterId
-                ?: return emptyList()
+            val controller = container.get<SpellOnStackComponent>()?.casterId ?: return emptyList()
             crossZoneSubtypeGrants.filter { it.includeControlledSpells && it.controllerId == controller && it.reaches(state, entityId, card) }
         } else {
             // Battlefield permanents are covered by Layer 4 projection, not this overlay.
@@ -899,7 +896,7 @@ class ProjectedState(
             if (grant.startsAfterTurn != null &&
                 (baseState.turnNumber <= grant.startsAfterTurn || !baseState.isActiveTurnFor(grant.entityId))
             ) return@filter false
-            GrantDurationGate.holds(baseState, grant.entityId, grant.sourceId, grant.duration) &&
+            GrantDurationGate.holds(baseState, grant.entityId, grant.sourceId, grant.duration, grant.durationPlayer, this) &&
                 (!grant.isAbility || !abilityGrantLost(grant.entityId, grant.layerTimestamp) &&
                     !graveyardGrantLost(grant.entityId, grant.layerTimestamp))
         }.map { it.asItReads(baseState) }

@@ -16,6 +16,7 @@ import com.wingedsheep.engine.mechanics.OffspringGrants
 import com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver
 import com.wingedsheep.engine.mechanics.mana.ReplicateSource
 import com.wingedsheep.engine.mechanics.stack.StackResolver
+import com.wingedsheep.engine.state.FACE_DOWN_DISPLAY_NAME
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.AfterResolveDestinationComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -26,6 +27,7 @@ import com.wingedsheep.engine.state.components.stack.EntryKeywordGrant
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.model.CardDefinition
@@ -126,11 +128,18 @@ internal class CastTriggers(
         )
     }
 
-    private fun copyEffect(spell: CastSpellOnStack, spellEffect: Effect?, copyCount: Int) = StormCopyEffect(
+    private fun spellOnStack(state: GameState, spell: CastSpellOnStack): CardComponent =
+        state.getEntity(spell.action.cardId)?.get<CardComponent>() ?: spell.cardComponent
+
+    /**
+     * The effect is read off the spell on the stack, which is what gets copied: an Adventure spell's is
+     * its own rather than the creature's. A permanent spell and a fused one have none there.
+     */
+    private fun copyEffect(state: GameState, spell: CastSpellOnStack, copyCount: Int) = StormCopyEffect(
         copyCount = copyCount,
-        spellEffect = spellEffect,
+        spellEffect = spellOnStack(state, spell).spellEffect.takeUnless { spell.action.castFaceDown },
         spellTargetRequirements = spell.targetRequirements,
-        spellName = spell.cardComponent.name
+        spellName = if (spell.action.castFaceDown) FACE_DOWN_DISPLAY_NAME else spellOnStack(state, spell).name
     )
 
     /**
@@ -139,9 +148,9 @@ internal class CastTriggers(
      * applies (copiable-value exceptions on the stack, starting loyalty on the token, CR 707.10f);
      * a riderless casualty shares storm's copy.
      */
-    private fun casualtyCopyEffect(spell: CastSpellOnStack, cardDef: CardDefinition, spellEffect: Effect?): Effect {
+    private fun casualtyCopyEffect(state: GameState, spell: CastSpellOnStack, cardDef: CardDefinition): Effect {
         val printed = cardDef.keywordAbilities.filterIsInstance<KeywordAbility.Casualty>().firstOrNull()
-        if (printed == null || !printed.hasCopyRiders) return copyEffect(spell, spellEffect, 1)
+        if (printed == null || !printed.hasCopyRiders) return copyEffect(state, spell, 1)
         return CopyTargetSpellEffect(
             target = EffectTarget.TriggeringEntity,
             exceptions = printed.copyExceptions,
@@ -178,7 +187,6 @@ internal class CastTriggers(
     ): List<PendingTrigger> {
         val action = spell.action
         val cardDef = spell.cardDef ?: return emptyList()
-        val spellEffect = cardDef.script.spellEffect
         // A printed cascade, ripple or demonstrate is a self-cast trigger in the card definition. Add one separate
         // trigger for each grant (CR 702.60b, 702.85c), including on a face-down spell cast from a covered zone.
         val grantedCascade = List(grantedKeywordResolver.countGrants(
@@ -199,10 +207,10 @@ internal class CastTriggers(
         val name = spell.cardComponent.name
 
         val conspire = if (action.conspiredCreatures.isNotEmpty()) {
-            listOf(selfTrigger(state, spell, "conspire", copyEffect(spell, spellEffect, 1), "Conspire — copy $name"))
+            listOf(selfTrigger(state, spell, "conspire", copyEffect(state, spell, 1), "Conspire — copy $name"))
         } else emptyList()
         val casualty = if (action.casualtyCreature != null) {
-            listOf(selfTrigger(state, spell, "casualty", casualtyCopyEffect(spell, cardDef, spellEffect), "Casualty — copy $name"))
+            listOf(selfTrigger(state, spell, "casualty", casualtyCopyEffect(state, spell, cardDef), "Casualty — copy $name"))
         } else emptyList()
         // Replicate (CR 702.56a): "When you cast this spell, if a replicate cost was paid for it,
         // copy it for each time its replicate cost was paid." Each paid instance triggers separately.
@@ -216,11 +224,11 @@ internal class CastTriggers(
             lockedReplicateSources.mapIndexedNotNull { index, source ->
                 val times = counts.getOrNull(index) ?: 0
                 if (times <= 0 || (source != null && source !in live)) return@mapIndexedNotNull null
-                selfTrigger(state, spell, "replicate", copyEffect(spell, spellEffect, times), "Replicate — copy $name $times time(s)")
+                selfTrigger(state, spell, "replicate", copyEffect(state, spell, times), "Replicate — copy $name $times time(s)")
             }
         } else emptyList()
         val storm = List(stormInstances(state, action, cardDef)) {
-            selfTrigger(state, spell, "storm", copyEffect(spell, spellEffect, stormCount), "Storm — copy $name $stormCount time(s)")
+            selfTrigger(state, spell, "storm", copyEffect(state, spell, stormCount), "Storm — copy $name $stormCount time(s)")
         }
         return conspire + casualty + replicate + storm + granted
     }
@@ -398,22 +406,15 @@ internal class CastTriggers(
      * Path of Ancestry's rider: if the cast spell is a creature spell that shares a creature type
      * with any of the controller's commanders, queue a scry trigger above the spell. Otherwise no-op.
      *
-     * Subtypes are read from base [CardComponent] for both the spell (it's on the stack, not the
-     * battlefield, so projected battlefield state doesn't apply) and for each commander (looked up
-     * via [CommanderRegistryComponent]). This matches the printed ruling that the commander's
-     * creature types are checked at the moment the mana is spent.
+     * Both are read as they are at the moment the mana is spent, wherever the commander is, so a
+     * changeling is every creature type (CR 702.73a) and a spell cast face down has none (CR 708.4).
      */
     private fun scryOnSharedTypeWithCommander(state: GameState, spell: CastSpellOnStack, amount: Int): List<PendingTrigger> {
-        val cardComponent = spell.cardComponent
-        if (!cardComponent.typeLine.isCreature) return emptyList()
-        val spellSubtypes = cardComponent.typeLine.subtypes.mapTo(mutableSetOf()) { it.value.lowercase() }
-        if (spellSubtypes.isEmpty()) return emptyList()
-
+        if (spell.action.castFaceDown || !spell.cardComponent.typeLine.isCreature) return emptyList()
         val registry = state.getEntity(spell.action.playerId)?.get<CommanderRegistryComponent>() ?: return emptyList()
-        val sharesType = registry.commanderIds.any { commanderId ->
-            val commanderCard = state.getEntity(commanderId)?.get<CardComponent>() ?: return@any false
-            commanderCard.typeLine.subtypes.any { it.value.lowercase() in spellSubtypes }
-        }
+        fun creatureTypes(id: EntityId) = state.projectedState.subtypesOf(state, id).filterTo(mutableSetOf(), Subtype::isCreatureType)
+        val spellTypes = creatureTypes(spell.action.cardId)
+        val sharesType = registry.commanderIds.any { creatureTypes(it).any(spellTypes::contains) }
         if (!sharesType) return emptyList()
         return listOf(selfTrigger(state, spell, "path_of_ancestry_scry", Patterns.Library.scry(amount), "Scry $amount"))
     }
@@ -446,12 +447,11 @@ internal class CastTriggers(
 
     /**
      * Pending spell copies (e.g., Howl of the Horde). Each entry carries its own spellFilter
-     * (instant or sorcery by default, but e.g. "creature" is expressible). Face-down spells have no
-     * characteristics, so they never match. Returns null when nothing matched.
+     * (instant or sorcery by default, but e.g. "creature" is expressible). A spell cast face down is
+     * matched, and copied, as the nameless 2/2 creature it is. Returns null when nothing matched.
      */
     private fun consumeCopyRiders(state: GameState, spell: CastSpellOnStack): ExecutionResult? {
         val action = spell.action
-        if (action.castFaceDown) return null
         val matchingCopies = state.pendingSpellCopies.filter { pending ->
             if (pending.controllerId != action.playerId) return@filter false
             // Loki Laufeyson's "with mana value less than or equal to Loki's power" is
@@ -473,9 +473,6 @@ internal class CastTriggers(
         val newState = state.copy(
             pendingSpellCopies = state.pendingSpellCopies.filter { pending -> pending.persistent || pending !in matchingCopies }
         )
-        val spellEffect = spell.cardDef?.script?.spellEffect
-        if (spellEffect == null) return ExecutionResult.success(newState)
-
         // sourceId must point to the spell being copied (action.cardId), not the originating
         // permanent (e.g., Howl of the Horde). StormCopyEffectExecutor uses sourceId to clone the
         // SpellOnStackComponent via putSpellCopy; the originating permanent may be in the graveyard
@@ -487,13 +484,14 @@ internal class CastTriggers(
         val events = mutableListOf<GameEvent>()
         for (rider in matchingCopies) {
             if (rider.copies <= 0) continue
+            val copies = copyEffect(newState, spell, rider.copies)
             val copyAbility = TriggeredAbilityOnStackComponent(
                 sourceId = action.cardId,
                 objectReferences = ObjectReferenceEnvironment(captured = true, origin = self, source = self),
-                sourceName = spell.cardComponent.name,
+                sourceName = copies.spellName,
                 controllerId = action.playerId,
-                effect = copyEffect(spell, spellEffect, rider.copies),
-                description = "Copy ${spell.cardComponent.name} ${rider.copies} time(s)"
+                effect = copies,
+                description = "Copy ${copies.spellName} ${rider.copies} time(s)"
             )
             val put = stackResolver.putTriggeredAbility(currentState, copyAbility)
             if (put.outcome !is Outcome.Done) return put

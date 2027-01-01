@@ -217,8 +217,7 @@ class CommanderEligibilityTest : FunSpec({
 
     test("Doctor's companion pairs with a Time Lord Doctor with no other creature types (702.124m)") {
         val companion = legend("Clara Oswald", KeywordAbility.doctorsCompanion())
-        // The parser splits "Time Lord Doctor" on spaces; both spellings are accepted.
-        val parsedDoctor = legend("The Eleventh Doctor", subtypes = setOf(Subtype("Time"), Subtype("Lord"), Subtype("Doctor")))
+        val parsedDoctor = legend("The Eleventh Doctor", subtypes = TypeLine.parse("Legendary Creature — Time Lord Doctor").subtypes)
         val canonicalDoctor = legend("The Tenth Doctor", subtypes = setOf(Subtype("Time Lord"), Subtype.DOCTOR))
         legal(companion, parsedDoctor)
         legal(companion, canonicalDoctor)

@@ -58,6 +58,19 @@ object RiotSynthesis {
         spellGrantedRiotCount(state, entityId) +
         grantedKeywordInstanceCount(state, entityId, Keyword.UNLEASH, cardRegistry, predicateEvaluator)
 
+    /**
+     * Whether anything on the battlefield grants a keyword that asks something as a permanent enters:
+     * the cheap test before counting, for a batch of tokens, what each of them was granted.
+     */
+    fun anyEntryChoiceGranted(state: GameState, cardRegistry: CardRegistry): Boolean =
+        state.getBattlefield().any { sourceId ->
+            state.functioningCardDefinition(sourceId, cardRegistry)?.staticAbilities.orEmpty().any {
+                it is GrantKeyword && it.reach == KeywordGrantReach.PERMANENTS && it.keyword in ENTRY_CHOICE_KEYWORDS
+            }
+        }
+
+    private val ENTRY_CHOICE_KEYWORDS = setOf(Keyword.RIOT.name, Keyword.UNLEASH.name, Keyword.READ_AHEAD.name)
+
     /** Unleash and riot share the per-instance entry prompt. Ask all riot choices first. */
     fun grantedChoice(
         state: GameState, entityId: EntityId, registry: CardRegistry, predicates: PredicateEvaluator, remaining: Int

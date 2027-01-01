@@ -116,6 +116,12 @@ class PermissionLimitsTest : RulesTest({
         nothing("every spell", MayCastWithoutPayingManaCost(controllerOnly = true), true, true)
         nothing("the first spell each turn", MayCastWithoutPayingManaCost(firstSpellOfTurnOnly = true), true, false)
         nothing("on your turn", MayCastWithoutPayingManaCost(controllerOnly = true, duringYourTurnOnly = true), true, false) { onTheirTurn() }
+        fact("the first spell each turn, and one more once each turn") {
+            you.controls(static(MayCastWithoutPayingManaCost(firstSpellOfTurnOnly = true)))
+            you.controls(static(MayCastWithoutPayingManaCost(oncePerTurn = true)))
+            repeat(2) { you.resolves(flash, paying = "", with = free) }
+            illegal { you.casts(flash, paying = "", with = free) }
+        }
         fact("for every player") {
             opponent.controls(static(MayCastWithoutPayingManaCost()))
             you.casts(bear, paying = "", with = free)

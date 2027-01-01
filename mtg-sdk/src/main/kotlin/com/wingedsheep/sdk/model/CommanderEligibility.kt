@@ -187,13 +187,7 @@ object CommanderEligibility {
     private fun CardDefinition.isLegendaryCreature(): Boolean =
         Supertype.LEGENDARY in typeLine.supertypes && typeLine.isCreature
 
-    /**
-     * Exactly the creature types Time Lord and Doctor. The type-line parser splits subtypes on
-     * spaces, so "Time Lord Doctor" may arrive as {Time, Lord, Doctor} as well as
-     * {Time Lord, Doctor}; both spellings are accepted.
-     */
-    private fun isTimeLordDoctor(card: CardDefinition): Boolean {
-        val types = card.typeLine.subtypes.map { it.value }.toSet()
-        return types == setOf("Time Lord", "Doctor") || types == setOf("Time", "Lord", "Doctor")
-    }
+    /** Exactly the creature types Time Lord and Doctor. */
+    private fun isTimeLordDoctor(card: CardDefinition): Boolean =
+        card.typeLine.subtypes == setOf(Subtype("Time Lord"), Subtype.DOCTOR)
 }

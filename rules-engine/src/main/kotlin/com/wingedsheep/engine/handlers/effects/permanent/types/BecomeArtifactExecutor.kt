@@ -9,6 +9,7 @@ import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.mechanics.layers.Layer
 import com.wingedsheep.engine.mechanics.layers.SerializableModification
 import com.wingedsheep.engine.mechanics.layers.addFloatingEffect
+import com.wingedsheep.engine.mechanics.layers.isSourceKeyed
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.sdk.scripting.effects.BecomeArtifactEffect
 import kotlin.reflect.KClass
@@ -43,6 +44,9 @@ class BecomeArtifactExecutor : EffectExecutor<BecomeArtifactEffect> {
     ): EffectResult {
         val targetId = context.resolveTarget(effect.target)
             ?: return EffectResult.success(state)
+
+        // A "for as long as …" that is over before it begins does nothing (CR 611.2b).
+        if (context.sourceReferenceLost && effect.duration.isSourceKeyed()) return EffectResult.success(state)
 
         // The permanent must still be on the battlefield to be transformed.
         if (targetId !in state.getBattlefield()) {

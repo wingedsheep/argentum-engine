@@ -439,6 +439,39 @@ class StackEffectsTest : RulesTest({
             repeat(2) { you.does(gainLife()) }
             you.life shouldBe 27
         }
+        rule("707.10f", "the next spell, when it is a permanent spell, whose copy is a token") {
+            you.does(Effects.CopyNextSpellCast(spellFilter = Filter.Any))
+            you.resolves(creature(1, 1))
+            you.resolves(creature(1, 1))
+            you.tokens.size shouldBe 1
+        }
+        rule("708.2", "the next spell, when it is cast face down, whose copy is face down too") {
+            you.does(Effects.CopyNextSpellCast(spellFilter = Filter.Any))
+            you.resolves(creature(5, 5, cost = "{5}") { morph = "{0}" }, paying = "{3}", with = { copy(castFaceDown = true) })
+            you.tokens.map { it.stats to it.subtypes } shouldBe listOf((2 to 2) to emptySet())
+        }
+        fact("the next spell, when it is an Adventure or fused") {
+            val card = you.holds(creature(1, 1, cost = "{5}") {
+                adventure("Quest") { manaCost = "{1}"; typeLine = "Sorcery — Adventure"; spell { effect = Effects.DealDamage(3, target(Targets.Player)) } }
+            })
+            you.does(Effects.CopyNextSpellCast())
+            you.casts(card, opponent, paying = "{1}") { copy(faceIndex = 0) }
+            resolveTop()
+            chooseTargets(opponent)
+            resolve()
+            opponent.life shouldBe 14
+
+            val fused = you.holds(card("Heads // Tails") {
+                layout = CardLayout.SPLIT
+                keywords(Keyword.FUSE)
+                face("Heads") { manaCost = "{R}"; typeLine = "Instant"; spell { effect = gainLife(1) } }
+                face("Tails") { manaCost = "{W}"; typeLine = "Instant"; spell { effect = gainLife(10) } }
+            })
+            you.does(Effects.CopyNextSpellCast())
+            you.casts(fused, paying = "{R}{W}") { copy(castFused = true) }
+            resolve()
+            you.life shouldBe 42
+        }
         fact("each spell targeted") {
             val gain = you.casts(spell(gainLife(3)))
             you.casts(instant {
@@ -716,6 +749,15 @@ class StackEffectsTest : RulesTest({
             choose(other)
             resolve()
             listOf(one.damage, other.damage) shouldBe listOf(0, 3)
+        }
+        rule("109.4", "to what the player who cast it could have chosen, not its owner") {
+            val bolt = opponent.hasInExile(targeting(TargetFilter.Creature) { Effects.DealDamage(3, it) })
+            you.does(bolt) { Effects.Pipeline { run(Effects.GrantMayPlayFromExile(gather(CardSource.ChosenTargets))) } }
+            val target = opponent.controls(creature(0, 9))
+            val (yours, _) = listOf(you, opponent).map { it.controls(creature(0, 9, Keyword.HEXPROOF)) }
+            you.casts(bolt, target, paying = "")
+            opponent.does(bolt) { Effects.ChangeSpellTarget() }
+            (decision as SelectCardsDecision).options shouldBe listOf(yours.id)
         }
         rule("115.7f", "all of a division goes to its one new target, however the total has changed") {
             val total = DynamicAmounts.landsYouControl()

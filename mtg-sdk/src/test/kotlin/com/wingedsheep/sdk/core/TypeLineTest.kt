@@ -23,6 +23,11 @@ class TypeLineTest : DescribeSpec({
             )
         }
 
+        it("reads Time Lord as the one creature type it is") {
+            TypeLine.parse("Legendary Creature — Human Time Lord Doctor").subtypes shouldBe
+                setOf(Subtype("Human"), Subtype("Time Lord"), Subtype.DOCTOR)
+        }
+
         it("still accepts an ASCII hyphen as a spaced type-subtype separator") {
             val parsed = TypeLine.parse("Artifact Creature - Assembly-Worker")
 

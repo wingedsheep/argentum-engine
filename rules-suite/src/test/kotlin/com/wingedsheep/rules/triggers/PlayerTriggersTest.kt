@@ -135,6 +135,19 @@ class PlayerTriggersTest : RulesTest({
             resolve()
         }
         fires("you commit a crime", Triggers.you.commitsCrime()) { you.does(opponent) { Effects.LoseLife(1, it) } }
+        fires("you commit a crime, which copying an ability isn't", Triggers.you.commitsCrime()) {
+            val pinger = you.controls(artifact { activatedAbility { val t = target(Targets.Player); cost = Costs.Free; effect = Effects.DealDamage(1, t) } })
+            you.activates(pinger, opponent)
+            resolveTop() // the trigger, leaving the ability it was for
+            you.casts(instant {
+                val t = target(TargetFilter.SpellOrAbilityOnStack)
+                effect = Effects.CopyTargetSpellOrAbility(t)
+            }, obj(state.stack.last()))
+            resolveTop()
+            chooseTargets(opponent)
+            resolve()
+            opponent.life shouldBe 18
+        }
         fires("you give a gift", Triggers.you.givesAGift()) {
             you.resolves(creature(2, 2) { gift(GiftKind.CARD) }) { copy(giftRecipient = opponent.id) }
         }

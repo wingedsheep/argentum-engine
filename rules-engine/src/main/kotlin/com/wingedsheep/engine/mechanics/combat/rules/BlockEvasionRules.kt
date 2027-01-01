@@ -407,19 +407,12 @@ class CantBeBlockedUnlessDefenderSharesCreatureTypeRule : BlockEvasionRule {
         return null
     }
 
-    private fun defenderHasEnoughSharedCreatureTypes(ctx: BlockCheckContext, minCount: Int): Boolean {
-        val creatures = ctx.projected.getBattlefieldControlledBy(ctx.defendingPlayer).filter { entityId ->
-            ctx.projected.isCreature(entityId)
-        }
-
-        val subtypeCounts = mutableMapOf<String, Int>()
-        for (entityId in creatures) {
-            for (subtype in ctx.projected.getSubtypes(entityId)) {
-                subtypeCounts[subtype] = (subtypeCounts[subtype] ?: 0) + 1
-            }
-        }
-        return subtypeCounts.values.any { it >= minCount }
-    }
+    private fun defenderHasEnoughSharedCreatureTypes(ctx: BlockCheckContext, minCount: Int): Boolean =
+        ctx.projected.getBattlefieldControlledBy(ctx.defendingPlayer)
+            .filter(ctx.projected::isCreature)
+            .flatMap { ctx.projected.getSubtypes(it).filter(Subtype::isCreatureType) }
+            .groupingBy { it }.eachCount()
+            .any { (_, count) -> count >= minCount }
 }
 
 /**

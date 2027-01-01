@@ -5,7 +5,6 @@ import com.wingedsheep.engine.event.DelayedTriggeredAbility
 import com.wingedsheep.engine.handlers.DynamicAmountEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
-import com.wingedsheep.engine.handlers.effects.EnterTappedReplacements
 import com.wingedsheep.engine.handlers.effects.EntersWithReplacements
 import com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements
 import com.wingedsheep.engine.state.Component
@@ -435,48 +434,39 @@ class CreateTokenExecutor(
                 )
             }
             newState = newState.withEntity(tokenId, container)
-            if (cardRegistry != null) newState = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.applyBeforeEntry(newState, tokenId, cardRegistry, amountEvaluator.predicates, board)
 
-            // A battlefield-entry replacement sends it elsewhere instead (Hallowed Moonlight).
-            TokenEntryRedirect.divert(newState, tokenId, board, amountEvaluator.predicates, cardRegistry)?.let { diverted ->
-                newState = diverted.state
+            var devoured = emptyList<com.wingedsheep.engine.state.components.stack.EntitySnapshot>()
+            val placement = TokenEntryReplacements.place(
+                newState, tokenId, tokenControllerId, beforeEntry = board,
+                tapped = effect.tapped, attacking = effect.attacking,
+                cardRegistry = cardRegistry, predicateEvaluator = amountEvaluator.predicates
+            ) { entering ->
+                var current = entering
+                // Devour (CR 702.82): the token's picks are sacrificed as it enters — not when it is
+                // diverted elsewhere, since devour only replaces entering the battlefield. A pick that
+                // has left or changed control since the question devours nothing.
+                val picked = devourPicks?.getOrNull(indexInBatch).orEmpty()
+                if (devour != null && picked.isNotEmpty()) {
+                    val stillThere = PermanentEntryReplacements.devourSacrificeCandidates(
+                        current, tokenControllerId, devour, enteringId = tokenId, predicateEvaluator = amountEvaluator.predicates
+                    ).toSet()
+                    val sacrifice = PermanentEntryReplacements.sacrificeForDevour(
+                        current, devourZones, tokenControllerId, picked.filter { it in stillThere }
+                    )
+                    current = sacrifice.state
+                    devourSacrificeEvents.addAll(sacrifice.events)
+                    devoured = sacrifice.devoured
+                }
+                // A planeswalker or battle now being attacked is stamped as such (CR 506.4).
+                if (defenderId == null) current
+                    else com.wingedsheep.engine.mechanics.combat.AttackedPermanents.markAttacked(current, defenderId)
+            }
+            newState = placement.state
+            placement.diverted?.let { diverted ->
                 createdTokens.remove(tokenId)
-                divertedEvents.add(diverted.event)
+                divertedEvents.add(diverted)
                 return@repeat
             }
-            // Devour (CR 702.82): the token's picks are sacrificed as it enters — not when it is
-            // diverted elsewhere, since devour only replaces entering the battlefield. A pick that
-            // has left or changed control since the question devours nothing.
-            val picked = devourPicks?.getOrNull(indexInBatch).orEmpty()
-            val devoured = if (devour == null || picked.isEmpty()) emptyList() else {
-                val stillThere = PermanentEntryReplacements.devourSacrificeCandidates(
-                    newState, tokenControllerId, devour, enteringId = tokenId, predicateEvaluator = amountEvaluator.predicates
-                ).toSet()
-                val sacrificed = picked.filter { it in stillThere }
-                val sacrifice = PermanentEntryReplacements.sacrificeForDevour(
-                    newState, devourZones, tokenControllerId, sacrificed
-                )
-                newState = sacrifice.state
-                devourSacrificeEvents.addAll(sacrifice.events)
-                sacrifice.devoured
-            }
-            // A planeswalker or battle now being attacked is stamped as such (CR 506.4).
-            if (defenderId != null) {
-                newState = com.wingedsheep.engine.mechanics.combat.AttackedPermanents.markAttacked(newState, defenderId)
-            }
-
-            // Add to battlefield
-            newState = com.wingedsheep.engine.handlers.effects.BattlefieldEntry
-                .place(newState, tokenControllerId, tokenId)
-
-            // Tokens honor global "[filter] enter tapped" replacements from other permanents
-            // (Dauntless Dismantler, Authority of the Consuls, …) — BattlefieldEntry.place doesn't
-            // set tapped state, so resolve it here now the token carries its controller/type.
-            newState = EnterTappedReplacements.applyCreatedTokenEntryTap(
-                newState, tokenId, tokenControllerId, beforeEntry = board,
-                definedTapped = effect.tapped, attacking = effect.attacking,
-                predicateEvaluator = amountEvaluator.predicates
-            )
             newState = TokenEntryReplacements.applyInitialCounters(
                 newState, tokenId, preCreationState = board, controllerId = tokenControllerId,
                 initialCounters = effect.initialCounters, predicateEvaluator = amountEvaluator.predicates
@@ -496,23 +486,14 @@ class CreateTokenExecutor(
             }
         }
 
-        // Apply "enters with counters" replacement effects from other battlefield permanents
-        // (e.g., Gev, Scaled Scorch granting +1/+1 counters to tokens entering under your control).
-        // A token that entered as a copy of a card (a granted entry copy) has that card's own too.
-        val counterEvents = devourEvents
-        for (tokenId in createdTokens) {
-            val enteredAsCopy = newState.getEntity(tokenId)
-                ?.has<com.wingedsheep.engine.state.components.identity.CopyOfComponent>() == true
-            val (nextState, events) = if (enteredAsCopy && cardRegistry != null) EntersWithReplacements.applyOnEntry(
-                newState, tokenId, tokenControllerId, cardRegistry,
-                predicateEvaluator = amountEvaluator.predicates, replacementSourceState = board
-            ) else EntersWithReplacements.applyGlobal(
-                newState, tokenId, tokenControllerId, cardRegistry,
-                predicateEvaluator = amountEvaluator.predicates, replacementSourceState = board
-            )
-            newState = nextState
-            counterEvents.addAll(events)
-        }
+        // What others have them enter with (Gev, Scaled Scorch granting +1/+1 counters to tokens entering
+        // under your control), and which of them have a choice to make as they enter.
+        val group = TokenEntryGroups.group(context)
+        val entered = TokenEntryReplacements.enter(
+            newState, createdTokens, tokenControllerId, group, beforeEntry = board,
+            cardRegistry = cardRegistry, predicateEvaluator = amountEvaluator.predicates
+        )
+        newState = TokenEntryGroups.oweChoices(entered.state, group, entered.choosing)
 
         // If exileAtStep is set, create delayed triggers to exile each created token
         val exileStep = effect.exileAtStep
@@ -631,20 +612,6 @@ class CreateTokenExecutor(
             }
         }
 
-        val events = createdTokens.map { tokenId ->
-            val entity = newState.getEntity(tokenId)!!
-            val card = entity.get<CardComponent>()!!
-            ZoneChangeEvent(
-                entityId = tokenId,
-                entityName = card.name,
-                fromZone = null,
-                toZone = Zone.BATTLEFIELD,
-                ownerId = tokenControllerId,
-                oldObject = null,
-                newObject = newState.objectRef(tokenId)
-            )
-        }
-
         // Publish the freshly-created token entity IDs to the pipeline so sibling effects in a
         // CompositeEffect can address them via EffectTarget.PipelineTarget(CREATED_TOKENS, index).
         // Mirrors CreatePredefinedTokenExecutor — lets a composite grant keywords/counters to the
@@ -652,7 +619,7 @@ class CreateTokenExecutor(
         // haste until end of turn").
         return EffectResult(
             state = newState,
-            events = devourSacrificeEvents + divertedEvents + events + counterEvents,
+            events = devourSacrificeEvents + divertedEvents + entered.events + devourEvents,
             updatedCollections = mapOf(CREATED_TOKENS to createdTokens)
         )
     }

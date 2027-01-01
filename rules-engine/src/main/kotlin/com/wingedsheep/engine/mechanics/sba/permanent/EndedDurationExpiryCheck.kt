@@ -3,7 +3,6 @@ package com.wingedsheep.engine.mechanics.sba.permanent
 import com.wingedsheep.engine.core.ControlChangedEvent
 import com.wingedsheep.engine.core.ExecutionResult
 import com.wingedsheep.engine.core.GameEvent
-import com.wingedsheep.engine.event.GrantedActivatedAbility
 import com.wingedsheep.engine.mechanics.layers.ActiveFloatingEffect
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
@@ -53,12 +52,11 @@ import com.wingedsheep.sdk.scripting.Duration
  *   projected controller is no longer the effect's controller. Drops the entire effect (not
  *   per-affected) — the source-controller half is binary, the source either is or isn't yours.
  *
- * The gates that depend only on the source or the affected object — plus, for activated-ability
- * grants, which record their controller, [Duration.WhileYouControlSource] — are additionally
- * enforced for duration-keyed grants in `grantedActivatedAbilities` / `grantedStaticAbilities`, which have no
- * floating-effect representation and so would otherwise never expire — Kitesail Larcenist's
- * granted Treasure mana ability is the source-keyed case, Ultima's counter-keyed "{T}: Add {C}"
- * and Braided Net's activation lock the affected-keyed ones.
+ * The same gates ([GrantDurationGate.holds]) are enforced for the grants in `grantedActivatedAbilities`,
+ * `grantedStaticAbilities` and `grantedTriggeredAbilities`, which have no floating-effect
+ * representation and so would otherwise never expire — Kitesail Larcenist's granted Treasure mana
+ * ability is the source-keyed case, Ultima's counter-keyed "{T}: Add {C}" and Braided Net's
+ * activation lock the affected-keyed ones.
  *
  * The same applies to [GameState.mayPlayPermissions]: a cast-from-exile permission granted "for as
  * long as you control this [permanent]" (Taster of Wares, `MayPlayExpiry.WhileYouControlSource`)
@@ -140,9 +138,10 @@ class EndedDurationExpiryCheck : StateBasedActionCheck {
      *    carries the required counter (Ultima's granted "{T}: Add {C}");
      *    [Duration.WhileAffectedTapped], the entity is no longer tapped (Braided Net's granted
      *    activation lock).
-     *  - **Source-keyed** ([sourceGateHolds]): the granting permanent left the battlefield,
-     *    untapped, or stopped being attached. Kitesail Larcenist's "for as long as this creature
-     *    remains on the battlefield" Treasure mana ability lives here — the floating type/ability
+     *  - **Source-keyed**: the granting permanent left the battlefield, untapped, stopped being
+     *    attached, or is no longer controlled by the player whose effect made the grant (Kang).
+     *    Kitesail Larcenist's "for as long as this creature remains on the battlefield" Treasure
+     *    mana ability lives here — the floating type/ability
      *    effects revert through the per-effect loop in [check], but the granted ability has no
      *    floating-effect representation, so without this it would outlive Kitesail.
      *
@@ -151,8 +150,7 @@ class EndedDurationExpiryCheck : StateBasedActionCheck {
      * can reach today. The triggered store joined when Makeshift Mannequin arrived: "for as long as
      * that creature has a mannequin counter on it, it has 'When this creature becomes the target of
      * a spell or ability, sacrifice it'" is a [Duration.WhileAffectedHasCounter] grant into it, and
-     * without this pass removing the counter left the drawback behind — the trigger lookup in
-     * `TriggerAbilityResolver` reads the store directly and has no duration gate of its own.
+     * without this pass removing the counter left the drawback behind.
      *
      * [GameState.grantedStateTriggeredAbilities], [GameState.grantedReplacementEffects] and
      * [GameState.globalGrantedTriggeredAbilities] are still
@@ -166,33 +164,15 @@ class EndedDurationExpiryCheck : StateBasedActionCheck {
      * instance when nothing changed.
      */
     private fun pruneEndedGrants(state: GameState): GameState {
+        fun ended(entityId: EntityId, sourceId: EntityId?, duration: Duration, controllerId: EntityId?) =
+            !GrantDurationGate.holds(state, entityId, sourceId, duration, controllerId)
         var result = state
-        // Activated grants also carry their "you" (Quicksmith Spy's "for as long as you control
-        // Quicksmith Spy"), so the controller-keyed WhileYouControlSource gate applies to them.
-        val activatedEnded = { grant: GrantedActivatedAbility ->
-            grantConditionFails(state, grant.entityId, grant.sourceId, grant.duration) ||
-                !GrantDurationGate.controllerGateHolds(state, grant.duration, grant.sourceId, grant.controllerId)
-        }
-        if (state.grantedActivatedAbilities.any(activatedEnded)) {
-            result = result.copy(
-                grantedActivatedAbilities = state.grantedActivatedAbilities.filterNot(activatedEnded)
-            )
-        }
-        val staticEnded = { grant: com.wingedsheep.engine.event.GrantedStaticAbility ->
-            grantConditionFails(state, grant.entityId, grant.sourceId, grant.duration) ||
-                (grant.whileControlledBy != null && grant.entityId in state.getBattlefield() &&
-                    state.projectedState.getController(grant.entityId) != grant.whileControlledBy)
-        }
-        if (state.grantedStaticAbilities.any(staticEnded)) {
-            result = result.copy(grantedStaticAbilities = state.grantedStaticAbilities.filterNot(staticEnded))
-        }
-        if (state.grantedTriggeredAbilities.any { grantConditionFails(state, it.entityId, it.sourceId, it.duration) }) {
-            result = result.copy(
-                grantedTriggeredAbilities = state.grantedTriggeredAbilities.filterNot {
-                    grantConditionFails(state, it.entityId, it.sourceId, it.duration)
-                }
-            )
-        }
+        val activated = state.grantedActivatedAbilities.filterNot { ended(it.entityId, it.sourceId, it.duration, it.controllerId) }
+        if (activated.size != state.grantedActivatedAbilities.size) result = result.copy(grantedActivatedAbilities = activated)
+        val statics = state.grantedStaticAbilities.filterNot { ended(it.entityId, it.sourceId, it.duration, it.durationPlayer) }
+        if (statics.size != state.grantedStaticAbilities.size) result = result.copy(grantedStaticAbilities = statics)
+        val triggered = state.grantedTriggeredAbilities.filterNot { ended(it.entityId, it.sourceId, it.duration, it.controllerId) }
+        if (triggered.size != state.grantedTriggeredAbilities.size) result = result.copy(grantedTriggeredAbilities = triggered)
         return result
     }
 
@@ -275,36 +255,6 @@ class EndedDurationExpiryCheck : StateBasedActionCheck {
     }
 
     /**
-     * True when [duration] is a conditional "for as long as …" duration whose condition no longer
-     * holds for the grant on [entityId] made by [sourceId]. False for every other duration
-     * (unconditional grants are never pruned here).
-     *
-     * The projection-dependent gates ([Duration.WhileSourceTappedAndAffectedPowerAtMostSource]) and
-     * the ones that need the *effect's* controller ([Duration.WhileControlledByController],
-     * [Duration.WhileYouControlSource]) are not handled here: most grant records carry no
-     * controller. The activated-ability store does, and [pruneEndedGrants] adds
-     * [GrantDurationGate.controllerGateHolds] for it (Quicksmith Spy).
-     */
-    private fun grantConditionFails(
-        state: GameState,
-        entityId: EntityId,
-        sourceId: EntityId?,
-        duration: Duration
-    ): Boolean = !GrantDurationGate.holds(state, entityId, sourceId, duration)
-
-    /**
-     * Whether a *source-keyed* "for as long as …" gate still holds. Shared with the per-read gate
-     * the trigger lookup applies to `grantedTriggeredAbilities` — see [GrantDurationGate], which
-     * owns the logic so the latch here and that gate can never disagree.
-     */
-    private fun sourceGateHolds(
-        state: GameState,
-        duration: Duration,
-        sourceId: EntityId?,
-        affectedId: EntityId
-    ): Boolean = GrantDurationGate.sourceGateHolds(state, duration, sourceId, affectedId)
-
-    /**
      * Emit a [ControlChangedEvent] for each dropped entity of a control effect, reverting from the
      * thief ([SerializableModification.ChangeController.newControllerId]) back to the permanent's
      * base controller. Only control effects produce a visible control change worth an event.
@@ -352,7 +302,7 @@ class EndedDurationExpiryCheck : StateBasedActionCheck {
             return when (floating.duration) {
                 // Source-keyed gates — the condition is a pure function of the source permanent (and,
                 // for the attachment gate, of which permanent it is attached to). Shared with the
-                // granted-ability path via [sourceGateHolds]; filtering per affected entity is
+                // granted-ability path via [GrantDurationGate.sourceGateHolds]; filtering per affected entity is
                 // equivalent to all-or-nothing for the two gates that ignore the affected object.
                 // "for as long as <source> remains tapped" also reads the untap clock the effect was
                 // stamped with, so an untap between activation and resolution ends it (CR 611.2b).

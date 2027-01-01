@@ -334,16 +334,16 @@ value class Subtype(val value: String) {
             "Elephant", "Elf", "Elk", "Employee", "Eternal", "Eye",
             "Faerie", "Ferret", "Fish", "Flagbearer", "Fox", "Fractal", "Frog",
             "Fungus",
-            "Gamer", "Gamma", "Gargoyle", "Germ", "Giant", "Gith", "Glimmer",
+            "Gamer", "Gamma", "Gargoyle", "Germ", "Giant", "Giraffe", "Gith", "Glimmer",
             "Gnoll", "Gnome", "Goat", "Goblin", "God", "Golem", "Gorgon", "Gorn",
             "Graveborn", "Gremlin", "Griffin", "Guest",
             "Hag", "Halfling", "Hamster", "Harpy", "Hedgehog", "Hellion", "Hero",
             "Hippo", "Hippogriff", "Homarid", "Homunculus", "Horror", "Horse",
             "Human", "Hydra", "Hyena",
-            "Illusion", "Imp", "Incarnation", "Inkling", "Inquisitor", "Insect",
+            "Illusion", "Imp", "Incarnation", "Inhuman", "Inkling", "Inquisitor", "Insect",
             "Jackal", "Jellyfish", "Juggernaut",
             "Kangaroo", "Kavu", "Kirin", "Kithkin", "Klingon", "Knight", "Kobold", "Kor",
-            "Kraken",
+            "Kraken", "Kree",
             "Lamia", "Lammasu", "Leech", "Lemur", "Leviathan", "Lhurgoyf", "Licid",
             "Lizard", "Llama", "Lobster",
             "Manticore", "Masticore", "Mercenary", "Merfolk", "Metathran", "Minion",
@@ -363,7 +363,7 @@ value class Subtype(val value: String) {
             "Sable", "Salamander", "Samurai", "Sand", "Saproling", "Satyr",
             "Scarecrow", "Scientist", "Scion", "Scorpion", "Scout", "Sculpture",
             "Seal", "Serf", "Serpent", "Servo", "Shade", "Shaman", "Shapeshifter",
-            "Shark", "Sheep", "Siren", "Skeleton", "Skrull", "Skunk", "Slith",
+            "Shark", "Sheep", "Shi'ar", "Siren", "Skeleton", "Skrull", "Skunk", "Slith",
             "Sliver", "Sloth", "Slug", "Snail", "Snake", "Soldier", "Soltari",
             "Sorcerer", "Spawn", "Specter", "Spellshaper", "Sphinx", "Spider",
             "Spike", "Spirit", "Splinter", "Sponge", "Spy", "Squid", "Squirrel",
@@ -379,11 +379,11 @@ value class Subtype(val value: String) {
             "Yeti",
             "Zombie", "Zubera",
             // Star Trek (TRK) species and creature types.
-            "Aenar", "Android", "Bajoran", "Betazoid", "Bolian", "Borg", "Brikar",
-            "Cardassian", "Denobulan", "El-Aurian", "Excalbian", "Ferengi", "Hirogen",
-            "Illyrian", "Jem'Hadar", "Kelpien", "Kwejian", "Medusan", "Melkotian",
-            "Na'kuhl", "Orion", "Q", "Romulan", "Talaxian", "Talosian", "Tamarian",
-            "Tellarite", "Tholian", "Tribble", "Trill", "Vau-N'Akat", "Vorta", "Xindi"
+            "Aenar", "Andorian", "Android", "Bajoran", "Betazoid", "Bolian", "Borg", "Brikar",
+            "Caitian", "Cardassian", "Denobulan", "Edosian", "El-Aurian", "Excalbian", "Ferengi", "Hirogen",
+            "Illyrian", "Jem'Hadar", "Kelpien", "Kwejian", "Lanthanite", "Medusan", "Melkotian",
+            "Na'kuhl", "Ocampa", "Orion", "Q", "Romulan", "Talaxian", "Talosian", "Tamarian",
+            "Tellarite", "Tholian", "Tosk", "Tribble", "Trill", "Vau-N'Akat", "Vorta", "Xindi"
         ).sorted()
 
         /** All artifact types per comprehensive rules 205.3g. */
@@ -424,6 +424,9 @@ value class Subtype(val value: String) {
             in ALL_BATTLE_TYPES -> BATTLE_ONLY
             else -> emptySet()
         }
+
+        /** Whether [subtype] is one of the creature types (CR 205.3m). */
+        fun isCreatureType(subtype: String): Boolean = subtype in CREATURE_TYPE_SET
 
         private val CREATURE_AND_KINDRED = setOf(CardType.CREATURE, CardType.KINDRED)
         private val LAND_ONLY = setOf(CardType.LAND)
