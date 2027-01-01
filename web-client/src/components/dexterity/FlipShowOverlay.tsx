@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { prefersReducedMotion } from '@/components/game/board/battlefieldLayout'
 import { useGameStore } from '@/store/gameStore.ts'
 import type { FlipShow } from '@/store/gameStore.ts'
 import { ZoneType, type EntityId } from '@/types'
@@ -36,7 +37,7 @@ function FlipShowView({ show }: { show: FlipShow }) {
   const viewerId = useGameStore((s) => s.playerId)
   const view = useMemo(() => makeFlipView(show.table, !show.isYours), [show.table, show.isYours])
   const orbImage = getCardImageUrl(show.sourceName, show.sourceImageUri)
-  const reducedMotion = useMemo(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false, [])
+  const reducedMotion = useMemo(prefersReducedMotion, [])
 
   const [landed, setLanded] = useState(false)
   const anchorRef = useRef<HTMLDivElement>(null)

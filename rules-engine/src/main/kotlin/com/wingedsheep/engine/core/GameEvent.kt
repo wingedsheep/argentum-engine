@@ -1160,6 +1160,23 @@ data class TargetReselectedEvent(
 ) : GameEvent
 
 /**
+ * The game, not a player, chose a permanent, player or card at random ("target creature an opponent
+ * controls chosen at random", "choose an opponent at random"). [candidateIds] is everything that
+ * could have been picked, [chosenId] included, so a client can show the draw and not just its result.
+ */
+@Serializable
+@SerialName("RandomTargetChosenEvent")
+data class RandomTargetChosenEvent(
+    val controllerId: EntityId,
+    /** The object the choice was made for; null when it is already gone. */
+    val sourceId: EntityId?,
+    val sourceName: String,
+    val candidateIds: List<EntityId>,
+    val chosenId: EntityId,
+    val chosenName: String
+) : GameEvent
+
+/**
  * A spell or ability resolved.
  */
 @Serializable

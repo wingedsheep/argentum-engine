@@ -120,6 +120,7 @@ export type {
   ClashRevealedEvent,
   ClashEndedEvent,
   DieRolledEvent,
+  RandomTargetChosenEvent,
 } from './events'
 export {
   isLifeChangedEvent,

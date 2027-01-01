@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { prefersReducedMotion } from '@/components/game/board/battlefieldLayout'
 import { useGameStore, type DiceRoll } from '@/store/gameStore.ts'
 import { identitySeatColor, selectGameState } from '@/store/selectors.ts'
 import type { EntityId } from '@/types'
@@ -125,7 +126,7 @@ function DiceThrowView({ roll, waiting, onDone }: { roll: DiceRoll; waiting: boo
       canvas, shown.map((die, i) => ({ sides: die.sides, natural: die.natural, tint: tints[i]! })),
     )
     setFlat(!renderer)
-    const still = !renderer || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const still = !renderer || prefersReducedMotion()
     // Where each die rests, in die radii. A resized window scales the whole table with it.
     const restAt = (i: number, { spots, radius }: Layout) => {
       const spot = spots[i]!

@@ -27,6 +27,7 @@ import { RevealAnimations } from '../animations/RevealAnimations'
 import { DiceRollOverlay } from '../dice/DiceRollOverlay'
 import { CoinFlipAnimations } from '../animations/CoinFlipAnimations'
 import { FlipShowOverlay } from '../dexterity/FlipShowOverlay'
+import { RandomPickAnimation } from '../animations/randomPick/RandomPickAnimation'
 import { TargetReselectedAnimations } from '../animations/TargetReselectedAnimations'
 import { useResponsive, useViewportSize, MOBILE_BREAKPOINT } from '@/hooks/useResponsive'
 import { ManaSymbol } from '../ui/ManaSymbols'
@@ -2382,6 +2383,9 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
       {/* Dice rolls */}
       <DiceRollOverlay />
       <FlipShowOverlay />
+
+      {/* A target chosen at random: the highlight runs over the candidates before landing on one */}
+      <RandomPickAnimation />
 
       {/* Target reselection animations (Grip of Chaos, etc.) */}
       <TargetReselectedAnimations />

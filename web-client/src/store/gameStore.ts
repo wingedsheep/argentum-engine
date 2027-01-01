@@ -53,6 +53,8 @@ export type {
   DiceRoll,
   RolledDie,
   FlipShow,
+  RandomPick,
+  RandomPickShow,
   TargetReselectedAnimation,
   MatchIntro,
   GameStore,

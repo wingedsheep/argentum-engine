@@ -38,7 +38,7 @@ val GameEvent.revealsInformation: Boolean get() = when (this) {
     is CardsRevealedEvent, is LookedAtCardsEvent,
     is HandLookedAtEvent, is HandRevealedEvent,
     is VariantDeckEvent -> true
-    is CoinFlipEvent, is DieRolledEvent, is DiceRolledEvent, is CardFlippedOntoBattlefieldEvent, is LibraryReorderedEvent -> true
+    is CoinFlipEvent, is DieRolledEvent, is DiceRolledEvent, is RandomTargetChosenEvent, is CardFlippedOntoBattlefieldEvent, is LibraryReorderedEvent -> true
     else -> false
 }
 

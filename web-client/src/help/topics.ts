@@ -1254,7 +1254,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
         'Ignored — a die greyed out with this label was rolled but doesn’t count, as with Pixie Guide’s extra die.',
         'Counts as — the card changed the roll. The die shows what came up; the label and the large number show the result the card uses.',
       ] },
-      { kind: 'p', text: 'The server rolls, so every player sees the same numbers. A prompt that follows the roll opens once the dice are gone, and clicking anywhere hurries them along. If your device is set to reduce motion, the dice appear already at rest.' },
+      { kind: 'p', text: 'The server rolls, so every player sees the same numbers. A prompt that follows the roll opens once the dice are gone, and clicking anywhere hurries them along. If your device or your Preferences are set to reduce motion, the dice appear already at rest.' },
     ],
     related: ['game-log', 'dexterity-flips'],
   },
@@ -1885,7 +1885,10 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     section: 'advanced',
     title: 'Keyboard shortcuts',
     summary: 'The complete list of keys the client listens for.',
-    body: [{ kind: 'shortcuts' }],
+    body: [
+      { kind: 'shortcuts' },
+      { kind: 'p', text: 'When a target is chosen at random, a highlight runs over everything that could be picked before landing on one. Click, or press any key, to go straight to the result; that key does nothing else.' },
+    ],
   },
   {
     id: 'replays',

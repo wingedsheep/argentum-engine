@@ -2,6 +2,7 @@
  * Shared types for store slices.
  */
 import type { ClashInfo } from './handlers/clash'
+import type { PickTiming } from '@/components/animations/randomPick/plan'
 import type { SupplementaryDecks } from '@/types/supplementaryDecks'
 import type { DraftSelections } from '@/types'
 import type { StateCreator } from 'zustand'
@@ -1015,6 +1016,30 @@ export interface TargetReselectedAnimation {
   startTime: number
 }
 
+/** One "chosen at random", as the highlight that runs over the board shows it. */
+export interface RandomPick {
+  sourceId: EntityId | null
+  sourceName: string
+  candidateIds: readonly EntityId[]
+  chosenId: EntityId
+  chosenName: string
+}
+
+/**
+ * The random picks of one update, playing over the board as it was before them. The update itself
+ * waits (see `randomPickGate`) until the phase is `released`; `pointing-away` is the moment before it, in
+ * which the frame and arrow leave so they never point at a board that has moved on.
+ */
+export interface RandomPickShow {
+  id: number
+  picks: readonly RandomPick[]
+  /** When each pick starts, lands and ends, in ms from the start of the show. */
+  timings: readonly PickTiming[]
+  phase: 'picking' | 'pointing-away' | 'released'
+  /** The player doesn't want to wait: the gate now releases one landing from here. */
+  skip: () => void
+}
+
 /**
  * A floating number for damage or life gain. `targetIsPlayer` picks which of the two it is:
  * a player's life total, anchored to their life display, or a permanent that was dealt damage,
@@ -1476,6 +1501,7 @@ export type GameStore = {
   coinFlipAnimations: readonly CoinFlipAnimation[]
   diceRolls: readonly DiceRoll[]
   flipShow: FlipShow | null
+  randomPickShow: RandomPickShow | null
   targetReselectedAnimations: readonly TargetReselectedAnimation[]
   /**
    * Battlefield card ids currently pulsing after being beheld, along with the

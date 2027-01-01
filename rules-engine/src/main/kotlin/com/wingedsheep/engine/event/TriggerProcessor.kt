@@ -342,9 +342,11 @@ class TriggerProcessor(
         // mandatory target, and the fizzle loop above already removed a trigger with none to draw.
         if (allRequirements.size == 1 && allRequirements[0].chooser == TargetChooser.Random) {
             val legalTargets = allLegalTargets[0].orEmpty()
-            val (pick, advanced) = state.nextRandom { nextInt(legalTargets.size) }
-            val placed = putTriggerOnStack(advanced, trigger, listOf(createChosenTarget(advanced, legalTargets[pick])))
-            return placed.copy(events = listOf(com.wingedsheep.engine.core.PlayerActionTakenEvent(
+            val draw = com.wingedsheep.engine.handlers.effects.RandomTargetDraw.draw(
+                state, trigger.controllerId, trigger.sourceId, legalTargets, sourceName = trigger.sourceName
+            )
+            val placed = putTriggerOnStack(draw.state, trigger, listOf(createChosenTarget(draw.state, draw.chosenId)))
+            return placed.copy(events = listOf(draw.event, com.wingedsheep.engine.core.PlayerActionTakenEvent(
                 trigger.controllerId, "Selected a target at random", randomChoice = true
             )) + placed.events)
         }

@@ -8,6 +8,7 @@ import com.wingedsheep.engine.handlers.effects.combat.damageSourceChoices
 import com.wingedsheep.engine.handlers.effects.combat.matches
 import com.wingedsheep.sdk.scripting.targets.TargetObject
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
+import com.wingedsheep.engine.handlers.effects.RandomTargetDraw
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.model.EntityId
@@ -96,9 +97,9 @@ class SelectTargetPipelineExecutor(
         if (effect.atRandom) {
             // "Choose … at random" — the engine draws one candidate with the game's seeded RNG;
             // no player makes this choice, so nothing is presented.
-            val (pick, advanced) = state.nextRandom { nextInt(legalTargets.size) }
-            return EffectResult.success(advanced).copy(
-                updatedCollections = mapOf(effect.storeAs to listOf(legalTargets[pick]))
+            val draw = RandomTargetDraw.draw(state, controllerId, sourceId, legalTargets)
+            return EffectResult.success(draw.state, listOf(draw.event)).copy(
+                updatedCollections = mapOf(effect.storeAs to listOf(draw.chosenId))
             )
         }
 
