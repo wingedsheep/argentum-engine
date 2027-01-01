@@ -117,6 +117,7 @@ export type {
   GameEndedEvent,
   HandLookedAtEvent,
   CardFlippedOntoBattlefieldEvent,
+  CoinFlippedEvent,
   DieRolledEvent,
 } from './events'
 export {
