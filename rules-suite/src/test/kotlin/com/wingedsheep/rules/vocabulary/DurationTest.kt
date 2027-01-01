@@ -269,19 +269,19 @@ class DurationTest : RulesTest({
         rule("611.2a", "an activated ability gained until your next turn, whoever controls the creature by then", players = 3) {
             val mine = List(2) { you.controls(creature(1, 1)) }
             you.does(Effects.GrantActivatedAbilityToGroup(
-                ActivatedAbility(AbilityId.next(), Costs.Tap, Effects.AddAnyColorMana(1), isManaAbility = true, timing = TimingRule.ManaAbility),
+                ActivatedAbility(AbilityId("granted"), Costs.Free, gainLife()),
                 Group(Filter.Creature.youControl()), Duration.UntilYourNextTurn,
             ))
             opponent.does(mine[0]) { Effects.GainControl(it) }
-            fun tapsForMana() = mine.map { creature ->
+            fun hasAbility() = mine.map { creature ->
                 creature.controller!!.let { holder -> givePriorityTo(holder); holder.legalActions.any { it is ActivateAbility && it.sourceId == creature.id } }
             }
             for (player in listOf(opponent, thirdPlayer)) {
                 advanceTo(Step.PRECOMBAT_MAIN, player)
-                tapsForMana() shouldBe listOf(true, true)
+                hasAbility() shouldBe listOf(true, true)
             }
             advanceTo(Step.PRECOMBAT_MAIN, you)
-            tapsForMana() shouldBe listOf(false, false)
+            hasAbility() shouldBe listOf(false, false)
         }
         fact("until its controller's next untap step") {
             val land = opponent.controls(land("Basic Land — Forest"))
