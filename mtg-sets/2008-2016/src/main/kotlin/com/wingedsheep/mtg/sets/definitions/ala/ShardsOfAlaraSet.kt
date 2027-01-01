@@ -30,9 +30,11 @@ object ShardsOfAlaraSet : MtgSet {
      * rare printed twice on the sheet, each mythic once: 53 rares and 15 mythics make it 15 in 121), plus a basic
      * land supplied at deck building. The foil that replaced a common in 9 packs of 40 is cosmetic and not
      * modelled. Every card opens (Scryfall `set:ala is:booster -t:basic` is 101 / 60 / 53 / 15; Rafiq of the
-     * Many's #250 intro-pack variant is the only non-booster printing). Figures from mtg.wtf/pack/ala.
+     * Many's #250 intro-pack variant is the only non-booster printing). Figures from mtg.wtf/pack/ala;
+     * the color chance matches the print runs (https://www.lethe.xyz/mtg/collation/ala.html).
      */
-    override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 10, mythicChance = 15.0 / 121)
+    override val boosterStrategy: BoosterStrategy =
+        StandardBooster(commons = 10, mythicChance = 15.0 / 121, commonOfEachColorChance = 0.35)
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

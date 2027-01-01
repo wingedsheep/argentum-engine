@@ -3,6 +3,8 @@ package com.wingedsheep.mtg.sets.definitions.rav
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
 import com.wingedsheep.mtg.sets.tokens.TokenArtData
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.limited.BoosterStrategy
+import com.wingedsheep.sdk.limited.StandardBooster
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
@@ -57,6 +59,13 @@ object RavnicaCityOfGuildsSet : MtgSet {
         TokenArtData.borrowedFrom("C21", code, "Horror") +
         TokenArtData.borrowedFrom("CM2", code, "Knight") +
         TokenArtData.borrowedFrom("MKC", code, "Spirit")
+
+    /**
+     * 11 commons, 3 uncommons and a rare. Figures from mtg.wtf/pack/rav, which doesn't balance Ravnica's commons,
+     * many of them gold or hybrid, by color.
+     */
+    override val boosterStrategy: BoosterStrategy =
+        StandardBooster(commons = 11, mythicChance = 0.0, commonOfEachColorChance = 0.0)
 
     private const val CARDS_PACKAGE = "com.wingedsheep.mtg.sets.definitions.rav.cards"
 }

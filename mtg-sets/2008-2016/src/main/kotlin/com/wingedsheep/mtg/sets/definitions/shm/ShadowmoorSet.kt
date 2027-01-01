@@ -27,9 +27,11 @@ object ShadowmoorSet : MtgSet {
      * Draft Booster: 11 commons, 3 uncommons and a rare — no mythic rarity yet, and no basic land
      * slot (basics are supplied at deck building). The foil that replaced a common in 9 packs of 40
      * is cosmetic and not modelled. Every non-basic card opens (Scryfall `set:shm is:booster -t:basic`
-     * is 121 / 80 / 80). Figures from mtg.wtf/pack/shm.
+     * is 121 / 80 / 80). Figures from mtg.wtf/pack/shm; the
+     * color chance matches the print runs (https://www.lethe.xyz/mtg/collation/shm.html).
      */
-    override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 11, mythicChance = 0.0)
+    override val boosterStrategy: BoosterStrategy =
+        StandardBooster(commons = 11, mythicChance = 0.0, commonOfEachColorChance = 0.25)
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

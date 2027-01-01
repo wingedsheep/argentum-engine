@@ -30,7 +30,8 @@ object Magic2011Set : MtgSet {
      * `set:m11 is:booster -t:basic` is 101 / 60 / 53 / 15). Figures from mtg.wtf/pack/m11
      * (taw/magic-search-engine) and Scryfall.
      */
-    override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 10, mythicChance = 15.0 / 121)
+    override val boosterStrategy: BoosterStrategy =
+        StandardBooster(commons = 10, mythicChance = 15.0 / 121, commonOfEachColorChance = 0.5)
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

@@ -1,6 +1,8 @@
 package com.wingedsheep.mtg.sets.definitions.gpt
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.sdk.limited.BoosterStrategy
+import com.wingedsheep.sdk.limited.StandardBooster
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
@@ -39,6 +41,13 @@ object GuildpactSet : MtgSet {
         TokenPrinting("Weird", "/images/tokens/gpt-weird.svg"),
         TokenPrinting("Wurm", "https://cards.scryfall.io/normal/front/8/4/84dc847c-7a37-4c7f-b02c-30b3e4c91fb6.jpg"),
     )
+
+    /**
+     * 11 commons, 3 uncommons and a rare. Figures from mtg.wtf/pack/gpt, which doesn't balance Guildpact's commons,
+     * many of them gold or hybrid, by color.
+     */
+    override val boosterStrategy: BoosterStrategy =
+        StandardBooster(commons = 11, mythicChance = 0.0, commonOfEachColorChance = 0.0)
 
     private const val CARDS_PACKAGE = "com.wingedsheep.mtg.sets.definitions.gpt.cards"
 }

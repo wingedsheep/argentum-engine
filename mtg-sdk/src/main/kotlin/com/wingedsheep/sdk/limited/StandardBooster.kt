@@ -11,19 +11,26 @@ import kotlin.random.Random
  *
  * No card name is duplicated within a single pack.
  *
- * @property commonOfEachColor Every pack holds a common of each color, and each common still opens equally
- *   often: the other common slots favor the colors with more commons by what the first five took from them.
+ * @property commonOfEachColorChance How often a pack is sure to hold a common of each color; the other packs draw
+ *   their commons independently, and some of those hold all five anyway. Either way each common opens equally often.
+ *   Print sheets lay commons out in repeating color orders and a pack takes neighbors, so paper packs miss a color far
+ *   less often than independent draws do. How much less differs per set, so a set passes the chance that brings its
+ *   packs to the rate its published print runs give: (paper - independent) / (1 - independent). The default fits the
+ *   many sets whose runs give all five colors in nearly every pack.
  */
 data class StandardBooster(
     val commons: Int = 11,
     val uncommons: Int = 3,
     val rares: Int = 1,
     val mythicChance: Double = 0.125,
-    val commonOfEachColor: Boolean = false,
+    val commonOfEachColorChance: Double = 1.0,
 ) : RarityCountBooster {
 
     init {
-        require(!commonOfEachColor || commons >= Color.entries.size) { "$commons commons can't hold one of each color" }
+        require(commonOfEachColorChance in 0.0..1.0) { "commonOfEachColorChance must be a probability" }
+        require(commonOfEachColorChance == 0.0 || commons >= Color.entries.size) {
+            "$commons commons can't hold one of each color"
+        }
     }
 
     override val rareSlots: Int get() = rares
@@ -37,7 +44,7 @@ data class StandardBooster(
         val picker = RarityPicker(pool, random)
         val booster = mutableListOf<CardDefinition>()
 
-        if (commonOfEachColor) booster += pickColorBalancedCommons(picker, pool, random)
+        if (random.nextDouble() < commonOfEachColorChance) booster += pickColorBalancedCommons(picker, pool, random)
         repeat(commons - booster.size) { picker.pick(Rarity.COMMON)?.let(booster::add) }
         repeat(uncommons) { picker.pick(Rarity.UNCOMMON)?.let(booster::add) }
         repeat(rares) {

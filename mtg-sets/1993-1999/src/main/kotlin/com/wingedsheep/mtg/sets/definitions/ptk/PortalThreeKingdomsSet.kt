@@ -32,9 +32,10 @@ object PortalThreeKingdomsSet : MtgSet {
     }
 
     /**
-     * Boosters held 10 cards: 2 basic lands (supplied at deck building), 5 commons, 2 uncommons and a rare.
+     * Boosters held 10 cards: 2 basic lands (supplied at deck building), 5 commons, 2 uncommons and a rare. Five
+     * commons are too few to promise one of each color.
      */
-    override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 5, uncommons = 2)
+    override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 5, uncommons = 2, commonOfEachColorChance = 0.0)
 
     private const val CARDS_PACKAGE = "com.wingedsheep.mtg.sets.definitions.ptk.cards"
 }

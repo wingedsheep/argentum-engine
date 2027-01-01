@@ -24,7 +24,7 @@ enum class CubeBoosterStyle(
     PLAY_BOOSTER(PlayBooster()),
 
     /** The mythic-era Draft Booster: 10 commons, 3 uncommons and a rare/mythic. */
-    DRAFT_BOOSTER(StandardBooster(commons = 10)),
+    DRAFT_BOOSTER(StandardBooster(commons = 10, commonOfEachColorChance = 0.0)),
     ;
 
     val printsPacks: Boolean get() = strategy != null

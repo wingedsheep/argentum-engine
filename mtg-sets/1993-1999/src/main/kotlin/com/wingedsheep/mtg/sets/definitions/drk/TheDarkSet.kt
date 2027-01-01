@@ -2,8 +2,8 @@ package com.wingedsheep.mtg.sets.definitions.drk
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
 import com.wingedsheep.sdk.limited.BoosterStrategy
-import com.wingedsheep.sdk.limited.PrintSheet
 import com.wingedsheep.sdk.limited.PrintSheetBooster
+import com.wingedsheep.sdk.limited.StripedSheet
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
@@ -42,137 +42,116 @@ object TheDarkSet : MtgSet {
     }
 
     /**
-     * The Dark boosters held 8 cards: 6 from the common print sheet and 2 from the uncommon sheet,
+     * The Dark boosters held 8 cards: 6 neighbors from the common print sheet and 2 from the uncommon sheet,
      * each card as often as it was printed on its sheet — Scryfall's rares are the U1 cards.
-     * Counts are from WotC's checklist as kept in taw/magic-search-engine `data/print_sheets`.
+     * Sheet layouts are from The Collation Project (https://www.lethe.xyz/mtg/collation/drk.html), stripe heights from
+     * Tavis King's work on striped collation.
      */
     override val boosterStrategy: BoosterStrategy by lazy {
-        PrintSheetBooster(listOf(PrintSheet(slots = 6, COMMON_SHEET), PrintSheet(slots = 2, UNCOMMON_SHEET)))
+        PrintSheetBooster(
+            sheets = listOf(
+                StripedSheet(slots = 6, COMMON_SHEET, STRIPE_HEIGHTS),
+                StripedSheet(slots = 2, UNCOMMON_SHEET, STRIPE_HEIGHTS),
+            ),
+        )
     }
 
-    private val COMMON_SHEET: Map<String, Int> = mapOf(
-        "Ashes to Ashes" to 3,
-        "Bog Imp" to 3,
-        "Bog Rats" to 3,
-        "Brainwash" to 3,
-        "Carnivorous Plant" to 3,
-        "Dark Heart of the Wood" to 3,
-        "Deep Water" to 3,
-        "Drowned" to 3,
-        "Dust to Dust" to 3,
-        "Erosion" to 3,
-        "Festival" to 3,
-        "Fissure" to 3,
-        "Gaea's Touch" to 3,
-        "Ghost Ship" to 3,
-        "Giant Shark" to 3,
-        "Goblin Caves" to 3,
-        "Goblin Digging Team" to 3,
-        "Goblin Hero" to 3,
-        "Goblin Rock Sled" to 3,
-        "Goblin Shrine" to 3,
-        "Goblins of the Flarg" to 3,
-        "Holy Light" to 3,
-        "Inquisition" to 3,
-        "Land Leeches" to 3,
-        "Marsh Gas" to 3,
-        "Marsh Goblins" to 3,
-        "Marsh Viper" to 3,
-        "Maze of Ith" to 1,
-        "Miracle Worker" to 3,
-        "Morale" to 3,
-        "Murk Dwellers" to 3,
-        "Pikemen" to 3,
-        "Riptide" to 3,
-        "Savaen Elves" to 3,
-        "Scarwood Goblins" to 3,
-        "Scavenger Folk" to 3,
-        "Squire" to 3,
-        "Sunken City" to 3,
-        "Venom" to 3,
-        "Water Wurm" to 3,
-        "Word of Binding" to 3,
+    private val STRIPE_HEIGHTS = listOf(2, 3, 4, 4, 3)
+
+    private val COMMON_SHEET: List<List<String>> = listOf(
+        listOf(
+            "Water Wurm", "Savaen Elves", "Marsh Gas", "Fissure", "Dust to Dust", "Drowned", "Land Leeches",
+            "Bog Rats", "Goblin Rock Sled", "Miracle Worker", "Sunken City",
+        ),
+        listOf(
+            "Murk Dwellers", "Goblins of the Flarg", "Squire", "Giant Shark", "Scavenger Folk", "Bog Imp",
+            "Goblin Digging Team", "Brainwash", "Riptide", "Dark Heart of the Wood", "Marsh Goblins",
+        ),
+        listOf(
+            "Pikemen", "Ashes to Ashes", "Carnivorous Plant", "Festival", "Erosion", "Holy Light", "Gaea's Touch",
+            "Giant Shark", "Dust to Dust", "Word of Binding", "Scarwood Goblins",
+        ),
+        listOf(
+            "Goblin Caves", "Venom", "Deep Water", "Word of Binding", "Goblin Hero", "Dark Heart of the Wood",
+            "Marsh Goblins", "Fissure", "Scavenger Folk", "Erosion", "Festival",
+        ),
+        listOf(
+            "Ghost Ship", "Morale", "Goblin Shrine", "Gaea's Touch", "Murk Dwellers", "Scarwood Goblins",
+            "Sunken City", "Miracle Worker", "Marsh Gas", "Goblin Hero", "Carnivorous Plant",
+        ),
+        listOf(
+            "Marsh Viper", "Inquisition", "Holy Light", "Goblin Digging Team", "Savaen Elves", "Water Wurm", "Morale",
+            "Goblin Shrine", "Land Leeches", "Brainwash", "Riptide",
+        ),
+        listOf(
+            "Dust to Dust", "Scavenger Folk", "Bog Imp", "Drowned", "Goblins of the Flarg", "Squire", "Inquisition",
+            "Marsh Viper", "Ghost Ship", "Bog Rats", "Goblin Rock Sled",
+        ),
+        listOf(
+            "Marsh Gas", "Fissure", "Venom", "Ashes to Ashes", "Miracle Worker", "Sunken City", "Holy Light",
+            "Bog Imp", "Goblin Digging Team", "Savaen Elves", "Squire",
+        ),
+        listOf(
+            "Giant Shark", "Pikemen", "Goblin Caves", "Deep Water", "Dark Heart of the Wood", "Marsh Goblins",
+            "Scarwood Goblins", "Drowned", "Gaea's Touch", "Goblins of the Flarg", "Murk Dwellers",
+        ),
+        listOf(
+            "Festival", "Goblin Hero", "Land Leeches", "Goblin Rock Sled", "Bog Rats", "Venom", "Deep Water",
+            "Goblin Caves", "Inquisition", "Morale", "Water Wurm",
+        ),
+        listOf(
+            "Carnivorous Plant", "Word of Binding", "Erosion", "Brainwash", "Riptide", "Maze of Ith",
+            "Ashes to Ashes", "Pikemen", "Marsh Viper", "Ghost Ship", "Goblin Shrine",
+        ),
     )
 
-    private val UNCOMMON_SHEET: Map<String, Int> = mapOf(
-        "Amnesia" to 2,
-        "Angry Mob" to 2,
-        "Apprentice Wizard" to 1,
-        "Ball Lightning" to 1,
-        "Banshee" to 2,
-        "Barl's Cage" to 1,
-        "Blood Moon" to 1,
-        "Blood of the Martyr" to 2,
-        "Bone Flute" to 2,
-        "Book of Rass" to 2,
-        "Brothers of Fire" to 2,
-        "Cave People" to 2,
-        "City of Shadows" to 1,
-        "Cleansing" to 1,
-        "Coal Golem" to 2,
-        "Curse Artifact" to 2,
-        "Dance of Many" to 1,
-        "Dark Sphere" to 2,
-        "Diabolic Machine" to 2,
-        "Eater of the Dead" to 2,
-        "Electric Eel" to 2,
-        "Elves of Deep Shadow" to 2,
-        "Eternal Flame" to 1,
-        "Exorcist" to 1,
-        "Fasting" to 2,
-        "Fellwar Stone" to 2,
-        "Fire Drake" to 2,
-        "Fire and Brimstone" to 2,
-        "Flood" to 2,
-        "Fountain of Youth" to 2,
-        "Frankenstein's Monster" to 1,
-        "Goblin Wizard" to 1,
-        "Grave Robbers" to 1,
-        "Hidden Path" to 1,
-        "Inferno" to 1,
-        "Knights of Thorn" to 1,
-        "Leviathan" to 1,
-        "Living Armor" to 2,
-        "Lurker" to 1,
-        "Mana Clash" to 1,
-        "Mana Vortex" to 1,
-        "Martyr's Cry" to 1,
-        "Merfolk Assassin" to 2,
-        "Mind Bomb" to 1,
-        "Nameless Race" to 1,
-        "Necropolis" to 2,
-        "Niall Silvain" to 1,
-        "Orc General" to 2,
-        "People of the Woods" to 2,
-        "Preacher" to 1,
-        "Psychic Allergy" to 1,
-        "Rag Man" to 1,
-        "Reflecting Mirror" to 2,
-        "Runesword" to 2,
-        "Safe Haven" to 1,
-        "Scarecrow" to 2,
-        "Scarwood Bandits" to 1,
-        "Scarwood Hag" to 2,
-        "Season of the Witch" to 1,
-        "Sisters of the Flame" to 2,
-        "Skull of Orm" to 2,
-        "Sorrow's Path" to 1,
-        "Spitting Slug" to 2,
-        "Standing Stones" to 2,
-        "Stone Calendar" to 1,
-        "Tangle Kelp" to 2,
-        "The Fallen" to 2,
-        "Tivadar's Crusade" to 2,
-        "Tormod's Crypt" to 2,
-        "Tower of Coireall" to 2,
-        "Tracker" to 1,
-        "Uncle Istvan" to 2,
-        "Wand of Ith" to 2,
-        "War Barge" to 2,
-        "Whippoorwill" to 2,
-        "Witch Hunter" to 1,
-        "Worms of the Earth" to 1,
-        "Wormwood Treefolk" to 1,
+    private val UNCOMMON_SHEET: List<List<String>> = listOf(
+        listOf(
+            "Dance of Many", "Curse Artifact", "Reflecting Mirror", "Mana Clash", "Tormod's Crypt",
+            "Sisters of the Flame", "Dark Sphere", "Blood Moon", "Necropolis", "The Fallen", "Apprentice Wizard",
+        ),
+        listOf(
+            "Fire and Brimstone", "Scarwood Hag", "Mind Bomb", "Runesword", "Whippoorwill", "Martyr's Cry",
+            "Fountain of Youth", "War Barge", "Spitting Slug", "Cave People", "Eater of the Dead",
+        ),
+        listOf(
+            "Living Armor", "Niall Silvain", "Scarecrow", "Tangle Kelp", "Barl's Cage", "Fellwar Stone",
+            "Worms of the Earth", "Eater of the Dead", "Amnesia", "Lurker", "Necropolis",
+        ),
+        listOf(
+            "Uncle Istvan", "Tivadar's Crusade", "Banshee", "Cleansing", "Amnesia", "The Fallen",
+            "Elves of Deep Shadow", "Witch Hunter", "Coal Golem", "Merfolk Assassin", "Elves of Deep Shadow",
+        ),
+        listOf(
+            "City of Shadows", "Wand of Ith", "Leviathan", "Fire Drake", "Fasting", "Tracker", "Uncle Istvan",
+            "Orc General", "Psychic Allergy", "Banshee", "Inferno",
+        ),
+        listOf(
+            "Fountain of Youth", "Ball Lightning", "Runesword", "Fire and Brimstone", "Grave Robbers",
+            "Diabolic Machine", "Tivadar's Crusade", "Mana Vortex", "War Barge", "Blood of the Martyr",
+            "Spitting Slug",
+        ),
+        listOf(
+            "Orc General", "Book of Rass", "Sorrow's Path", "Scarwood Hag", "Bone Flute", "Electric Eel",
+            "Reflecting Mirror", "Angry Mob", "Sisters of the Flame", "Exorcist", "Standing Stones",
+        ),
+        listOf(
+            "Scarwood Bandits", "Tangle Kelp", "Diabolic Machine", "Goblin Wizard", "Angry Mob", "Preacher",
+            "Brothers of Fire", "Tower of Coireall", "Electric Eel", "Fellwar Stone", "Rag Man",
+        ),
+        listOf(
+            "Tower of Coireall", "Blood of the Martyr", "Whippoorwill", "Curse Artifact", "Nameless Race",
+            "People of the Woods", "Tormod's Crypt", "Season of the Witch", "Book of Rass", "Wormwood Treefolk",
+            "Brothers of Fire",
+        ),
+        listOf(
+            "Flood", "Eternal Flame", "Wand of Ith", "Hidden Path", "Skull of Orm", "Cave People",
+            "Frankenstein's Monster", "Flood", "Standing Stones", "Bone Flute", "Scarecrow",
+        ),
+        listOf(
+            "People of the Woods", "Fasting", "Fire Drake", "Dark Sphere", "Safe Haven", "Merfolk Assassin",
+            "Coal Golem", "Living Armor", "Stone Calendar", "Skull of Orm", "Knights of Thorn",
+        ),
     )
 
     private const val CARDS_PACKAGE = "com.wingedsheep.mtg.sets.definitions.drk.cards"

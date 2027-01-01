@@ -32,7 +32,8 @@ object ConfluxSet : MtgSet {
      * 9 packs of 40 is cosmetic and not modelled. Every card opens (Scryfall `set:con is:booster` is
      * 60 / 40 / 35 / 10). Figures from mtg.wtf/pack/con.
      */
-    override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 10, mythicChance = 0.125)
+    override val boosterStrategy: BoosterStrategy =
+        StandardBooster(commons = 10, mythicChance = 0.125, commonOfEachColorChance = 0.5)
 
     override val tokenArt: List<TokenPrinting> =
         TokenArtData.borrowedFrom("ALA", code, "Saproling", "Soldier")

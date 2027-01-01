@@ -25,7 +25,8 @@ object PlaneshiftSet : MtgSet {
 
     // mtg.wtf/pack/pls: foils replace cards of the same rarity. StandardBooster omits
     // foil treatments and common-sheet colour balancing. There is no basic land slot.
-    override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 11, mythicChance = 0.0)
+    override val boosterStrategy: BoosterStrategy =
+        StandardBooster(commons = 11, mythicChance = 0.0, commonOfEachColorChance = 0.7)
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

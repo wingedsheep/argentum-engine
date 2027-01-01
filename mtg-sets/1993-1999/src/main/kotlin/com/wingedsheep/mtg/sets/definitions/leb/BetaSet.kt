@@ -1,6 +1,8 @@
 package com.wingedsheep.mtg.sets.definitions.leb
 
+import com.wingedsheep.mtg.sets.definitions.lea.LimitedEditionSheets
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.sdk.limited.BoosterStrategy
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
@@ -39,6 +41,11 @@ object BetaSet : MtgSet {
 
     override val printings: List<Printing> by lazy {
         CardDiscovery.findPrintingsIn(CARDS_PACKAGE)
+    }
+
+    /** Collated from the print sheets, basics included: see [LimitedEditionSheets]. */
+    override val boosterStrategy: BoosterStrategy by lazy {
+        LimitedEditionSheets.booster(LimitedEditionSheets.BETA_COMMON, LimitedEditionSheets.BETA_RARE, basicLands)
     }
 
     private const val CARDS_PACKAGE = "com.wingedsheep.mtg.sets.definitions.leb.cards"

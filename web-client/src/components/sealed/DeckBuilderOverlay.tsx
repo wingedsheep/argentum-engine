@@ -2482,7 +2482,10 @@ function suggestLands(
 
   const result = suggestBasicLands({ entries, availableBasics, minDeckSize: 40 })
 
-  for (const land of state.basicLands) setLandCount(land.name, result[land.name] ?? 0)
+  // Basics opened in packs (Alpha, Beta) and already in the deck count toward the suggestion.
+  for (const land of state.basicLands) {
+    setLandCount(land.name, Math.max(0, (result[land.name] ?? 0) - (counts.get(land.name) ?? 0)))
+  }
 }
 
 type SearchMode = 'simple' | 'scryfall'
