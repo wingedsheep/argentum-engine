@@ -51,7 +51,8 @@ class StateBasedActionsTest : RulesTest({
         rule("104.1", "ends the game, and nobody does anything after that") {
             val card = you.holds(instant { effect = gainLife() })
             you.does(Effects.LoseLife(20, EffectTarget.PlayerRef(Player.Each)))
-            illegal { you.casts(card) }
+            state.priorityPlayerId shouldBe null
+            illegal { submit(CastSpell(you.id, card.id)) }
         }
         rule("104.2b", "not for an empty library if the same effect made you win") {
             you.does(Patterns.Library.mill(you.library.size))
