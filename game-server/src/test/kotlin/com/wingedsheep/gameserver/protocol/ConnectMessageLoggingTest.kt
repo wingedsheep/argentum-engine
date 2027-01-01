@@ -11,13 +11,16 @@ class ConnectMessageLoggingTest : FunSpec({
             playerName = "Alice",
             token = "0123456789abcdef",
             authToken = "account-secret",
+            connectionId = "tab-1",
+            gameSessionId = "game-1",
         )
 
-        message.toString() shouldBe "Connect(playerName=Alice, token=01234567..., authToken=<redacted>)"
+        message.toString() shouldBe "Connect(playerName=Alice, token=01234567..., authToken=<redacted>, " +
+            "connectionId=tab-1, gameSessionId=game-1)"
     }
 
     test("a connect message without tokens says so") {
         ClientMessage.Connect(playerName = "Alice").toString() shouldBe
-            "Connect(playerName=Alice, token=null, authToken=null)"
+            "Connect(playerName=Alice, token=null, authToken=null, connectionId=null, gameSessionId=null)"
     }
 })

@@ -24,6 +24,7 @@ class ScenarioGameOverStatsTest : FunSpec({
         val game = mockk<GameSession>(relaxed = true) {
             every { sessionId } returns "scenario-game"
             every { this@mockk.isScenario } returns isScenario
+            every { markFinalized() } returns true
             every { getWinnerId() } returns EntityId.of("p1")
             every { getWinnerIds() } returns listOf(EntityId.of("p1"))
             every { stallMessage() } returns null

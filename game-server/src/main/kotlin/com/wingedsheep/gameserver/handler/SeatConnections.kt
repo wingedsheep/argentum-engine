@@ -1,5 +1,7 @@
 package com.wingedsheep.gameserver.handler
 
+import com.wingedsheep.gameserver.config.GameProperties
+import com.wingedsheep.gameserver.protocol.ErrorCode
 import com.wingedsheep.gameserver.protocol.ServerMessage
 import com.wingedsheep.gameserver.repository.GameRepository
 import com.wingedsheep.gameserver.session.DetachedSocket
@@ -32,6 +34,7 @@ class SeatConnections(
     private val sessionRegistry: SessionRegistry,
     private val gameRepository: GameRepository,
     private val sender: MessageSender,
+    private val gameProperties: GameProperties,
 ) {
     private val logger = LoggerFactory.getLogger(SeatConnections::class.java)
 
@@ -43,10 +46,27 @@ class SeatConnections(
 
     /** The unfinished games [identity] still has a seat in. */
     fun liveGames(identity: PlayerIdentity): List<GameSession> =
-        identity.gameSessionIds.mapNotNull { gameRepository.findById(it) }.filterNot { it.isGameOver() }
+        identity.gameSessionIds.mapNotNull { gameRepository.findById(it) }
+            .filterNot { it.isGameOver() || it.isOut(identity.playerId) }
 
     fun liveGame(identity: PlayerIdentity, gameSessionId: String): GameSession? =
         liveGames(identity).firstOrNull { it.sessionId == gameSessionId }
+
+    /** Whether [identity] has as many unfinished games as one player may. */
+    fun isAtGameLimit(identity: PlayerIdentity): Boolean =
+        !identity.isAi && liveGames(identity).size >= gameProperties.maxGamesPerPlayer
+
+    val gameLimitMessage: String
+        get() = "You already have ${gameProperties.maxGamesPerPlayer} unfinished " +
+            (if (gameProperties.maxGamesPerPlayer == 1) "game" else "games") + ". Finish one before starting another."
+
+    /** Tell [socket] when its player can't start another game. Returns whether they were refused. */
+    fun refuseAtGameLimit(socket: WebSocketSession): Boolean {
+        val identity = sessionRegistry.getIdentityByWsId(socket.id) ?: return false
+        if (!isAtGameLimit(identity)) return false
+        sender.sendError(socket, ErrorCode.INVALID_ACTION, gameLimitMessage)
+        return true
+    }
 
     /** The unfinished game [socket] is showing for [identity], or null. */
     fun gameShownOn(socket: WebSocketSession, identity: PlayerIdentity): GameSession? =
@@ -64,18 +84,21 @@ class SeatConnections(
 
     /**
      * Show [game] in [socket]'s tab. The tab leaves any other game it was showing, and any other tab
-     * showing this game gives it up.
+     * showing this game gives it up. Does nothing for a tab that was itself replaced meanwhile: its
+     * connection is gone, and would take the game away from the tab that has it.
      */
     fun open(socket: WebSocketSession, identity: PlayerIdentity, playerSession: PlayerSession, game: GameSession) {
         val left: List<GameSession>
         val previous: WebSocketSession?
         val wasAway: Boolean
         synchronized(identity.seatLock) {
+            if (sessionRegistry.getPlayerSession(socket.id) !== playerSession) return
             left = vacate(socket, identity, except = game.sessionId)
             previous = game.getPlayerSession(identity.playerId)?.webSocketSession
                 ?.takeIf { it.id != socket.id && it.isOpen }
             game.associatePlayer(playerSession)
-            identity.joinGame(game.sessionId)
+            // A player who is out of a game that plays on can keep watching from their seat.
+            if (game.isOut(identity.playerId)) identity.watchedGameIds += game.sessionId else identity.joinGame(game.sessionId)
             wasAway = cancelAwayTimer(identity, game.sessionId)
             previous?.let { clearTab(it, game.sessionId) }
         }
@@ -136,6 +159,7 @@ class SeatConnections(
         val socket = listOfNotNull(preferred, identity.webSocketSession)
             .firstOrNull { it.isOpen && gameShownOn(it, identity) == null }
             ?: return identity.toPlayerSession(DetachedSocket)
+        synchronized(identity.seatLock) { stopWatching(socket, identity, except = null) }
         return sessionRegistry.getPlayerSession(socket.id) ?: identity.toPlayerSession(socket)
     }
 
@@ -159,20 +183,26 @@ class SeatConnections(
         }
     }
 
-    /** [playerId] is out of [game] for good: it ended, or they were eliminated from it. */
+    /**
+     * [playerId] is out of [game] for good: it ended, or they were eliminated from it. The tab of an
+     * eliminated player keeps receiving the rest of the game until it shows something else.
+     */
     fun release(game: GameSession, playerId: EntityId) {
         val seat = game.getPlayerSession(playerId)
-        seat?.currentGameSessionId = null
+        // The seat may share its session with the tab, which can be playing another game by now.
+        seat?.takeIf { it.currentGameSessionId == game.sessionId }?.currentGameSessionId = null
         seat?.webSocketSession?.let { clearTab(it, game.sessionId) }
         val identity = sessionRegistry.getIdentityByPlayerId(playerId) ?: return
         synchronized(identity.seatLock) {
             identity.leaveGame(game.sessionId)
+            if (game.isGameOver()) identity.watchedGameIds -= game.sessionId else identity.watchedGameIds += game.sessionId
             cancelAwayTimer(identity, game.sessionId)
         }
     }
 
-    private fun vacate(socket: WebSocketSession, identity: PlayerIdentity, except: String?): List<GameSession> =
-        liveGames(identity)
+    private fun vacate(socket: WebSocketSession, identity: PlayerIdentity, except: String?): List<GameSession> {
+        stopWatching(socket, identity, except)
+        return liveGames(identity)
             .filter {
                 it.sessionId != except &&
                     it.getPlayerSession(identity.playerId)?.webSocketSession?.id == socket.id
@@ -182,6 +212,18 @@ class SeatConnections(
                 game.associatePlayer(identity.toPlayerSession(DetachedSocket))
                 startAwayTimer(identity, game)
             }
+    }
+
+    /** Take [socket] off the seats of games its player is already out of. Nobody waits for those. */
+    private fun stopWatching(socket: WebSocketSession, identity: PlayerIdentity, except: String?) {
+        for (gameSessionId in identity.watchedGameIds.filter { it != except }) {
+            val game = gameRepository.findById(gameSessionId)
+            if (game != null && game.getPlayerSession(identity.playerId)?.webSocketSession?.id != socket.id) continue
+            identity.watchedGameIds -= gameSessionId
+            clearTab(socket, gameSessionId)
+            game?.associatePlayer(identity.toPlayerSession(DetachedSocket))
+        }
+    }
 
     private fun clearTab(socket: WebSocketSession, gameSessionId: String) {
         sessionRegistry.getPlayerSession(socket.id)

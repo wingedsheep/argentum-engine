@@ -60,6 +60,9 @@ tabs, each showing one game.
   game's tab leaves the others running.
 - **Starting a game** never takes over a tab that is showing an unfinished game. The seat starts
   away, and every tab of that player gets `gameReady`.
+- **Limit.** A player can have 3 unfinished games at once (`game.max-games-per-player`). At the limit,
+  creating or joining a game or a lobby, a rematch and Play Again are refused with an `error`.
+  Tournament matches count, but always start.
 - **Account-level pushes** (online count, friends, messages, matchmaking, restart notice) go to
   every open tab. Lobby, draft and tournament messages go to the home tab.
 

@@ -98,6 +98,9 @@ class PlayerIdentity(
         synchronized(games) { games.remove(gameSessionId) }
     }
 
+    /** Games that play on without this player, whose seat a tab may still be watching from. */
+    val watchedGameIds: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
     /** Current lobby ID the player is in */
     @Volatile
     var currentLobbyId: String? = null
