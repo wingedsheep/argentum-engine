@@ -495,6 +495,18 @@ class PlayerStaticsTest : RulesTest({
             you.activates(forest())
             you.pool.black shouldBe 1
         }
+        rule("106.12", "less of it from a creature that is a land, but only when it is tapped for it") {
+            val elf = you.controls(creature(1, 1) {
+                activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddMana(Color.GREEN, 2) }
+                activatedAbility { cost = Costs.PayLife(1); manaAbility = true; effect = Effects.AddMana(Color.GREEN, 2) }
+            })
+            you.controls(static(DampLandManaProduction))
+            you.controls(static(GrantCardType("LAND", Group(creatures))))
+            you.activates(elf)
+            listOf(you.pool.green, you.pool.colorless) shouldBe listOf(0, 1)
+            you.activates(elf, index = 1)
+            listOf(you.pool.green, you.pool.colorless) shouldBe listOf(2, 1)
+        }
         fact("kept from step to step, one color or all, or turned into another") {
             val omnath = you.controls(static(RetainUnspentColoredMana(Color.GREEN)))
             you.addMana("{G}{R}")

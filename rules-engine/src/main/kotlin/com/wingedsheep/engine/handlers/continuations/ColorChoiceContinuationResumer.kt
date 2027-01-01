@@ -237,7 +237,11 @@ class ColorChoiceContinuationResumer(
 
         // Damping Sphere: a land tapped for two or more mana produces {C} instead. `state` is the
         // pool as it stood before the chosen mana was added, which is the delta this reads.
-        val dampening = manaPipeline.applyLandManaDampening(state, effectResult.state, sourceCard, tapperId)
+        val costsTap = continuation.baseContext.activatedAbility?.cost?.hasTapCost() ?: false
+        // One that left as part of the cost is what its card says.
+        val isLand = if (sourceId in state.getBattlefield()) state.projectedState.hasType(sourceId, "LAND")
+            else sourceCard?.typeLine?.isLand == true
+        val dampening = manaPipeline.applyLandManaDampening(state, effectResult.state, tapperId, landTapped = costsTap && isLand)
         if (dampening.dampened) {
             val replacement = ManaAddedEvent(
                 playerId = tapperId,
@@ -254,7 +258,6 @@ class ColorChoiceContinuationResumer(
             com.wingedsheep.engine.state.tagManaObligationProduction(state, snowMarked, tapperId, sourceId)
             else snowMarked
         // Tap bonuses only follow a mana ability with {T} in its cost (see ActivatedManaAbilityResolver).
-        val costsTap = continuation.baseContext.activatedAbility?.cost?.hasTapCost() ?: false
         if (!costsTap) return checkForMore(tracked, events)
         val finished = manaPipeline.finishTapBonuses(
             tracked,
