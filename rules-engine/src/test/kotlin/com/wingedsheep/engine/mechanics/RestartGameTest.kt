@@ -281,7 +281,8 @@ class RestartGameTest : FunSpec({
         d.submit(TakeMulligan(d.player2)).outcome shouldBe Outcome.Done
         d.keepBoth()
         val bottom = d.state.getHand(d.player2).take(1)
-        d.submit(com.wingedsheep.engine.core.BottomCards(d.player2, bottom)).outcome shouldBe Outcome.Done
+        d.submit(com.wingedsheep.engine.core.BottomCards(d.player2, bottom)).error shouldBe null
+        d.passEmptyOpeningHands()
 
         val entered = d.state.getBattlefield()
         withClue("Both exempt cards entered the battlefield just before the first turn (CR 728.4)") {
