@@ -3751,6 +3751,34 @@ class ManaSolver private constructor(
     }
 
     /**
+     * Whether public information alone leaves open that [playerId] can pay [cost]: the answer
+     * every player at the table could compute. Only a `false` here may skip a "pay?" question.
+     *
+     * [canPay] counts mana abilities that work from the hand (Simian Spirit Guide's "Exile this
+     * card from your hand: Add {R}"), so a gate of the form "ask only if they can pay" shows the
+     * opponent whether such a card is in hand (#3340). Here the hand is judged by its size alone:
+     * any card in it could be one. With an empty hand nothing hidden is left to count, and
+     * [canPay] reads only public facts.
+     *
+     * The gate asks whenever this is true. [canPay] then decides what the question offers: a
+     * player who can't actually pay is offered only the refusal, a forced answer.
+     */
+    fun couldPossiblyPay(
+        state: GameState,
+        playerId: EntityId,
+        cost: ManaCost,
+        allowPhyrexianLife: Boolean = true,
+        spellContext: SpellPaymentContext? = null,
+    ): Boolean = mayHoldHiddenManaAbilities(state, playerId) ||
+        canPay(state, playerId, cost, allowPhyrexianLife = allowPhyrexianLife, spellContext = spellContext)
+
+    /** Whether a hidden zone whose mana abilities [canPay] counts (the hand) holds any card. */
+    fun mayHoldHiddenManaAbilities(state: GameState, playerId: EntityId): Boolean =
+        ManaPaymentWindow.OFF_BATTLEFIELD_MANA_ZONES.any { zone ->
+            zone.isHidden && state.getZone(ZoneKey(playerId, zone)).isNotEmpty()
+        }
+
+    /**
      * The largest X [playerId] can pay as both the `{X}` of [cost] and that much life (Bond of
      * Agony), given [maxX], the most the mana alone reaches, and [lifeOwed] for the cast's other
      * costs. Life pays for one thing only (CR 119.4): what goes to X can no longer make mana (a

@@ -3840,7 +3840,8 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   pipeline selection and read the selection size via `DynamicAmount.Multiply(DynamicAmount.VariableReference("<collection>_count"), N)`
   — and for **"that player pays"** on each-player triggers (`payer = Player.TriggeringPlayer`, the only effect that
   charges a player other than the ability's controller). Affordability is recognized by `Gate.MayPay`, so wrapping
-  it in a may-pay gate skips the prompt when the payer can't afford the computed cost, and the gate's "yes" button
+  it in a may-pay gate skips the prompt when everyone can see the payer can't afford the computed cost (see
+  *Unpayable mana costs* under `Gate.MayPayX`), and the gate's "yes" button
   renders the *computed* total ("Pay {8}"), not the formula. When the amount scales with an upstream selection,
   put `SelectionRestriction.MaxAffordablePayment(manaPerSelected, payer)` on the selection so the player can't pick
   a set they can't pay for. Magnetic Mountain ("pay {4} for each tapped blue creature chosen, untap them") composes
@@ -5920,11 +5921,16 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
     0..(most generic mana they can produce) and `then` runs with the chosen X bound into the context
     (read via `DynamicAmount.XValue`). **X = 0 is a payment, not a decline** — "when you do, return
     target creature card with mana value X" can return a mana value 0 card (Isareth the Awakener,
-    Halo Forager). With no mana available, yes pays X = 0 without the number prompt. A parameterless
+    Halo Forager). With an empty hand and no mana available, yes pays X = 0 without the number prompt. A parameterless
     `additionalManaCost: ManaCost` (default empty) is the fixed part paid *with* X — "you may pay {X}{R}"
     (Tilonalli's Summoner) is `Effects.MayPayX(then, additionalManaCost = ManaCost.parse("{R}"))`. The
     number chooser's ceiling is then the largest X affordable on top of it, X = 0 still pays it, and
-    when it can't be paid at all the prompt is skipped and `otherwise` runs (as for `Gate.MayPay`).
+    when it can't be paid at all "no" is the only answer (as for `Gate.MayPay`).
+    **Unpayable mana costs.** Every question that asks for mana while something resolves ("you may pay",
+    "unless you pay", ward, `FeasibilityCheck.CanPayMana`, `MaxAffordablePayment`) follows one rule, because all
+    players see whether a question is pending (#3340): it is skipped only when everyone can see the payer can't
+    pay, which takes an empty hand. Any card in hand might be a mana ability (Simian Spirit Guide), so a payer
+    holding one is asked, and if they can't really pay, refusing is the only answer offered and is given for them.
     One `MayPayXContinuation` answers both prompts (`resumeMayPayX`), auto-tapping and binding X. Replaces
     `Effects.MayPayX` (see "Optional & gated" below). For the *repeated fixed* cost — "pay {1} up
     to three times", where the count rather than the size is the variable — use
@@ -25135,8 +25141,8 @@ and power/toughness stickers in layer 7b. Copies do not inherit these markers.
   nonmatching card. `MaxAffordablePayment` caps the selection at
   `floor(payer's available mana / manaPerSelected)` (floating + untapped sources) — pair it with a downstream
   `Gate.MayPay` over `PayDynamicMana` at the same rate so a player can never select a set whose total cost is
-  unpayable and silently forfeit the payoff; a cap of zero (under `ChooseAnyNumber`) skips the selection prompt
-  entirely (Magnetic Mountain: "choose any number … and pay {4} for each creature chosen this way").
+  unpayable and silently forfeit the payoff; a cap everyone can see is zero skips the selection prompt, and one
+  only the payer's hand decides asks with nothing to pick (Magnetic Mountain: "choose any number … and pay {4} for each creature chosen this way").
   `lifePerSelected` is the life axis of the same cap — `floor(payer's life / lifePerSelected)` (payable down to 0,
   CR 119.4; 0 while the payer can't pay life, CR 119.8) — paired with one `PayLife(lifePerSelected)` per selected card
   (Sylvan Library: "for each of those cards, pay 4 life or put the card on top of your library").

@@ -62,23 +62,23 @@ class FlameshadowConjuringScenarioTest : FunSpec({
     /**
      * Drive the Flameshadow trigger to resolution: answer its pay question with [pay], tap the
      * Mountain for the {R} when paying, and pass priority until the stack is empty.
-     * Returns whether the yes/no question was asked.
+     * Returns whether paying was possible.
      */
     fun resolveTrigger(driver: GameTestDriver, playerId: EntityId, pay: Boolean): Boolean {
-        var asked = false
+        var payable = false
         var guard = 0
         while (guard++ < 40) {
-            when (driver.pendingDecision) {
+            when (val decision = driver.pendingDecision) {
                 is YesNoDecision -> {
-                    asked = true
+                    payable = payable || decision.yesAvailable
                     driver.submitYesNo(playerId, pay)
                 }
                 is SelectManaSourcesDecision -> driver.submitManaAutoPayOrDecline(playerId, true)
                 null -> if (driver.state.stack.isNotEmpty()) driver.bothPass() else break
-                else -> error("Unexpected decision: ${driver.pendingDecision}")
+                else -> error("Unexpected decision: $decision")
             }
         }
-        return asked
+        return payable
     }
 
     fun tokensNamed(driver: GameTestDriver, playerId: EntityId, name: String): List<EntityId> =
@@ -168,7 +168,7 @@ class FlameshadowConjuringScenarioTest : FunSpec({
         val token = tokensNamed(driver, you, "Test Bear").single()
 
         // Clone enters as a copy of the hasty token. Its own Flameshadow trigger can't be paid
-        // (the Mountain is tapped), so no question is asked.
+        // (the Mountain is tapped), so it can only be refused.
         val clone = driver.putCardInHand(you, "Clone")
         driver.giveMana(you, Color.BLUE, 4)
         driver.castSpell(you, clone)

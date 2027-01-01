@@ -172,6 +172,9 @@ export function describeAutoAnswer(
     }
     case 'YesNoDecision':
       return `${decision.prompt} — ${raw.choice === true ? decision.yesText : decision.noText}`
+    case 'SelectManaSourcesDecision':
+      // Only a payment that can't be made is answered here, and the only answer is to refuse it.
+      return `${decision.prompt} — Declined`
     case 'ChooseOptionDecision': {
       const index = raw.optionIndex as number | undefined
       return `Chose ${index != null ? decision.options[index] ?? 'the only option' : 'the only option'}`

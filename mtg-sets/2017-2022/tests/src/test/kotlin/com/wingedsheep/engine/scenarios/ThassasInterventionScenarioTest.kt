@@ -8,6 +8,7 @@ import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
+import com.wingedsheep.engine.support.answerForcedPayments
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
@@ -61,7 +62,8 @@ class ThassasInterventionScenarioTest : FunSpec({
             d.bothPass().error shouldBe null
 
             if (mode == "cannot pay twice X") {
-                withClue("twice {X} is unaffordable, so no payment is offered") {
+                withClue("twice {X} is unaffordable, so the payment can only be refused") {
+                    d.answerForcedPayments()
                     d.pendingDecision shouldBe null
                 }
             } else {

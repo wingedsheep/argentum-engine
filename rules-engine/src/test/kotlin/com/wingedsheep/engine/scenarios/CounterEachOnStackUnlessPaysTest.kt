@@ -8,6 +8,7 @@ import com.wingedsheep.engine.core.YesNoDecision
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
+import com.wingedsheep.engine.support.answerForcedPayments
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.dsl.Costs
@@ -95,6 +96,7 @@ class CounterEachOnStackUnlessPaysTest : FunSpec({
         val board = d.setUpStack()
 
         d.bothPass()
+        d.answerForcedPayments()
 
         d.state.pendingDecision shouldBe null
         d.state.stack.contains(board.bolt) shouldBe false
@@ -103,7 +105,7 @@ class CounterEachOnStackUnlessPaysTest : FunSpec({
         d.getGraveyardCardNames(d.state.activePlayerId!!) shouldBe listOf("Lightning Bolt")
     }
 
-    test("paying for one object leaves too little for the next, which is countered without asking") {
+    test("paying for one object leaves too little for the next, whose payment can only be refused") {
         val d = driver()
         val active = d.state.activePlayerId!!
         val opponent = d.getOpponent(active)
@@ -117,7 +119,8 @@ class CounterEachOnStackUnlessPaysTest : FunSpec({
         ask.shouldBeInstanceOf<YesNoDecision>()
         ask.playerId shouldBe active
         ask.prompt shouldContain "ability (Ping Rod)"
-        d.submitYesNo(active, true).outcome shouldBe Outcome.Done
+        d.submitYesNo(active, true).outcome.shouldBeInstanceOf<Outcome.Paused>()
+        d.answerForcedPayments().outcome shouldBe Outcome.Done
 
         d.state.pendingDecision shouldBe null
         d.state.stack.contains(board.ping) shouldBe true

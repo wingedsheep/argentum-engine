@@ -307,11 +307,16 @@ class GatedEffectExecutor(
             }
         }
 
-        // Gate.MayPay: don't offer an impossible "yes" — fall straight through to `otherwise`.
-        if (gate is Gate.MayPay && !canAfford(state, playerId, gate.cost, context)) {
-            return effect.otherwise
-                ?.let { effectExecutor(state, it, context) }
-                ?: EffectResult.success(state)
+        // Gate.MayPay: when everyone can see the cost can't be paid, fall straight through to
+        // `otherwise`. When only hidden cards decide it (a hand that could hold a Spirit Guide), ask
+        // anyway, offering "no" alone if it really can't be paid (#3340).
+        if (gate is Gate.MayPay) {
+            if (!canAfford(state, playerId, gate.cost, context, publicOnly = true)) {
+                return effect.otherwise
+                    ?.let { effectExecutor(state, it, context) }
+                    ?: EffectResult.success(state)
+            }
+            if (!canAfford(state, playerId, gate.cost, context)) yesAvailable = false
         }
 
         // "You may sacrifice a [permanent]. If you do, …" — *whether* and *which* are one choice, so
@@ -325,7 +330,7 @@ class GatedEffectExecutor(
         // a "Pay {cost}?" yes/no that, on "yes", routes through the mana-source-selection
         // continuations rather than the generic auto-tapping cost composite. See [OptionalManaPayment].
         effect.asOptionalManaPayment()?.let { mana ->
-            return executeOptionalManaPayment(state, playerId, mana.cost, mana.then, effect, context)
+            return executeOptionalManaPayment(state, playerId, mana.cost, mana.then, effect, context, yesAvailable)
         }
 
         val sourceName = context.sourceId?.let { sourceId ->
@@ -468,7 +473,8 @@ class GatedEffectExecutor(
         manaCost: ManaCost,
         then: Effect,
         gated: GatedEffect,
-        context: EffectContext
+        context: EffectContext,
+        yesAvailable: Boolean
     ): EffectResult {
         val sourceName = context.sourceId?.let { sourceId ->
             state.getEntity(sourceId)?.get<CardComponent>()?.name
@@ -480,7 +486,8 @@ class GatedEffectExecutor(
             prompt = "Pay $manaCost?",
             context = decisionContext(state, gated, context, sourceName),
             yesText = "Pay $manaCost",
-            noText = "Don't pay"
+            noText = "Don't pay",
+            yesAvailable = yesAvailable
         ) }
 
         val continuation = MayPayManaContinuation(
@@ -517,21 +524,22 @@ class GatedEffectExecutor(
             manaSolver, CostCalculator(cardRegistry, predicateEvaluator), predicateEvaluator, cardRegistry
         )
         val waterbendPermanents = costUtils.findTapForGenericPermanents(state, playerId, TapForGeneric.WATERBEND)
-        val affordable = manaSolver.canPay(state, playerId, manaCost, spellContext = SpellPaymentContext.forResolutionCost(manaCost)) ||
-            costUtils.canAffordWithTapForGeneric(state, playerId, manaCost, waterbendPermanents)
-        if (!affordable) {
-            // Can't pay → the "unless" fires (e.g. discard a card).
+        val paymentContext = SpellPaymentContext.forResolutionCost(manaCost)
+        val tapsCanPay = costUtils.canAffordWithTapForGeneric(state, playerId, manaCost, waterbendPermanents)
+        // Visibly can't pay → the "unless" fires (e.g. discard a card). Only public facts may skip
+        // the question (#3340); a payer who can't actually pay is asked with "decline" alone.
+        if (!tapsCanPay && !manaSolver.couldPossiblyPay(state, playerId, manaCost, spellContext = paymentContext)) {
             return otherwise?.let { effectExecutor(state, it, context) } ?: EffectResult.success(state)
         }
+        val payable = tapsCanPay || manaSolver.canPay(state, playerId, manaCost, spellContext = paymentContext)
 
         val sourceName = context.sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.name }
 
-        val paymentContext = SpellPaymentContext.forResolutionCost(manaCost)
-        val sources = manaSolver.sourcesForPicking(state, playerId, paymentContext)
+        val sources = if (payable) manaSolver.sourcesForPicking(state, playerId, paymentContext) else emptyList()
         val sourceOptions = sources.pickOptions()
-        val solution = manaSolver.solve(state, playerId, manaCost, spellContext = paymentContext)
+        val solution = if (payable) manaSolver.solve(state, playerId, manaCost, spellContext = paymentContext) else null
         val autoPaySuggestion = solution?.sources?.map { it.entityId } ?: emptyList()
-        val waterbendOptions = waterbendPermanents.map {
+        val waterbendOptions = if (!payable) emptyList() else waterbendPermanents.map {
             WaterbendPermanentChoice(it.entityId, it.name, it.isCreature)
         }
 
@@ -550,7 +558,8 @@ class GatedEffectExecutor(
             requiredCost = manaCost.toString(),
             autoPaySuggestion = autoPaySuggestion,
             canDecline = true,
-            waterbendPermanents = waterbendOptions
+            waterbendPermanents = waterbendOptions,
+            payAvailable = payable
         ) }
 
         val continuation = MayPayManaSelectionContinuation(
@@ -612,9 +621,10 @@ class GatedEffectExecutor(
      * the Awakener, Halo Forager). First a "Pay {X}?" yes/no — "no" runs [GatedEffect.otherwise]
      * (or nothing) — then, on "yes", a 0..max-affordable number chooser; [MayPayXContinuation]
      * answers both (`resumeMayPayX`), auto-tapping the chosen X and running [GatedEffect.then] with
-     * `xValue` bound. With no mana available the "yes" pays X = 0 without asking for a number.
-     * A fixed [Gate.MayPayX.additionalManaCost] ("{X}{R}") the payer can't afford makes "yes"
-     * impossible, so the prompt is skipped and [GatedEffect.otherwise] runs — as for [Gate.MayPay].
+     * `xValue` bound. When everyone can see there is no mana for X, the "yes" pays X = 0 without asking
+     * for a number. A fixed [Gate.MayPayX.additionalManaCost] ("{X}{R}") the payer can't afford makes
+     * "yes" impossible: the prompt is skipped and [GatedEffect.otherwise] runs when everyone can see
+     * that, and offers "no" alone when only hidden cards decide it — as for [Gate.MayPay].
      */
     private fun executeMayPayX(
         state: GameState,
@@ -627,14 +637,17 @@ class GatedEffectExecutor(
             ?.let { TargetResolutionUtils.resolvePlayerTarget(it, context, state) }
             ?: context.controllerId
 
-        if (!gate.additionalManaCost.isEmpty() && !manaSolver.canPay(
-                state, playerId, gate.additionalManaCost.withXAs(0), allowPhyrexianLife = false,
-                spellContext = SpellPaymentContext.forResolutionXCost(gate.additionalManaCost),
-            )) {
+        // {X} itself can always be paid with X = 0, so only the fixed part can rule the payment out:
+        // without asking when everyone can see it, else by offering "no" alone (#3340).
+        val fixedCost = gate.additionalManaCost.withXAs(0)
+        val fixedContext = SpellPaymentContext.forResolutionXCost(gate.additionalManaCost)
+        if (!manaSolver.couldPossiblyPay(state, playerId, fixedCost, allowPhyrexianLife = false, spellContext = fixedContext)) {
             return effect.otherwise
                 ?.let { effectExecutor(state, it, context) }
                 ?: EffectResult.success(state)
         }
+
+        val payable = manaSolver.canPay(state, playerId, fixedCost, allowPhyrexianLife = false, spellContext = fixedContext)
 
         val sourceName = context.sourceId?.let { sourceId ->
             state.getEntity(sourceId)?.get<CardComponent>()?.name
@@ -648,7 +661,8 @@ class GatedEffectExecutor(
             context = decisionContext,
             yesText = "Pay {X}${gate.additionalManaCost}",
             noText = "Don't pay",
-            hint = effect.hint
+            hint = effect.hint,
+            yesAvailable = payable
         ) }
 
         val continuation = MayPayXContinuation(
@@ -849,9 +863,21 @@ class GatedEffectExecutor(
      * fail open (assumed payable) so exotic cost pipelines still prompt and abort later via the
      * resumer's `stopOnError` composite.
      */
-    private fun canAfford(state: GameState, playerId: EntityId, cost: Effect, context: EffectContext): Boolean =
-        when (cost) {
-            is PayManaCostEffect -> manaSolver.canPay(state, playerId, cost.cost, spellContext = SpellPaymentContext.forResolutionCost(cost.cost))
+    private fun canAfford(
+        state: GameState,
+        playerId: EntityId,
+        cost: Effect,
+        context: EffectContext,
+        /** Judge mana by public information only ([ManaSolver.couldPossiblyPay]); the rest is public already. */
+        publicOnly: Boolean = false
+    ): Boolean {
+        fun canPayMana(payer: EntityId, mana: ManaCost, cumulativeUpkeep: Boolean = false): Boolean {
+            val spending = SpellPaymentContext.forResolutionCost(mana, cumulativeUpkeep)
+            return if (publicOnly) manaSolver.couldPossiblyPay(state, payer, mana, spellContext = spending)
+                else manaSolver.canPay(state, payer, mana, spellContext = spending)
+        }
+        return when (cost) {
+            is PayManaCostEffect -> canPayMana(playerId, cost.cost)
             is PayDynamicManaCostEffect -> {
                 // Affordability must target whoever actually foots the bill — resolve the cost's own
                 // `payer` rather than trusting the gate's decisionMaker to match it. A computed
@@ -860,9 +886,7 @@ class GatedEffectExecutor(
                 val payerId = TargetResolutionUtils
                     .resolvePlayerTarget(EffectTarget.PlayerRef(cost.payer), context, state)
                     ?: playerId
-                amount <= 0 || PayDynamicManaCostExecutor.dynamicManaCost(amount, cost).let { dynamicCost ->
-                    manaSolver.canPay(state, payerId, dynamicCost, spellContext = SpellPaymentContext.forResolutionCost(dynamicCost, cost.cumulativeUpkeep))
-                }
+                amount <= 0 || canPayMana(payerId, PayDynamicManaCostExecutor.dynamicManaCost(amount, cost), cost.cumulativeUpkeep)
             }
             is PayExactCountersEffect -> {
                 val payer = TargetResolutionUtils.resolvePlayerRef(cost.player, context, state)
@@ -906,7 +930,7 @@ class GatedEffectExecutor(
                 amount <= 0 || (holder != null &&
                     (state.getEntity(holder)?.get<CountersComponent>()?.getCount(cost.counterType) ?: 0) >= amount)
             }
-            is CompositeEffect -> cost.effects.all { canAfford(state, playerId, it, context) }
+            is CompositeEffect -> cost.effects.all { canAfford(state, playerId, it, context, publicOnly) }
             // "You may sacrifice [filter]" — payable only if the player controls enough matching
             // permanents (`any = true`, "sacrifice any number", is always payable: zero is legal).
             // Without this the gate fails open and offers an impossible "yes": Pippin's Bravery with
@@ -924,6 +948,7 @@ class GatedEffectExecutor(
                 com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality.sacrificeableSource(state, context) != null
             else -> true
         }
+    }
 
     /**
      * Can the "if you do" action under a "you may" still clear its own success bar?

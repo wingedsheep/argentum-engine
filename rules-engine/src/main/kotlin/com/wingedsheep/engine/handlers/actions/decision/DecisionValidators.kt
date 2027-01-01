@@ -724,6 +724,13 @@ object DecisionValidators {
         if (response !is ManaSourcesSelectedResponse) {
             return "Expected mana sources selected response"
         }
+        // Nothing can pay the cost, so only a refusal is legal. The pool can't cover it either, so
+        // an empty submission is a refusal too (ManaSourcesSelectedResponse.isDecline).
+        if (!decision.payAvailable &&
+            (response.autoPay || response.selectedSources.isNotEmpty() || response.waterbendPermanents.isNotEmpty())
+        ) {
+            return "Paying ${decision.requiredCost} isn't possible here"
+        }
         if (!response.autoPay && !response.declined && response.selectedSources.isNotEmpty()) {
             val offered = decision.availableSources.mapTo(mutableSetOf()) { it.entityId }
             if (response.selectedSources.any { !offered.remove(it) }) {

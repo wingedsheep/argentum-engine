@@ -63,6 +63,7 @@ class UpkeepKeywordsTest : RulesTest({
             advanceTo(Step.UPKEEP, you)
             you.addMana("{1}")
             resolve()
+            no()
             halls.counters(CounterType.AGE) shouldBe 0
             halls.inGraveyard shouldBe true
         }
@@ -382,6 +383,7 @@ class UpkeepKeywordsTest : RulesTest({
             val unpaid = opponent.controls(creature(2, 1) { echo(ManaCost.parse("{2}")) })
             advanceTo(Step.UPKEEP, opponent)
             resolve()
+            no()
             unpaid.inGraveyard shouldBe true
             advanceTo(Step.UPKEEP, you)
             resolve()

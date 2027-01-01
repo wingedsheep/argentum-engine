@@ -62,7 +62,7 @@ val MagneticMountain = card("Magnetic Mountain") {
             // The upkeep player chooses any number of them on the battlefield (0 = decline).
             // MaxAffordablePayment caps the choice at what they can actually pay {4} each for,
             // so an over-selection can never silently forfeit the whole untap; with no mana
-            // available the prompt is skipped entirely.
+            // available there is nothing to pick.
             val chosen = chooseAnyNumber(
                 from = eligible,
                 chooser = Chooser.TriggeringPlayer,

@@ -8,6 +8,7 @@ import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
+import com.wingedsheep.engine.support.answerForcedPayments
 import com.wingedsheep.mtg.sets.definitions.isd.cards.FrightfulDelusion
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Step
@@ -55,6 +56,8 @@ class FrightfulDelusionScenarioTest : FunSpec({
             if (mode != "cannot pay") {
                 d.pendingDecision.shouldBeInstanceOf<YesNoDecision>().playerId shouldBe d.player1
                 d.submitYesNo(d.player1, mode == "pay").error shouldBe null
+            } else {
+                d.answerForcedPayments()
             }
 
             val discard = d.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>()

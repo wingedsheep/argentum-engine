@@ -5,6 +5,7 @@ import com.wingedsheep.engine.core.SelectManaSourcesDecision
 import com.wingedsheep.engine.core.YesNoDecision
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
+import com.wingedsheep.engine.support.answerForcedPayments
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
@@ -159,7 +160,7 @@ class OptionalManaPaymentTargetedTriggerTest : ScenarioTestBase() {
                 game.tappedMountains() shouldBe 0
             }
 
-            test("an unaffordable payment still targets, then resolves without a prompt") {
+            test("an unaffordable payment still targets, then can only be refused") {
                 val game = game(mountains = 1)
                 val lions = game.findPermanent("Savannah Lions")!!
 
@@ -168,6 +169,7 @@ class OptionalManaPaymentTargetedTriggerTest : ScenarioTestBase() {
                 game.getPendingDecision().shouldBeInstanceOf<ChooseTargetsDecision>()
                 game.selectTargets(listOf(lions)).error shouldBe null
                 game.resolveStack()
+                game.answerForcedPayments()
 
                 game.getPendingDecision() shouldBe null
                 game.isOnBattlefield("Savannah Lions") shouldBe true

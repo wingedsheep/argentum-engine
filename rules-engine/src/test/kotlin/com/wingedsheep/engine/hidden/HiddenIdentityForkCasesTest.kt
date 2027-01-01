@@ -4,6 +4,12 @@ import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.CardsSelectedResponse
 import com.wingedsheep.engine.core.ChooseOptionDecision
 import com.wingedsheep.engine.core.CastSpell
+import com.wingedsheep.engine.core.ChooseNumberDecision
+import com.wingedsheep.engine.core.ChooseTargetsDecision
+import com.wingedsheep.engine.core.TargetsResponse
+import com.wingedsheep.engine.core.CycleCard
+import com.wingedsheep.engine.core.ManaSourcesSelectedResponse
+import com.wingedsheep.engine.core.SelectManaSourcesDecision
 import com.wingedsheep.engine.core.GameAction
 import com.wingedsheep.engine.core.PassPriority
 import com.wingedsheep.engine.core.PlayLand
@@ -18,10 +24,12 @@ import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.support.HiddenIdentityForkChecker
 import com.wingedsheep.engine.support.HiddenIdentityForkChecker.End
 import com.wingedsheep.engine.support.ScenarioTestBase
+import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Conditions
+import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.card
@@ -35,15 +43,18 @@ import com.wingedsheep.sdk.scripting.effects.CardOrder
 import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.CompositeEffect
+import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.EffectChoice
 import com.wingedsheep.sdk.scripting.effects.FeasibilityCheck
 import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
 import com.wingedsheep.sdk.scripting.effects.MoveCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.SelectFromCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.SelectionMode
+import com.wingedsheep.sdk.scripting.effects.SelectionRestriction
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
+import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -207,8 +218,53 @@ class HiddenIdentityForkCasesTest : ScenarioTestBase() {
         }
     }
 
+    /** A sorcery that does only [effect], for the payment questions below. */
+    private fun asking(name: String, effect: Effect, cost: String = "{U}") = card("Hidden Test $name") {
+        manaCost = cost
+        typeLine = "Sorcery"
+        spell { this.effect = effect }
+    }
+
+    private val payOne = ManaCost.parse("{1}")
+
+    /** Each asks its controller for mana, in one of the ways an effect can. */
+    private val payments = listOf(
+        // "You may pay {1}. If you do, you gain 3 life."
+        asking("Toll", Effects.MayPay(payOne, Effects.GainLife(3))),
+        // "You may pay {1} for each ... . If you do, you gain 3 life."
+        asking("Levy", Effects.MayPay(Effects.PayDynamicMana(DynamicAmount.Fixed(1)), Effects.GainLife(3))),
+        // "You may pay {X}. If you do, you gain X life."
+        asking("Tithe", Effects.MayPayX(Effects.GainLife(DynamicAmount.XValue))),
+        // "You may pay {X}{R}. If you do, you gain X life."
+        asking("Surge", Effects.MayPayX(Effects.GainLife(DynamicAmount.XValue), additionalManaCost = ManaCost.parse("{R}"))),
+        // "You lose 3 life unless you waterbend {1}."
+        asking("Lesson", Effects.UnlessYouWaterbend(1, otherwise = Effects.LoseLife(3, EffectTarget.Controller))),
+        // "You may pay {1}. When you do, you gain 3 life."
+        asking("Echo", Effects.ReflexiveTrigger(
+            action = Effects.PayMana("{1}"), optional = true, descriptionOverride = "You may pay {1}. When you do, you gain 3 life.",
+        ) { effect = Effects.GainLife(3) }),
+        // "Pay {1} or lose 3 life."
+        asking("Menu", Effects.ChooseAction(listOf(
+            EffectChoice("Pay {1}", Effects.PayMana("{1}"), FeasibilityCheck.CanPayMana(payOne)),
+            EffectChoice("Lose 3 life", Effects.LoseLife(3, EffectTarget.Controller)),
+        ))),
+        // "You lose 3 life unless you pay this spell's mana cost."
+        asking("Dues", Effects.PayOrSuffer(Costs.pay.OwnManaCost, Effects.LoseLife(3, EffectTarget.Controller)), cost = "{R}"),
+        // "You lose 3 life unless you pay {1} or sacrifice an artifact."
+        asking("Ransom", Effects.PayOrSuffer(Costs.pay.Choice(listOf(Costs.pay.Mana("{1}"), Costs.pay.Sacrifice(GameObjectFilter.Artifact))), Effects.LoseLife(3, EffectTarget.Controller))),
+        // "You lose 3 life unless you pay {1}. If you do, you gain 1 life."
+        asking("Bribe", Effects.PayOrSuffer(Costs.pay.Mana("{1}"), Effects.LoseLife(3, EffectTarget.Controller), onPaid = Effects.GainLife(1))),
+        // "Choose any number of creatures. You may pay {1} for each ..."
+        asking("Census", Effects.Pipeline {
+            chooseAnyNumber(
+                from = gather(GameObjectFilter.Creature),
+                restrictions = listOf(SelectionRestriction.MaxAffordablePayment(manaPerSelected = 1)),
+            )
+        }),
+    )
+
     init {
-        cardRegistry.register(listOf(herald, signal, glimpse, tell, peekCard, offering, ultimatum, tribute, sift, showcase))
+        cardRegistry.register(listOf(herald, signal, glimpse, tell, peekCard, offering, ultimatum, tribute, sift, showcase) + payments)
     }
 
     private fun cardIn(state: GameState, owner: EntityId, name: String, inHand: Boolean = true): EntityId =
@@ -623,6 +679,212 @@ class HiddenIdentityForkCasesTest : ScenarioTestBase() {
             val decision = game.state.pendingDecision.shouldBeInstanceOf<YesNoDecision>()
             decision.yesAvailable shouldBe false
             game.execute(SubmitDecision(game.player2Id, YesNoResponse(decision.id, true))).error.shouldNotBeNull()
+        }
+
+        // #3340 group C: whether a player is asked to pay mana can't depend on a mana ability in
+        // their hidden hand. Each case taps P2 out and forks a Simian Spirit Guide in P2's hand into
+        // a vanilla card: with the Guide P2 could pay, without it they can't, and either way the
+        // same question is asked. A hand that can't pay is offered only the refusal.
+        fun groupC(
+            name: String,
+            p2Hand: List<String>,
+            p2Lands: Pair<String, Int>?,
+            setUp: ScenarioBuilder.() -> ScenarioBuilder = { this },
+            activePlayer: Int = 2,
+            expected: (TestGame) -> Unit,
+            script: MutableList<GameAction>.(TestGame, GameState) -> Unit,
+        ) = test(name) {
+            var builder = scenario().withPlayers()
+            p2Hand.forEach { builder = builder.withCardInHand(2, it) }
+            if (p2Lands != null) builder = builder.withLandsOnBattlefield(2, p2Lands.first, p2Lands.second)
+            val game = builder.setUp().withActivePlayer(activePlayer).inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN).build()
+            val start = game.state
+            val actions = mutableListOf<GameAction>().apply { script(game, start) }
+            game.state.pendingDecision.shouldNotBeNull().playerId shouldBe game.player2Id
+            expected(game)
+
+            val outcome = checker.checkZoneFork(
+                start, cardIn(start, game.player2Id, "Simian Spirit Guide"), cardRegistry.requireCard("Grizzly Bears"), game.player1Id, actions,
+            )
+
+            outcome.leak.shouldBeNull()
+            outcome.end shouldBe End.Completed
+            outcome.checked shouldBe actions.size
+        }
+
+        /** P2 casts Shock at P1 with their only Mountain; P1 answers with [counter] and lets it resolve. */
+        fun MutableList<GameAction>.shockMetBy(game: TestGame, start: GameState, counter: String) {
+            add(CastSpell(game.player2Id, cardIn(start, game.player2Id, "Shock"), targets = listOf(ChosenTarget.Player(game.player1Id))))
+            game.execute(last())
+            add(PassPriority(game.player2Id))
+            game.execute(last())
+            val shock = game.state.stack.single()
+            play(game, CastSpell(game.player1Id, cardIn(start, game.player1Id, counter), targets = listOf(ChosenTarget.Spell(shock))))
+        }
+
+        groupC("counter-unless-pay asks whether or not the hand holds a Spirit Guide",
+            p2Hand = listOf("Shock", "Simian Spirit Guide"), p2Lands = "Mountain" to 1,
+            setUp = { withCardInHand(1, "Force Spike").withLandsOnBattlefield(1, "Island", 1) },
+            expected = { it.state.pendingDecision.shouldBeInstanceOf<YesNoDecision>() },
+        ) { game, start -> shockMetBy(game, start, "Force Spike") }
+
+        groupC("a spell hit by a tax on the whole stack asks whether or not the hand holds a Spirit Guide",
+            // Shock takes one of the four Mountains, so {4} needs the Guide.
+            p2Hand = listOf("Shock", "Simian Spirit Guide"), p2Lands = "Mountain" to 4,
+            setUp = { withCardInHand(1, "Whirlwind Denial").withLandsOnBattlefield(1, "Island", 3) },
+            expected = { it.state.pendingDecision.shouldBeInstanceOf<YesNoDecision>() },
+        ) { game, start ->
+            add(CastSpell(game.player2Id, cardIn(start, game.player2Id, "Shock"), targets = listOf(ChosenTarget.Player(game.player1Id))))
+            game.execute(last())
+            add(PassPriority(game.player2Id))
+            game.execute(last())
+            play(game, CastSpell(game.player1Id, cardIn(start, game.player1Id, "Whirlwind Denial")))
+        }
+
+        groupC("an optional trigger payment asks whether or not the hand holds a Spirit Guide",
+            p2Hand = listOf("Simian Spirit Guide"), p2Lands = null, activePlayer = 1,
+            setUp = { withCardOnBattlefield(2, "Lightning Rift").withCardInLibrary(1, "Plains").withCardInHand(1, "Secluded Steppe").withLandsOnBattlefield(1, "Plains", 1) },
+            expected = { it.state.pendingDecision.shouldBeInstanceOf<YesNoDecision>() },
+        ) { game, start ->
+            play(game, CycleCard(game.player1Id, cardIn(start, game.player1Id, "Secluded Steppe")))
+            val target = game.state.pendingDecision.shouldBeInstanceOf<ChooseTargetsDecision>()
+            play(game, SubmitDecision(game.player2Id, TargetsResponse(target.id, mapOf(0 to listOf(game.player1Id)))))
+        }
+
+        groupC("pay-or-suffer asks whether or not the hand holds a Spirit Guide",
+            p2Hand = listOf("Shock", "Simian Spirit Guide"), p2Lands = "Mountain" to 1,
+            setUp = { withCardOnBattlefield(1, "Rhystic Study") },
+            expected = { it.state.pendingDecision.shouldBeInstanceOf<YesNoDecision>() },
+        ) { game, start ->
+            play(game, CastSpell(game.player2Id, cardIn(start, game.player2Id, "Shock"), targets = listOf(ChosenTarget.Player(game.player1Id))))
+        }
+
+        groupC("a ward mana cost asks whether or not the hand holds a Spirit Guide",
+            p2Hand = listOf("Shock", "Simian Spirit Guide"), p2Lands = "Mountain" to 1,
+            setUp = { withCardOnBattlefield(1, "Gavony Dawnguard") },
+            expected = { it.state.pendingDecision.shouldBeInstanceOf<SelectManaSourcesDecision>() },
+        ) { game, start ->
+            val dawnguard = game.findPermanent("Gavony Dawnguard")!!
+            play(game, CastSpell(game.player2Id, cardIn(start, game.player2Id, "Shock"), targets = listOf(ChosenTarget.Permanent(dawnguard))))
+        }
+
+        /** P2 casts "Hidden Test [name]" with their only land and answers [before] the question that is checked. */
+        fun asksEitherWay(
+            what: String, name: String, land: String = "Island",
+            expected: (TestGame) -> Unit,
+            before: MutableList<GameAction>.(TestGame) -> Unit = {},
+        ) = groupC("$what asks whether or not the hand holds a Spirit Guide",
+            p2Hand = listOf("Hidden Test $name", "Simian Spirit Guide"), p2Lands = land to 1,
+            setUp = { withCardOnBattlefield(1, "Grizzly Bears") },
+            expected = expected,
+        ) { game, start ->
+            play(game, CastSpell(game.player2Id, cardIn(start, game.player2Id, "Hidden Test $name")))
+            before(game)
+        }
+        fun yesOrNo(game: TestGame) { game.state.pendingDecision.shouldBeInstanceOf<YesNoDecision>().yesAvailable shouldBe true }
+
+        asksEitherWay("a gated may-pay", "Toll", expected = ::yesOrNo)
+        asksEitherWay("a may-pay of a computed amount", "Levy", expected = ::yesOrNo)
+        asksEitherWay("a may-pay-X with a fixed part", "Surge", expected = ::yesOrNo)
+        asksEitherWay("the number for a may-pay-X", "Tithe",
+            expected = { it.state.pendingDecision.shouldBeInstanceOf<ChooseNumberDecision>().maxValue shouldBe 1 },
+        ) { game -> play(game, SubmitDecision(game.player2Id, YesNoResponse(game.state.pendingDecision!!.id, true))) }
+        asksEitherWay("a waterbend payment", "Lesson",
+            expected = { it.state.pendingDecision.shouldBeInstanceOf<SelectManaSourcesDecision>().payAvailable shouldBe true })
+        asksEitherWay("a reflexive may-pay", "Echo", expected = ::yesOrNo)
+        asksEitherWay("a choice of actions with a payment", "Menu",
+            expected = { it.state.pendingDecision.shouldBeInstanceOf<ChooseOptionDecision>().options.size shouldBe 2 })
+        asksEitherWay("unless you pay its own mana cost", "Dues", land = "Mountain", expected = ::yesOrNo)
+        asksEitherWay("unless you pay one of several costs", "Ransom",
+            expected = { it.state.pendingDecision.shouldBeInstanceOf<ChooseOptionDecision>().options.size shouldBe 2 })
+        asksEitherWay("unless you pay, with a reward", "Bribe", expected = ::yesOrNo)
+        asksEitherWay("a selection capped by what you can pay", "Census",
+            expected = { it.state.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>().maxSelections shouldBe 1 })
+
+        test("with an empty hand and no mana, none of these payments is asked about") {
+            // The number for {X} is the exception: {0} is always payable, so only the number is skipped.
+            for (payment in payments) {
+                val land = if (payment.manaCost.toString() == "{R}") "Mountain" else "Island"
+                val game = scenario().withPlayers()
+                    .withCardInHand(2, payment.name).withLandsOnBattlefield(2, land, 1).withCardOnBattlefield(1, "Grizzly Bears")
+                    .withActivePlayer(2).inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN).build()
+                val actions = mutableListOf<GameAction>()
+                actions.play(game, CastSpell(game.player2Id, cardIn(game.state, game.player2Id, payment.name)))
+                if (payment.name == "Hidden Test Tithe") {
+                    actions.play(game, SubmitDecision(game.player2Id, YesNoResponse(game.state.pendingDecision!!.id, true)))
+                }
+                withClue(payment.name) {
+                    game.state.pendingDecision.shouldBeNull()
+                    game.state.stack shouldBe emptyList()
+                }
+            }
+        }
+
+        groupC("a chain copy's mana cost asks whether or not the hand holds Spirit Guides",
+            p2Hand = listOf("Simian Spirit Guide", "Simian Spirit Guide"), p2Lands = null, activePlayer = 1,
+            setUp = { withCardInHand(1, "Chain Lightning").withLandsOnBattlefield(1, "Mountain", 1) },
+            expected = { it.state.pendingDecision.shouldBeInstanceOf<YesNoDecision>() },
+        ) { game, start ->
+            play(game, CastSpell(game.player1Id, cardIn(start, game.player1Id, "Chain Lightning"), targets = listOf(ChosenTarget.Player(game.player2Id))))
+        }
+
+        test("counter-unless-pay with no way to pay offers only don't pay, and a payment is refused") {
+            val game = scenario().withPlayers()
+                .withCardInHand(2, "Shock").withCardInHand(2, "Grizzly Bears").withLandsOnBattlefield(2, "Mountain", 1)
+                .withCardInHand(1, "Force Spike").withLandsOnBattlefield(1, "Island", 1)
+                .withActivePlayer(2).inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN).build()
+            mutableListOf<GameAction>().shockMetBy(game, game.state, "Force Spike")
+            val decision = game.state.pendingDecision.shouldBeInstanceOf<YesNoDecision>()
+            decision.playerId shouldBe game.player2Id
+            decision.yesAvailable shouldBe false
+            game.execute(SubmitDecision(game.player2Id, YesNoResponse(decision.id, true))).error.shouldNotBeNull()
+            game.execute(SubmitDecision(game.player2Id, YesNoResponse(decision.id, false))).error.shouldBeNull()
+            game.state.getGraveyard(game.player2Id).any { game.state.getEntity(it)?.get<CardComponent>()?.name == "Shock" } shouldBe true
+        }
+
+        test("a ward mana cost with no way to pay offers only decline, and a payment is refused") {
+            val game = scenario().withPlayers()
+                .withCardInHand(2, "Shock").withCardInHand(2, "Grizzly Bears").withLandsOnBattlefield(2, "Mountain", 1)
+                .withCardOnBattlefield(1, "Gavony Dawnguard")
+                .withActivePlayer(2).inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN).build()
+            val dawnguard = game.findPermanent("Gavony Dawnguard")!!
+            mutableListOf<GameAction>().play(game, CastSpell(game.player2Id, cardIn(game.state, game.player2Id, "Shock"), targets = listOf(ChosenTarget.Permanent(dawnguard))))
+            val decision = game.state.pendingDecision.shouldBeInstanceOf<SelectManaSourcesDecision>()
+            decision.payAvailable shouldBe false
+            decision.availableSources shouldBe emptyList()
+            game.execute(SubmitDecision(game.player2Id, ManaSourcesSelectedResponse(decision.id, autoPay = true))).error.shouldNotBeNull()
+            game.execute(SubmitDecision(game.player2Id, ManaSourcesSelectedResponse(decision.id, declined = true))).error.shouldBeNull()
+        }
+
+        test("an empty hand with no mana still counters without asking") {
+            val game = scenario().withPlayers()
+                .withCardInHand(2, "Shock").withLandsOnBattlefield(2, "Mountain", 1)
+                .withCardInHand(1, "Force Spike").withLandsOnBattlefield(1, "Island", 1)
+                .withActivePlayer(2).inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN).build()
+            mutableListOf<GameAction>().shockMetBy(game, game.state, "Force Spike")
+            game.state.pendingDecision.shouldBeNull()
+            game.state.stack shouldBe emptyList()
+        }
+
+        test("a face-down permanent's own mana ability is not counted toward a payment") {
+            // P2's face-down permanent is a Llanowar Elves or a Grizzly Bears. Face down it has no
+            // abilities (CR 708.2), so with an empty hand the Force Spike counters without asking.
+            val game = scenario().withPlayers()
+                .withCardInHand(2, "Shock").withLandsOnBattlefield(2, "Mountain", 1)
+                .withCardOnBattlefield(2, "Llanowar Elves")
+                .withCardInHand(1, "Force Spike").withLandsOnBattlefield(1, "Island", 1)
+                .withActivePlayer(2).inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN).build()
+            val faceDown = game.findPermanent("Llanowar Elves")!!
+            game.state = game.state.updateEntity(faceDown) { it.with(FaceDownComponent) }
+            val start = game.state
+            val actions = mutableListOf<GameAction>().apply { shockMetBy(game, start, "Force Spike") }
+            game.state.pendingDecision.shouldBeNull()
+
+            val outcome = checker.checkFaceDownFork(start, faceDown, cardRegistry.requireCard("Grizzly Bears"), game.player1Id, actions)
+
+            outcome.leak.shouldBeNull()
+            outcome.end shouldBe End.Completed
+            outcome.checked shouldBe actions.size
         }
     }
 }
