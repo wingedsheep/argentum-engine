@@ -7,6 +7,7 @@ import com.wingedsheep.engine.core.FinishResolvingSpellContinuation
 import com.wingedsheep.engine.core.GameEndReason
 import com.wingedsheep.engine.core.PlayerLeftGameEvent
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
+import com.wingedsheep.engine.handlers.effects.permanent.control.GainControlExecutor
 import com.wingedsheep.engine.mechanics.layers.SerializableModification
 import com.wingedsheep.engine.mechanics.dungeon.DungeonService
 import com.wingedsheep.engine.mechanics.initiative.InitiativeService
@@ -17,13 +18,14 @@ import com.wingedsheep.engine.mechanics.combat.CombatDeclarationControl
 import com.wingedsheep.engine.mechanics.combat.CombatDefenders
 import com.wingedsheep.engine.mechanics.combat.CombatRemovalHelper
 import com.wingedsheep.engine.state.components.combat.AttackingComponent
-import com.wingedsheep.engine.state.components.combat.BlockedComponent
-import com.wingedsheep.engine.state.components.combat.BlockingComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.player.PlayerLeftGameComponent
 import com.wingedsheep.engine.state.components.player.PlayerLostComponent
+import com.wingedsheep.engine.state.components.player.PlayerTurnHijackedComponent
 import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
+import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.effects.CombatDeclaration
@@ -36,10 +38,15 @@ import com.wingedsheep.sdk.scripting.effects.CombatDeclaration
  * table removed. This object performs that removal in one shot:
  *
  * - **CR 800.4a** — every object the leaver *owns* leaves the game, in every zone and on
- *   the stack. Any effect giving the leaver control of an object ends (so a creature they
- *   stole reverts to its owner).
+ *   the stack. Any effect giving the leaver control of an object or a player ends (so a creature
+ *   they stole reverts to its owner, and a player whose turn they controlled is free again).
+ * - **CR 603.6c** — each phased-in permanent leaving that way has left the battlefield, for the
+ *   survivors' triggers. It didn't die and wasn't exiled.
  * - **CR 800.4a (stack)** — the leaver's stack objects not represented by cards (their
  *   triggered/activated abilities) cease to exist.
+ * - **CR 800.4a (what is left)** — an object they still control, such as a creature reanimated
+ *   from somebody else's graveyard, is exiled. One that somebody else has borrowed follows when
+ *   that ends ([DepartedControllerCheck], CR 800.4c).
  * - **CR 800.4a (priority)** — if the leaver held priority, it passes to the next player
  *   still in the game (the redirect lives in [GameState.withPriority]). While blockers are being
  *   declared it goes to the next defending player who owes blocks, else to the active player.
@@ -57,23 +64,14 @@ import com.wingedsheep.sdk.scripting.effects.CombatDeclaration
  *   waiting on it are dropped, and priority goes to the active player (CR 117.3b, redirected
  *   if they too have left). Almost every such decision belongs to the leaver's own spell or
  *   ability, which has just left the game with them, so the resolution simply ends; a "may
- *   pay" prompt is answered by not paying (800.4f). The one divergence is a choice another
- *   player's object asked the leaver to make (800.4g — the controller should pick a
- *   substitute chooser): that resolution ends early too. Ending early still performs the
- *   resolution's final part (CR 608.2n) for an ability or a nonpermanent spell: a surviving
- *   player's one leaves the stack and reports resolving exactly once instead of being left there
- *   to resolve again. A permanent spell paused while it enters has no finish frame and isn't on
- *   the stack, so it isn't finished — a known gap.
+ *   pay" prompt is answered by not paying (800.4f). A choice made as another player's permanent
+ *   enters goes to a substitute chooser, and the permanent enters (800.4g). The one divergence is
+ *   a choice another player's spell or ability asked the leaver to make: that should get a
+ *   substitute chooser too, but its resolution ends early. Ending early still performs the
+ *   resolution's final part (CR 608.2n): a surviving player's object leaves the stack and reports
+ *   resolving exactly once instead of being left there to resolve again.
  *   Without this the table deadlocks — only the leaver could ever answer, and every other
  *   seat's pass is refused while a decision is pending.
- *
- * Deliberately not modelled here (documented simplifications of the deeper CR 800.4
- * sub-rules, none of which the current corpus exercises): firing the remaining players'
- * "leaves the battlefield" triggers off these mass removals (CR 800.4a vs 800.4d — the
- * leaver's own triggers must never fire), and exiling an object the leaver controlled via a
- * *static* ability on a permanent owned by another player (CR 800.4c). Floating control
- * effects — the common case (theft like Control Magic, "gain control until end of turn") —
- * are handled.
  */
 object PlayerLeavesGameProcessor {
 
@@ -83,6 +81,8 @@ object PlayerLeavesGameProcessor {
      *   [abandonLeaversDecision]) — [com.wingedsheep.engine.core.EngineServices.finishAbandonedResolution].
      *   Required, with no no-op default: dropping those frames instead would leave a surviving
      *   player's object on the stack to resolve again.
+     * @param passOnEntryChoice moves an as-enters question past the leaver, or answers null when none
+     *   is pending — [com.wingedsheep.engine.handlers.continuations.DepartedEntryChooser.moveOn].
      */
     fun process(
         zones: ZoneTransitionService,
@@ -90,8 +90,14 @@ object PlayerLeavesGameProcessor {
         leaver: EntityId,
         reason: GameEndReason,
         finishAbandonedResolution: (GameState) -> ExecutionResult,
+        passOnEntryChoice: (GameState, EntityId) -> ExecutionResult? = { _, _ -> null },
     ): ExecutionResult {
-        var s = state
+        // 0. CR 603.6c — the leaver's permanents leave the battlefield, seen as they were before
+        //    anything below changes them.
+        val (recorded, departures) = zones.leaveWithOwner(state, state.getBattlefield().filter {
+            state.getEntity(it)?.get<CardComponent>()?.ownerId == leaver
+        })
+        var s = recorded
 
         // 1. End any effect granting the leaver control of an object (CR 800.4a). Removing
         //    the floating effect lets the object revert to its owner on the next projection.
@@ -103,11 +109,24 @@ object PlayerLeavesGameProcessor {
         )
         //    An effect waiting for the leaver's next turn (Gideon Jura's +2) will never apply.
         s = s.copy(floatingEffects = s.floatingEffects.filterNot { it.duringTurnOf == leaver })
+        //    A spell they had taken over goes back to its caster, and a player whose turn or combat
+        //    they controlled, now or later, controls it again (CR 800.4a–b).
+        for (id in s.stack) {
+            val spell = s.getEntity(id)?.get<SpellOnStackComponent>() ?: continue
+            if (spell.casterId == leaver && spell.castBy != leaver && spell.castBy in s.activePlayers) {
+                s = GainControlExecutor.setSpellController(s, id, spell, spell.castBy)
+            }
+        }
+        for (player in s.turnOrder) {
+            if (s.getEntity(player)?.get<PlayerTurnHijackedComponent>()?.controllerId == leaver) {
+                s = s.updateEntity(player) { it.without<PlayerTurnHijackedComponent>() }
+            }
+        }
 
         // 2. Collect every object the leaver owns (all zones), plus the leaver's stack
         //    abilities that aren't represented by a card — all of which leave the game. The
         //    exception is the ante (CR 800.4n): what the leaver anted stays for the winner.
-        val leaverAnte = s.getZone(leaver, com.wingedsheep.sdk.core.Zone.ANTE).toSet()
+        val leaverAnte = s.getZone(leaver, Zone.ANTE).toSet()
         val ownedObjects = s.entities.keys.filter { id ->
             id != leaver && id !in leaverAnte && s.getEntity(id)?.get<CardComponent>()?.ownerId == leaver
         }
@@ -120,10 +139,9 @@ object PlayerLeavesGameProcessor {
         }
         val toRemove = (ownedObjects + leaverStackAbilities).toSet()
 
-        // 3. Drop combat references to the departing objects from permanents that remain so
-        //    combat can continue without them (CR 800.4: the leaver's attackers and blockers
-        //    vanish, the rest of combat proceeds).
-        s = clearCombatReferences(s, toRemove)
+        // 3. The leaver's attackers and blockers are removed from combat, which goes on without
+        //    them. What they blocked stays blocked (CR 509.1h).
+        s = toRemove.fold(s) { current, id -> CombatRemovalHelper.removeFromCombat(current, id) }
 
         // 3b. CR 800.4e — combat damage that would be assigned to a player who has left isn't.
         //     Creatures attacking the leaver (or a planeswalker / battle of theirs, which has just
@@ -162,6 +180,21 @@ object PlayerLeavesGameProcessor {
             }
         )
 
+        // 5b. CR 800.4a — whatever they still control is exiled: permanents that entered under their
+        //     control, and spells they cast from among other players' cards.
+        val exiledPermanents = DepartedControllerCheck.exileControlledBy(zones, s, setOf(leaver))
+        s = exiledPermanents.state
+        //     A spell counts while it resolves too, when it has left the stack's list.
+        val exiledSpells = zones.moveToZoneBatch(
+            s,
+            s.entities.keys.filter {
+                s.getEntity(it)?.get<SpellOnStackComponent>()?.casterId == leaver &&
+                    s.logicalZone(it)?.zoneType == Zone.STACK
+            },
+            Zone.EXILE
+        )
+        s = exiledSpells.state
+
         // 6. A decision only the leaver could answer can never be answered now — abandon it
         //    (CR 800.4f–h; see the class KDoc for what that means for the paused resolution).
         //    Finishing that resolution can itself fail or stop for a question. A rejection is an
@@ -173,7 +206,8 @@ object PlayerLeavesGameProcessor {
         s = s.copy(pendingReplacementRiders = s.pendingReplacementRiders.filterNot {
             it.replacesGameLoss && it.subjectId == leaver
         })
-        val abandoned = abandonLeaversDecision(s, leaver, finishAbandonedResolution)
+        val abandoned = passOnEntryChoice(s, leaver)?.withPriorityIfDone()
+            ?: abandonLeaversDecision(s, leaver, finishAbandonedResolution)
         if (abandoned.outcome is com.wingedsheep.engine.core.Outcome.Rejected) return abandoned
         s = abandoned.state
 
@@ -226,7 +260,8 @@ object PlayerLeavesGameProcessor {
 
         // 11. Leaving the game ends zone-return durations without producing a return trigger.
         val returns = com.wingedsheep.engine.handlers.effects.ZoneReturnService.returnDepartedSources(zones, s)
-        val events = listOf(PlayerLeftGameEvent(leaver, reason, toRemove.size)) + abandoned.events +
+        val events = listOf(PlayerLeftGameEvent(leaver, reason, toRemove.size)) + departures +
+            exiledPermanents.events + exiledSpells.events + abandoned.events +
             monarchEvents + initiativeEvents + controlEvents + phaseEvents + returns.events
         return if (abandoned.outcome is com.wingedsheep.engine.core.Outcome.Paused) {
             ExecutionResult.propagatePause(returns.state, events)
@@ -257,9 +292,8 @@ object PlayerLeavesGameProcessor {
      *
      * Dropping them instead would leave a surviving player's resolving object on the stack with
      * nothing to finish it, so it would resolve a second time. Only abilities and nonpermanent
-     * spells have a finish frame. A permanent spell paused while it enters (an "as this enters"
-     * choice) has none and is no longer on `state.stack`, so it can't be finished here — a known
-     * gap, left as it was.
+     * spells have a finish frame. A permanent spell paused on an "as this enters" choice has none;
+     * `passOnEntryChoice` deals with it before this is asked.
      *
      * Once those frames are done, priority returns to the active player as it would after a
      * completed resolution (CR 117.3b). If finishing them stops on a question or is rejected, the
@@ -274,7 +308,7 @@ object PlayerLeavesGameProcessor {
         val pending = state.pendingDecision ?: return ExecutionResult.success(state)
         if (pending.playerId != leaver) return ExecutionResult.success(state)
         fun onStack(ref: com.wingedsheep.engine.state.ObjectRef) =
-            state.isCurrentObject(ref) && state.logicalZone(ref.entityId)?.zoneType == com.wingedsheep.sdk.core.Zone.STACK
+            state.isCurrentObject(ref) && state.logicalZone(ref.entityId)?.zoneType == Zone.STACK
         val finalPart = state.continuationStack.filter {
             when (it) {
                 // Nothing was resolving: the game hasn't begun. Ask the next player about their
@@ -292,9 +326,12 @@ object PlayerLeavesGameProcessor {
         val cleared = state.copy(continuationStack = finalPart)
         val finished = if (finalPart.isEmpty()) ExecutionResult.success(cleared)
             else finishAbandonedResolution(cleared)
-        if (finished.outcome !is com.wingedsheep.engine.core.Outcome.Done) return finished
-        return finished.copy(state = finished.state.withPriority(state.activePlayerId))
+        return finished.withPriorityIfDone()
     }
+
+    private fun ExecutionResult.withPriorityIfDone(): ExecutionResult =
+        if (outcome !is com.wingedsheep.engine.core.Outcome.Done || state.pendingDecision != null) this
+        else copy(state = state.withPriority(state.activePlayerId))
 
     /**
      * Remove from combat every remaining attacker whose declared defender is [leaver] or one of
@@ -307,39 +344,6 @@ object PlayerLeavesGameProcessor {
             val defender = s.getEntity(id)?.get<AttackingComponent>()?.defenderId ?: continue
             if (defender == leaver || defender in removed) {
                 s = CombatRemovalHelper.removeFromCombat(s, id)
-            }
-        }
-        return s
-    }
-
-    /**
-     * Remove references to [removed] entities from the combat components of permanents that
-     * are staying. A blocker that was blocking a departed attacker stops blocking it; an
-     * attacker blocked only by departed blockers becomes unblocked.
-     */
-    private fun clearCombatReferences(state: GameState, removed: Set<EntityId>): GameState {
-        if (removed.isEmpty()) return state
-        var s = state
-        for (id in s.getBattlefield()) {
-            if (id in removed) continue
-            val container = s.getEntity(id) ?: continue
-
-            container.get<BlockingComponent>()?.let { blocking ->
-                val kept = blocking.blockedAttackerIds.filter { it !in removed }
-                if (kept.size != blocking.blockedAttackerIds.size) {
-                    // Still a blocking creature with nothing left to block (CR 509.1g).
-                    s = s.updateEntity(id) { c -> c.with(BlockingComponent(kept)) }
-                }
-            }
-
-            container.get<BlockedComponent>()?.let { blocked ->
-                val kept = blocked.blockerIds.filter { it !in removed }
-                if (kept.size != blocked.blockerIds.size) {
-                    s = s.updateEntity(id) { c ->
-                        if (kept.isEmpty()) c.without<BlockedComponent>()
-                        else c.with(BlockedComponent(kept))
-                    }
-                }
             }
         }
         return s

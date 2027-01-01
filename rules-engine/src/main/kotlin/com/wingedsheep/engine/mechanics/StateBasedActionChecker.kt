@@ -4,6 +4,7 @@ import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.DecisionHandler
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.replacement.ReplacementRiders
+import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.mechanics.sba.SbaOrder
@@ -54,8 +55,13 @@ class StateBasedActionChecker(
          * [com.wingedsheep.engine.mechanics.sba.player.PlayerLeavesGameProcessor.process].
          */
         finishAbandonedResolution: (GameState) -> ExecutionResult,
-        effectExecutor: ((GameState, Effect, EffectContext) -> EffectResult)? = null
-    ) : this(buildDefaultRegistry(zones, decisionHandler, cardRegistry, finishAbandonedResolution), effectExecutor, cardRegistry)
+        effectExecutor: ((GameState, Effect, EffectContext) -> EffectResult)? = null,
+        /** See [com.wingedsheep.engine.mechanics.sba.player.PlayerLeavesGameProcessor.process]. */
+        passOnEntryChoice: (GameState, EntityId) -> ExecutionResult? = { _, _ -> null },
+    ) : this(
+        buildDefaultRegistry(zones, decisionHandler, cardRegistry, finishAbandonedResolution, passOnEntryChoice),
+        effectExecutor, cardRegistry
+    )
 
     fun refreshText(state: GameState): GameState =
         cards?.let { GraveyardText.refresh(state, it) } ?: state
@@ -194,9 +200,10 @@ class StateBasedActionChecker(
             decisionHandler: DecisionHandler = DecisionHandler(),
             cardRegistry: com.wingedsheep.engine.registry.CardRegistry,
             finishAbandonedResolution: (GameState) -> ExecutionResult,
+            passOnEntryChoice: (GameState, EntityId) -> ExecutionResult? = { _, _ -> null },
         ): StateBasedActionRegistry {
             val registry = StateBasedActionRegistry()
-            registry.registerModule(PlayerSbaModule(zones, decisionHandler, finishAbandonedResolution))
+            registry.registerModule(PlayerSbaModule(zones, decisionHandler, finishAbandonedResolution, passOnEntryChoice))
             registry.registerModule(CreatureSbaModule(zones))
             registry.registerModule(PermanentSbaModule(zones, decisionHandler, cardRegistry))
             registry.registerModule(ZoneSbaModule())

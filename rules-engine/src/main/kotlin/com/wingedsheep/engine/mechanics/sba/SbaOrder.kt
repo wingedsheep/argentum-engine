@@ -12,6 +12,7 @@ object SbaOrder {
     const val ATTACHED_COPY_EXPIRY = 55     // 611.2b ("becomes a copy for as long as attached")
     const val ASCEND_CITYS_BLESSING = 60    // 702.131b (ascend on a permanent is a static ability)
     const val STORIED_ENDURING_STORY = 70   // 702.195a (storied is a static ability)
+    const val DEPARTED_CONTROLLER = 80      // 800.4c (control falls back to a player who has left)
 
     /**
      * Where the actions of CR 704 begin. The checks below this one aren't state-based actions: they

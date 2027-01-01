@@ -49,6 +49,10 @@ data class EntryModeChoices(
         return state.suspendForDecision({ next.question(state, it) }, resume(next))
     }
 
+    /** [leaver] no longer chooses (CR 800.4a), unless they are the last one still to answer. */
+    fun without(leaver: EntityId): EntryModeChoices =
+        if (remaining.size == 1) this else copy(remaining = remaining - leaver)
+
     fun finish(modeId: String): ChoiceValue.ModesByPlayer =
         ChoiceValue.ModesByPlayer(answered + (remaining.single() to modeId))
 

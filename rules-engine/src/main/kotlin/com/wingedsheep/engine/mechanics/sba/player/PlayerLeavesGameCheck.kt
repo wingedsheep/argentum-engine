@@ -9,6 +9,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.player.LossReason
 import com.wingedsheep.engine.state.components.player.PlayerLeftGameComponent
 import com.wingedsheep.engine.state.components.player.PlayerLostComponent
+import com.wingedsheep.sdk.model.EntityId
 
 /**
  * CR 800.4a–c: when a player has lost the game, apply the "leaving the game" processing
@@ -26,6 +27,8 @@ class PlayerLeavesGameCheck(
     private val zones: ZoneTransitionService,
     /** See [PlayerLeavesGameProcessor.process]. */
     private val finishAbandonedResolution: (GameState) -> ExecutionResult,
+    /** See [PlayerLeavesGameProcessor.process]. */
+    private val passOnEntryChoice: (GameState, EntityId) -> ExecutionResult?,
 ) : StateBasedActionCheck {
     override val name = "800.4 Leave the Game"
     override val order = SbaOrder.LEAVE_GAME
@@ -50,7 +53,7 @@ class PlayerLeavesGameCheck(
             ?.get<PlayerLostComponent>()?.reason
             .toGameEndReason()
 
-        return PlayerLeavesGameProcessor.process(zones, state, leaver, reason, finishAbandonedResolution)
+        return PlayerLeavesGameProcessor.process(zones, state, leaver, reason, finishAbandonedResolution, passOnEntryChoice)
     }
 }
 

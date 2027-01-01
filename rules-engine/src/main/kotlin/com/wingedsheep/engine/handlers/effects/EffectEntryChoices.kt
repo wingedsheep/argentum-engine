@@ -237,6 +237,15 @@ object EffectEntryChoices {
         )))
     }
 
+    /** [context] without [opponent] as the one who makes [entityId]'s choice: they left the game (CR 800.4g). */
+    fun withoutChooser(context: EffectContext, entityId: EntityId, opponent: EntityId): EffectContext {
+        val prior = context.entryChoices[entityId] ?: return context
+        if ((prior.values[ChoiceSlot.OPPONENT] as? ChoiceValue.EntityChoice)?.entityId != opponent) return context
+        return context.copy(entryChoices = context.entryChoices + (entityId to prior.copy(
+            values = prior.values - ChoiceSlot.OPPONENT,
+        )))
+    }
+
     /** [context] with [entityId]'s optional [choiceType] question asked and declined — nothing recorded. */
     fun declined(context: EffectContext, entityId: EntityId, choiceType: ChoiceType): EffectContext {
         val prior = context.entryChoices[entityId] ?: EntryChoiceAnswers()

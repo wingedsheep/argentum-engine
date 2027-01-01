@@ -1,5 +1,6 @@
 package com.wingedsheep.rules.combat
 
+import com.wingedsheep.engine.core.Concede
 import com.wingedsheep.engine.core.CombatResolutionDecision
 import com.wingedsheep.engine.core.DeclareAttackers
 import com.wingedsheep.engine.core.DeclareBlockers
@@ -447,6 +448,17 @@ class CombatRulesTest : RulesTest({
             matching(StatePredicate.IsBlocked) shouldBe setOf(giant)
             you.does(giant) { Effects.RemoveFromCombat(it) }
             matching(StatePredicate.IsBlocked) shouldBe emptySet()
+        }
+        rule("509.1h", "an attacker stays blocked when its blocker leaves the game with its owner", players = 3) {
+            val giant = you.controls(creature(4, 4))
+            val chump = thirdPlayer.controls(creature(1, 1))
+            opponent.does(chump) { Effects.GainControl(it) }
+            attack(giant, defender = opponent)
+            block(chump to giant)
+            driver.submit(Concede(thirdPlayer.id)).error shouldBe null
+            chump.onBattlefield shouldBe false
+            combatDamage()
+            opponent.life shouldBe 20
         }
         rule("506.4b", "tapping a blocker doesn't stop its damage") {
             val bear = you.controls(creature(2, 2))
