@@ -6,6 +6,7 @@ import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
+import com.wingedsheep.engine.support.answerForcedPayments
 import com.wingedsheep.mtg.sets.definitions.nph.cards.ChancellorOfTheAnnex
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Step
@@ -65,7 +66,8 @@ class ChancellorOfTheAnnexScenarioTest : FunSpec({
         d.opponentBolts(1)
         d.stackSize shouldBe 2
         d.bothPass()
-        d.bothPass()
+        d.answerForcedPayments()
+        d.stackSize shouldBe 0
         d.getLifeTotal(d.player1) shouldBe 20
         d.getGraveyardCardNames(d.player2) shouldContain "Lightning Bolt"
         d.state.delayedTriggers shouldBe emptyList()

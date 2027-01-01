@@ -202,6 +202,7 @@ class CumulativeUpkeepTest : FunSpec({
         d.giveMana(me, Color.BLUE, 3)
         d.giveMana(me, Color.RED, 1)
         d.bothPass()
+        d.answerForcedPayments()
         d.onBattlefield(permanent) shouldBe false
     }
 })

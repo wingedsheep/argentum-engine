@@ -238,22 +238,22 @@ class HiddenIdentityForkCasesTest : ScenarioTestBase() {
         // "You may pay {X}{R}. If you do, you gain X life."
         asking("Surge", Effects.MayPayX(Effects.GainLife(DynamicAmount.XValue), additionalManaCost = ManaCost.parse("{R}"))),
         // "You lose 3 life unless you waterbend {1}."
-        asking("Lesson", Effects.UnlessYouWaterbend(1, otherwise = Effects.LoseLife(3))),
+        asking("Lesson", Effects.UnlessYouWaterbend(1, otherwise = Effects.LoseLife(3, EffectTarget.Controller))),
         // "You may pay {1}. When you do, you gain 3 life."
         asking("Echo", Effects.ReflexiveTrigger(
             action = Effects.PayMana("{1}"), optional = true, descriptionOverride = "You may pay {1}. When you do, you gain 3 life.",
         ) { effect = Effects.GainLife(3) }),
-        // "Pay {1} or sacrifice an artifact."
+        // "Pay {1} or lose 3 life."
         asking("Menu", Effects.ChooseAction(listOf(
             EffectChoice("Pay {1}", Effects.PayMana("{1}"), FeasibilityCheck.CanPayMana(payOne)),
-            EffectChoice("Sacrifice an artifact", Effects.SacrificeOwn(filter = GameObjectFilter.Artifact), FeasibilityCheck.ControlsPermanentMatching(GameObjectFilter.Artifact)),
+            EffectChoice("Lose 3 life", Effects.LoseLife(3, EffectTarget.Controller)),
         ))),
         // "You lose 3 life unless you pay this spell's mana cost."
-        asking("Dues", Effects.PayOrSuffer(Costs.pay.OwnManaCost, Effects.LoseLife(3)), cost = "{R}"),
+        asking("Dues", Effects.PayOrSuffer(Costs.pay.OwnManaCost, Effects.LoseLife(3, EffectTarget.Controller)), cost = "{R}"),
         // "You lose 3 life unless you pay {1} or sacrifice an artifact."
-        asking("Ransom", Effects.PayOrSuffer(Costs.pay.Choice(listOf(Costs.pay.Mana("{1}"), Costs.pay.Sacrifice(GameObjectFilter.Artifact))), Effects.LoseLife(3))),
+        asking("Ransom", Effects.PayOrSuffer(Costs.pay.Choice(listOf(Costs.pay.Mana("{1}"), Costs.pay.Sacrifice(GameObjectFilter.Artifact))), Effects.LoseLife(3, EffectTarget.Controller))),
         // "You lose 3 life unless you pay {1}. If you do, you gain 1 life."
-        asking("Bribe", Effects.PayOrSuffer(Costs.pay.Mana("{1}"), Effects.LoseLife(3), onPaid = Effects.GainLife(1))),
+        asking("Bribe", Effects.PayOrSuffer(Costs.pay.Mana("{1}"), Effects.LoseLife(3, EffectTarget.Controller), onPaid = Effects.GainLife(1))),
         // "Choose any number of creatures. You may pay {1} for each ..."
         asking("Census", Effects.Pipeline {
             chooseAnyNumber(
@@ -793,7 +793,7 @@ class HiddenIdentityForkCasesTest : ScenarioTestBase() {
             expected = { it.state.pendingDecision.shouldBeInstanceOf<SelectManaSourcesDecision>().payAvailable shouldBe true })
         asksEitherWay("a reflexive may-pay", "Echo", expected = ::yesOrNo)
         asksEitherWay("a choice of actions with a payment", "Menu",
-            expected = { it.state.pendingDecision.shouldBeInstanceOf<ChooseOptionDecision>() })
+            expected = { it.state.pendingDecision.shouldBeInstanceOf<ChooseOptionDecision>().options.size shouldBe 2 })
         asksEitherWay("unless you pay its own mana cost", "Dues", land = "Mountain", expected = ::yesOrNo)
         asksEitherWay("unless you pay one of several costs", "Ransom",
             expected = { it.state.pendingDecision.shouldBeInstanceOf<ChooseOptionDecision>().options.size shouldBe 2 })

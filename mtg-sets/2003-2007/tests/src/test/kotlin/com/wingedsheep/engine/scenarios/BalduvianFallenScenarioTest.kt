@@ -9,6 +9,7 @@ import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
+import com.wingedsheep.engine.support.answerForcedPayments
 import com.wingedsheep.mtg.sets.definitions.csp.cards.BalduvianFallen
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.CounterType
@@ -279,6 +280,7 @@ class BalduvianFallenScenarioTest : FunSpec({
             tapped shouldBe emptyList()
         }
         Table(1, "Swamp").apply {
+            d.answerForcedPayments()
             d.pendingDecision shouldBe null
             d.getGraveyard(me) shouldContain fallen
         }

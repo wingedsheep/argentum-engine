@@ -116,11 +116,12 @@ class DecreeOfJusticeMayPayXTest : ScenarioTestBase() {
             }
 
             test("with no payable mana, paying is still offered and the number is pinned to 0") {
-                // Exactly enough Plains for cycling {2}{W} (3) and none left over. The hand could
-                // hold a Spirit Guide, so the number is asked for, with {0} as the only payment.
+                // Exactly enough Plains for cycling {2}{W} (3) and none left over. The card left
+                // in hand could be a Spirit Guide, so the number is asked for, with {0} as the only payment.
                 val game = scenario()
                     .withPlayers("Player1", "Player2")
                     .withCardInHand(1, "Decree of Justice")
+                    .withCardInHand(1, "Grizzly Bears")
                     .withLandsOnBattlefield(1, "Plains", 3)
                     .withCardInLibrary(1, "Grizzly Bears")
                     .withCardInLibrary(1, "Hill Giant")

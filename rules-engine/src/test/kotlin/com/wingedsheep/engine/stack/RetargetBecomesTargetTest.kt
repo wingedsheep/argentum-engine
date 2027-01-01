@@ -10,6 +10,7 @@ import com.wingedsheep.engine.state.components.battlefield.DamageComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
+import com.wingedsheep.engine.support.answerForcedPayments
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.dsl.Costs
@@ -156,6 +157,7 @@ class RetargetBecomesTargetTest : FunSpec({
         withClue("ward is on the stack above the Bolt") { d.stackSize shouldBe 2 }
 
         d.bothPass() // Player 1 has no mana for ward, so the Bolt is countered.
+        d.answerForcedPayments()
         d.findPermanent(d.player2, "Warded Bear") shouldBe bear
         d.getGraveyard(d.player1) shouldContain bolt
         d.stackSize shouldBe 0

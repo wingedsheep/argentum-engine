@@ -19,6 +19,7 @@ import io.kotest.matchers.*
 import io.kotest.matchers.collections.*
 import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
 
 /** "Unless you pay": each kind of cost an effect can ask for as it resolves, from its controller or from anyone. */
@@ -343,11 +344,11 @@ class UnlessPaidTest : RulesTest({
             "you may pay a computed amount" to Effects.MayPay(Effects.PayDynamicMana(Amount.Fixed(1)), gainLife()),
             "you may pay {X}{R}" to Effects.MayPayX(gainLife(), additionalManaCost = ManaCost.parse("{R}")),
             "you may pay, and when you do" to Effects.ReflexiveTrigger(Effects.PayMana("{1}"), optional = true) { effect = gainLife() },
-            "unless you pay" to Effects.PayOrSuffer(Costs.pay.Mana("{1}"), Effects.LoseLife(1)),
+            "unless you pay" to Effects.PayOrSuffer(Costs.pay.Mana("{1}"), Effects.LoseLife(1, EffectTarget.Controller)),
             "unless you pay one of two costs" to Effects.PayOrSuffer(
-                Costs.pay.Choice(listOf(Costs.pay.Mana("{1}"), Costs.pay.Sacrifice(Filter.Artifact))), Effects.LoseLife(1)
+                Costs.pay.Choice(listOf(Costs.pay.Mana("{1}"), Costs.pay.Sacrifice(Filter.Artifact))), Effects.LoseLife(1, EffectTarget.Controller)
             ),
-            "unless you waterbend" to Effects.UnlessYouWaterbend(1, otherwise = Effects.LoseLife(1)),
+            "unless you waterbend" to Effects.UnlessYouWaterbend(1, otherwise = Effects.LoseLife(1, EffectTarget.Controller)),
             "as many as you can pay for" to Effects.Pipeline {
                 chooseAnyNumber(gather(Filter.Creature), restrictions = listOf(SelectionRestriction.MaxAffordablePayment(manaPerSelected = 1)))
             },
@@ -357,7 +358,7 @@ class UnlessPaidTest : RulesTest({
             asked(effect) shouldBe false
             you.holds(creature(1, 1))
             asked(effect) shouldBe true
-            you.life shouldBe if (effect is GatedEffect && effect.otherwise != null || effect is PayOrSufferEffect) 18 else 20
+            you.life shouldBe if (words.startsWith("unless")) 18 else 20
         }
         fact("the number for {X}, which can only be 0") {
             val offer = Effects.MayPayX(Effects.GainLife(DynamicAmounts.xValue()))

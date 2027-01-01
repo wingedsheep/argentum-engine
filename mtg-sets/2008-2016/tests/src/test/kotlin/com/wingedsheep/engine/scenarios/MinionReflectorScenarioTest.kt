@@ -67,15 +67,15 @@ class MinionReflectorScenarioTest : FunSpec({
     /**
      * Drive the stack empty: answer the Reflector's pay question with [pay], auto-tap the
      * Mountains when paying, keep the default order for simultaneous triggers. Returns whether
-     * the yes/no question was asked.
+     * paying was possible.
      */
     fun drain(driver: GameTestDriver, playerId: EntityId, pay: Boolean = false): Boolean {
-        var asked = false
+        var payable = false
         var guard = 0
         while (guard++ < 40) {
             when (val decision = driver.pendingDecision) {
                 is YesNoDecision -> {
-                    asked = true
+                    payable = payable || decision.yesAvailable
                     driver.submitYesNo(playerId, pay)
                 }
                 is SelectManaSourcesDecision -> driver.submitManaAutoPayOrDecline(playerId, true)
@@ -87,7 +87,7 @@ class MinionReflectorScenarioTest : FunSpec({
                 else -> error("Unexpected decision: $decision")
             }
         }
-        return asked
+        return payable
     }
 
     fun tokensNamed(driver: GameTestDriver, playerId: EntityId, name: String): List<EntityId> =
@@ -143,7 +143,7 @@ class MinionReflectorScenarioTest : FunSpec({
         val token = tokensNamed(driver, you, "Test Bear").single()
 
         // Clone enters as a copy of the token. Its own Reflector trigger can't be paid (both
-        // Mountains are tapped), so no question is asked.
+        // Mountains are tapped), so it can only be refused.
         val clone = driver.putCardInHand(you, "Clone")
         driver.giveMana(you, Color.BLUE, 4)
         driver.castSpell(you, clone)
