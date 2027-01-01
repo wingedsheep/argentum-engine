@@ -22679,8 +22679,8 @@ this turn").
   characteristic-defining stats like Duelist of the Mind's "power is equal to the number of
   cards you've drawn this turn" via `dynamicPower = CharacteristicValue.dynamic(TurnTracking(You, CARDS_DRAWN))`.
 - `CARDS_PUT_INTO_EXILE` — number of cards put into exile this turn, keyed on each card's owner
-  (backed by `CardsPutIntoExileThisTurnComponent`, incremented at the central zone-transition for
-  any non-token card entering exile from another zone, reset to 0 for every player at turn start).
+  (backed by `CardsPutIntoExileThisTurnComponent`, incremented for any non-token card entering
+  exile from another zone, a spell leaving the stack included, reset to 0 for every player at turn start).
   Summed across all players (via `Player.Each`) it gives the game-wide count of cards put into
   exile this turn. Powers Ennis, Debate Moderator's "if one or more cards were put into exile this
   turn" — see the `Conditions.CardsPutIntoExileThisTurn(atLeast)` wrapper.

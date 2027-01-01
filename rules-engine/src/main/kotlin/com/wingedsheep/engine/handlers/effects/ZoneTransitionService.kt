@@ -17,10 +17,8 @@ import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.effects.copy.withCopyIdentity
 import com.wingedsheep.engine.handlers.effects.permanent.types.restoreDfcFrontFace
 import com.wingedsheep.engine.handlers.effects.permanent.types.stampDoubleFacedFrontFace
-import com.wingedsheep.engine.handlers.effects.permanent.types.withFaceIntrinsicComponents
 import com.wingedsheep.engine.handlers.effects.zones.EntryLocks
 import com.wingedsheep.engine.mechanics.daynight.DayNightService
-import com.wingedsheep.engine.mechanics.layers.SerializableModification
 import com.wingedsheep.engine.mechanics.layers.StaticAbilityHandler
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.ComponentContainer
@@ -28,7 +26,6 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ObjectRef
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.*
-import com.wingedsheep.engine.state.components.battlefield.chosenCreatureChoice
 import com.wingedsheep.engine.state.components.battlefield.withCastChoice
 import com.wingedsheep.engine.state.components.combat.*
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -44,12 +41,9 @@ import com.wingedsheep.engine.state.components.identity.MorphDataComponent
 import com.wingedsheep.engine.state.components.identity.PlayWithFixedAlternativeManaCostComponent
 import com.wingedsheep.engine.state.components.identity.PutIntoGraveyardThisTurnComponent
 import com.wingedsheep.engine.state.components.identity.RevealedToComponent
-import com.wingedsheep.engine.state.components.identity.TextChanges
+import com.wingedsheep.engine.state.components.identity.isCopyOfSpell
 import com.wingedsheep.engine.state.components.identity.TextReplacementComponent
 import com.wingedsheep.engine.state.components.identity.TokenComponent
-import com.wingedsheep.engine.state.components.identity.copiableCardComponent
-import com.wingedsheep.engine.state.components.identity.copiableDoubleFacedComponent
-import com.wingedsheep.engine.state.components.identity.copiableNumericKeywords
 import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 import com.wingedsheep.engine.state.components.identity.revertTextBoxExchange
 import com.wingedsheep.engine.state.components.player.ArtifactsDiedThisTurnComponent
@@ -1059,17 +1053,15 @@ class ZoneTransitionService(
             newState = recordOpponentCreatureExiled(newState, controllerId)
         }
 
-        newState = updateExileManaValues(
-            newState, entityId, leavingBattlefield,
-            exiledCard = cardComponent.takeIf { actualDestZone == Zone.EXILE && !options.faceDownExile && !container.has<TokenComponent>() }
-        )
+        // Notes belong to this incarnation of the permanent. The exiled card need not stay in exile.
+        if (leavingBattlefield && entityId in newState.notedExileManaValues) {
+            newState = newState.copy(notedExileManaValues = newState.notedExileManaValues - entityId)
+        }
 
-        // 8b2b. Track cards put into exile this turn, keyed on the card's owner. Summed across
-        // all players this gives the game-wide "cards put into exile this turn" count (Ennis,
-        // Debate Moderator). Tokens are excluded — a token briefly placed in exile isn't a card —
-        // and exile→exile shuffles don't count as a card being "put into exile".
-        if (actualDestZone == Zone.EXILE && fromZone != Zone.EXILE && !container.has<TokenComponent>()) {
-            newState = recordCardExiled(newState, ownerId)
+        // 8b2b. What is remembered of a card put into exile. Tokens are excluded — a token briefly
+        // placed in exile isn't a card.
+        if (actualDestZone == Zone.EXILE && !container.has<TokenComponent>()) {
+            newState = recordCardExiled(newState, cardComponent, ownerId, fromZone, cardRegistry, faceDown = options.faceDownExile)
         }
 
         // 8b4. "A permanent was put into your hand from the battlefield this turn" (Barrin,
@@ -1082,22 +1074,7 @@ class ZoneTransitionService(
         newState = updateDiscardReferences(newState, entityId, oldObject, newObject, actualDestZone, options)
 
         // 8c. Track cards leaving the graveyard
-        if (fromZone == Zone.GRAVEYARD) {
-            // Strip the "put into a graveyard this turn" stamp — the card is no longer in a
-            // graveyard, so neither predicate may carry over to a later graveyard arrival
-            // via a different path.
-            newState = newState.updateEntity(entityId) { c ->
-                c.without<PutIntoGraveyardThisTurnComponent>()
-            }
-            newState = newState.updateEntity(ownerId) { playerContainer ->
-                val existing = playerContainer.get<CardsLeftGraveyardThisTurnComponent>()
-                    ?: CardsLeftGraveyardThisTurnComponent()
-                playerContainer.with(existing.copy(
-                    count = existing.count + 1,
-                    creatures = existing.creatures + if (cardComponent.typeLine.isCreature) 1 else 0,
-                ))
-            }
-        }
+        if (fromZone == Zone.GRAVEYARD) newState = recordLeftGraveyard(newState, entityId, ownerId, cardComponent)
 
         // 8d. Graveyard-arrival turn history (descend, creature cards, every card, library mills,
         // and the per-card "put into a graveyard this turn" stamp) — shared with the stack's own
@@ -1221,12 +1198,6 @@ class ZoneTransitionService(
             }
         }
 
-    private fun recordCardExiled(state: GameState, playerId: EntityId): GameState =
-        state.updateEntity(playerId) { player ->
-            val existing = player.get<CardsPutIntoExileThisTurnComponent>() ?: CardsPutIntoExileThisTurnComponent()
-            player.with(CardsPutIntoExileThisTurnComponent(existing.count + 1))
-        }
-
     private fun recordPermanentReturnedToHand(state: GameState, playerId: EntityId): GameState =
         state.updateEntity(playerId) { player ->
             val existing = player.get<PermanentsPutIntoHandFromBattlefieldThisTurnComponent>() ?: PermanentsPutIntoHandFromBattlefieldThisTurnComponent()
@@ -1277,32 +1248,6 @@ class ZoneTransitionService(
                 ?: CardTypesPutIntoGraveyardFromBattlefieldThisTurnComponent()
             player.with(existing.with(leftTypes))
         }
-    }
-
-    private fun updateExileManaValues(
-        state: GameState,
-        entityId: EntityId,
-        leavingBattlefield: Boolean,
-        exiledCard: CardComponent?,
-    ): GameState {
-        var newState = state
-        // Notes belong to this incarnation of the permanent. The exiled card need not stay
-        // in exile, and a face-down card has no mana cost to contribute.
-        if (leavingBattlefield && entityId in newState.notedExileManaValues) {
-            newState = newState.copy(notedExileManaValues = newState.notedExileManaValues - entityId)
-        }
-        if (exiledCard != null) {
-            val manaValue = cardRegistry.getCard(exiledCard.cardDefinitionId)?.cmc ?: exiledCard.manaValue
-            for (observer in newState.getBattlefield()) {
-                if (manaValue <= (newState.notedExileManaValues[observer] ?: 0)) continue
-                val definition = newState.getEntity(observer)?.faceUpCardDefinition(cardRegistry) ?: continue
-                val power = definition.creatureStats?.power as? CharacteristicValue.Dynamic ?: continue
-                if (power.source != DynamicAmounts.highestExiledManaValueNoted()) continue
-                if (newState.projectedState.hasLostAllAbilities(observer)) continue
-                newState = newState.copy(notedExileManaValues = newState.notedExileManaValues + (observer to manaValue))
-            }
-        }
-        return newState
     }
 
     /**
@@ -2531,17 +2476,76 @@ class ZoneTransitionService(
          * Cleared per-player at the start of each turn by `TurnManager`.
          */
         /**
-         * [recordGraveyardArrival] for a spell the stack itself just put into its owner's graveyard
-         * (resolved, countered or fizzled). A copy of a spell isn't a card (CR 707.10) and is skipped;
-         * the state-based sweep removes it. Call it after the cast-mode `end` hooks (bestow,
-         * prototype, split), so the card is recorded with its own characteristics.
+         * What is remembered of a card just put into its owner's graveyard or exile without
+         * [moveToZone]: a spell the stack is done with (resolved, countered, fizzled or exiled), and a
+         * land that was played but can't enter. Nothing for any other [toZone]. A copy of a spell
+         * isn't a card (CR 707.10) and is skipped; the state-based sweep removes it. Call it after the
+         * cast-mode `end` hooks (bestow, prototype, split), so the card is recorded with its own
+         * characteristics.
          */
-        fun recordSpellGraveyardArrival(state: GameState, spellId: EntityId, ownerId: EntityId): GameState {
-            val container = state.getEntity(spellId) ?: return state
-            val copy = container.get<com.wingedsheep.engine.state.components.identity.CopyOfComponent>()
-            if (copy != null && copy.originalCardComponent == null) return state
+        fun recordArrival(
+            state: GameState,
+            cardId: EntityId,
+            ownerId: EntityId,
+            fromZone: Zone,
+            toZone: Zone,
+            cardRegistry: CardRegistry,
+        ): GameState {
+            val container = state.getEntity(cardId) ?: return state
+            if (container.isCopyOfSpell()) return state
             val card = container.get<CardComponent>() ?: return state
-            return recordGraveyardArrival(state, spellId, ownerId, Zone.STACK, card, isToken = false)
+            return when (toZone) {
+                Zone.GRAVEYARD -> recordGraveyardArrival(state, cardId, ownerId, fromZone, card, isToken = false)
+                Zone.EXILE -> recordCardExiled(state, card, ownerId, fromZone, cardRegistry)
+                else -> state
+            }
+        }
+
+        /**
+         * Record that [card] left [ownerId]'s graveyard, for whatever reads "a card left your graveyard
+         * this turn" (Essence Anchor). Called by [moveToZone], and by casting a spell and playing a land
+         * from there, which take the card out themselves.
+         */
+        fun recordLeftGraveyard(state: GameState, cardId: EntityId, ownerId: EntityId, card: CardComponent): GameState =
+            // No longer in a graveyard, so "put into a graveyard this turn" mustn't carry over to a
+            // later arrival there.
+            state.updateEntity(cardId) { it.without<PutIntoGraveyardThisTurnComponent>() }.updateEntity(ownerId) { player ->
+                val existing = player.get<CardsLeftGraveyardThisTurnComponent>() ?: CardsLeftGraveyardThisTurnComponent()
+                player.with(existing.copy(
+                    count = existing.count + 1,
+                    creatures = existing.creatures + if (card.typeLine.isCreature) 1 else 0,
+                ))
+            }
+
+        /**
+         * Record that [card] was put into [ownerId]'s exile: the count behind "cards put into exile this
+         * turn" (Ennis, Debate Moderator, which sums it over all players), and the mana value Bell Borca
+         * notes, which a face-down card doesn't have. A card already in exile isn't put there.
+         */
+        private fun recordCardExiled(
+            state: GameState,
+            card: CardComponent,
+            ownerId: EntityId,
+            fromZone: Zone,
+            cardRegistry: CardRegistry,
+            faceDown: Boolean = false,
+        ): GameState {
+            if (fromZone == Zone.EXILE) return state
+            val counted = state.updateEntity(ownerId) { player ->
+                val existing = player.get<CardsPutIntoExileThisTurnComponent>() ?: CardsPutIntoExileThisTurnComponent()
+                player.with(CardsPutIntoExileThisTurnComponent(existing.count + 1))
+            }
+            if (faceDown) return counted
+            val manaValue = cardRegistry.getCard(card.cardDefinitionId)?.cmc ?: card.manaValue
+            return counted.getBattlefield().fold(counted) { current, observer ->
+                if (manaValue <= (current.notedExileManaValues[observer] ?: 0)) return@fold current
+                val power = current.getEntity(observer)?.faceUpCardDefinition(cardRegistry)
+                    ?.creatureStats?.power as? CharacteristicValue.Dynamic ?: return@fold current
+                if (power.source != DynamicAmounts.highestExiledManaValueNoted() ||
+                    current.projectedState.hasLostAllAbilities(observer)
+                ) return@fold current
+                current.copy(notedExileManaValues = current.notedExileManaValues + (observer to manaValue))
+            }
         }
 
         /**

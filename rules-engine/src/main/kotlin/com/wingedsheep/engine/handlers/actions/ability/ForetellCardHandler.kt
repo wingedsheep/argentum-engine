@@ -4,11 +4,11 @@ import com.wingedsheep.engine.core.ExecutionResult
 import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.core.ForetellCard
 import com.wingedsheep.engine.core.PaymentStrategy
-import com.wingedsheep.engine.core.ZoneChangeEvent
 import com.wingedsheep.engine.core.ForetoldEvent
 import com.wingedsheep.engine.core.EngineServices
 import com.wingedsheep.engine.handlers.actions.ActionHandler
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.handlers.effects.ZoneEntryOptions
 import com.wingedsheep.engine.mechanics.ForetellGrants
 import com.wingedsheep.engine.mechanics.mana.ManaSolver
 import com.wingedsheep.engine.mechanics.mana.SpecialActionCostReducer
@@ -50,6 +50,7 @@ import kotlin.reflect.KClass
  * paid on the later cast (vs. plot's free cast).
  */
 class ForetellCardHandler(
+    private val zones: com.wingedsheep.engine.handlers.effects.ZoneTransitionService,
     private val cardRegistry: CardRegistry,
     private val manaSolver: ManaSolver,
     private val predicateEvaluator: PredicateEvaluator,
@@ -126,22 +127,9 @@ class ForetellCardHandler(
 
         // Move the card from hand → owner's exile, face down (CR 708 — hidden from opponents,
         // visible to its owner). Hand is keyed under the acting player (its owner).
-        val fromZoneKey = ZoneKey(action.playerId, Zone.HAND)
-        val exileZone = ZoneKey(ownerId, Zone.EXILE)
-        currentState = currentState.removeFromZone(fromZoneKey, action.cardId)
-        val oldObjectRef = currentState.objectRef(action.cardId)
-        currentState = currentState.addToZone(exileZone, action.cardId)
-        events.add(
-            ZoneChangeEvent(
-                entityId = action.cardId,
-                entityName = cardComponent.name,
-                fromZone = Zone.HAND,
-                toZone = Zone.EXILE,
-                ownerId = ownerId,
-                oldObject = oldObjectRef,
-                newObject = currentState.objectRef(action.cardId)
-            )
-        )
+        val moved = zones.moveToZone(currentState, action.cardId, Zone.EXILE, ZoneEntryOptions(faceDownExile = true))
+        currentState = moved.state
+        events.addAll(moved.events)
 
         currentState = ForetellGrants.markForetold(
             currentState, action.cardId, action.playerId, foretellCost, foretellFaceCosts(state, action),
@@ -158,6 +146,7 @@ class ForetellCardHandler(
     companion object {
         fun create(services: EngineServices): ForetellCardHandler {
             return ForetellCardHandler(
+                services.zones,
                 services.cardRegistry,
                 services.manaSolver,
                 services.predicateEvaluator,

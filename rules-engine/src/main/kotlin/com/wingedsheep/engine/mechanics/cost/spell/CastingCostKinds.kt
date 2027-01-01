@@ -7,11 +7,9 @@ import com.wingedsheep.engine.state.LifePaymentPurpose
 import com.wingedsheep.engine.core.CardsRevealedEvent
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.core.CountersAddedEvent
-import com.wingedsheep.engine.core.ZoneChangeEvent
 import com.wingedsheep.engine.core.tap
 import com.wingedsheep.engine.handlers.CostHandler
 import com.wingedsheep.engine.handlers.PredicateContext
-import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.actions.spell.altAllows
 import com.wingedsheep.engine.handlers.costs.ChoiceCostResolver
 import com.wingedsheep.engine.handlers.costs.ForageCostResolver
@@ -21,8 +19,6 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.ControllerComponent
-import com.wingedsheep.engine.state.components.identity.ExiledFromZoneComponent
 import com.wingedsheep.engine.state.components.stack.captureEntitySnapshots
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Zone
@@ -30,7 +26,6 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AdditionalCost
 import com.wingedsheep.sdk.scripting.AdditionalCostPayment
 import com.wingedsheep.sdk.scripting.CardCostAction
-import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.CostZone
 import com.wingedsheep.sdk.scripting.costs.PermanentCostAction
 
@@ -388,7 +383,7 @@ internal object VariableCardsCostKind : SpellCostKind<AdditionalCost.VariableCar
         val picks = chosen(cost, ledger.payment)
         when (cost.action) {
             CardCostAction.EXILE -> {
-                exileFromOwnZone(ledger, picks, cost.fromZone.toZone())
+                exileForCost(ledger, picks)
                 ledger.exiledAsCostCards.addAll(picks)
                 ledger.exiledCardCount = picks.size
             }
@@ -524,7 +519,7 @@ internal object AnyNumberForCostReductionCostKind : SpellCostKind<AdditionalCost
             }
             PermanentCostAction.EXILE -> {
                 ledger.exiledAsCostCards.addAll(picks)
-                exileFromOwnZone(ledger, picks, cost.fromZone.toZone())
+                exileForCost(ledger, picks)
                 // The cards are exiled *with* the spell (CR 607.2q linked abilities) — the permanent it
                 // becomes keeps the pile, so "a card exiled with Gorex" reads exactly these.
                 if (picks.isNotEmpty()) {
@@ -819,41 +814,7 @@ internal object ExileFromStorageCostKind : SpellCostKind<AdditionalCost.ExileFro
 
     override fun pay(ledger: SpellCostLedger, cost: AdditionalCost.ExileFromStorage): String? {
         val cardsToExile = ledger.costPipelineCollections[cost.from] ?: emptyList()
-        for (cardId in cardsToExile) {
-            val cardContainer = ledger.state.getEntity(cardId) ?: continue
-            val card = cardContainer.get<CardComponent>() ?: continue
-
-            // Determine source zone (could be battlefield or hand)
-            val controllerId = cardContainer.get<ControllerComponent>()?.playerId ?: ledger.playerId
-            val ownerId = card.ownerId ?: ledger.playerId
-            val sourceZone = if (cardId in ledger.state.getBattlefield()) {
-                ZoneKey(controllerId, Zone.BATTLEFIELD)
-            } else {
-                ZoneKey(ledger.playerId, Zone.HAND)
-            }
-            val exileZone = ZoneKey(ownerId, Zone.EXILE)
-
-            var state = ledger.state.removeFromZone(sourceZone, cardId)
-            val oldObjectRef = state.objectRef(cardId)
-            state = state.addToZone(exileZone, cardId)
-            // Record the origin zone the way ZoneTransitionService does. This path can exile from the
-            // battlefield *or* from hand and (just below) links the result to the spell, so it is the
-            // one direct-`addToZone` site that can feed a *linked*-exile pile: without the stamp a
-            // later CR 610.3 "return it to its previous zone" would put a hand card onto the
-            // battlefield via ToZoneExiledFrom's fallback.
-            state = state.updateEntity(cardId) { c -> c.with(ExiledFromZoneComponent(sourceZone.zoneType)) }
-            ledger.state = state
-
-            ledger.events.add(ZoneChangeEvent(
-                entityId = cardId,
-                entityName = card.name,
-                fromZone = sourceZone.zoneType,
-                toZone = Zone.EXILE,
-                ownerId = ownerId,
-                oldObject = oldObjectRef,
-                newObject = state.objectRef(cardId)
-            ))
-        }
+        exileForCost(ledger, cardsToExile)
         // Link exiled cards to the spell entity for leaves-the-battlefield triggers
         if (cost.linkToSource && cardsToExile.isNotEmpty()) {
             ledger.state = ledger.state.updateEntity(ledger.action.cardId) { c ->

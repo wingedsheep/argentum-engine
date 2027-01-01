@@ -14,14 +14,12 @@ import kotlinx.serialization.Serializable
  * `EXILE`.
  *
  * **It is not a guarantee.** `ZoneTransitionService` is the main road, not a choke point: a handful
- * of sites put a card into exile with a bare `addToZone`. Those that could matter — exile as a cost
- * (`CostPaymentService.exileSelected`, `CastSpellHandler`'s three additional-cost exile branches),
- * `ExileOpponentsGraveyardsExecutor`, and the graveyard sweep in `SbaZoneMovementHelper` — write the
- * same stamp explicitly, and the `CastSpellHandler` one is the only bypass that can populate a
- * *linked*-exile pile. What remains unstamped is deliberate or inert:
+ * of sites put a card into exile with a bare `addToZone`. None of them exiles a card whose origin
+ * anything asks about:
  *  - `StackResolver`'s spell-to-exile moves record nothing, but a stack origin takes the fallback
  *    anyway (see [com.wingedsheep.sdk.scripting.effects.CardDestination.ToZoneExiledFrom]), so the
  *    outcome is identical either way;
+ *  - a land that is played but can't enter (`PlayLandHandler`) goes there from wherever it was played;
  *  - `PreparationLogic` creates its entity directly in exile — there is no previous zone;
  *  - `ScenarioBuilderService` places cards in exile as test/scenario setup.
  *

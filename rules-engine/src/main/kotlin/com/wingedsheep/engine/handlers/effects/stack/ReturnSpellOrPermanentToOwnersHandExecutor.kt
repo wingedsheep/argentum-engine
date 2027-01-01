@@ -71,7 +71,7 @@ class ReturnSpellOrPermanentToOwnersHandExecutor(
             val (asked, destZone) = com.wingedsheep.engine.mechanics.stack.StackExitRider
                 .exitZone(state, targetId, container, Zone.HAND)
             val (newState, event) = com.wingedsheep.engine.mechanics.stack.StackExitRider
-                .moveOffStack(asked, targetId, ownerId, destZone) ?: return EffectResult.success(state)
+                .moveOffStack(asked, targetId, ownerId, destZone, cardRegistry) ?: return EffectResult.success(state)
             return EffectResult.success(newState, listOf(event))
         }
 

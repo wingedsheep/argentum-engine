@@ -18,9 +18,7 @@ import com.wingedsheep.engine.handlers.effects.library.CastAnyNumberFromCollecti
 import com.wingedsheep.engine.handlers.effects.library.CastFromCollectionWithoutPayingCostExecutor
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
-import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.OwnerComponent
 import com.wingedsheep.engine.state.components.identity.PlayWithoutPayingCostComponent
 import com.wingedsheep.engine.state.permissions.MayPlayPermission
 import com.wingedsheep.sdk.core.Zone
@@ -887,7 +885,7 @@ class LibraryAndZoneContinuationResumer(
             .exitZone(state, spellId, spellContainer, Zone.LIBRARY)
         if (exitZone != Zone.LIBRARY) {
             val (moved, event) = com.wingedsheep.engine.mechanics.stack.StackExitRider
-                .moveOffStack(asked, spellId, ownerId, exitZone) ?: return checkForMore(state, emptyList())
+                .moveOffStack(asked, spellId, ownerId, exitZone, services.cardRegistry) ?: return checkForMore(state, emptyList())
             return checkForMore(moved, listOf(event))
         }
 

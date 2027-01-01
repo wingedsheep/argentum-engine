@@ -17,7 +17,6 @@ import com.wingedsheep.engine.mechanics.combat.CombatManager
 import com.wingedsheep.engine.mechanics.combat.rules.TappedBlockBypass
 import com.wingedsheep.engine.mechanics.StateBasedActionChecker
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.combat.AttackingComponent
 import com.wingedsheep.engine.state.components.combat.BlockingComponent
 import com.wingedsheep.engine.state.components.combat.MustAttackDefendersThisTurnComponent
@@ -1816,20 +1815,8 @@ class TurnManager(
         val currentKey = state.zones.entries.firstOrNull { (_, ids) -> sourceId in ids }?.key
             ?: return state to emptyList()
         if (currentKey.zoneType != Zone.GRAVEYARD) return state to emptyList()
-        val card = state.getEntity(sourceId)?.get<CardComponent>()
-        val ownerId = card?.ownerId ?: currentKey.ownerId
-        val exileKey = ZoneKey(ownerId, Zone.EXILE)
-        val movedState = state.moveToZone(sourceId, currentKey, exileKey)
-        val event = ZoneChangeEvent(
-            entityId = sourceId,
-            entityName = card?.name ?: "",
-            fromZone = Zone.GRAVEYARD,
-            toZone = Zone.EXILE,
-            ownerId = ownerId,
-            oldObject = state.objectRef(sourceId),
-            newObject = movedState.objectRef(sourceId)
-        )
-        return movedState to listOf(event)
+        val moved = zones.moveToZone(state, sourceId, Zone.EXILE)
+        return moved.state to moved.events
     }
 
     // ── Combat queries (thin delegates to CombatManager) ──

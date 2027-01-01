@@ -2,6 +2,7 @@ package com.wingedsheep.engine.mechanics.stack
 
 import com.wingedsheep.engine.core.AlternativeCostType
 import com.wingedsheep.engine.core.ZoneChangeEvent
+import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
@@ -59,7 +60,7 @@ object StackExitRider {
      * for exits that would otherwise put the spell somewhere positional (a chosen library slot), so
      * they skip that placement entirely. Returns null when [spellId] is no longer on the stack.
      */
-    fun moveOffStack(state: GameState, spellId: EntityId, ownerId: EntityId, zone: Zone): Pair<GameState, ZoneChangeEvent>? {
+    fun moveOffStack(state: GameState, spellId: EntityId, ownerId: EntityId, zone: Zone, cardRegistry: CardRegistry): Pair<GameState, ZoneChangeEvent>? {
         if (spellId !in state.stack) return null
         val name = state.getEntity(spellId)?.get<CardComponent>()?.name ?: "Unknown"
         var newState = com.wingedsheep.engine.mechanics.CastCharacteristics.end(state.removeFromStack(spellId), spellId)
@@ -71,6 +72,8 @@ object StackExitRider {
                 .without<AfterResolveDestinationComponent>()
         }
         newState = newState.addToZone(ZoneKey(ownerId, zone), spellId)
+        newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
+            .recordArrival(newState, spellId, ownerId, Zone.STACK, zone, cardRegistry)
         return newState to ZoneChangeEvent(
             spellId, name, Zone.STACK, zone, ownerId,
             oldObject = state.objectRef(spellId),

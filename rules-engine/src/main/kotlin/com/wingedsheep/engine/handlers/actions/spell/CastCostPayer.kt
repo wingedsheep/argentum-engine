@@ -307,7 +307,7 @@ internal class CastCostPayer(
         // Delve / convoke / harmonize
         if (alternativePayment != null && !alternativePayment.isEmpty && cardDef != null) {
             val result = alternativePaymentHandler.apply(
-                ledger.state, cost, alternativePayment, action.playerId, cardDef, action.cardId
+                ledger.state, cost, alternativePayment, action.playerId, cardDef, action.cardId, zones
             )
             cost = result.reducedCost
             ledger.state = result.newState

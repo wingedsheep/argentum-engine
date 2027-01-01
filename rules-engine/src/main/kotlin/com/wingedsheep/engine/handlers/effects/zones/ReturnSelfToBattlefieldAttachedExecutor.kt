@@ -137,6 +137,10 @@ class ReturnSelfToBattlefieldAttachedExecutor(
 
         // Move from current zone to battlefield
         newState = newState.removeFromZone(currentZone, sourceId)
+        if (currentZone.zoneType == Zone.GRAVEYARD) {
+            newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
+                .recordLeftGraveyard(newState, sourceId, currentZone.ownerId, cardComponent)
+        }
         newState = com.wingedsheep.engine.handlers.effects.BattlefieldEntry
             .place(newState, newControllerId, sourceId)
 

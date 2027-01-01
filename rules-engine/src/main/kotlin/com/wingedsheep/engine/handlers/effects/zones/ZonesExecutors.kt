@@ -44,7 +44,7 @@ class ZonesExecutors(
         PutOntoBattlefieldAsAuraExecutor(zones, cardRegistry),
         PutOntoBattlefieldAsNonAuraExecutor(zones, cardRegistry),
         PutOntoBattlefieldAttachedToChosenExecutor(zones, cardRegistry, targetFinder),
-        ExileOpponentsGraveyardsExecutor(),
+        ExileOpponentsGraveyardsExecutor(zones),
         DestroyAllEquipmentOnTargetExecutor(zones),
         ChangeOwnershipExecutor()
     )

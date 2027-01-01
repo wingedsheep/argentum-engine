@@ -3,6 +3,7 @@ package com.wingedsheep.engine.handlers.effects.library
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
+import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.OwnerComponent
@@ -19,7 +20,9 @@ import kotlin.reflect.KClass
  * (e.g., Swat Away's "target spell or creature") — the resumer handles each
  * case appropriately.
  */
-class PutOnTopOrBottomOfLibraryExecutor : EffectExecutor<PutOnLibraryPositionOfChoiceEffect> {
+class PutOnTopOrBottomOfLibraryExecutor(
+    private val cardRegistry: CardRegistry
+) : EffectExecutor<PutOnLibraryPositionOfChoiceEffect> {
 
     override val effectType: KClass<PutOnLibraryPositionOfChoiceEffect> = PutOnLibraryPositionOfChoiceEffect::class
 
@@ -46,7 +49,7 @@ class PutOnTopOrBottomOfLibraryExecutor : EffectExecutor<PutOnLibraryPositionOfC
         if (targetId in state.stack) {
             com.wingedsheep.engine.mechanics.stack.StackExitRider.overrideZone(container)?.let { zone ->
                 val (moved, event) = com.wingedsheep.engine.mechanics.stack.StackExitRider
-                    .moveOffStack(state, targetId, ownerId, zone) ?: return EffectResult.success(state)
+                    .moveOffStack(state, targetId, ownerId, zone, cardRegistry) ?: return EffectResult.success(state)
                 return EffectResult.success(moved, listOf(event))
             }
         }
