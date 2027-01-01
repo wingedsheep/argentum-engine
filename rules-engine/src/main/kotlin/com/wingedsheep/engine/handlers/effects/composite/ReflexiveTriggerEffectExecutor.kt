@@ -2,6 +2,7 @@ package com.wingedsheep.engine.handlers.effects.composite
 
 import com.wingedsheep.engine.handlers.TargetingSourceType
 import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.event.ReflexiveAbilityText
 import com.wingedsheep.engine.handlers.DecisionHandler
 import com.wingedsheep.engine.handlers.DynamicAmountEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
@@ -498,11 +499,12 @@ class ReflexiveTriggerEffectExecutor(
         effect: ReflexiveTriggerEffect,
         context: EffectContext
     ): EffectResult {
+        val reflexiveText = ReflexiveAbilityText.of(effect)
         val continuation = ReflexiveTriggerTargetContinuation(
             reflexiveEffect = effect.reflexiveEffect,
             reflexiveTargetRequirements = effect.reflexiveTargetRequirements,
             effectContext = context,
-            descriptionOverride = effect.descriptionOverride,
+            descriptionOverride = reflexiveText,
             requireNewSacrifice = if (effect.action.isSacrifice()) context.sacrificedPermanents.size else null
         )
         val stateWithCont = state.pushContinuation(continuation)
@@ -552,7 +554,7 @@ class ReflexiveTriggerEffectExecutor(
         }
         val event = buildReflexiveTriggeredEvent(
             stateWithoutCont, effect.reflexiveEffect, effect.reflexiveTargetRequirements,
-            effect.descriptionOverride, mergedContext.authorizeObjectMoves(result.events)
+            reflexiveText, mergedContext.authorizeObjectMoves(result.events)
         )
         // "Whenever a card is drawn this way" counts actual draws, after replacement.
         // Iteration rebinds the drawer, but the original spell still owns its triggers.
