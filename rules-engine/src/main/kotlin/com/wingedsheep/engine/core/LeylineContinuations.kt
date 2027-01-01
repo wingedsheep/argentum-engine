@@ -4,28 +4,40 @@ import com.wingedsheep.sdk.model.EntityId
 import kotlinx.serialization.Serializable
 
 /**
- * Resume after a player decides whether to put one of their leyline cards onto the
- * battlefield from their opening hand.
+ * Resume after a player chooses which cards to use from their opening hand: cards to begin the
+ * game with on the battlefield (CR 103.6a) and cards to reveal (CR 103.6b).
  *
- * The leyline phase runs after all mulligans and bottoming complete but before the first
- * turn begins (CR 103.6 / 103.6a: once mulligans are done, the starting player and then
- * each other player in turn order may put any "begin the game with this on the battlefield"
- * card from their opening hand onto the battlefield). The engine walks players in turn order
- * starting with the active player; for each player it drains their
- * [com.wingedsheep.engine.state.components.player.MulliganStateComponent.pendingLeylineCardIds]
- * one card at a time, pausing each step with a yes/no decision and pushing a fresh
- * [LeylineDecisionContinuation] for the next card.
+ * The opening-hand phase runs after all mulligans and bottoming complete but before the first turn
+ * begins. The starting player and then each other player in turn order is asked one question, a
+ * selection over their qualifying cards, with or without any: whether, and how often, a player is
+ * asked must not depend on a hidden hand. The picks are then carried out in the order they were
+ * made ([TakeOpeningHandActionsContinuation]) before the next player is asked.
  *
- * The resumer (see `LeylineContinuationResumer`) handles two outcomes:
- *  - **yes**: route the card through the standard zone-change pipeline (hand → battlefield
- *    under owner's control, with any printed entry counters) so any ETB replacement effects and
- *    trackers fire normally, then pause for the card's own "as this enters, choose …"
- *    replacement if it has one (a Leyline of Transformation started from the opening hand still
- *    chooses its creature type), then run its "if you do" rider (Gemstone Caverns' "exile a
- *    card from your hand"), which may itself pause.
- *  - **no**: leave the card in hand; just drop it from the pending list.
- * After applying the outcome it either pauses with the next leyline prompt or advances the
- * game from UNTAP into the first turn via `turnManager.advanceStep`.
+ * @property playerId Player making this decision
+ */
+@Serializable
+data class OpeningHandDecisionContinuation(
+    val playerId: EntityId,
+) : AnswerContinuation
+
+/**
+ * Carry out the opening-hand actions [playerId] chose, in order, one card per pass.
+ *
+ * Each action can pause: a card's own "as this enters, choose …" replacement (Leyline of
+ * Transformation's creature type), or its "if you do" rider (Gemstone Caverns' "exile a card from
+ * your hand"). The cards still to come wait in this frame beneath that pause. One that has left the
+ * hand by then (exiled to Gemstone Caverns) is passed over.
+ */
+@Serializable
+data class TakeOpeningHandActionsContinuation(
+    val playerId: EntityId,
+    val cardIds: List<EntityId>,
+) : AutomaticContinuation
+
+/**
+ * Resume after a player answers yes or no for one card in their opening hand, the question asked
+ * once per card before [OpeningHandDecisionContinuation]. Kept for replays recorded with it, and for
+ * a saved game that was waiting on one.
  *
  * @property playerId Player making this decision (the leyline card's owner)
  * @property leylineCardId The leyline card entity in [playerId]'s hand
@@ -39,16 +51,12 @@ data class LeylineDecisionContinuation(
 ) : AnswerContinuation
 
 /**
- * Resume the opening-hand leyline walk after something *else* paused in the middle of it.
+ * The opening-hand phase goes on: ask the next player their opening-hand question, or begin the
+ * first turn once everyone has answered.
  *
- * A card that answers "yes" can pause it twice over: its own "as this enters, choose …"
- * replacement (Leyline of Transformation's creature type) pauses with an
- * [EntersWithChoiceOnBattlefieldContinuation], and its "if you do" rider (Gemstone Caverns'
- * "exile a card from your hand") may ask a question of its own, so the walk over the remaining
- * cards is parked underneath both. This frame is that park: it carries no decision of its own and
- * is auto-resumed (see `LeylineContinuationResumer`) once the choice above it finishes, asking the
- * next player's yes/no or advancing into turn 1.
- *
+ * Parked beneath every opening-hand question, it is auto-resumed (see `LeylineContinuationResumer`)
+ * once the answer's actions are done. It survives the asked player leaving the game, which drops
+ * their question and actions but not everyone else's game.
  */
 @Serializable
 data object LeylinePhaseContinuation : AutomaticContinuation

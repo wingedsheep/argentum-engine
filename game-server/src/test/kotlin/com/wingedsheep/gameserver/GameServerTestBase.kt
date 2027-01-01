@@ -9,6 +9,7 @@ import com.wingedsheep.engine.view.LegalActionInfo
 import com.wingedsheep.gameserver.protocol.ServerMessage
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.engine.core.*
+import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
 import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.core.spec.style.FunSpec
@@ -134,6 +135,7 @@ abstract class GameServerTestBase : FunSpec() {
                                         resolvedPendingDecision = serverMessage.pendingDecision
                                         resolvedInteractionEpoch = serverMessage.interactionEpoch
                                         stateUpdateCounter.incrementAndGet()
+                                        answerEmptyOpeningHand(serverMessage.pendingDecision, serverMessage.autoAnswer, serverMessage.interactionEpoch)
                                     }
                                     is ServerMessage.StateDeltaUpdate -> {
                                         val prev = resolvedState
@@ -144,6 +146,7 @@ abstract class GameServerTestBase : FunSpec() {
                                             resolvedInteractionEpoch = serverMessage.interactionEpoch
                                         }
                                         stateUpdateCounter.incrementAndGet()
+                                        answerEmptyOpeningHand(serverMessage.pendingDecision, serverMessage.autoAnswer, serverMessage.interactionEpoch)
                                     }
                                     else -> { /* other message types */ }
                                 }
@@ -170,6 +173,22 @@ abstract class GameServerTestBase : FunSpec() {
             }
         }
 
+        /**
+         * Every game opens by asking each player about their opening hand (CR 103.6). Like the browser,
+         * pass on the server's answer when there is nothing in it to use.
+         */
+        private fun answerEmptyOpeningHand(
+            decision: com.wingedsheep.engine.core.PendingDecision?,
+            autoAnswer: com.wingedsheep.engine.core.DecisionResponse?,
+            interactionEpoch: String?,
+        ) {
+            if (autoAnswer == null || decision?.prompt != "Use a card from your opening hand?") return
+            val answer = com.wingedsheep.engine.core.SubmitDecision(decision.playerId, autoAnswer)
+            send(ClientMessage.SubmitAction(answer, interactionEpoch = interactionEpoch))
+        }
+
+        /** Synchronized: the socket's own thread answers opening-hand questions while a test sends. */
+        @Synchronized
         fun send(message: ClientMessage) {
             check(!closed.get()) { "Cannot send on closed connection" }
             check(session?.isOpen == true) { "WebSocket session is not open" }
@@ -327,7 +346,8 @@ abstract class GameServerTestBase : FunSpec() {
             client1.send(ClientMessage.KeepHand())
             client2.send(ClientMessage.KeepHand())
             eventually(5.seconds) {
-                (client1.latestState() != null && client2.latestState() != null) shouldBe true
+                // Past the opening-hand questions and into the first turn.
+                listOf(client1, client2).forEach { it.latestState()?.currentStep shouldBe Step.UPKEEP }
             }
         }
         return ctx

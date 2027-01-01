@@ -230,7 +230,8 @@ class SubgameTest : FunSpec({
         d.submit(TakeMulligan(d.player2)).outcome shouldBe Outcome.Done
         d.submit(KeepHand(d.player1)).outcome shouldBe Outcome.Done
         d.submit(KeepHand(d.player2)).outcome shouldBe Outcome.Done
-        d.submit(com.wingedsheep.engine.core.BottomCards(d.player2, d.state.getHand(d.player2).take(1))).outcome shouldBe Outcome.Done
+        d.submit(com.wingedsheep.engine.core.BottomCards(d.player2, d.state.getHand(d.player2).take(1))).outcome shouldBe Outcome.Paused
+        d.passEmptyOpeningHands()
         d.getHandSize(d.player2) shouldBe 6
         d.state.step shouldBe Step.UPKEEP
         withClue("The main game keeps its own record: its opening hands were kept long ago") {

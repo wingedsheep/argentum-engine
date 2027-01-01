@@ -46,6 +46,7 @@ class TwoHeadedGiantSessionTest : ScenarioTestBase() {
     /** Every seat keeps its opening hand — nobody is offered actions before then (CR 103.8). */
     private fun GameSession.keepAll(ids: List<EntityId>) {
         ids.forEach { keepHand(it) }
+        passEmptyOpeningHands()
     }
 
     init {

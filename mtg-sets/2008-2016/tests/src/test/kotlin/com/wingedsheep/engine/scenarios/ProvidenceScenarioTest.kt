@@ -1,7 +1,7 @@
 package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.KeepHand
-import com.wingedsheep.engine.core.YesNoDecision
+import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.support.GameTestDriver
@@ -43,6 +43,7 @@ class ProvidenceScenarioTest : ScenarioTestBase() {
         }
         d.submit(KeepHand(d.player2)).error shouldBe null
         d.submit(KeepHand(d.player1)).error shouldBe null
+        d.passEmptyOpeningHands()
         return d
     }
 
@@ -50,8 +51,8 @@ class ProvidenceScenarioTest : ScenarioTestBase() {
         test("revealed: life becomes 26 at the game's first upkeep, even on the opponent's turn, and only once") {
             val d = openingHandWithProvidence()
             val p1 = d.player1
-            d.pendingDecision.shouldBeInstanceOf<YesNoDecision>()
-            d.submitYesNo(p1, true).error shouldBe null
+            d.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>()
+            d.answerOpeningHand(p1, use = true).error shouldBe null
 
             d.passPriorityUntil(Step.UPKEEP)
             d.activePlayer shouldBe d.player2
@@ -70,7 +71,7 @@ class ProvidenceScenarioTest : ScenarioTestBase() {
         test("not revealed: the first upkeep leaves the life total alone") {
             val d = openingHandWithProvidence()
             val p1 = d.player1
-            d.submitYesNo(p1, false).error shouldBe null
+            d.answerOpeningHand(p1, use = false).error shouldBe null
             d.passPriorityUntil(Step.PRECOMBAT_MAIN)
             d.getLifeTotal(p1) shouldBe 20
         }

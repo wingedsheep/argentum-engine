@@ -1,7 +1,7 @@
 package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.KeepHand
-import com.wingedsheep.engine.core.YesNoDecision
+import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
@@ -45,6 +45,7 @@ class ChancellorOfTheTangleScenarioTest : FunSpec({
         for (offset in ids.indices) {
             d.submit(KeepHand(ids[(startingPlayer + offset) % ids.size])).error shouldBe null
         }
+        d.passEmptyOpeningHands()
         return d
     }
 
@@ -53,8 +54,8 @@ class ChancellorOfTheTangleScenarioTest : FunSpec({
 
     test("revealed: the opponent's first main phase passes by; the revealer's adds {G} once") {
         val d = openingHandWithChancellor()
-        d.pendingDecision.shouldBeInstanceOf<YesNoDecision>()
-        d.submitYesNo(d.player1, true).error shouldBe null
+        d.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>()
+        d.answerOpeningHand(d.player1, use = true).error shouldBe null
 
         d.passPriorityUntil(Step.PRECOMBAT_MAIN)
         d.activePlayer shouldBe d.player2
@@ -76,7 +77,7 @@ class ChancellorOfTheTangleScenarioTest : FunSpec({
 
     test("revealed on the play: fires in the revealer's very first turn") {
         val d = openingHandWithChancellor(startingPlayer = 0)
-        d.submitYesNo(d.player1, true).error shouldBe null
+        d.answerOpeningHand(d.player1, use = true).error shouldBe null
         d.passPriorityUntil(Step.PRECOMBAT_MAIN)
         d.activePlayer shouldBe d.player1
         d.bothPass()
@@ -85,7 +86,7 @@ class ChancellorOfTheTangleScenarioTest : FunSpec({
 
     test("not revealed: no mana at the first main phase") {
         val d = openingHandWithChancellor(startingPlayer = 0)
-        d.submitYesNo(d.player1, false).error shouldBe null
+        d.answerOpeningHand(d.player1, use = false).error shouldBe null
         d.passPriorityUntil(Step.PRECOMBAT_MAIN)
         d.stackSize shouldBe 0
         d.green(d.player1) shouldBe 0

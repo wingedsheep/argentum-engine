@@ -1075,6 +1075,10 @@ This differs from `selectionGroups`, where *all* selected cards must belong to o
 cards from your hand that share a color" sends one group per color): every pick must sit in one
 group, a card may belong to several, and the server rejects a selection no single group holds.
 
+`SelectCardsDecision.optionHints` maps a card ID to the line shown under that card, for a question whose
+picks do different things (the opening-hand question carries each card's own ability text). The server
+drops the hints of cards the recipient may not see. With `ordered`, the picks are used in the order sent.
+
 A legal action's per-slot `targetRequirements` may carry `validTargetsByPrefix`.
 This maps the comma-joined entity IDs selected for earlier slots, in order, to the
 legal choices for this slot. IDs are UUIDs. A missing key means no legal choices;

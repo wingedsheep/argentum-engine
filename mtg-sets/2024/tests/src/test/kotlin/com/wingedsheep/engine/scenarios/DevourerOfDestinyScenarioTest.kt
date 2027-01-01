@@ -3,7 +3,6 @@ package com.wingedsheep.engine.scenarios
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.core.KeepHand
 import com.wingedsheep.engine.core.SelectCardsDecision
-import com.wingedsheep.engine.core.YesNoDecision
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.support.GameTestDriver
@@ -42,6 +41,7 @@ class DevourerOfDestinyScenarioTest : ScenarioTestBase() {
         }
         d.submit(KeepHand(d.player1)).error shouldBe null
         d.submit(KeepHand(d.player2)).error shouldBe null
+        d.passEmptyOpeningHands()
         return d
     }
 
@@ -49,9 +49,9 @@ class DevourerOfDestinyScenarioTest : ScenarioTestBase() {
         test("revealed from the opening hand: at the first upkeep keep one of the top four, exile the rest") {
             val d = openingHandWithDevourer()
             val p1 = d.player1
-            val prompt = d.pendingDecision.shouldBeInstanceOf<YesNoDecision>()
+            val prompt = d.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>()
             prompt.prompt shouldBe "Reveal Devourer of Destiny from your opening hand?"
-            d.submitYesNo(p1, true).error shouldBe null
+            d.answerOpeningHand(p1, use = true).error shouldBe null
 
             val topFour = d.state.getLibrary(p1).take(4)
             d.passPriorityUntil(Step.UPKEEP)
@@ -71,7 +71,7 @@ class DevourerOfDestinyScenarioTest : ScenarioTestBase() {
         test("putting none back exiles all four") {
             val d = openingHandWithDevourer()
             val p1 = d.player1
-            d.submitYesNo(p1, true).error shouldBe null
+            d.answerOpeningHand(p1, use = true).error shouldBe null
             val topFour = d.state.getLibrary(p1).take(4)
             d.passPriorityUntil(Step.UPKEEP)
             d.bothPass()
@@ -83,7 +83,7 @@ class DevourerOfDestinyScenarioTest : ScenarioTestBase() {
         test("not revealing leaves the library untouched") {
             val d = openingHandWithDevourer()
             val p1 = d.player1
-            d.submitYesNo(p1, false).error shouldBe null
+            d.answerOpeningHand(p1, use = false).error shouldBe null
             d.passPriorityUntil(Step.PRECOMBAT_MAIN)
             d.state.getZone(ZoneKey(p1, Zone.EXILE)) shouldBe emptyList()
         }

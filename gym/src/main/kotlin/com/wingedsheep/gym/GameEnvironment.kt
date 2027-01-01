@@ -4,6 +4,7 @@ import com.wingedsheep.ai.engine.AutomaticResolutionLimitException
 import com.wingedsheep.ai.engine.DecisionResponder
 import com.wingedsheep.ai.engine.GameSimulator
 import com.wingedsheep.ai.engine.SimulationResult
+import com.wingedsheep.ai.engine.TrivialDecisions
 import com.wingedsheep.ai.engine.requireNoAutomaticResolutionStop
 import com.wingedsheep.ai.engine.evaluation.BoardEvaluator
 import com.wingedsheep.ai.engine.evaluation.CompositeBoardEvaluator
@@ -169,12 +170,13 @@ class GameEnvironment private constructor(
      * keep or mulligan, then the cards they put on the bottom ([legalActions] offers them). Set
      * [GameConfig.skipMulligans] to `true` for training runs where you don't want the mulligan
      * phase: every hand is kept and the game opens at the opening-hand actions (CR 103.6) or the
-     * first upkeep, as it would after the last keep.
+     * first upkeep, as it would after the last keep. Every seat is asked about its opening hand;
+     * a seat with no card to use has one answer, which is given here as [step] would.
      */
     fun reset(config: GameConfig): StepResult {
         val initializer = GameInitializer(cardRegistry)
         val initResult = initializer.initializeGame(config)
-        val begun = processor.beginGame(initResult.state, initResult.events)
+        val begun = answerForced(processor.beginGame(initResult.state, initResult.events))
         state = begun.state
         playerIds = initResult.playerIds
         events = begun.events
@@ -182,6 +184,15 @@ class GameEnvironment private constructor(
         lastRejection = null
         stepCount = 0
         return buildStepResult(begun.events)
+    }
+
+    /** [begun] with each question that has only one legal answer answered. */
+    private tailrec fun answerForced(begun: ExecutionResult): ExecutionResult {
+        val decision = begun.state.pendingDecision ?: return begun
+        val answer = TrivialDecisions.responseFor(decision) ?: return begun
+        val next = processor.process(begun.state, SubmitDecision(decision.playerId, answer)).result
+        check(next.error == null) { "Forced answer to ${decision.prompt} was rejected: ${next.error}" }
+        return answerForced(next.copy(events = begun.events + next.events))
     }
 
     /**

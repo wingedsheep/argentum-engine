@@ -137,7 +137,8 @@ class RestartGameTest : FunSpec({
 
     fun GameTestDriver.keepBoth() {
         submit(KeepHand(player1)).outcome shouldBe Outcome.Done
-        submit(KeepHand(player2)).outcome shouldBe Outcome.Done
+        submit(KeepHand(player2)).outcome shouldBe Outcome.Paused
+        passEmptyOpeningHands()
     }
 
     fun GameTestDriver.cardsOwnedBy(playerId: EntityId) = state.entities.filter { (_, c) ->

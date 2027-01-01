@@ -6,6 +6,7 @@ import com.wingedsheep.gameserver.persistence.GameReplayRow
 import com.wingedsheep.gameserver.repository.GameRepository
 import com.wingedsheep.gameserver.session.GameSession
 import com.wingedsheep.gameserver.session.PlayerSession
+import com.wingedsheep.gameserver.session.passEmptyOpeningHands
 import com.wingedsheep.sdk.core.AttackMode
 import com.wingedsheep.sdk.core.Format
 import com.wingedsheep.sdk.model.Deck
@@ -71,6 +72,7 @@ class ReplayStorageTest : ScenarioTestBase() {
         session.startGame()
         session.keepHand(p1)
         session.keepHand(p2)
+        session.passEmptyOpeningHands()
         repeat(30) {
             val state = session.getStateForTesting() ?: return@repeat
             if (state.gameOver) return@repeat

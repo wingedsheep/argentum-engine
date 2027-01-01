@@ -312,8 +312,7 @@ class MulliganHandler(
      * [com.wingedsheep.sdk.model.CardScript.openingHandReveal] payoff. Idempotent — sets `leylinePhaseStarted = true` so re-entry into the mulligan
      * completion path doesn't re-scan.
      *
-     * Returns the updated state. Callers should then call [tryStartNextLeylineDecision] to
-     * see whether a yes/no decision needs to be paused on.
+     * Returns the updated state. Callers should then call [askNextOpeningHandQuestion].
      */
     fun initiateLeylinePhase(state: GameState): GameState {
         val registry = cardRegistry ?: return state
@@ -358,26 +357,26 @@ class MulliganHandler(
     }
 
     /**
-     * Find the next leyline yes/no decision that needs to be asked, in turn order starting
-     * with the active player (CR 103.6: once mulligans are done, the starting player takes
-     * their opening-hand actions first, then each other player in turn order). Returns null
-     * if no decisions remain.
+     * Ask the next player about their opening hand (CR 103.6: once mulligans are done, the starting
+     * player takes their opening-hand actions first, then each other player in turn order), or
+     * return null when everyone still in the game has answered.
      *
-     * The returned pair is `(playerId, cardId)` — the player making the choice and the
-     * specific leyline card in their hand.
+     * Every player is asked exactly once, whatever they hold: a question that came only with a
+     * qualifying card, or once per card, would tell the table what is in a hidden hand. A player
+     * with nothing to use gets an empty selection, whose only answer is the empty one.
+     *
+     * A [LeylinePhaseContinuation] is parked beneath the question, so the walk goes on after the
+     * answer, and also when the player leaves the game instead of answering.
      */
-    fun getNextLeylineChoice(state: GameState): Pair<EntityId, EntityId>? {
-        val activePlayerId = state.activePlayerId
-        val ordered = if (activePlayerId != null && state.turnOrder.contains(activePlayerId)) {
-            val idx = state.turnOrder.indexOf(activePlayerId)
-            state.turnOrder.subList(idx, state.turnOrder.size) + state.turnOrder.subList(0, idx)
-        } else {
-            state.turnOrder
-        }
-        for (playerId in ordered) {
+    fun askNextOpeningHandQuestion(state: GameState): ExecutionResult? {
+        for (playerId in state.apnapOrder) {
             val mullState = getMulliganState(state, playerId)
-            val firstLeyline = mullState.pendingLeylineCardIds.firstOrNull() ?: continue
-            return playerId to firstLeyline
+            if (mullState.openingHandQuestionPerCard) {
+                val cardId = mullState.pendingLeylineCardIds.firstOrNull() ?: continue
+                createLeylineDecision(state.pushContinuation(LeylinePhaseContinuation), playerId, cardId)?.let { return it }
+            } else if (!mullState.openingHandAsked) {
+                return createOpeningHandDecision(state.pushContinuation(LeylinePhaseContinuation), playerId, mullState.pendingLeylineCardIds)
+            }
         }
         return null
     }
@@ -390,7 +389,7 @@ class MulliganHandler(
      * work completes. Three outcomes:
      *  - Mulligans/bottoming still pending → return the carried-through events; the next
      *    KeepHand / BottomCards action will resume the flow.
-     *  - A leyline yes/no is still needed → pause with that decision.
+     *  - A player has yet to answer for their opening hand → pause with that question.
      *  - Setup is done → call [TurnManager.advanceStep] to start turn 1.
      *
      * Centralising the logic here keeps the two handlers from drifting and gives the leyline
@@ -406,12 +405,8 @@ class MulliganHandler(
         }
 
         val stateWithLeylineScan = initiateLeylinePhase(state)
-        val nextLeyline = getNextLeylineChoice(stateWithLeylineScan)
-        if (nextLeyline != null) {
-            val (playerId, cardId) = nextLeyline
-            val result = createLeylineDecision(stateWithLeylineScan, playerId, cardId)
-                ?: return ExecutionResult.success(stateWithLeylineScan, events)
-            return ExecutionResult.propagatePause(result.state, events + result.events)
+        askNextOpeningHandQuestion(stateWithLeylineScan)?.let { asked ->
+            return ExecutionResult.propagatePause(asked.state, events + asked.events)
         }
 
         return beginFirstTurn(stateWithLeylineScan, events, turnManager)
@@ -478,19 +473,66 @@ class MulliganHandler(
         return ExecutionResult.success(advanceResult.newState, events + stepEvents + advanceResult.events)
     }
 
+    /** Ask [playerId] which of [cardIds], the cards in their opening hand with an action, to use. */
+    private fun createOpeningHandDecision(state: GameState, playerId: EntityId, cardIds: List<EntityId>): ExecutionResult {
+        val cards = cardIds.mapNotNull { id -> state.getEntity(id)?.get<CardComponent>()?.let { id to it } }
+        val reveals = cards.count { (_, card) -> isOpeningHandReveal(card) }
+        val single = cards.singleOrNull()?.second?.name
+        // Only the decider reads any of this. Everyone else sees that a selection is open.
+        val prompt = when {
+            cards.isEmpty() -> "Use a card from your opening hand?"
+            reveals == cards.size -> "Reveal ${single ?: "any of these cards"} from your opening hand?"
+            reveals == 0 -> "Begin the game with ${single ?: "any of these cards"} on the battlefield?"
+            else -> "Use any of these cards from your opening hand?"
+        }
+        return state.suspendForDecision(
+            question = { id -> SelectCardsDecision(
+                id = id,
+                playerId = playerId,
+                prompt = prompt,
+                // No source: naming a card would give away what the question is about.
+                context = DecisionContext(phase = DecisionPhase.CASTING),
+                options = cards.map { it.first },
+                minSelections = 0,
+                maxSelections = cards.size,
+                // A player takes their actions in any order they like (CR 103.6).
+                ordered = cards.size > 1,
+                declineLabel = when {
+                    cards.isEmpty() -> "No card to use"
+                    reveals == cards.size -> "Don't reveal"
+                    else -> "Keep in hand"
+                },
+                optionHints = cards.associate { (id, card) -> id to openingHandText(card) }.ifEmpty { null },
+            ) },
+            answer = OpeningHandDecisionContinuation(playerId)
+        )
+    }
+
+    // A card offers the reveal (CR 103.6b) only when it has no begin-on-battlefield action;
+    // no printed card carries both.
+    private fun isOpeningHandReveal(card: CardComponent): Boolean {
+        val script = cardRegistry?.getCard(card.cardDefinitionId)?.script ?: return false
+        return script.beginOnBattlefield == null && script.openingHandReveal != null
+    }
+
+    /** The card's own opening-hand line, which names any condition, counter or rider it adds. */
+    private fun openingHandText(card: CardComponent): String {
+        val lines = card.oracleText.lines().filter { it.isNotBlank() }
+        return lines.firstOrNull { "opening hand" in it } ?: lines.firstOrNull()
+            ?: "If this card is in your opening hand, you may begin the game with it on the battlefield."
+    }
+
     /**
-     * Suspend for a specific leyline card in a player's opening hand, retaining the operation
-     * that consumes the answer together with the question.
+     * Suspend for a specific leyline card in a player's opening hand: the question games asked once
+     * per card before [MulliganStateComponent.openingHandQuestionPerCard] was retired. Only replays
+     * recorded then still reach it.
      *
      * Returns null when the card no longer has a [CardComponent] (defensive — shouldn't happen).
      */
-    fun createLeylineDecision(state: GameState, playerId: EntityId, leylineCardId: EntityId): ExecutionResult? {
+    private fun createLeylineDecision(state: GameState, playerId: EntityId, leylineCardId: EntityId): ExecutionResult? {
         val card = state.getEntity(leylineCardId)?.get<CardComponent>() ?: return null
         val cardName = card.name
-        val script = cardRegistry?.getCard(card.cardDefinitionId)?.script
-        // A card offers the reveal (CR 103.6b) only when it has no begin-on-battlefield action;
-        // no printed card carries both.
-        val isReveal = script != null && script.beginOnBattlefield == null && script.openingHandReveal != null
+        val isReveal = isOpeningHandReveal(card)
         val question = { decisionId: String -> YesNoDecision(
             id = decisionId,
             playerId = playerId,
@@ -505,9 +547,7 @@ class MulliganHandler(
             ),
             yesText = if (isReveal) "Reveal" else "Yes",
             noText = if (isReveal) "Don't reveal" else "No",
-            // The card's own opening-hand line, which names any condition, counter or rider it adds.
-            hint = card.oracleText.lineSequence().firstOrNull()?.takeIf { it.isNotBlank() }
-                ?: "If this card is in your opening hand, you may begin the game with it on the battlefield."
+            hint = openingHandText(card)
         ) }
         val continuation = LeylineDecisionContinuation(
             playerId = playerId,

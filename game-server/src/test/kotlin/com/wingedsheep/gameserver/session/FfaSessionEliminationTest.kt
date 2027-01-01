@@ -25,6 +25,7 @@ class FfaSessionEliminationTest : ScenarioTestBase() {
         }
         session.startGame()
         ids.forEach { session.keepHand(it) }
+        session.passEmptyOpeningHands()
         return session to ids
     }
 

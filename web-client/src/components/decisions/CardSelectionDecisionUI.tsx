@@ -4,6 +4,7 @@ import type { EntityId, SelectCardsDecision } from '@/types'
 import { calculateFittingCardWidth, type ResponsiveSizes } from '@/hooks/useResponsive.ts'
 import { getCardImageUrl } from '@/utils/cardImages.ts'
 import { DecisionCard, DecisionCardPreview } from './DecisionComponents'
+import { AbilityText } from '../ui/ManaSymbols'
 import { CardPoolBrowser, LARGE_POOL_THRESHOLD, type PoolCard } from './CardPoolBrowser'
 import styles from './DecisionUI.module.css'
 
@@ -406,6 +407,10 @@ export function CardSelectionDecision({
         }
       </p>
 
+      {decision.ordered && decision.options.length > 1 && (
+        <p className={styles.hint}>Your picks are used in the order you choose them.</p>
+      )}
+
       {conditionalMinimums.map((minimum) => (
         <div key={`${minimum.requiredSelections}-${minimum.minimumSelections}-${minimum.requiredMatches}`} className={styles.hint}>
           {minimum.description ?? `You may select ${minimum.minimumSelections} if it matches the requirement.`}
@@ -548,7 +553,8 @@ export function CardSelectionDecision({
           const cardName = cardInfoFromDecision?.name || cardFromState?.name || 'Unknown Card'
           const imageUri = cardInfoFromDecision?.imageUri || cardFromState?.imageUri
           const disabled = isCardDisabled(cardId)
-          return (
+          const hint = decision.optionHints?.[cardId]
+          const card = (
             <DecisionCard
               key={cardId}
               cardId={cardId}
@@ -560,7 +566,17 @@ export function CardSelectionDecision({
               onMouseEnter={() => setHoveredCardId(cardId)}
               onMouseLeave={() => setHoveredCardId(null)}
               nonSelectable={disabled}
+              pickNumber={decision.ordered && selectedCards.length > 1 ? selectedCards.indexOf(cardId) + 1 : undefined}
             />
+          )
+          if (!hint) return card
+          return (
+            <div key={cardId} className={styles.hintedCard}>
+              {card}
+              <p className={styles.optionHint}>
+                <AbilityText text={hint} size={12} />
+              </p>
+            </div>
           )
         })}
         {nonSelectableOptions.map((cardId) => {

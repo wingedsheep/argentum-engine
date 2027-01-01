@@ -405,7 +405,15 @@ data class SelectCardsDecision(
      * [ChooseTargetsDecision]'s `selectionGroups` shape, for a card selection. The client keeps a
      * pick inside one group; the server rejects a selection that isn't.
      */
-    val selectionGroups: List<List<EntityId>>? = null
+    val selectionGroups: List<List<EntityId>>? = null,
+    /**
+     * What picking each option does, when that differs by card: the opening-hand question shows the
+     * line of each card it offers ("you may begin the game with it on the battlefield with a luck
+     * counter on it"). null, the default, when [prompt] and the labels already say it for all.
+     */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val optionHints: Map<EntityId, String>? = null,
 ) : PendingDecision {
     /**
      * This decision with [options] narrowed to its first group that can supply [minSelections],

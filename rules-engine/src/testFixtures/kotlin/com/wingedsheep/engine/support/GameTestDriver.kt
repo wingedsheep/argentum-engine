@@ -1444,6 +1444,30 @@ class GameTestDriver {
     }
 
     /**
+     * Answer [playerId]'s opening-hand question (CR 103.6) with every card it offers, or with none,
+     * then pass over the players after them who have no card to use.
+     */
+    fun answerOpeningHand(playerId: EntityId, use: Boolean): ExecutionResult {
+        val decision = pendingDecision as? SelectCardsDecision
+            ?: throw IllegalStateException("No opening-hand question pending, have $pendingDecision")
+        return submitCardSelection(playerId, if (use) decision.options else emptyList()).also {
+            if (it.error == null) passEmptyOpeningHands()
+        }
+    }
+
+    /**
+     * Answer the opening-hand questions of players with no card to use, up to the first who has one.
+     * Every player is asked, so that the question says nothing about a hidden hand.
+     */
+    fun passEmptyOpeningHands() {
+        while ((state.continuationStack.lastOrNull() as? Suspension)?.answer is OpeningHandDecisionContinuation) {
+            val decision = pendingDecision as SelectCardsDecision
+            if (decision.options.isNotEmpty()) return
+            submitCardSelection(decision.playerId, emptyList()).error?.let { error("Empty opening hand refused: $it") }
+        }
+    }
+
+    /**
      * Submit a decision response.
      */
     fun submitDecision(playerId: EntityId, response: DecisionResponse): ExecutionResult {

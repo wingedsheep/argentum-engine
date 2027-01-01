@@ -785,6 +785,33 @@
   }
 }
 
+/* A card with its own line of text beneath it, when what a pick does differs by card. */
+.hintedCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  width: 190px;
+}
+
+.optionHint {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+@media (max-width: 639px) {
+  .hintedCard {
+    width: 130px;
+  }
+
+  .optionHint {
+    font-size: 11px;
+  }
+}
+
 .cardRibbon {
   display: flex;
   justify-content: center;
