@@ -11,6 +11,8 @@ import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import org.springframework.http.HttpHeaders
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter
+import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
 import java.util.zip.GZIPInputStream
 
@@ -63,6 +65,13 @@ class CardsControllerTest : FunSpec({
 
         val json = GZIPInputStream((compressed.body as ByteArray).inputStream()).use { JsonMapper().readTree(it) }
         json.values().map { it["name"].asString() } shouldBe controller.getCards().map { it.name }
+    }
+
+    test("the catalog leaves out the search engine's own working fields") {
+        val json = JacksonJsonHttpMessageConverter().mapper.valueToTree<JsonNode>(controller.getCards().first())
+        json.has("name") shouldBe true
+        json.has("view") shouldBe false
+        json.has("printedNames") shouldBe false
     }
 
     test("a different catalog gets a different tag") {
