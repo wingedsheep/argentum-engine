@@ -110,6 +110,40 @@ sealed interface ServerMessage {
     data class GameStarted(val players: List<PlayerSeatInfo>) : ServerMessage
 
     /**
+     * A game this player is seated in started, but none of their tabs is showing it — the tab it
+     * would have opened in is busy with another game. Sent to every open tab, so any of them can
+     * open it with [ClientMessage.ViewGame]. The seat concedes if nothing does within
+     * [secondsRemaining].
+     */
+    @Serializable
+    @SerialName("gameReady")
+    data class GameReady(
+        val gameSessionId: String,
+        val opponentNames: List<String>,
+        /** The lobby the game belongs to, when it has one. */
+        val lobbyId: String? = null,
+        val secondsRemaining: Int,
+    ) : ServerMessage
+
+    /**
+     * Answers [ClientMessage.ViewGame]: this tab is now showing [gameSessionId], with its seat
+     * roster from the recipient's perspective. The game's current state follows.
+     */
+    @Serializable
+    @SerialName("gameOpened")
+    data class GameOpened(val gameSessionId: String, val players: List<PlayerSeatInfo>) : ServerMessage
+
+    /** The player opened [gameSessionId] in another tab; this one no longer receives it. */
+    @Serializable
+    @SerialName("gameOpenedElsewhere")
+    data class GameOpenedElsewhere(val gameSessionId: String) : ServerMessage
+
+    /** The game a tab asked for is over, doesn't exist, or has no seat for this player. */
+    @Serializable
+    @SerialName("gameUnavailable")
+    data class GameUnavailable(val gameSessionId: String) : ServerMessage
+
+    /**
      * Game was cancelled before it started (by the creator).
      */
     @Serializable
@@ -265,8 +299,8 @@ sealed interface ServerMessage {
     ) : ServerMessage
 
     /**
-     * Opponent has disconnected from the game. A countdown timer is running
-     * and they will auto-concede if they don't reconnect in time.
+     * Opponent has the game open in no tab: they disconnected, closed it, or haven't opened it yet.
+     * A countdown timer is running and they will auto-concede if they don't open it in time.
      */
     @Serializable
     @SerialName("opponentDisconnected")
@@ -1580,8 +1614,8 @@ sealed interface ServerMessage {
     data object Pong : ServerMessage
 
     /**
-     * Sent to a socket whose identity just authenticated from a *different* socket
-     * (the same player opened the game in another tab or device). The receiving
+     * Sent to a socket another one of the same player took over from: a second home tab was
+     * opened, or the same tab reconnected. Tabs showing a game are left alone. The receiving
      * client must stop auto-reconnecting — winning the session back is an explicit
      * user action — and the server closes this socket right after sending.
      */

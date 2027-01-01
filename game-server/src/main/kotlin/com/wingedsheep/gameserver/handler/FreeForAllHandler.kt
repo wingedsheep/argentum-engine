@@ -150,7 +150,7 @@ class FreeForAllHandler(
             val poolPrintings = playerState.cardPool + landArt.values
             val deck = DeckPrintings.apply(BoosterGenerator.withCardArt(unpinnedDeck, poolPrintings), pins)
 
-            val playerSession = identity.toPlayerSession()
+            val playerSession = gamePlayHandler.seats.sessionForNewGame(identity)
             gameSession.addPlayer(
                 playerSession, deck, commanderCardNames = commanders, commanderPrintings = pins,
                 sideboard = DeckPrintings.apply(
@@ -187,18 +187,17 @@ class FreeForAllHandler(
         for (playerState in playerStates) {
             val identity = playerState.identity
             ctx.cleanUpSpectatingState(identity)
-            identity.currentGameSessionId = gameSession.sessionId
-            val ws = identity.webSocketSession
-            if (ws != null) {
-                ctx.sessionRegistry.getPlayerSession(ws.id)?.currentGameSessionId = gameSession.sessionId
-                if (ws.isOpen) {
-                    ctx.sender.send(ws, ServerMessage.FreeForAllGameStarting(
-                        lobbyId = lobby.lobbyId,
-                        gameSessionId = gameSession.sessionId,
-                        gameNumber = gameNumber,
-                        players = gameSession.seatInfos(identity.playerId),
-                    ))
-                }
+            identity.joinGame(gameSession.sessionId)
+            // A seat whose tab is busy with another game isn't connected here; startGame points
+            // that player at the game instead.
+            val seat = gameSession.getPlayerSession(identity.playerId)
+            if (seat?.isConnected == true) {
+                ctx.sender.send(seat.webSocketSession, ServerMessage.FreeForAllGameStarting(
+                    lobbyId = lobby.lobbyId,
+                    gameSessionId = gameSession.sessionId,
+                    gameNumber = gameNumber,
+                    players = gameSession.seatInfos(identity.playerId),
+                ))
             }
         }
         for ((_, spectatorIdentity) in lobby.spectators) {
@@ -375,34 +374,17 @@ class FreeForAllHandler(
         val gameSession = gameSessionId?.let { gameRepository.findById(it) }
 
         if (gameSession != null && gameSession.isStarted && !gameSession.isGameOver() &&
-            gameSession.getPlayerSession(identity.playerId) != null && playerSession != null
+            gameSession.getPlayerSession(identity.playerId) != null && playerSession != null &&
+            !gamePlayHandler.seats.isOpenInAnotherTab(gameSession, identity, session)
         ) {
-            identity.currentGameSessionId = gameSessionId
-            playerSession.currentGameSessionId = gameSessionId
             ctx.sender.send(session, ServerMessage.FreeForAllGameStarting(
                 lobbyId = lobby.lobbyId,
                 gameSessionId = gameSessionId,
                 gameNumber = lobby.ffaGamesPlayed + 1,
                 players = gameSession.seatInfos(identity.playerId),
             ))
-            // Reseat in one step rather than remove-then-add: a pod's games run long enough that
-            // mid-game reconnects are routine, and each one must not cost the seat its decklist.
-            gameSession.associatePlayer(playerSession)
-            when {
-                gameSession.isAwaitingBottomCards(identity.playerId) -> {
-                    gameSession.getChooseBottomCardsMessage(identity.playerId)?.let { ctx.sender.send(session, it) }
-                }
-                gameSession.isMulliganPhase && !gameSession.hasMulliganComplete(identity.playerId) -> {
-                    ctx.sender.send(session, gameSession.getMulliganDecision(identity.playerId))
-                }
-                gameSession.isMulliganPhase -> {
-                    ctx.sender.send(session, ServerMessage.WaitingForOpponentMulligan)
-                }
-                else -> {
-                    gameSession.clearLastSentState(identity.playerId)
-                    gamePlayHandler.broadcastStateUpdate(gameSession, emptyList())
-                }
-            }
+            gamePlayHandler.seats.open(session, identity, playerSession, gameSession)
+            gamePlayHandler.seats.resume(session, identity, gameSession)
             return
         }
 

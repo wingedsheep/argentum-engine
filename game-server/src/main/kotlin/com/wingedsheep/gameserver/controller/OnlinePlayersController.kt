@@ -17,7 +17,7 @@ class OnlinePlayersController(
     @GetMapping("/online")
     fun online(): ResponseEntity<OnlinePlayersDTO> {
         val count = sessionRegistry.getAllIdentities()
-            .count { !it.isAi && it.webSocketSession?.isOpen == true }
+            .count { !it.isAi && it.isConnected }
         return ResponseEntity.ok(OnlinePlayersDTO(count))
     }
 }

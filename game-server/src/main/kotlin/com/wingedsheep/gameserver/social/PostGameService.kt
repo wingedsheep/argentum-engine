@@ -9,7 +9,6 @@ import com.wingedsheep.gameserver.protocol.ClientMessage
 import com.wingedsheep.gameserver.protocol.ErrorCode
 import com.wingedsheep.gameserver.protocol.ServerMessage
 import com.wingedsheep.gameserver.protocol.ServerMessage.FriendshipState
-import com.wingedsheep.gameserver.repository.GameRepository
 import com.wingedsheep.gameserver.repository.LobbyRepository
 import com.wingedsheep.gameserver.session.GameSession
 import com.wingedsheep.gameserver.session.PlayerIdentity
@@ -48,7 +47,6 @@ class PostGameService(
     private val quickGameLobbyHandler: QuickGameLobbyHandler,
     private val quickGameLobbies: QuickGameLobbyRepository,
     private val tournamentLobbies: LobbyRepository,
-    private val gameRepository: GameRepository,
     private val blocks: BlockService,
     private val friendsProvider: ObjectProvider<FriendsService>,
 ) {
@@ -64,6 +62,8 @@ class PostGameService(
         val left: MutableSet<EntityId> = ConcurrentHashMap.newKeySet()
         @Volatile var starting: Boolean = false
         val notices = ConcurrentHashMap<EntityId, String>()
+        /** The tab each seat asked for the rematch from, which is where it should open. */
+        val tabs = ConcurrentHashMap<EntityId, WebSocketSession>()
 
         fun seat(playerId: EntityId): Seat? = seats.firstOrNull { it.playerId == playerId }
         fun opponentOf(playerId: EntityId): Seat = seats.first { it.playerId != playerId }
@@ -80,8 +80,7 @@ class PostGameService(
         if (players.size != 2 || players.any { it.webSocketSession is AiWebSocketSession }) return
         if (players.any { it.playerId in gameSession.departedForMatch }) return
         val seats = players.map { player ->
-            val identity = sessionRegistry.getIdentityByWsId(player.webSocketSession.id)
-                ?: sessionRegistry.getAllIdentities().firstOrNull { it.playerId == player.playerId }
+            val identity = sessionRegistry.getIdentityByPlayerId(player.playerId)
             Seat(player.playerId, player.playerName, identity?.userId)
         }
         // One account seated twice (two tabs) has nobody to befriend or rematch.
@@ -112,7 +111,7 @@ class PostGameService(
         // Both seats can click Rematch in the same instant; only one of them may start the game.
         synchronized(postGame) {
             when (message) {
-                is ClientMessage.PostGameRematch -> rematch(postGame, me, them, message.want)
+                is ClientMessage.PostGameRematch -> rematch(session, postGame, me, them, message.want)
                 is ClientMessage.PostGameAddFriend -> addFriend(postGame, me, them)
                 is ClientMessage.PostGameBlock -> block(postGame, me, them, message.block)
                 is ClientMessage.PostGameLeave -> leave(postGame, me)
@@ -121,12 +120,13 @@ class PostGameService(
         }
     }
 
-    private fun rematch(postGame: PostGame, me: Seat, them: Seat, want: Boolean) {
+    private fun rematch(session: WebSocketSession, postGame: PostGame, me: Seat, them: Seat, want: Boolean) {
         if (postGame.recipe == null || postGame.starting) return
         if (want && (them.playerId in postGame.left || blocks.blockedEitherWay(me.party, them.party))) {
             sendTo(me.playerId, stateFor(postGame, me))
             return
         }
+        postGame.tabs[me.playerId] = session
         if (want) postGame.wantsRematch += me.playerId else postGame.wantsRematch -= me.playerId
         if (postGame.wantsRematch.size < 2) {
             broadcast(postGame)
@@ -135,7 +135,7 @@ class PostGameService(
         postGame.starting = true
         broadcast(postGame)
         val busy = postGame.seats.firstOrNull { seat -> identityOf(seat.playerId)?.let(::isBusyElsewhere) ?: true }
-        val started = busy == null && runCatching { quickGameLobbyHandler.startRematch(postGame.recipe) }
+        val started = busy == null && runCatching { quickGameLobbyHandler.startRematch(postGame.recipe, postGame.tabs) }
             .onFailure { logger.error("Rematch for game ${postGame.gameId} failed to start", it) }
             .getOrDefault(false)
         if (started) {
@@ -155,7 +155,7 @@ class PostGameService(
     /**
      * Replay a finished vs-AI game with the same settings and the same two decks. Only the game's
      * own player may, once: the recipe is taken here, and the new game records its own, so Play
-     * Again chains. A replay that can't start (already in a lobby or a live game) puts it back.
+     * Again chains. A replay that can't start (already in a lobby) puts it back.
      */
     private fun playAgainVsAi(session: WebSocketSession, identity: PlayerIdentity, gameId: String) {
         val recipe = recipes.peek(gameId)
@@ -164,12 +164,12 @@ class PostGameService(
             return
         }
         if (isBusyElsewhere(identity)) {
-            sender.sendError(session, ErrorCode.INVALID_ACTION, "You are already in another game")
+            sender.sendError(session, ErrorCode.INVALID_ACTION, "Leave your current lobby first")
             return
         }
         // Two clicks in the same instant: only the one that takes the recipe starts a game.
         val taken = recipes.take(gameId) ?: return
-        val started = runCatching { quickGameLobbyHandler.startRematch(taken) }
+        val started = runCatching { quickGameLobbyHandler.startRematch(taken, mapOf(identity.playerId to session)) }
             .onFailure { logger.error("Play again for vs-AI game $gameId failed to start", it) }
             .getOrDefault(false)
         if (started) {
@@ -250,18 +250,17 @@ class PostGameService(
     }
 
     private fun identityOf(playerId: EntityId): PlayerIdentity? =
-        sessionRegistry.getAllIdentities().firstOrNull { it.playerId == playerId }
+        sessionRegistry.getIdentityByPlayerId(playerId)
 
-    /** Disconnected, or already in a lobby or an unfinished game. */
+    /** Disconnected, or already in a lobby. Another game in another tab is no obstacle. */
     private fun isBusyElsewhere(identity: PlayerIdentity): Boolean =
         !identity.isConnected ||
             identity.currentQuickGameLobbyId?.let { quickGameLobbies.findById(it) } != null ||
-            identity.currentLobbyId?.let { tournamentLobbies.findLobbyById(it) } != null ||
-            identity.currentGameSessionId?.let { gameRepository.findById(it) }?.isGameOver() == false
+            identity.currentLobbyId?.let { tournamentLobbies.findLobbyById(it) } != null
 
     private fun sendTo(playerId: EntityId, message: ServerMessage) {
-        val ws = identityOf(playerId)?.webSocketSession
-        if (ws != null && ws.isOpen) sender.send(ws, message)
+        // The result screen may be in any tab; the message names its game.
+        identityOf(playerId)?.openSockets()?.forEach { sender.send(it, message) }
     }
 
     @Scheduled(fixedDelay = SWEEP_MS, initialDelay = SWEEP_MS)

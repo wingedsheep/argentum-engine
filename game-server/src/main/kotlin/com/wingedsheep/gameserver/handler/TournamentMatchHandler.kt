@@ -348,8 +348,6 @@ class TournamentMatchHandler(
             .toSet()
 
         lobby.players.forEach { (playerId, playerState) ->
-            playerState.identity.currentGameSessionId = null
-
             val ws = playerState.identity.webSocketSession
             if (ws != null && ws.isOpen) {
                 val nextMatch = tournament.getNextMatchForPlayer(playerId)
@@ -816,8 +814,8 @@ class TournamentMatchHandler(
             player1State.matchDraftSelections = null
             player2State.matchDraftSelections = null
         }
-        val ps1 = player1State.identity.toPlayerSession()
-        val ps2 = player2State.identity.toPlayerSession()
+        val ps1 = gamePlayHandler.seats.sessionForNewGame(player1State.identity)
+        val ps2 = gamePlayHandler.seats.sessionForNewGame(player2State.identity)
 
         gameSession.addPlayer(
             ps1, deck1, commanderCardNames = commanders1, commanderPrintings = pins1,
@@ -862,20 +860,13 @@ class TournamentMatchHandler(
         ctx.cleanUpSpectatingState(player1State.identity)
         ctx.cleanUpSpectatingState(player2State.identity)
 
-        player1State.identity.currentGameSessionId = gameSession.sessionId
-        player2State.identity.currentGameSessionId = gameSession.sessionId
+        player1State.identity.joinGame(gameSession.sessionId)
+        player2State.identity.joinGame(gameSession.sessionId)
 
-        val ws1 = player1State.identity.webSocketSession
-        val ws2 = player2State.identity.webSocketSession
-        if (ws1 != null) {
-            ctx.sessionRegistry.getPlayerSession(ws1.id)?.currentGameSessionId = gameSession.sessionId
-        }
-        if (ws2 != null) {
-            ctx.sessionRegistry.getPlayerSession(ws2.id)?.currentGameSessionId = gameSession.sessionId
-        }
-
-        if (ws1 != null && ws1.isOpen) {
-            ctx.sender.send(ws1, ServerMessage.TournamentMatchStarting(
+        // A seat whose tab is busy with another game isn't connected here; startGame points that
+        // player at the match instead.
+        if (ps1.isConnected) {
+            ctx.sender.send(ps1.webSocketSession, ServerMessage.TournamentMatchStarting(
                 lobbyId = lobby.lobbyId,
                 round = round.roundNumber,
                 gameSessionId = gameSession.sessionId,
@@ -886,8 +877,8 @@ class TournamentMatchHandler(
                 opponentGameWins = match.player2GameWins,
             ))
         }
-        if (ws2 != null && ws2.isOpen) {
-            ctx.sender.send(ws2, ServerMessage.TournamentMatchStarting(
+        if (ps2.isConnected) {
+            ctx.sender.send(ps2.webSocketSession, ServerMessage.TournamentMatchStarting(
                 lobbyId = lobby.lobbyId,
                 round = round.roundNumber,
                 gameSessionId = gameSession.sessionId,

@@ -592,7 +592,10 @@ class QuickGameLobbyHandler(
      * hands [startGame] the decks the first game dealt, so a random pool or a generated AI deck is
      * replayed rather than re-rolled.
      */
-    fun startRematch(recipe: com.wingedsheep.gameserver.social.RematchRecipe): Boolean {
+    fun startRematch(
+        recipe: com.wingedsheep.gameserver.social.RematchRecipe,
+        tabs: Map<com.wingedsheep.sdk.model.EntityId, WebSocketSession> = emptyMap(),
+    ): Boolean {
         if (recipe.seats.any { lobbyRepository.findContainingPlayer(it.playerId) != null }) return false
         if (recipe.vsAi && !aiGameManager.isEnabled) return false
         val lobby = QuickGameLobby(vsAi = recipe.vsAi, setCode = recipe.setCode, momirBasic = recipe.momirBasic)
@@ -619,7 +622,7 @@ class QuickGameLobbyHandler(
         return lobbyRepository.withLock(lobby.lobbyId) { current ->
             if (current == null || current.started) return@withLock false
             current.started = true
-            startGame(current, recipe.decks, recipe.aiDeck)
+            startGame(current, recipe.decks, recipe.aiDeck, tabs)
         }
     }
 
@@ -897,11 +900,15 @@ class QuickGameLobbyHandler(
      *
      * [pinnedDecks] / [pinnedAiDeck] are a vs-AI Play Again's decks as the first game dealt them:
      * a seat (or the AI) found there plays that deck instead of resolving its submission again.
+     *
+     * [tabs] is the tab each player asked from, where the game should open; without one it opens in
+     * their home tab.
      */
     private fun startGame(
         lobby: QuickGameLobby,
         pinnedDecks: Map<com.wingedsheep.sdk.model.EntityId, GeneratedDeck> = emptyMap(),
         pinnedAiDeck: GeneratedDeck? = null,
+        tabs: Map<com.wingedsheep.sdk.model.EntityId, WebSocketSession> = emptyMap(),
     ): Boolean {
         // The one Rules × Table conflict, read from the single statement of it.
         lobby.rulesTableConflict?.let { conflict ->
@@ -1050,19 +1057,14 @@ class QuickGameLobbyHandler(
 
         for (lobbyPlayer in humanPlayers) {
             val humanDeck = humanDecks.getValue(lobbyPlayer.playerId)
-            val playerSession = sessionRegistry
-                .getAllIdentities()
-                .firstOrNull { it.playerId == lobbyPlayer.playerId }
-                ?.let { identity ->
-                    val ws = identity.webSocketSession ?: return@let null
-                    sessionRegistry.getPlayerSession(ws.id)
-                }
-            if (playerSession == null) {
+            val identity = sessionRegistry.getIdentityByPlayerId(lobbyPlayer.playerId)?.takeIf { it.isConnected }
+            if (identity == null) {
                 logger.error("Lobby ${lobby.lobbyId}: lost session for ${lobbyPlayer.playerName} on game start")
                 broadcastClosed(lobby, "A player disconnected before the game started")
                 lobbyRepository.remove(lobby.lobbyId)
                 return false
             }
+            val playerSession = gamePlayHandler.seats.sessionForNewGame(identity, tabs[identity.playerId])
             // Pass the commanders only under Commander rules, and strip one copy of each out of the
             // wire deck list so the engine sees `cards` (= library) excluding them, matching the
             // `Deck.cards` convention. Any other game has no command zone: a saved deck's commanders
@@ -1089,11 +1091,8 @@ class QuickGameLobbyHandler(
                 supplementary = if (lobby.momirBasic) SupplementaryDecks() else lobbyPlayer.supplementary,
             )
             // Persistence info so a mid-game reconnect can find the player by token.
-            val token = sessionRegistry.getTokenByWsId(playerSession.webSocketSession.id)
-            if (token != null) {
-                gameSession.setPlayerPersistenceInfo(playerSession.playerId, playerSession.playerName, token)
-                sessionRegistry.getIdentityByToken(token)?.currentGameSessionId = gameSession.sessionId
-            }
+            gameSession.setPlayerPersistenceInfo(playerSession.playerId, playerSession.playerName, identity.token)
+            identity.joinGame(gameSession.sessionId)
         }
 
         gameRepository.save(gameSession)
@@ -1123,11 +1122,8 @@ class QuickGameLobbyHandler(
 
         // Tell players the game has been created (so the client can switch overlays) before mulligan kicks in.
         for (lobbyPlayer in humanPlayers) {
-            val ws = sessionRegistry
-                .getAllIdentities()
-                .firstOrNull { it.playerId == lobbyPlayer.playerId }
-                ?.webSocketSession ?: continue
-            sender.send(ws, ServerMessage.GameCreated(gameSession.sessionId))
+            val seat = gameSession.getPlayerSession(lobbyPlayer.playerId)?.takeIf { it.isConnected } ?: continue
+            sender.send(seat.webSocketSession, ServerMessage.GameCreated(gameSession.sessionId))
         }
 
         gamePlayHandler.startGame(gameSession)

@@ -47,15 +47,16 @@ class ServerRestartNotice(
         var notified = 0
         sessionRegistry.forEachIdentity { _, identity ->
             if (identity.isAi) return@forEachIdentity
-            val ws = identity.webSocketSession ?: return@forEachIdentity
-            if (!ws.isOpen) return@forEachIdentity
-            sender.send(ws, message)
-            try {
-                ws.close(CloseStatus.SERVICE_RESTARTED)
-            } catch (e: Exception) {
-                logger.debug("Closing ${ws.id} on shutdown failed", e)
+            val sockets = identity.openSockets()
+            for (ws in sockets) {
+                sender.send(ws, message)
+                try {
+                    ws.close(CloseStatus.SERVICE_RESTARTED)
+                } catch (e: Exception) {
+                    logger.debug("Closing ${ws.id} on shutdown failed", e)
+                }
             }
-            notified++
+            if (sockets.isNotEmpty()) notified++
         }
         logger.info("Server shutting down — told $notified connected player(s) to expect a restart")
     }

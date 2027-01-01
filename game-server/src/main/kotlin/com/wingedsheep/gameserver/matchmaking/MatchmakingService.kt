@@ -136,8 +136,7 @@ class MatchmakingService(
         val quickLobby = identity.currentQuickGameLobbyId?.let { quickGameLobbies.findById(it) }
         if (quickLobby != null && !quickLobby.vsAi) return true
         if (identity.currentLobbyId?.let { tournamentLobbies.findLobbyById(it) } != null) return true
-        val game = identity.currentGameSessionId?.let { gameRepository.findById(it) } ?: return false
-        return !game.isGameOver() && !isPractice(game)
+        return gamePlayHandler.seats.liveGames(identity).any { !isPractice(it) }
     }
 
     /** A game outside any lobby with exactly one human seat: you against the AI. */
@@ -145,11 +144,11 @@ class MatchmakingService(
         gameRepository.getLobbyForGame(game.sessionId) == null &&
             game.getPlayers().count { it.webSocketSession !is AiWebSocketSession } == 1
 
-    /** Close [identity]'s AI lobby or concede their AI game, quietly, so the matched lobby can open. */
+    /** Close [identity]'s AI lobby and concede their AI games, quietly, so the matched lobby can open. */
     private fun releaseFromPractice(identity: PlayerIdentity) {
         quickGameLobbyHandler.dissolvePracticeLobby(identity.playerId)
-        val game = identity.currentGameSessionId?.let { gameRepository.findById(it) } ?: return
-        if (!game.isGameOver() && isPractice(game)) gamePlayHandler.leavePracticeGame(game, identity.playerId)
+        gamePlayHandler.seats.liveGames(identity).filter(::isPractice)
+            .forEach { gamePlayHandler.leavePracticeGame(it, identity.playerId) }
     }
 
     private fun dispatch(events: List<MatchmakingEvent>) {
@@ -229,8 +228,8 @@ class MatchmakingService(
     }
 
     private fun sendTo(playerId: EntityId, message: ServerMessage) {
-        val ws = sessionRegistry.getAllIdentities().firstOrNull { it.playerId == playerId }?.webSocketSession
-        if (ws != null && ws.isOpen) sender.send(ws, message)
+        // Every tab: the search shows on all of them, and a match can be accepted from any.
+        sessionRegistry.getIdentityByPlayerId(playerId)?.openSockets()?.forEach { sender.send(it, message) }
     }
 
     private fun broadcastCountsIfChanged() {
@@ -243,8 +242,7 @@ class MatchmakingService(
         val message = ServerMessage.MatchmakingQueues(toCounts(counts))
         sessionRegistry.getAllIdentities().forEach { identity ->
             if (identity.isAi) return@forEach
-            val ws = identity.webSocketSession
-            if (ws != null && ws.isOpen) sender.send(ws, message)
+            identity.openSockets().forEach { sender.send(it, message) }
         }
     }
 

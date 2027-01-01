@@ -27,7 +27,7 @@ class SessionRecoveryServiceTest : FunSpec({
     fun identity(token: String, playerId: EntityId, lobbyId: String? = null, gameId: String? = null) =
         PlayerIdentity(token = token, playerId = playerId, playerName = "Alice").also {
             it.currentLobbyId = lobbyId
-            it.currentGameSessionId = gameId
+            gameId?.let(it::joinGame)
         }
 
     fun lobbyWith(vararg seats: PlayerIdentity): TournamentLobby {

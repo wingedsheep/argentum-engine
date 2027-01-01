@@ -57,6 +57,8 @@ class GamePlayHandler(
     private val rankedResultSink: com.wingedsheep.gameserver.ranking.RankedResultSink,
     private val deckProfiler: com.wingedsheep.gameserver.stats.DeckProfiler,
     private val anteSpoilsSink: com.wingedsheep.gameserver.stats.AnteSpoilsSink,
+    /** Which tab shows which game; the lobby handlers that start games seat players through it. */
+    val seats: SeatConnections,
 ) {
     private val logger = LoggerFactory.getLogger(GamePlayHandler::class.java)
 
@@ -193,6 +195,7 @@ class GamePlayHandler(
             return
         }
         val printings = if (randomDeck != null) emptyMap() else DeckPrintings.resolve(printingRegistry, message.cardEntries)
+        sessionRegistry.getIdentityByWsId(session.id)?.let { seats.leaveSeats(session, it) }
         gameSession.addPlayer(
             playerSession, DeckPrintings.apply(deckList, printings),
             sideboard = DeckPrintings.apply(sideboard, printings), companion = companion,
@@ -203,7 +206,7 @@ class GamePlayHandler(
         val token = sessionRegistry.getTokenByWsId(session.id)
         if (token != null) {
             gameSession.setPlayerPersistenceInfo(playerSession.playerId, playerSession.playerName, token)
-            sessionRegistry.getIdentityByToken(token)?.currentGameSessionId = gameSession.sessionId
+            sessionRegistry.getIdentityByToken(token)?.joinGame(gameSession.sessionId)
         }
 
         gameRepository.save(gameSession)
@@ -278,11 +281,7 @@ class GamePlayHandler(
         }
 
         // Clear player's current game session
-        playerSession.currentGameSessionId = null
-        val token = sessionRegistry.getTokenByWsId(session.id)
-        if (token != null) {
-            sessionRegistry.getIdentityByToken(token)?.currentGameSessionId = null
-        }
+        seats.release(gameSession, playerSession.playerId)
 
         // Remove the game
         gameRepository.remove(gameSessionId)
@@ -352,6 +351,7 @@ class GamePlayHandler(
             return
         }
         val printings = if (randomDeck != null) emptyMap() else DeckPrintings.resolve(printingRegistry, message.cardEntries)
+        sessionRegistry.getIdentityByWsId(session.id)?.let { seats.leaveSeats(session, it) }
         gameSession.addPlayer(
             playerSession, DeckPrintings.apply(deckList, printings),
             sideboard = DeckPrintings.apply(sideboard, printings), companion = companion,
@@ -362,7 +362,7 @@ class GamePlayHandler(
         val token = sessionRegistry.getTokenByWsId(session.id)
         if (token != null) {
             gameSession.setPlayerPersistenceInfo(playerSession.playerId, playerSession.playerName, token)
-            sessionRegistry.getIdentityByToken(token)?.currentGameSessionId = gameSession.sessionId
+            sessionRegistry.getIdentityByToken(token)?.joinGame(gameSession.sessionId)
         }
 
         if (waitingGameSession?.sessionId == gameSession.sessionId) {
@@ -386,9 +386,11 @@ class GamePlayHandler(
         // Send each seat the full roster from its own perspective, then its mulligan decision.
         // 2-player is the degenerate case (one opponent in the roster).
         for (player in gameSession.getPlayers()) {
+            if (!player.isConnected) continue
             sender.send(player.webSocketSession, ServerMessage.GameStarted(gameSession.seatInfos(player.playerId)))
             sendMulliganDecision(gameSession, player)
         }
+        seats.onGameStarted(gameSession)
     }
 
     private fun sendMulliganDecision(gameSession: GameSession, playerSession: PlayerSession) {
@@ -712,9 +714,7 @@ class GamePlayHandler(
             // lobby sticks: a reconnect/refresh treats them as "waiting" instead of dropping them
             // back into a game they've left. They stay seated in the engine state (CR 800.4a) and
             // keep receiving the rebroadcast until they choose to leave.
-            eliminated.currentGameSessionId = null
-            sessionRegistry.getIdentityByWsId(eliminated.webSocketSession.id)?.currentGameSessionId = null
-            sessionRegistry.getPlayerSession(eliminated.webSocketSession.id)?.currentGameSessionId = null
+            seats.release(gameSession, playerId)
         }
     }
 
@@ -754,6 +754,10 @@ class GamePlayHandler(
 
         val gameSessionId = gameSession.sessionId
 
+        // Nobody is in this game any more, so its players count as "waiting" for the active matches
+        // broadcast and their tabs are free for the next game. Their other games are untouched.
+        gameSession.getPlayers().forEach { seats.release(gameSession, it.playerId) }
+
         val lobbyId = gameRepository.getLobbyForGame(gameSessionId)
         if (lobbyId != null) {
             // Every lobby-linked game reports back to its lobby: bracket tournaments via
@@ -768,17 +772,6 @@ class GamePlayHandler(
                 0
             }
             gameRepository.removeLobbyLink(gameSessionId)
-
-            // Clear currentGameSessionId for all players so they are
-            // considered "waiting" and receive the active matches broadcast
-            gameSession.getPlayers().forEach { player ->
-                player.currentGameSessionId = null
-                sessionRegistry.getIdentityByWsId(player.webSocketSession.id)
-                    ?.currentGameSessionId = null
-                // Also clear the registry's PlayerSession to prevent stale references
-                sessionRegistry.getPlayerSession(player.webSocketSession.id)
-                    ?.currentGameSessionId = null
-            }
 
             // Report result, notify players, check round complete — all under the per-lobby lock
             handleMatchResultCallback?.invoke(lobbyId, gameSessionId, winnerId, winnerLifeRemaining)
@@ -878,7 +871,7 @@ class GamePlayHandler(
                     startedAt = gameSession.replayStartedAt,
                     endedAt = Instant.now(),
                     participants = gameSession.getPlayers().map { player ->
-                        val identity = sessionRegistry.getIdentityByWsId(player.webSocketSession.id)
+                        val identity = sessionRegistry.getIdentityByPlayerId(player.playerId)
                         val isAi = persistenceInfo[player.playerId]?.isAi == true
                         // Every seat's starting deck — read through the replay-setup fallback so a
                         // seat whose live entry went missing still lands in history with its deck.
@@ -915,7 +908,7 @@ class GamePlayHandler(
             val rankedMode = gameSession.rankedMode
             if (gameSession.ranked && rankedMode != null) {
                 val accounts = gameSession.getPlayers().mapNotNull { player ->
-                    val identity = sessionRegistry.getIdentityByWsId(player.webSocketSession.id)
+                    val identity = sessionRegistry.getIdentityByPlayerId(player.playerId)
                     val isAi = persistenceInfo[player.playerId]?.isAi == true
                     val userId = identity?.userId
                     if (isAi || userId == null) null else player.playerId to userId
@@ -984,7 +977,7 @@ class GamePlayHandler(
             val persistenceInfo = gameSession.getPlayerPersistenceInfo()
             val userIds = gameSession.getPlayers().associate { player ->
                 val isAi = persistenceInfo[player.playerId]?.isAi == true
-                player.playerId to if (isAi) null else sessionRegistry.getIdentityByWsId(player.webSocketSession.id)?.userId
+                player.playerId to if (isAi) null else sessionRegistry.getIdentityByPlayerId(player.playerId)?.userId
             }
             runCatching {
                 anteSpoilsSink.record(transfers.map { t ->
@@ -1036,10 +1029,25 @@ class GamePlayHandler(
         if (gameSession.isGameOver() || gameSession.adminSnapshot().started) return false
         if (gameRepository.getLobbyForGame(gameSession.sessionId) != null) return false
         logger.info("Dropping unstarted game ${gameSession.sessionId}: $message")
+        gameSession.getPlayers().forEach { seats.release(gameSession, it.playerId) }
         gameRepository.remove(gameSession.sessionId)
         mulliganBroadcastSent.remove(gameSession.sessionId)
         aiGameManager.cleanupGame(gameSession.sessionId)
         return true
+    }
+
+    /**
+     * [playerId] had [gameSession] open in no tab for too long, or disconnected for good. Concedes the
+     * seat; if that ends the game (≤1 player remains, CR 104.2a) it is finalized, otherwise it
+     * continues for the remaining seats (CR 800.4a) and the rebroadcast shows them the seat leave.
+     */
+    fun forfeitAwaySeat(gameSession: GameSession, playerId: EntityId) {
+        gameSession.playerConcedes(playerId)
+        if (gameSession.isGameOver()) {
+            handleGameOver(gameSession, GameOverReason.DISCONNECTION)
+        } else {
+            broadcastStateUpdate(gameSession, emptyList())
+        }
     }
 
     /**

@@ -311,5 +311,6 @@ class AiUndoDecisionFreshnessTest : ScenarioTestBase() {
         rankedResultSink = mockk(relaxed = true),
         deckProfiler = mockk(relaxed = true),
         anteSpoilsSink = mockk(relaxed = true),
+        seats = mockk(relaxed = true),
     )
 }

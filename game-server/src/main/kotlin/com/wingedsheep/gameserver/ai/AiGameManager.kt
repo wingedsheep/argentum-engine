@@ -326,7 +326,7 @@ class AiGameManager(
         )
         identity.avatar = avatar
         identity.webSocketSession = aiSession
-        identity.currentGameSessionId = gameSession.sessionId
+        identity.joinGame(gameSession.sessionId)
         sessionRegistry.register(identity, aiSession, playerSession)
 
         trackSession(gameSession.sessionId, aiPlayerId, aiSession)
