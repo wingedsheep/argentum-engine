@@ -1119,6 +1119,8 @@ export type GameStore = {
   retryConnection: () => void
   /** Show one of the player's own games in this tab, in place of any it was showing. */
   openTable: (gameSessionId: string) => void
+  /** The scenario this tab was opened for is over: be the player themselves again. */
+  leaveScenario: () => void
   /** The address moved on from the game {@link tableStatus} is about. */
   forgetTableStatus: () => void
   setPendingTournamentId: (lobbyId: string | null) => void

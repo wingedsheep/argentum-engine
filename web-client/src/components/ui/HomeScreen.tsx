@@ -15,6 +15,7 @@
  */
 import { useState, useEffect, useCallback, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { playerToken } from '@/store/playerToken'
 import { useGameStore } from '@/store/gameStore.ts'
 import { randomBackground } from '@/utils/background.ts'
 import { PreferencesButton } from '@/components/preferences/PreferencesButton'
@@ -216,7 +217,7 @@ export function HomeScreen({
   }, [sessionId, lobbyState, onlinePlayers])
 
   const fetchPlayerGames = useCallback(async (): Promise<GameSummary[]> => {
-    const token = localStorage.getItem('argentum-token')
+    const token = playerToken()
     if (!token) throw new Error('No player token')
     const res = await fetch('/api/replays', {
       headers: { 'X-Player-Token': token },
@@ -226,7 +227,7 @@ export function HomeScreen({
   }, [])
 
   const fetchPlayerReplay = useCallback(async (gameId: string): Promise<ReplayData> => {
-    const token = localStorage.getItem('argentum-token')
+    const token = playerToken()
     if (!token) throw new Error('No player token')
     const res = await fetch(`/api/replays/${gameId}`, {
       headers: { 'X-Player-Token': token },

@@ -2,6 +2,7 @@
  * Server-message handlers for the Quick Game Lobby flow. Wires lobby state-snapshot updates
  * and lobby-closed notifications into the [quickGameLobbySlice].
  */
+import { leaveFinishedScenario } from '../leaveFinishedScenario'
 import { isPlaying } from '@/components/table/tableRoute'
 import type { MessageHandlers } from '@/network/messageHandlers.ts'
 import { ErrorCode } from '@/types'
@@ -59,8 +60,10 @@ export function createQuickGameLobbyHandlers(
     // was declined, expired, or confirmed (the lobby state follows a confirmation).
     onMatchmakingStatus: (msg) => {
       // As above, for a match that opens in a tournament lobby: the server ended the warm-up game.
-      if (msg.matched && isPlaying(get())) get().returnToMenu()
+      // Without a lobby the match is a game that has already started, and it is the one on screen.
+      if (msg.matched && get().lobbyState && isPlaying(get())) get().returnToMenu()
       set({ matchmaking: msg, matchOffer: null })
+      leaveFinishedScenario(get)
     },
 
     onMatchFound: (msg) => {

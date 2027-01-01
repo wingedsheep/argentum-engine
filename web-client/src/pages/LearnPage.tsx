@@ -8,6 +8,9 @@
  * off with a full navigation (`/?token=…`) so the app makes a clean token-based connect — the
  * same hand-off the scenario builder uses.
  */
+import { scenarioToken } from '@/store/playerToken'
+import { isPlaying } from '@/components/table/tableRoute'
+import { useGameStore } from '@/store/gameStore'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { COURSE_COUNT_WORD, COURSE_MINUTES, MISSIONS, TUTOR_NAME, learnHref, missionById, type Mission, type MissionId } from '@/learn/missions'
@@ -166,6 +169,11 @@ function Brief({ mission }: { mission: Mission }) {
   const start = async () => {
     const trimmed = name.trim()
     if (!trimmed) return
+    // The mission takes over the tab, and a real game in it would be left to its countdown.
+    if (isPlaying(useGameStore.getState()) && !scenarioToken()) {
+      setError('You have a game going in this tab. Open Learn in a new tab to play a mission beside it.')
+      return
+    }
     setStarting(true)
     setError(null)
     try {
