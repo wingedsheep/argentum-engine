@@ -316,7 +316,7 @@ class ReplayDurabilityTest : ScenarioTestBase() {
                     )
                     // Mulligans are skipped, so the recorded game begins its first turn at once.
                     val expected = GameInitializer(cardRegistry).initializeGame(
-                        config.copy(shuffledTeamSeats = version >= 4)
+                        config.copy(shuffledTeamSeats = version >= 4, openingHandQuestionPerCard = setup.openingHandQuestionPerCard)
                     ).state.let { ActionProcessor(EngineServices(cardRegistry)).beginGame(it).state }
                     val actual = reconstructor.initialState(ReplayCodec.decode(ReplayCodec.encode(replay)))
                     actual.turnOrder shouldBe expected.turnOrder

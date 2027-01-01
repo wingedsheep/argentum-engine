@@ -65,6 +65,7 @@ class MulliganEnumeratorTest : FunSpec({
         d.offers(d.player2).shouldBeEmpty()
 
         d.submit(offers.first().action).error shouldBe null
+        d.passEmptyOpeningHands()
         d.state.getHand(d.player1).size shouldBe 5
         d.state.step shouldBe Step.UPKEEP
         d.offers(d.player1).none { it.action is KeepHand || it.action is BottomCards } shouldBe true

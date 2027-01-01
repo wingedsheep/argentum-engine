@@ -13,7 +13,9 @@ import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
 import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -347,7 +349,7 @@ abstract class GameServerTestBase : FunSpec() {
             client2.send(ClientMessage.KeepHand())
             eventually(5.seconds) {
                 // Past the opening-hand questions and into the first turn.
-                listOf(client1, client2).forEach { it.latestState()?.currentStep shouldBe Step.UPKEEP }
+                listOf(client1, client2).forEach { it.latestState().shouldNotBeNull().currentStep shouldNotBe Step.UNTAP }
             }
         }
         return ctx

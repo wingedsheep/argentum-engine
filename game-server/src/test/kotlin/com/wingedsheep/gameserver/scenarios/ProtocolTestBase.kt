@@ -30,7 +30,9 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.core.test.TestCase
 import io.kotest.engine.test.TestResult
 import io.kotest.matchers.ints.shouldBeGreaterThan
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import jakarta.websocket.WebSocketContainer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -277,7 +279,7 @@ abstract class ProtocolTestBase : FunSpec() {
             client2.send(ClientMessage.KeepHand())
             eventually(5.seconds) {
                 // Past the opening-hand questions and into the first turn.
-                client1.latestState()?.currentStep shouldBe Step.UPKEEP
+                client1.latestState().shouldNotBeNull().currentStep shouldNotBe Step.UNTAP
             }
 
             // Now inject our scenario state

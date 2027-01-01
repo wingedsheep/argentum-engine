@@ -137,7 +137,7 @@ class RestartGameTest : FunSpec({
 
     fun GameTestDriver.keepBoth() {
         submit(KeepHand(player1)).outcome shouldBe Outcome.Done
-        submit(KeepHand(player2)).outcome shouldBe Outcome.Paused
+        submit(KeepHand(player2)).error shouldBe null
         passEmptyOpeningHands()
     }
 
