@@ -296,10 +296,7 @@ class ConnectionHandler(
         if (lobbyContext != null) {
             sendReconnected(session, identity, lobbyContext, lobbyId)
             lobbyReconnectCallback?.invoke(session, identity, playerSession, lobbyId!!)
-            if (game != null && seats.gameShownOn(session, identity) == null) {
-                seats.open(session, identity, playerSession, game)
-                seats.resume(session, identity, game)
-            }
+            if (game != null && seats.gameShownOn(session, identity) == null) openHere(session, identity, playerSession, game)
             return
         }
 
@@ -312,6 +309,13 @@ class ConnectionHandler(
         }
         // If the lobby is gone the callback answers QuickGameLobbyClosed.
         identity.currentQuickGameLobbyId?.let { quickGameLobbyReconnectCallback?.invoke(session, identity.playerId, it) }
+    }
+
+    private fun openHere(session: WebSocketSession, identity: PlayerIdentity, playerSession: PlayerSession, game: GameSession) {
+        // Open first: once the tab is told, nothing of a game it was showing before may still arrive.
+        seats.open(session, identity, playerSession, game)
+        sender.send(session, ServerMessage.GameOpened(game.sessionId, game.seatInfos(identity.playerId)))
+        seats.resume(session, identity, game)
     }
 
     /** Switch this tab to one of the player's games. */
@@ -327,9 +331,7 @@ class ConnectionHandler(
             sender.send(session, ServerMessage.GameUnavailable(message.gameSessionId))
             return
         }
-        sender.send(session, ServerMessage.GameOpened(game.sessionId, game.seatInfos(identity.playerId)))
-        seats.open(session, identity, playerSession, game)
-        seats.resume(session, identity, game)
+        openHere(session, identity, playerSession, game)
     }
 
     /** Switch this tab to the player's lobby. A game it is showing stays with it until it opens another. */

@@ -110,20 +110,23 @@ sealed interface ServerMessage {
     data class GameStarted(val players: List<PlayerSeatInfo>) : ServerMessage
 
     /**
-     * A game this player is seated in started, but none of their tabs is showing it — the tab it
-     * would have opened in is busy with another game. Sent to every open tab, so any of them can
-     * open it with [ClientMessage.ViewGame]. The seat concedes if nothing does within
-     * [secondsRemaining].
+     * The player's unfinished games, oldest first. Sent whole to every one of their tabs when a tab
+     * connects and whenever a game starts, ends, or is opened or left, so any tab can offer to open
+     * one with [ClientMessage.ViewGame].
      */
     @Serializable
-    @SerialName("gameReady")
-    data class GameReady(
+    @SerialName("activeGames")
+    data class ActiveGames(val games: List<ActiveGame>) : ServerMessage
+
+    @Serializable
+    data class ActiveGame(
         val gameSessionId: String,
         val opponentNames: List<String>,
         /** The lobby the game belongs to, when it has one. */
         val lobbyId: String? = null,
-        val secondsRemaining: Int,
-    ) : ServerMessage
+        /** Seconds left to open a game no tab is showing before its seat concedes; null while one is. */
+        val secondsToOpen: Int? = null,
+    )
 
     /**
      * Answers [ClientMessage.ViewGame]: this tab is now showing [gameSessionId], with its seat
