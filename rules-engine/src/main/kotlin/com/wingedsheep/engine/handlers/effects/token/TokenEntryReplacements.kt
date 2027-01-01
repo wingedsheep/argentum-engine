@@ -27,8 +27,10 @@ import com.wingedsheep.sdk.scripting.EntersWithChoice
 /**
  * The "as-enters" replacement pipeline shared by every path that puts a **token** onto the
  * battlefield. Tokens an effect describes itself ([CreateTokenExecutor]), predefined ones
- * ([CreatePredefinedTokenExecutor]) and "those tokens plus …" ones ([TokenCreationReplacementHelper])
- * all go through [place] and [enter], and [TokenCreationEvent] asks what they have to choose.
+ * ([CreatePredefinedTokenExecutor]), and "those tokens plus …" ones and copies made instead of other
+ * tokens ([TokenCreationReplacementHelper]) all go through [place] and [enter], and
+ * [TokenCreationEvent] asks what they have to choose. An Aura token ([CreateAuraTokenExecutor]) is
+ * placed attached to its host, and goes through [enter].
  *
  * Tokens with a card's abilities are placed one at a time, each asking its own questions:
  * [TokenFromDefinition.mint] (a token minted from a bare card definition) and the four token-copy

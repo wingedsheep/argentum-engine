@@ -152,14 +152,40 @@ class EntersAnyWayTest : RulesTest({
         }
         rule("603.6a", "sees the others enter once all have been asked") {
             you.controls(riot)
-            val watching = Effects.CreateToken(1, 1, creatureTypes = setOf("Spider"), count = 2, triggeredAbilities = listOf(
-                TriggeredAbility.create(trigger = Triggers.a(Filter.Creature.youControl()).enters(), effect = gainLife())))
-            you.does(watching)
+            you.resolves(instant {
+                effect = Effects.CreateToken(1, 1, creatureTypes = setOf("Spider"), count = 2, triggeredAbilities = listOf(
+                    grantedTriggeredAbility { trigger = Triggers.a(Filter.Creature.youControl()).enters(); effect = gainLife() }))
+            })
             chooseOption(0)
             you.life shouldBe 20
             chooseOption(0)
             resolve()
             you.life shouldBe 24
+        }
+        rule("701.47a", "is asked before it is amassed, and is still the amassed Army") {
+            you.controls(riot)
+            you.does(Effects.Composite(listOf(Effects.LoseLife(1, EffectTarget.Controller), Effects.Amass(3, "Orc"),
+                Effects.GainLife(DynamicAmounts.powerOf(EffectTarget.AmassedArmy)))))
+            chooseOption(0)
+            decision shouldBe null
+            you.tokens.single().counters() shouldBe 4
+            you.life shouldBe 23
+        }
+        rule("614.1a", "is asked, as a copy made instead of another token") {
+            you.controls(riot)
+            you.controls(counters)
+            you.resolves(aura { replacementEffect(ReplaceTokenCreationWithCopy(optional = true)) }, you.controls(creature(7, 7)))
+            you.does(spider)
+            yes()
+            chooseOption(0)
+            you.tokens.single().let { it.power to it.counters() } shouldBe (9 to 2)
+        }
+        rule("614.1", "tapped and with a counter, as an Aura") {
+            val any = EventPattern.ZoneChangeEvent(filter = Filter.Enchantment, to = Zone.BATTLEFIELD)
+            you.controls(replacing(EntersWithCounters(count = 1, otherOnly = true, appliesTo = any)))
+            you.controls(replacing(PermanentsEnterTapped(any)))
+            you.does(you.controls(creature(1, 1))) { Effects.CreateRoleToken("Monster Role", it) }
+            you.tokens.single().let { it.counters() to it.isTapped } shouldBe (1 to true)
         }
         fact("every player who gets one is asked") {
             for (player in listOf(you, opponent)) player.controls(riot)

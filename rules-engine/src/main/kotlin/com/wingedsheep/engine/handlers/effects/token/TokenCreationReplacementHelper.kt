@@ -7,10 +7,8 @@ import com.wingedsheep.engine.core.DecisionPhase
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.TokenCreationReplacementContinuation
 import com.wingedsheep.engine.core.YesNoDecision
-import com.wingedsheep.engine.core.ZoneChangeEvent
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
-import com.wingedsheep.engine.handlers.effects.EntersWithReplacements
 import com.wingedsheep.engine.handlers.effects.EntryControllerRedirects
 import com.wingedsheep.engine.mechanics.layers.StaticAbilityHandler
 import com.wingedsheep.engine.registry.CardRegistry
@@ -33,7 +31,6 @@ import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.TokenComponent
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
-import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AdditionalTokenScale
 import com.wingedsheep.sdk.scripting.CreateAdditionalToken
@@ -806,8 +803,8 @@ object TokenCreationReplacementHelper {
      * Per the printed rulings (Mirrormind Crown, Moonlit Meditation), the tokens copy
      * exactly what was printed on the attached permanent. That includes printed
      * "enters with N counters" replacement effects (e.g., Burdened Stoneback's "this
-     * creature enters with two -1/-1 counters"), applied via
-     * [EntersWithReplacements.applyOnEntry]. Summoning sickness is added
+     * creature enters with two -1/-1 counters") and to what each has to
+     * choose as it enters ([TokenEntryReplacements.enter]). Summoning sickness is added
      * only when the copy is itself a creature (CR 302.6).
      */
     fun createAttachedPermanentCopies(
@@ -886,6 +883,7 @@ object TokenCreationReplacementHelper {
 
         // Same structural cap as CreateTokenExecutor: copies are full entities too.
         val cappedCount = com.wingedsheep.engine.core.GameLimits.cappedTokenCount(count, "token copies")
+        val created = mutableListOf<EntityId>()
 
         repeat(cappedCount) {
             val (tokenId, stateWithId) = newState.newEntity()
@@ -916,53 +914,34 @@ object TokenCreationReplacementHelper {
                 container = staticAbilityHandler.addReplacementEffectComponent(container)
             }
             newState = newState.withEntity(tokenId, container)
-            if (cardRegistry != null) newState = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.applyBeforeEntry(newState, tokenId, cardRegistry, predicateEvaluator, board)
-            // A battlefield-entry replacement sends it elsewhere instead (Hallowed Moonlight).
-            val diverted = TokenEntryRedirect.divert(newState, tokenId, board, predicateEvaluator, cardRegistry)
-            if (diverted != null) {
-                newState = diverted.state
-                events.add(diverted.event)
-                return@repeat
-            }
-            newState = com.wingedsheep.engine.handlers.effects.BattlefieldEntry
-                .place(newState, controllerId, tokenId)
-            // Honor global "[filter] enter tapped" replacements on the copy too.
-            newState = com.wingedsheep.engine.handlers.effects.EnterTappedReplacements
-                .applyCreatedTokenEntryTap(newState, tokenId, controllerId, beforeEntry = board, predicateEvaluator = predicateEvaluator)
+            val placement = TokenEntryReplacements.place(
+                newState, tokenId, controllerId, beforeEntry = board, tapped = false,
+                cardRegistry = cardRegistry, predicateEvaluator = predicateEvaluator
+            )
+            newState = placement.state
+            if (placement.diverted != null) events.add(placement.diverted) else created.add(tokenId)
+        }
 
-            // Apply the attached permanent's printed enters-with-counters replacement
-            // effects (and any global ones from other permanents).
-            if (cardRegistry != null) {
-                val (afterCounters, counterEvents) = EntersWithReplacements.applyOnEntry(
+        // What the copied permanent's own abilities, and those of others, have the copies enter with.
+        val group = TokenEntryGroups.group(context)
+        val entered = TokenEntryReplacements.enter(
+            newState, created, controllerId, group, beforeEntry = board,
+            cardRegistry = cardRegistry, predicateEvaluator = predicateEvaluator
+        )
+        newState = TokenEntryGroups.oweChoices(entered.state, group, entered.choosing)
+        events.addAll(entered.events)
+
+        // CR 306.5b: an Aura can enchant a planeswalker, so a copy of the attached permanent may be
+        // one — it enters with the copied printed loyalty (a copiable value, CR 707.2) or state-based
+        // actions (CR 704.5i) bin it on arrival.
+        if (cardRegistry != null) for (tokenId in created) {
+            val (afterLoyalty, loyaltyEvents) = com.wingedsheep.engine.handlers.effects
+                .ZoneMovementUtils.applyIntrinsicEntryCountersIfNeeded(
                     newState, tokenId, controllerId, cardRegistry,
                     predicateEvaluator = predicateEvaluator, replacementSourceState = board
                 )
-                newState = afterCounters
-                events.addAll(counterEvents)
-
-                // CR 306.5b: an Aura can enchant a planeswalker, so a copy of the attached
-                // permanent may be one — it enters with the copied printed loyalty (a copiable
-                // value, CR 707.2) or state-based actions (CR 704.5i) bin it on arrival.
-                val (afterLoyalty, loyaltyEvents) = com.wingedsheep.engine.handlers.effects
-                    .ZoneMovementUtils.applyIntrinsicEntryCountersIfNeeded(
-                        newState, tokenId, controllerId, cardRegistry,
-                        predicateEvaluator = predicateEvaluator, replacementSourceState = board
-                    )
-                newState = afterLoyalty
-                events.addAll(loyaltyEvents)
-            }
-
-            events.add(
-                ZoneChangeEvent(
-                    entityId = tokenId,
-                    entityName = tokenCard.name,
-                    fromZone = null,
-                    toZone = Zone.BATTLEFIELD,
-                    ownerId = controllerId,
-                    oldObject = null,
-                    newObject = newState.objectRef(tokenId)
-                )
-            )
+            newState = afterLoyalty
+            events.addAll(loyaltyEvents)
         }
 
         return EffectResult.success(newState, events)
