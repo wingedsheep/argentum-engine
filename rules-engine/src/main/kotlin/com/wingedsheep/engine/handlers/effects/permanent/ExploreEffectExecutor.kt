@@ -8,7 +8,6 @@ import com.wingedsheep.engine.handlers.effects.ReplaceableKeywordAction
 import com.wingedsheep.engine.handlers.effects.ReplacementEffectUtils
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.RevealedToComponent
 import com.wingedsheep.sdk.core.CounterType
@@ -186,14 +185,11 @@ class ExploreEffectExecutor(
         if (!state.projectedState.canReceiveCounters(creatureId, CounterType.PLUS_ONE_PLUS_ONE)) {
             return state to emptyList()
         }
-        val current = state.getEntity(creatureId)?.get<CountersComponent>() ?: CountersComponent()
         val count = ReplacementEffectUtils.applyCounterPlacementModifiers(
             state, creatureId, CounterType.PLUS_ONE_PLUS_ONE, 1, placerId = context.controllerId,
             predicateEvaluator = zones.predicateEvaluator, byEffect = true
         )
-        val updated = state.updateEntity(creatureId) {
-            it.with(current.withAdded(CounterType.PLUS_ONE_PLUS_ONE, count))
-        }
+        val updated = state.addCounters(creatureId, CounterType.PLUS_ONE_PLUS_ONE, count)
         // Record the kind and the placer, not just a bare marker: the exploring player is the one
         // putting the counter on, so "each creature you control that you've put one or more +1/+1
         // counters on this turn" (Kid Loki) covers a creature you made explore.

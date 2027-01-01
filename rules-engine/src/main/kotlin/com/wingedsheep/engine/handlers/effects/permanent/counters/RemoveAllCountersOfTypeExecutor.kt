@@ -30,10 +30,10 @@ class RemoveAllCountersOfTypeExecutor : EffectExecutor<RemoveAllCountersOfTypeEf
         val amount = counters.counters[type] ?: 0
         if (amount <= 0) return EffectResult.success(state, emptyList())
 
-        val remaining = counters.counters - type
+        val remaining = counters.withRemoved(type, amount)
         val newState = state.updateEntity(targetId) { container ->
-            if (remaining.isEmpty()) container.without<CountersComponent>()
-            else container.with(CountersComponent(remaining))
+            if (remaining.counters.isEmpty()) container.without<CountersComponent>()
+            else container.with(remaining)
         }
         val entityName = targetEntity.get<CardComponent>()?.name
             ?: targetEntity.get<com.wingedsheep.engine.state.components.identity.PlayerComponent>()?.name.orEmpty()

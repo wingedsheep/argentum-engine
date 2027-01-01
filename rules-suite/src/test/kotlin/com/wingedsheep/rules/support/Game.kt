@@ -920,8 +920,7 @@ class Obj(val game: Game, override val id: EntityId) : Target {
         entity?.get<CountersComponent>()?.getCount(type) ?: 0
 
     fun withCounters(type: CounterType, count: Int): Obj = apply {
-        val present = entity?.get<CountersComponent>() ?: CountersComponent()
-        game.driver.addComponent(id, present.withAdded(type, count))
+        game.driver.replaceState(state.addCounters(id, type, count))
     }
 
     internal fun putInto(zone: Zone) {

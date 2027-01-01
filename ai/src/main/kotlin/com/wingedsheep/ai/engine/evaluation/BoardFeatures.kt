@@ -603,7 +603,7 @@ object BoardPresence : BoardFeature {
                     .coerceAtLeast(0.0)
             } else 0.0
             // [creatureBodyValue] already pays for one exalted instance through the keyword.
-            val extraExalted = (exaltedInstances(projected, entityId, container, card) - 1).coerceAtLeast(0)
+            val extraExalted = (exaltedInstances(projected, entityId, card) - 1).coerceAtLeast(0)
             val extraAbsorb = (AbsorbInstances.total(state, projected, entityId) - 1).coerceAtLeast(0)
             val blocksAnyNumber = intents.isEnabled && !container.has<FaceDownComponent>() &&
                 !projected.hasLostAllAbilities(entityId) && intents.blocksAnyNumber(card.name)
@@ -615,24 +615,22 @@ object BoardPresence : BoardFeature {
         // Exalted pays off on any permanent type (Cathedral of War, Angelic Benediction): each
         // instance is a +1/+1 for a lone attacker every turn, on top of what the permanent is.
         return nonCreatureValue(state, projected, entityId, container, card, intents, creatureValuation) +
-            exaltedInstances(projected, entityId, container, card) * EXALTED_INSTANCE_VALUE
+            exaltedInstances(projected, entityId, card) * EXALTED_INSTANCE_VALUE
     }
 
     /**
-     * How many exalted triggers [entityId] carries (CR 702.83b — each instance triggers separately),
+     * How many exalted triggers [entityId] carries (CR 702.83 — each instance triggers separately),
      * counted the way the engine counts them: the printed keyword unless all abilities are lost,
-     * plus one per exalted counter, and one when the keyword is only granted by a static.
+     * plus one per grant and per exalted counter.
      */
     internal fun exaltedInstances(
         projected: ProjectedState,
         entityId: EntityId,
-        container: ComponentContainer,
         card: CardComponent,
     ): Int {
         if (!projected.hasKeyword(entityId, Keyword.EXALTED)) return 0
-        val counters = container.get<CountersComponent>()?.getCount(CounterType.EXALTED) ?: 0
         val printed = if (Keyword.EXALTED in card.baseKeywords && !projected.hasLostAllAbilities(entityId)) 1 else 0
-        return maxOf(printed + counters, 1)
+        return maxOf(printed + projected.keywordGrantCount(entityId, Keyword.EXALTED.name), 1)
     }
 
     /**

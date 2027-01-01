@@ -24,7 +24,6 @@ import com.wingedsheep.engine.mechanics.mana.ManaSource
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
-import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.SuspendedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
@@ -340,10 +339,7 @@ class SuspendCardFromHandHandler(
 
         // Put N time counters on it (CR 702.62a). Never the "first counter this turn" for a
         // Stalwart Successor-style trigger — the card isn't a creature while sitting in exile.
-        val currentCounters = currentState.getEntity(action.cardId)?.get<CountersComponent>() ?: CountersComponent()
-        currentState = currentState.updateEntity(action.cardId) { c ->
-            c.with(currentCounters.withAdded(CounterType.TIME, timeCounters))
-        }
+        currentState = currentState.addCounters(action.cardId, CounterType.TIME, timeCounters)
         events.add(
             CountersAddedEvent(
                 entityId = action.cardId,

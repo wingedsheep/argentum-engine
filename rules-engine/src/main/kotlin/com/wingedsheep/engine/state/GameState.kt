@@ -13,7 +13,9 @@ import com.wingedsheep.engine.event.GrantedStaticAbility
 import com.wingedsheep.engine.event.GrantedStateTriggeredAbility
 import com.wingedsheep.engine.event.GrantedTriggeredAbility
 import com.wingedsheep.engine.mechanics.layers.ActiveFloatingEffect
+import com.wingedsheep.engine.mechanics.layers.ZoneStaticEffectsComponent
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Format
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
@@ -26,6 +28,8 @@ import com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent
 import com.wingedsheep.engine.state.components.battlefield.GraveyardEntryTurnComponent
 import com.wingedsheep.engine.state.components.battlefield.PhasedOutComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
+import com.wingedsheep.engine.state.components.battlefield.TimestampComponent
+import com.wingedsheep.engine.state.components.battlefield.grantedKeyword
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.StickersComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
@@ -1172,10 +1176,20 @@ data class GameState(
             key.zoneType == Zone.BATTLEFIELD -> cleaned
             else -> cleaned.renewStickerTimestamps(entityId)
         }
-        return marked.copy(
+        return marked.stampZoneStatics(key.zoneType, entityId).copy(
             objectIdentities = objectIdentities + (entityId to ObjectIdentity(nextObjectGeneration, key, old?.generation)),
             nextObjectGeneration = nextObjectGeneration + 1
         )
+    }
+
+    /**
+     * A card whose static ability works where it now is, off the battlefield (Anger in a graveyard),
+     * gets its timestamp as it arrives there (CR 613.7d), later than any effect made since the clock last
+     * moved. [com.wingedsheep.engine.handlers.effects.PermanentEntryTracker] stamps permanents.
+     */
+    private fun stampZoneStatics(zone: Zone, entityId: EntityId): GameState {
+        if (getEntity(entityId)?.get<ZoneStaticEffectsComponent>()?.effectsByZone?.containsKey(zone) != true) return this
+        return tick().let { now -> now.updateEntity(entityId) { it.with(TimestampComponent(now.timestamp)) }.tick() }
     }
 
     private fun losesCountersEntering(to: Zone, from: Zone, entityId: EntityId): Boolean {
@@ -2274,6 +2288,19 @@ data class GameState(
         val stickers = getEntity(id)?.get<StickersComponent>() ?: return this
         val placed = stickers.placed.mapIndexed { index, item -> item.copy(timestamp = timestamp + index) }
         return updateEntity(id) { it.with(stickers.copy(placed = placed)) }.copy(timestamp = timestamp + placed.size)
+    }
+
+    /**
+     * Put [amount] counters of [type] on [entityId]. A counter that gives a keyword gets a timestamp
+     * (CR 613.7c) of its own: later than what the same spell or ability did before it, which took the
+     * clock's reading without moving it on, and earlier than whatever follows.
+     */
+    fun addCounters(entityId: EntityId, type: CounterType, amount: Int): GameState {
+        val before = if (type.grantedKeyword == null) this else tick()
+        val added = before.updateEntity(entityId) {
+            it.with((it.get<CountersComponent>() ?: CountersComponent()).withAdded(type, amount, at = before.timestamp))
+        }
+        return if (type.grantedKeyword == null) added else added.tick()
     }
 
     /** Advance to the next timestamp (returns new state). */

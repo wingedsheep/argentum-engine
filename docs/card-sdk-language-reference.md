@@ -3545,7 +3545,7 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   or `DynamicAmounts.countersOnSelf(…)`, and may spend it as a cost (`Costs.RemoveCounterFromSelf(CounterType.X, …)`).
   Add a new one as a `CounterType` constant (listed in `CounterType.KNOWN`) plus the client's passive-counter
   wiring (`PASSIVE_COUNTER_TYPES`, `passiveCounterBadgeStyle`, `counterManaClass`, `CounterTypeDisplayNames`);
-  keep it out of `StateProjector.KEYWORD_COUNTER_MAP` since it grants no keyword. Recent examples:
+  keep it out of `KEYWORD_COUNTER_MAP` (`BattlefieldComponents.kt`) since it grants no keyword. Recent examples:
   `CounterType.MAGNET` (Magnetic Web), `CounterType.DELAY` (Ertai's Meddling), `CounterType.TREASURE` (Legacy's Allure), `CounterType.PAIN`, `CounterType.ELIXIR`, `CounterType.LANDMARK` (Treasure Map — three flip it into Treasure Cove), `CounterType.FUSE` (Pumpkin Bombs — damage equal to its fuse counters, which stay on as it changes hands), `CounterType.FORESHADOW` (Ominous Seas — one per card drawn; remove eight for an 8/8 Kraken), `CounterType.LUCK` (Gemstone Caverns — begins the game with one and taps for any color while it has it), `CounterType.DREAD` (Grasping Shadows —
   three flip it into Shadows' Lair), `CounterType.BORE` (Brass's Tunnel-Grinder — three flip it into Tecutlan),
   `CounterType.REVIVAL` (Nine-Lives Familiar — a "lives left" counter: it enters with eight if you cast it and its
@@ -24935,8 +24935,8 @@ are their printed spellings (`CounterType.printed`). Text converts back only thr
   so it stays out of `KEYWORD_COUNTER_MAP`. Used by Sting, Bilbo's Sword and Dwalin, Weaponmaster (HOB).
 - **Keyword counters** (Rule 122.1b) — `flying`, `first strike`, `double strike`, `vigilance`, `lifelink`,
   `indestructible`, `deathtouch`, `trample`, `hexproof`, `reach`, `haste`, `menace`, `shadow`. `StateProjector` grants the matching `Keyword`
-  to any permanent carrying one (mapped in `KEYWORD_COUNTER_MAP`, re-applied after Layer 6 so "loses all abilities"
-  can't wipe a counter-granted keyword). Add via `AddCounters(CounterType.DEATHTOUCH, ...)` etc.; no static ability needed.
+  to any permanent carrying one (mapped in `KEYWORD_COUNTER_MAP`, next to `CountersComponent`) in Layer 6, as of when the latest counter of
+  that kind was put on (CR 613.7c): a later "loses all abilities" takes the keyword away, an earlier one doesn't. Add via `AddCounters(CounterType.DEATHTOUCH, ...)` etc.; no static ability needed.
   (`reach`: Sagu Pummeler's renew payoff puts a reach counter on a creature. `vigilance`: Aragorn, Company Leader.
   `double strike`: Mai, Jaded Edge's exhaust ability. `haste` / `menace`: Super-Adaptoid, which copies keywords
   off another creature as counters. `shadow`: Minas Morgul, Dark Fortress, whose "it's a Wraith for as long as it
@@ -24944,12 +24944,12 @@ are their printed spellings (`CounterType.printed`). Text converts back only thr
 - **Exalted counters** (`CounterType.EXALTED`, CR 122.1b) — a keyword counter in `KEYWORD_COUNTER_MAP` like the
   above, but exalted is a *triggered* keyword, so **each counter is its own instance** (Emissary of Soulfire's
   ruling) and `TriggerAbilityResolver` derives one exalted trigger per counter on top of a printed one; the
-  counter's instances survive "loses all abilities". Emissary of Soulfire:
+  counter's instances end with a "loses all abilities" from after the counter was put on. Emissary of Soulfire:
   `Costs.PayPlayerCounters(ENERGY, 2)` → `AddCounters(CounterType.EXALTED, 1, creature)`.
 - **Ability counters beyond single keywords** — `decayed` (`CounterType.DECAYED`, CR 702.147a, Tarkir: Dragonstorm) grants
   the whole **Decayed** ability (a "can't block" static **and** an attack-triggered end-of-combat sacrifice) to any
-  creature that bears one. `StateProjector` projects the `DECAYED` keyword (initial pass and the post-Layer-6
-  re-apply), and the engine realizes Decayed off that keyword like any other source of it (see `Decayed` above).
+  creature that bears one. `StateProjector` projects the `DECAYED` keyword in Layer 6 like any other
+  keyword counter's, and the engine realizes Decayed off that keyword like any other source of it (see `Decayed` above).
   Add via `AddCounters(CounterType.DECAYED, n, target)` (Rot-Curse Rakshasa's Renew).
 
 Counter effects live in §4 (`AddCounters`, `RemoveCounters`, `Proliferate`, `MoveAllLastKnownCounters`, etc.).

@@ -154,6 +154,10 @@ internal class EffectSorter {
         if (!started && effectA.fromStaticAbility && effectB.modification is Modification.RemoveAllAbilities &&
             (effectA.modification as? Modification.RemoveAllAbilities)?.rulesTextOnly == false &&
             effectA.sourceId != effectB.sourceId && effectA.sourceId in effectB.affectedEntities) return true
+        // "You control enchanted creature" gives it to whoever controls the Aura, so it waits for an
+        // effect that changes who that is.
+        if (effectA.modification == Modification.ChangeControllerToSourceController &&
+            effectB.layer == Layer.CONTROL && effectA.sourceId in effectB.affectedEntities) return true
         // An effect whose affected set reads keywords ("creatures with flying have vigilance"),
         // or whose existence is gated by a condition reading them ("has indestructible as long as
         // it has defender"), depends on a same-layer effect that grants or removes one of those

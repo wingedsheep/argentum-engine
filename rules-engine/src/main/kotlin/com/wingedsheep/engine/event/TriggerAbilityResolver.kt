@@ -958,9 +958,9 @@ class TriggerAbilityResolver(
     /**
      * Exalted (CR 702.83) as the keyword-derived triggered ability it is — see
      * [com.wingedsheep.sdk.scripting.Exalted]. Gated on the projected keyword; the instance count
-     * is the printed keyword (unless all abilities are lost), plus one per exalted counter, plus one
-     * per static grant (projection tallies them — two Sublime Archangels give each other creature
-     * two instances), and at least one while the projected keyword is there at all.
+     * is the printed keyword (unless all abilities are lost), plus one per grant and per exalted counter
+     * (projection tallies them — two Sublime Archangels give each other creature two instances), and at
+     * least one while the projected keyword is there at all.
      */
     private fun getExaltedTriggeredAbilities(
         entityId: EntityId,
@@ -970,14 +970,11 @@ class TriggerAbilityResolver(
     ): List<TriggeredAbility> {
         val projected = state.projectedState
         if (!projected.hasKeyword(entityId, com.wingedsheep.sdk.core.Keyword.EXALTED)) return emptyList()
-        val counters = state.getEntity(entityId)
-            ?.get<com.wingedsheep.engine.state.components.battlefield.CountersComponent>()
-            ?.getCount(com.wingedsheep.sdk.core.CounterType.EXALTED) ?: 0
         val printed = if (ownAbilities &&
             cardRegistry.getCard(cardDefinitionId)?.keywords?.contains(com.wingedsheep.sdk.core.Keyword.EXALTED) == true
         ) 1 else 0
         val granted = projected.keywordGrantCount(entityId, com.wingedsheep.sdk.core.Keyword.EXALTED.name)
-        val instances = maxOf(printed + counters + granted, 1)
+        val instances = maxOf(printed + granted, 1)
         return List(instances) { com.wingedsheep.sdk.scripting.Exalted.trigger(it) }
     }
 
