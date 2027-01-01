@@ -57,8 +57,9 @@ data class GrantedStaticAbility(
     /** Turn floor for a grant waiting for the affected player's next turn. */
     val startsAfterTurn: Int? = null,
     /**
-     * For [Duration.WhileControlledByController]: who controlled [entityId] when it was given this, whose
-     * keeping it is what counts. Vislor Turlough is goaded by you "for as long as they control it".
+     * Who has to keep control for a "for as long as … control …" [duration] to last, if not
+     * [controllerId]. Vislor Turlough is goaded by you "for as long as they control it": the player who
+     * controlled [entityId] when it was given this.
      */
     val whileControlledBy: EntityId? = null,
     /** A player grant that ends the first time this card leaves the top of their library. */

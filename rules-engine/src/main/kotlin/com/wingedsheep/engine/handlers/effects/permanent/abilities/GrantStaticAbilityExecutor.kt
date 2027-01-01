@@ -16,6 +16,7 @@ import com.wingedsheep.sdk.scripting.AttackTax
 import com.wingedsheep.sdk.scripting.BlockTax
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.sdk.scripting.CantBeBlockedIfDefenderControls
+import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GrantKeyword
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.CantBeBlockedBy
@@ -115,11 +116,14 @@ class GrantStaticAbilityExecutor : EffectExecutor<GrantStaticAbilityEffect> {
             ability = ability,
             duration = effect.duration,
             sourceId = context.sourceId,
-            // Inside a player loop the "you" of the duration, and the goader (CR 701.15a), is still the
-            // controller of the effect.
-            controllerId = context.effectControllerId ?: context.controllerId,
-            whileControlledBy = state.projectedState.getController(targetId).takeIf {
-                effect.duration == com.wingedsheep.sdk.scripting.Duration.WhileControlledByController
+            // Inside a player loop the "you" of the ability is the player it has reached ("can't attack
+            // you", Chaos Dragon), but the goader is still the controller of the effect (CR 701.15a).
+            controllerId = if (ability is com.wingedsheep.sdk.scripting.Goaded) context.effectControllerId ?: context.controllerId
+                else context.controllerId,
+            whileControlledBy = when (effect.duration) {
+                Duration.WhileControlledByController -> state.projectedState.getController(targetId)
+                is Duration.WhileYouControlSource, is Duration.WhileYouControlSourceAndSourceTapped -> context.effectControllerId
+                else -> null
             },
             // A permanent that gains a static ability has it like a printed one: its layer-system
             // half is projected (see GrantedStaticAbility.layerTimestamp). Point-of-use readers
