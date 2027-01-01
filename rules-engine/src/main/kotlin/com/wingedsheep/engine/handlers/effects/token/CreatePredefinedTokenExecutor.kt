@@ -224,38 +224,24 @@ class CreatePredefinedTokenExecutor(
 
             newState = newState.withEntity(tokenId, container)
 
-            newState = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.applyBeforeEntry(newState, tokenId, cardRegistry, amountEvaluator.predicates, board)
-            // A battlefield-entry replacement sends it elsewhere instead (Hallowed Moonlight).
-            TokenEntryRedirect.divert(newState, tokenId, board, amountEvaluator.predicates, cardRegistry)?.let { diverted ->
-                newState = diverted.state
+            val placement = TokenEntryReplacements.place(
+                newState, tokenId, tokenControllerId, beforeEntry = board, tapped = effect.tapped,
+                cardRegistry = cardRegistry, predicateEvaluator = amountEvaluator.predicates
+            )
+            newState = placement.state
+            placement.diverted?.let {
                 createdTokenIds.remove(tokenId)
-                divertedEvents.add(diverted.event)
-                return@repeat
+                divertedEvents.add(it)
             }
-            newState = com.wingedsheep.engine.handlers.effects.BattlefieldEntry
-                .place(newState, tokenControllerId, tokenId)
-
-            // Predefined Map/Treasure/Clue/etc. tokens honor global "[filter] enter tapped"
-            // replacements (Dauntless Dismantler taps an opponent's artifact token).
-            newState = com.wingedsheep.engine.handlers.effects.EnterTappedReplacements
-                .applyCreatedTokenEntryTap(
-                    newState, tokenId, tokenControllerId, beforeEntry = board, definedTapped = effect.tapped,
-                    predicateEvaluator = amountEvaluator.predicates
-                )
         }
 
-        val events = createdTokenIds.map { tokenId ->
-            ZoneChangeEvent(
-                entityId = tokenId,
-                entityName = effect.nameOverride ?: effect.tokenType,
-                fromZone = null,
-                toZone = Zone.BATTLEFIELD,
-                ownerId = tokenControllerId,
-                oldObject = null,
-                newObject = newState.objectRef(tokenId)
-            )
-        }.toMutableList<com.wingedsheep.engine.core.GameEvent>()
-        events.addAll(0, divertedEvents)
+        val group = TokenEntryGroups.group(context)
+        val entered = TokenEntryReplacements.enter(
+            newState, createdTokenIds, tokenControllerId, group, beforeEntry = board,
+            cardRegistry = cardRegistry, predicateEvaluator = amountEvaluator.predicates
+        )
+        newState = TokenEntryGroups.oweChoices(entered.state, group, entered.choosing)
+        val events = divertedEvents + entered.events
 
         // Publish the freshly-created token entity IDs to the pipeline so
         // sibling effects in a CompositeEffect can address them via

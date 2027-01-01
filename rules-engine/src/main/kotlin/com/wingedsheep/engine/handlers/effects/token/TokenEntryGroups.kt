@@ -100,6 +100,17 @@ internal object TokenEntryGroups {
         }) to rest
     }
 
+    /**
+     * Record on the open event [group] that [tokens], which entered in it, still have a choice to make
+     * as they enter: [TokenCreationEvent] asks it once every token of the event is there.
+     */
+    fun oweChoices(state: GameState, group: String?, tokens: List<EntityId>): GameState {
+        if (group == null || tokens.isEmpty()) return state
+        return inGroup(state, tokens, group).copy(continuationStack = state.continuationStack.map { frame ->
+            if (frame is AdditionalTokensContinuation && frame.group == group) frame.copy(choosing = frame.choosing + tokens) else frame
+        })
+    }
+
     /** Change permanent [id] both where it is and on the board before the event, if it has left since. */
     fun updateBefore(
         state: GameState, context: EffectContext, id: EntityId, update: (ComponentContainer) -> ComponentContainer,
@@ -171,16 +182,19 @@ internal object TokenEntryGroups {
                 suspension.copy(answer = answer.copy(simultaneousEntryGroup = group))
             }
         }
-        var state = result.state.copy(continuationStack = frames)
-        for (tokenId in created + choosing) {
-            state = state.updateEntity(tokenId) { container ->
-                val entry = container.get<BattlefieldEntryTimestampComponent>()
-                if (entry == null) container else container.with(entry.copy(simultaneousEntryGroup = group))
-            }
-        }
+        val state = inGroup(result.state.copy(continuationStack = frames), created + choosing, group)
         return result.copy(state = state, events = result.events.map {
             if (it is ZoneChangeEvent && it.toZone == Zone.BATTLEFIELD) it.copy(simultaneousEntryGroup = group)
             else it
         })
     }
+
+    /** Mark [tokens] as entered in the event [group]. */
+    private fun inGroup(state: GameState, tokens: List<EntityId>, group: String): GameState =
+        tokens.fold(state) { acc, tokenId ->
+            acc.updateEntity(tokenId) { container ->
+                val entry = container.get<BattlefieldEntryTimestampComponent>()
+                if (entry == null) container else container.with(entry.copy(simultaneousEntryGroup = group))
+            }
+        }
 }

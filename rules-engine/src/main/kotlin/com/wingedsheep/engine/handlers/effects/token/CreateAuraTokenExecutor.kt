@@ -3,9 +3,9 @@ package com.wingedsheep.engine.handlers.effects.token
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.core.GameLimits
-import com.wingedsheep.engine.core.ZoneChangeEvent
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
+import com.wingedsheep.engine.handlers.effects.EnterTappedReplacements
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.handlers.predicates.EnchantRestriction
 import com.wingedsheep.engine.mechanics.layers.StaticAbilityHandler
@@ -113,7 +113,7 @@ class CreateAuraTokenExecutor(
         val events = mutableListOf<GameEvent>()
         // Of several Roles only the last stays: each displaces the one before it (CR 303.7a).
         repeat(GameLimits.cappedTokenCount(count, "Aura tokens")) {
-            val made = createOne(newState, cardDef, tokenComponent, hostId, tokenControllerId, board)
+            val made = createOne(newState, cardDef, tokenComponent, hostId, tokenControllerId, board, TokenEntryGroups.group(context))
             newState = made.state
             events += made.events
         }
@@ -128,6 +128,7 @@ class CreateAuraTokenExecutor(
         hostId: EntityId,
         tokenControllerId: EntityId,
         board: GameState,
+        group: String?,
     ): EffectResult {
         val (tokenId, stateWithId) = state.newEntity()
         // A battlefield-entry replacement sends it elsewhere instead — judged before a Role it
@@ -182,17 +183,15 @@ class CreateAuraTokenExecutor(
         newState = com.wingedsheep.engine.handlers.effects.BattlefieldEntry
             .place(newState, tokenControllerId, tokenId)
 
-        events.add(
-            ZoneChangeEvent(
-                entityId = tokenId,
-                entityName = tokenComponent.name,
-                fromZone = null,
-                toZone = Zone.BATTLEFIELD,
-                ownerId = tokenControllerId,
-                oldObject = null,
-                newObject = newState.objectRef(tokenId)
-            )
+        newState = EnterTappedReplacements.applyCreatedTokenEntryTap(
+            newState, tokenId, tokenControllerId, beforeEntry = board, predicateEvaluator = zones.predicateEvaluator
         )
+        val entered = TokenEntryReplacements.enter(
+            newState, listOf(tokenId), tokenControllerId, group, beforeEntry = board,
+            cardRegistry = cardRegistry, predicateEvaluator = zones.predicateEvaluator
+        )
+        newState = TokenEntryGroups.oweChoices(entered.state, group, entered.choosing)
+        events.addAll(entered.events)
 
         return EffectResult.success(newState, events)
     }
