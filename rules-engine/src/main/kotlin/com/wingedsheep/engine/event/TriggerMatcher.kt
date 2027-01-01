@@ -122,6 +122,7 @@ class TriggerMatcher(
         }
     }
 
+    /** [samePlayerDrawsLaterInBatch] is as for [drawTriggerFiringCount]; "draws their Nth card" reads it the same way. */
     fun matchesTrigger(
         trigger: EventPattern,
         binding: TriggerBinding,
@@ -130,6 +131,7 @@ class TriggerMatcher(
         controllerId: EntityId,
         state: GameState,
         departedSource: ObjectRef? = null,
+        samePlayerDrawsLaterInBatch: Int = 0,
     ): Boolean {
         // ATTACHED triggers are generally handled by AttachmentTriggerDetector, not the main loop.
         // Combat exceptions need the full BlockersDeclaredEvent block map that the per-entity
@@ -154,7 +156,8 @@ class TriggerMatcher(
 
         return when (trigger) {
             is EventPattern.AnyOf -> trigger.events.indices.any { index ->
-                matchesTrigger(trigger.events[index], trigger.bindingAt(index, binding), event, sourceId, controllerId, state, departedSource)
+                matchesTrigger(trigger.events[index], trigger.bindingAt(index, binding), event, sourceId, controllerId, state, departedSource,
+                    samePlayerDrawsLaterInBatch)
             }
             is EventPattern.ZoneChangeEvent -> matchesZoneChangeTrigger(trigger, binding, event, sourceId, controllerId, state, departedSource)
             is EventPattern.DrawEvent -> matchesDrawEvent(trigger, event, sourceId, controllerId, state)
@@ -179,15 +182,15 @@ class TriggerMatcher(
             is EventPattern.DrawCardsEvent -> false
             is EventPattern.NthCardDrawnEvent -> {
                 // Fires on CardsDrawnEvent when the drawing player's per-turn draw count
-                // crosses the threshold inside this batch. The component is incremented
-                // per individual draw in DrawCardPrimitive, so after the aggregate event
-                // we have countAfter = CardsDrawnThisTurnComponent.count and
-                // countBefore = countAfter - event.count.
+                // crosses the threshold inside this event. The component is incremented
+                // per individual draw in DrawCardPrimitive and already holds every draw of
+                // the execution, so back it off by the draws that came after this event:
+                // "draw a card" twice in one resolution crosses the threshold only once.
                 if (event !is CardsDrawnEvent) return false
                 if (!matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId)) return false
-                val countAfter = state.getEntity(event.playerId)
+                val countAfter = (state.getEntity(event.playerId)
                     ?.get<CardsDrawnThisTurnComponent>()
-                    ?.count ?: 0
+                    ?.count ?: 0) - samePlayerDrawsLaterInBatch
                 val countBefore = countAfter - event.count
                 countBefore < trigger.nthCard && trigger.nthCard <= countAfter
             }
@@ -2120,11 +2123,18 @@ class TriggerMatcher(
         event: EngineGameEvent,
         sourceId: EntityId,
         controllerId: EntityId,
-        state: GameState
+        state: GameState,
+        samePlayerDrawsLaterInBatch: Int = 0,
     ): EventPattern = when (trigger) {
         is EventPattern.AnyOf -> trigger.events.indices
-            .firstOrNull { matchesTrigger(trigger.events[it], trigger.bindingAt(it, binding), event, sourceId, controllerId, state) }
-            ?.let { matchedAtom(trigger.events[it], trigger.bindingAt(it, binding), event, sourceId, controllerId, state) }
+            .firstOrNull {
+                matchesTrigger(trigger.events[it], trigger.bindingAt(it, binding), event, sourceId, controllerId, state,
+                    samePlayerDrawsLaterInBatch = samePlayerDrawsLaterInBatch)
+            }
+            ?.let {
+                matchedAtom(trigger.events[it], trigger.bindingAt(it, binding), event, sourceId, controllerId, state,
+                    samePlayerDrawsLaterInBatch)
+            }
             ?: trigger
         else -> trigger
     }

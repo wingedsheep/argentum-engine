@@ -432,11 +432,11 @@ class TriggerDetector(
         for ((eventIndex, event) in events.withIndex()) {
             // The event as an entrant that is gone was: its last-known information is on it.
             val judged = departedObservers.events[eventIndex]
-            // DrawEvent firing counts are derived from CardsDrawnThisTurnComponent, which `state`
+            // Draw triggers are derived from CardsDrawnThisTurnComponent, which `state`
             // holds at its POST-batch value. When one execution emits several CardsDrawnEvents for
             // the same player, each event needs to know how many of those draws happened after it
-            // so the matcher can reconstruct the count as of that event (firstInDrawStep
-            // boundary).
+            // so the matcher can reconstruct the count as of that event (the firstInDrawStep
+            // boundary, and which event holds the Nth card of NthCardDrawnEvent).
             val samePlayerDrawsLaterInBatch = if (event is CardsDrawnEvent) {
                 events.subList(eventIndex + 1, events.size)
                     .filterIsInstance<CardsDrawnEvent>()
@@ -2085,7 +2085,8 @@ class TriggerDetector(
         // A disjunctive trigger (`Triggers.or`) expands like the atom this event matched: "whenever a
         // creature you control attacks or enters attacking" (Arni Metalbrow) fires once per attacker,
         // with that attacker as the triggering entity, exactly as its bare `attacks()` atom would.
-        val trigger = matcher.matchedAtom(ability.trigger, ability.binding, event, entityId, controllerId, state)
+        val trigger = matcher.matchedAtom(ability.trigger, ability.binding, event, entityId, controllerId, state,
+            samePlayerDrawsLaterInBatch = samePlayerDrawsLaterInBatch)
         if (!addCombatFanOutTriggers(state, projected, event, entry, ability, trigger, triggers)) {
             addNonCombatTriggers(state, projected, event, entry, ability, trigger, samePlayerDrawsLaterInBatch, triggers)
         }
@@ -2808,7 +2809,8 @@ class TriggerDetector(
             for (ability in entry.abilities) {
                 if (Zone.BATTLEFIELD !in ability.activeZones) continue
                 if (isGraveyardToHandSelfTrigger(ability, event, entityId)) continue
-                if (matcher.matchesTrigger(ability.trigger, ability.binding, event, entityId, controllerId, state)) {
+                if (matcher.matchesTrigger(ability.trigger, ability.binding, event, entityId, controllerId, state,
+                    samePlayerDrawsLaterInBatch = samePlayerDrawsLaterInBatch)) {
                     addMatchedTriggers(state, projected, event, entry, ability, samePlayerDrawsLaterInBatch, triggers)
                 }
             }
@@ -2854,12 +2856,14 @@ class TriggerDetector(
                     }
                     continue
                 }
-                if (matcher.matchesTrigger(ability.trigger, ability.binding, event, entityId, ownerId, state)) {
+                if (matcher.matchesTrigger(ability.trigger, ability.binding, event, entityId, ownerId, state,
+                    samePlayerDrawsLaterInBatch = samePlayerDrawsLaterInBatch)) {
                     // "Whenever your commander attacks" (or "a [filter] attacks and isn't
                     // blocked") from the graveyard fans out per matching attacker exactly as
                     // the battlefield scan does (CR 603.2c); the bare matcher only checks
                     // that someone matched.
-                    val atom = matcher.matchedAtom(ability.trigger, ability.binding, event, entityId, ownerId, state)
+                    val atom = matcher.matchedAtom(ability.trigger, ability.binding, event, entityId, ownerId, state,
+                        samePlayerDrawsLaterInBatch = samePlayerDrawsLaterInBatch)
                     val fanOut = matcher.perAttackerFanOut(atom, ability.binding, event, entityId, ownerId, state)
                     if (fanOut != null) {
                         for (attackerId in fanOut) {
@@ -2894,7 +2898,7 @@ class TriggerDetector(
         }
 
         // Check global granted triggered abilities (e.g., False Cure)
-        detectGlobalGrantedTriggers(state, event, triggers)
+        detectGlobalGrantedTriggers(state, event, samePlayerDrawsLaterInBatch, triggers)
 
         // The inherent speed trigger every player with speed has (CR 702.179d)
         detectInherentSpeedTriggers(state, event, triggers)
@@ -3258,6 +3262,7 @@ class TriggerDetector(
     private fun detectGlobalGrantedTriggers(
         state: GameState,
         event: EngineGameEvent,
+        samePlayerDrawsLaterInBatch: Int,
         triggers: MutableList<PendingTrigger>
     ) {
         if (state.globalGrantedTriggeredAbilities.isEmpty()) return
@@ -3265,12 +3270,14 @@ class TriggerDetector(
         for (global in state.globalGrantedTriggeredAbilities) {
             val ability = global.ability
             // Use a dummy sourceId for matchesTrigger (global abilities aren't attached to entities)
-            if (matcher.matchesTrigger(ability.trigger, ability.binding, event, global.sourceId, global.controllerId, state)) {
+            if (matcher.matchesTrigger(ability.trigger, ability.binding, event, global.sourceId, global.controllerId, state,
+                samePlayerDrawsLaterInBatch = samePlayerDrawsLaterInBatch)) {
                 // "Whenever a creature attacks you" on an emblem (Garruk, Apex Predator) fans out per
                 // matching attacker exactly as the battlefield and graveyard scans do (CR 603.2c),
                 // binding each attacker as the triggering entity; the bare matcher only checks that
                 // someone matching attacked.
-                val atom = matcher.matchedAtom(ability.trigger, ability.binding, event, global.sourceId, global.controllerId, state)
+                val atom = matcher.matchedAtom(ability.trigger, ability.binding, event, global.sourceId, global.controllerId, state,
+                    samePlayerDrawsLaterInBatch = samePlayerDrawsLaterInBatch)
                 val fanOut = matcher.perAttackerFanOut(atom, ability.binding, event, global.sourceId, global.controllerId, state)
                 if (fanOut != null) {
                     for (attackerId in fanOut) {
