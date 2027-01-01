@@ -26,7 +26,6 @@ import com.wingedsheep.engine.state.components.battlefield.ReplacementEffectSour
 import com.wingedsheep.engine.state.components.identity.CopyOfComponent
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.ExileCounteredSpellInstead
-import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.PlayWithoutPayingCostComponent
 import com.wingedsheep.engine.state.components.stack.*
@@ -829,13 +828,9 @@ class SpellCounterer(
             for (effect in effects) {
                 if (effect !is ExileCounteredSpellInstead) continue
                 val pattern = effect.appliesTo as? EventPattern.CounterSpellEvent ?: continue
-                val countererMatches = when (pattern.counterer) {
-                    Player.You -> countererId == controller
-                    Player.EachOpponent -> state.isOpponentOf(countererId, controller)
-                    Player.EachOtherPlayer -> countererId != controller
-                    Player.EachTeammate -> countererId in state.getTeammates(controller)
-                    else -> true
-                }
+                val countererMatches = predicateEvaluator.matchesPlayer(
+                    state, projected, pattern.counterer, countererId, PredicateContext(controller, sourceId = entityId)
+                )
                 if (countererMatches) return Triple(entityId, controller, effect)
             }
         }

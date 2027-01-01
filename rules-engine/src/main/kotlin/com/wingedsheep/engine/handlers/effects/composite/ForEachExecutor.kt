@@ -441,49 +441,12 @@ class ForEachExecutor(
         is ForEachItem.OfCounterKind -> outerContext.copy(chosenCounterType = item.counterType)
     }
 
+    /** Whom a loop visits. "Each opponent" and "each other player" take their turns in APNAP order (CR 101.4). */
     private fun resolvePlayers(player: Player, state: GameState, context: EffectContext): List<EntityId> {
-        return when (player) {
-            Player.EachDefendingPlayer -> com.wingedsheep.engine.mechanics.combat.CombatDefenders.allDefendingPlayersInApnapOrder(state)
-            Player.EachAttackedPlayer -> com.wingedsheep.engine.mechanics.combat.CombatDefenders.attackedPlayersInApnapOrder(state)
-            Player.Each -> state.activePlayers
-            Player.ActivePlayerFirst -> state.apnapOrder
-            Player.EachStartingWithYou -> state.turnOrderStartingWith(context.controllerId)
-            Player.EachStartingWithNextOpponent -> state.turnOrderStartingWithNextOpponent(context.controllerId)
-            Player.You -> listOf(context.controllerId)
-            Player.EachOpponent -> {
-                val opponents = state.getOpponents(context.controllerId)
-                state.apnapOrder.filter { it in opponents }
-            }
-            Player.EachOtherPlayer -> state.apnapOrder.filterNot { it == context.controllerId }
-            Player.EachTeammate -> state.getTeammates(context.controllerId)
-            // Distinct owners of the cards still in the source's linked-exile pile. Resolve to
-            // exactly those owners (empty when the pile is empty) — never the activePlayers
-            // fallback below, so "the exiled card's owner does X" does nothing when nothing was
-            // exiled (Unidentified Hovership ruling, DSK 37).
-            Player.OwnersOfLinkedExile -> TargetResolutionUtils.linkedExileOwners(state, context)
-            Player.TargetOpponent, Player.TargetPlayer -> listOfNotNull(
-                TargetResolutionUtils.resolvePlayerRef(player, context, state)
-            )
-            // "those players" — iterate every player among the chosen targets. Needs its own arm:
-            // the `else` below routes through the single-player resolver, which deliberately
-            // returns null for plural references, so a ForEach over them would silently do nothing.
-            // "those players" — the players a `StorePlayer` step recorded earlier in this
-            // resolution (tempting offer's accepters, Plaguecrafter's "each player who can't"),
-            // in APNAP order and skipping anyone who has left the game. A missing collection is
-            // nobody, not everybody.
-            is Player.InCollection -> TargetResolutionUtils.playersInCollection(state, context, player.collection)
-            Player.TargetedByLinkedAbility -> com.wingedsheep.engine.state.LinkedTargetPlayers.of(state, context)
-            Player.EachTargetedPlayer -> context.targets
-                .filterIsInstance<com.wingedsheep.engine.state.components.stack.ChosenTarget.Player>()
-                .map { it.playerId }
-                .distinct()
-            // Single-player references (e.g. ControllerOf a targeted permanent — Unwanted
-            // Remake's "its controller manifests dread") resolve to exactly that player. An
-            // unresolved reference means there is nobody to iterate, not "every player": that
-            // distinction is load-bearing for optional-target abilities whose "its controller"
-            // rider must do nothing when no target was chosen.
-            else -> listOfNotNull(TargetResolutionUtils.resolvePlayerRef(player, context, state))
-        }
+        val players = TargetResolutionUtils.resolvePlayers(player, context, state)
+        return if (player == Player.EachOpponent || player == Player.EachOtherPlayer) {
+            state.apnapOrder.filter { it in players }
+        } else players
     }
 
     /**

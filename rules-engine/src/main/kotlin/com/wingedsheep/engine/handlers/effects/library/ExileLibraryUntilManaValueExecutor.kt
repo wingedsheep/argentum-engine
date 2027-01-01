@@ -15,7 +15,6 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.effects.ExileLibraryUntilManaValueEffect
-import com.wingedsheep.sdk.scripting.references.Player
 import kotlin.reflect.KClass
 import com.wingedsheep.engine.core.Outcome
 
@@ -39,7 +38,7 @@ class ExileLibraryUntilManaValueExecutor(private val zones: ZoneTransitionServic
         context: EffectContext
     ): EffectResult {
         val threshold = amountEvaluator.evaluate(state, effect.threshold, context)
-        val targetPlayers = resolvePlayers(effect.players, state, context)
+        val targetPlayers = TargetResolutionUtils.resolvePlayers(effect.players, context, state)
         if (targetPlayers.isEmpty()) {
             return EffectResult.success(state).copy(
                 updatedCollections = mapOf(effect.storeAs to emptyList())
@@ -96,33 +95,5 @@ class ExileLibraryUntilManaValueExecutor(private val zones: ZoneTransitionServic
         return EffectResult.success(currentState, allEvents).copy(
             updatedCollections = mapOf(effect.storeAs to allExiled.toList())
         )
-    }
-
-    private fun resolvePlayers(player: Player, state: GameState, context: EffectContext): List<EntityId> {
-        return when (player) {
-            Player.EachDefendingPlayer -> com.wingedsheep.engine.mechanics.combat.CombatDefenders.allDefendingPlayersInApnapOrder(state)
-            Player.EachAttackedPlayer -> com.wingedsheep.engine.mechanics.combat.CombatDefenders.attackedPlayersInApnapOrder(state)
-            Player.Each, Player.ActivePlayerFirst -> state.activePlayers
-            Player.EachStartingWithYou -> state.turnOrderStartingWith(context.controllerId)
-            Player.EachStartingWithNextOpponent -> state.turnOrderStartingWithNextOpponent(context.controllerId)
-            Player.You -> listOf(context.controllerId)
-            Player.EachOpponent -> state.getOpponents(context.controllerId)
-            Player.EachOtherPlayer -> state.getOtherPlayers(context.controllerId)
-            Player.EachTeammate -> state.getTeammates(context.controllerId)
-            Player.TargetOpponent -> listOfNotNull(
-                TargetResolutionUtils.resolvePlayerRef(player, context, state)
-            )
-            Player.TargetPlayer -> context.targets.firstOrNull()?.let {
-                listOf(TargetResolutionUtils.run { it.toEntityId() })
-            } ?: emptyList()
-            is Player.ContextPlayer -> context.positionalTarget(player.index)?.let {
-                listOf(TargetResolutionUtils.run { it.toEntityId() })
-            } ?: emptyList()
-            is Player.BoundVariable -> context.pipeline.namedTargets[player.name]?.let {
-                listOf(TargetResolutionUtils.run { it.toEntityId() })
-            } ?: emptyList()
-            Player.TriggeringPlayer -> listOfNotNull(context.triggeringEntityId)
-            else -> state.getOpponents(context.controllerId)
-        }
     }
 }

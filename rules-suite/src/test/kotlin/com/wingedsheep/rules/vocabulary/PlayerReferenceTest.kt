@@ -127,6 +127,29 @@ class PlayerReferenceTest : RulesTest({
             you.resolves(both(Player.ContextPlayer(1)), opponent, thirdPlayer)
             gained() shouldBe listOf(opponent, thirdPlayer, thirdPlayer)
         }
+        rule("608.2c", "each player targeted, for an effect that takes their cards or hits them all", players = 3) {
+            val cards = seats.map { it.hasInGraveyard(creature(1, 1)) }
+            val exile = instant {
+                target(TargetPlayer(unlimited = true))
+                effect = Effects.Pipeline { move(gather(Zone.GRAVEYARD, Player.EachTargetedPlayer), CardDestination.ToZone(Zone.EXILE)) } then
+                    Effects.LoseLife(1, EffectTarget.PlayerRef(Player.EachTargetedPlayer))
+            }
+            you.resolves(exile)
+            cards.map { it.zone } shouldBe List(3) { Zone.GRAVEYARD }
+            you.resolves(exile, opponent, thirdPlayer)
+            cards.map { it.zone } shouldBe listOf(Zone.GRAVEYARD, Zone.EXILE, Zone.EXILE)
+            seats.map { it.life } shouldBe listOf(20, 19, 19)
+        }
+        fact("each player targeted exiles from the top of their library", players = 3) {
+            val tops = seats.map { it.hasOnTopOfLibrary(creature(1, 1, cost = "{5}")) }
+            val exile = instant {
+                target(TargetPlayer(unlimited = true))
+                effect = Effects.ExileLibraryUntilManaValue(Player.EachTargetedPlayer, threshold = 5, storeAs = "exiled")
+            }
+            you.resolves(exile)
+            you.resolves(exile, you, thirdPlayer)
+            tops.map { it.zone } shouldBe listOf(Zone.EXILE, Zone.LIBRARY, Zone.EXILE)
+        }
         rule("108.3", "the controller and the owner of a target", players = 3) {
             val stolen = opponent.controls(creature(1, 1))
             you.does(stolen, thirdPlayer) { it, player -> Effects.GiveControl(it, player) }
@@ -206,6 +229,26 @@ class PlayerReferenceTest : RulesTest({
             illegal { you.casts(spell, opponent) }
             you.resolves(spell, you)
             gained() shouldBe listOf(you)
+        }
+    }
+
+    section("Players worked out along the way") {
+        fact("every one of them, whether that is none, one or several", players = 4) {
+            val punish = Effects.Pipeline {
+                val some = collectFrom(Player.Each) { storePlayer(onlyIf = Conditions.YouControl(Filter.Artifact)) }
+                run(Effects.LoseLife(1, EffectTarget.PlayerRef(some.asPlayers)))
+                run(Effects.DrawCards(1, EffectTarget.PlayerRef(some.asPlayers)))
+            }
+            fun hit(): List<Pair<Int, Int>> {
+                val before = seats.map { it.life to it.hand.size }
+                you.does(punish)
+                return seats.zip(before) { seat, (life, hand) -> seat.life - life to seat.hand.size - hand }
+            }
+            hit() shouldBe List(4) { 0 to 0 }
+            seats[1].controls(artifact())
+            hit() shouldBe listOf(0 to 0, -1 to 1, 0 to 0, 0 to 0)
+            seats[3].controls(artifact())
+            hit() shouldBe listOf(0 to 0, -1 to 1, 0 to 0, -1 to 1)
         }
     }
 

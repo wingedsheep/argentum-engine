@@ -43,7 +43,7 @@ class GatherUntilMatchExecutor(
         effect: GatherUntilMatchEffect,
         context: EffectContext
     ): EffectResult {
-        val playerIds = resolvePlayers(effect.player, context, state)
+        val playerIds = TargetResolutionUtils.resolvePlayers(effect.player, context, state)
         val targetCount = amountEvaluator.evaluate(state, effect.count, context)
         val limit = effect.maxCards?.let { amountEvaluator.evaluate(state, it, context) } ?: Int.MAX_VALUE
         if (playerIds.isEmpty() || targetCount <= 0 || limit <= 0) {
@@ -81,19 +81,4 @@ class GatherUntilMatchExecutor(
             )
         )
     }
-
-    private fun resolvePlayers(player: Player, context: EffectContext, state: GameState): List<EntityId> =
-        when (player) {
-            Player.EachDefendingPlayer -> com.wingedsheep.engine.mechanics.combat.CombatDefenders.allDefendingPlayersInApnapOrder(state)
-            Player.EachAttackedPlayer -> com.wingedsheep.engine.mechanics.combat.CombatDefenders.attackedPlayersInApnapOrder(state)
-            Player.Each -> state.activePlayers
-            Player.ActivePlayerFirst -> state.apnapOrder
-            Player.EachStartingWithYou -> state.turnOrderStartingWith(context.controllerId)
-            Player.EachStartingWithNextOpponent -> state.turnOrderStartingWithNextOpponent(context.controllerId)
-            Player.EachOpponent -> state.getOpponents(context.controllerId)
-            Player.EachOtherPlayer -> state.getOtherPlayers(context.controllerId)
-            Player.EachTeammate -> state.getTeammates(context.controllerId)
-            // A target nobody was chosen for, or that became illegal, names nobody (CR 608.2b).
-            else -> listOfNotNull(TargetResolutionUtils.resolvePlayerRef(player, context, state))
-        }
 }

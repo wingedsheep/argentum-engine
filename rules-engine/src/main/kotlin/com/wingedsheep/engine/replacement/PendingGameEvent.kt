@@ -385,6 +385,8 @@ private fun matchesPlayerFilter(
         Player.Each, Player.Any -> true
         Player.You -> affectedPlayerId == sourceControllerId
         Player.EachOpponent, Player.AnOpponent -> affectedPlayerId in state.getOpponents(sourceControllerId)
+        Player.EachOtherPlayer -> affectedPlayerId != sourceControllerId
+        Player.EachTeammate -> affectedPlayerId in state.getTeammates(sourceControllerId)
         else -> error("Unsupported player filter '$player' in matchesPlayerFilter")
     }
 }

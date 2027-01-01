@@ -453,7 +453,9 @@ class ReflexiveTriggerEffectExecutor(
         publicOnly: Boolean = false
     ): Int? {
         val source = gather.source as? CardSource.FromZone ?: return null
-        val playerIds = gatherPlayers(source.player, context, state) ?: return null
+        val playerIds = TargetResolutionUtils.resolvePlayers(source.player, context, state)
+            // Nobody yet: an earlier step of this same action may be what names the player.
+            .ifEmpty { return null }
         val cards = playerIds.flatMap { state.getZone(ZoneKey(it, source.zone)) }
         if (source.filter == GameObjectFilter.Any) return cards.size
         if (publicOnly && source.zone.isHidden) return cards.size
@@ -461,29 +463,6 @@ class ReflexiveTriggerEffectExecutor(
         return cards.count { cardId ->
             predicateEvaluator.matches(state, state.projectedState, cardId, source.filter, predicateContext)
         }
-    }
-
-    /** Mirrors `GatherCardsExecutor.resolvePlayers` — the zone owners a gather would read. */
-    private fun gatherPlayers(
-        player: com.wingedsheep.sdk.scripting.references.Player,
-        context: EffectContext,
-        state: GameState
-    ): List<EntityId>? = when (player) {
-        is com.wingedsheep.sdk.scripting.references.Player.EachDefendingPlayer -> com.wingedsheep.engine.mechanics.combat.CombatDefenders.allDefendingPlayersInApnapOrder(state)
-        is com.wingedsheep.sdk.scripting.references.Player.EachAttackedPlayer -> com.wingedsheep.engine.mechanics.combat.CombatDefenders.attackedPlayersInApnapOrder(state)
-        is com.wingedsheep.sdk.scripting.references.Player.Each,
-        is com.wingedsheep.sdk.scripting.references.Player.ActivePlayerFirst -> state.turnOrder
-        is com.wingedsheep.sdk.scripting.references.Player.EachStartingWithYou ->
-            state.turnOrderStartingWith(context.controllerId)
-        is com.wingedsheep.sdk.scripting.references.Player.EachStartingWithNextOpponent ->
-            state.turnOrderStartingWithNextOpponent(context.controllerId)
-        is com.wingedsheep.sdk.scripting.references.Player.EachOpponent ->
-            state.getOpponents(context.controllerId)
-        is com.wingedsheep.sdk.scripting.references.Player.EachOtherPlayer ->
-            state.getOtherPlayers(context.controllerId)
-        is com.wingedsheep.sdk.scripting.references.Player.EachTeammate ->
-            state.getTeammates(context.controllerId)
-        else -> TargetResolutionUtils.resolvePlayerRef(player, context, state)?.let { listOf(it) }
     }
 
     /**

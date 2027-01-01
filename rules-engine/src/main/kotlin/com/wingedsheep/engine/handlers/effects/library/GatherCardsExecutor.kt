@@ -81,7 +81,7 @@ class GatherCardsExecutor(
         val gathered = when (val source = effect.source) {
             is CardSource.TopOfLibrary -> {
                 val count = amountEvaluator.evaluate(state, source.count, context)
-                val playerIds = resolvePlayers(source.player, context, state)
+                val playerIds = TargetResolutionUtils.resolvePlayers(source.player, context, state)
                 // For a mill, scry or surveil, apply ModifyKeywordActionAmount replacement effects
                 // to the announced count per acting player — "mill that many plus four instead",
                 // "mill twice that many instead" (CR 701.17), "scry that many cards plus one
@@ -132,7 +132,7 @@ class GatherCardsExecutor(
 
             is CardSource.BottomOfLibrary -> {
                 val count = amountEvaluator.evaluate(state, source.count, context)
-                val playerIds = resolvePlayers(source.player, context, state)
+                val playerIds = TargetResolutionUtils.resolvePlayers(source.player, context, state)
                 playerIds.flatMap { playerId ->
                     state.getZone(ZoneKey(playerId, Zone.LIBRARY)).asReversed().asSequence()
                         .filterNot { state.getEntity(it)?.has<TokenComponent>() == true }
@@ -141,7 +141,7 @@ class GatherCardsExecutor(
             }
 
             is CardSource.FromZone -> {
-                val playerIds = resolvePlayers(source.player, context, state)
+                val playerIds = TargetResolutionUtils.resolvePlayers(source.player, context, state)
                 val allCards = if (source.zone == Zone.STACK) {
                     // What is resolving stays on the stack until it has finished (CR 608.2n).
                     val resolving = if (source.excludeResolving) context.programOrigin?.resolving?.entityId else null
@@ -179,7 +179,7 @@ class GatherCardsExecutor(
             }
 
             is CardSource.FromMultipleZones -> {
-                val playerIds = resolvePlayers(source.player, context, state)
+                val playerIds = TargetResolutionUtils.resolvePlayers(source.player, context, state)
                 val allCards = playerIds.flatMap { playerId ->
                     source.zones.flatMap { zone ->
                         if (zone == Zone.SIDEBOARD && state.isPlayerControlledByEffect(playerId)) emptyList()
@@ -369,7 +369,7 @@ class GatherCardsExecutor(
         // The search is no search at all when every library it looks through is forbidden, so its
         // searched event must not fire (EmitLibrarySearchedEventExecutor reads this).
         val searchedOwners = searcher?.let {
-            LibrarySearchRestrictions.searchedLibraryOwners(effect.source) { resolvePlayers(it, context, state) }
+            LibrarySearchRestrictions.searchedLibraryOwners(effect.source) { TargetResolutionUtils.resolvePlayers(it, context, state) }
         }
         val searchForbidden = searcher != null && forbiddenOwners.isNotEmpty() &&
             searchedOwners != null && searchedOwners.isNotEmpty() && forbiddenOwners.containsAll(searchedOwners)
@@ -402,7 +402,7 @@ class GatherCardsExecutor(
         val searchController = searcher?.takeIf { !searchForbidden }?.let { s ->
             LibrarySearchControl.controllerOf(
                 state, s,
-                LibrarySearchRestrictions.searchedLibraryOwners(effect.source) { resolvePlayers(it, context, state) }
+                LibrarySearchRestrictions.searchedLibraryOwners(effect.source) { TargetResolutionUtils.resolvePlayers(it, context, state) }
             )
         }
         val searchControlCollections = searchController?.let { controller ->
@@ -739,35 +739,6 @@ class GatherCardsExecutor(
             ) },
             answer = KeywordActionOrderContinuation(effect, context, playerId, options.map { it.count }),
         ))
-    }
-
-    /**
-     * Resolve a [Player] reference to the list of player ids whose zone should be gathered
-     * from. Multi-player references like [Player.Each] / [Player.ActivePlayerFirst] /
-     * [Player.EachOpponent] fan out (turn-order; opponents in turn-order minus controller),
-     * so a single [CardSource.FromZone] / [CardSource.FromMultipleZones] / [CardSource.TopOfLibrary]
-     * can gather "each player's graveyard/hand/library" at once. Single-player references
-     * collapse to a one-element list, or to an empty one when they name nobody: "up to one target
-     * player" with no player chosen (Endurance), or a target that has become illegal (CR 608.2b).
-     * Never the controller instead, whose own cards the effect would otherwise take.
-     */
-    private fun resolvePlayers(
-        player: Player,
-        context: EffectContext,
-        state: GameState
-    ): List<com.wingedsheep.sdk.model.EntityId> = when (player) {
-        is Player.EachDefendingPlayer -> com.wingedsheep.engine.mechanics.combat.CombatDefenders.allDefendingPlayersInApnapOrder(state)
-        is Player.EachAttackedPlayer -> com.wingedsheep.engine.mechanics.combat.CombatDefenders.attackedPlayersInApnapOrder(state)
-        is Player.Each, is Player.ActivePlayerFirst -> state.turnOrder
-        is Player.EachStartingWithYou -> state.turnOrderStartingWith(context.controllerId)
-        is Player.EachStartingWithNextOpponent -> state.turnOrderStartingWithNextOpponent(context.controllerId)
-        is Player.EachOpponent -> state.getOpponents(context.controllerId)
-        is Player.EachOtherPlayer -> state.getOtherPlayers(context.controllerId)
-        is Player.EachTeammate -> state.getTeammates(context.controllerId)
-        // An empty collection is nobody, not the controller.
-        is Player.InCollection -> TargetResolutionUtils.playersInCollection(state, context, player.collection)
-        is Player.TargetedByLinkedAbility -> com.wingedsheep.engine.state.LinkedTargetPlayers.of(state, context)
-        else -> listOfNotNull(TargetResolutionUtils.resolvePlayerRef(player, context, state))
     }
 
     /**
