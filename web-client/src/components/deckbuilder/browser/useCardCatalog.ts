@@ -6,6 +6,7 @@
  * Both are static for the session, so callers just mount this hook once.
  */
 import { useEffect, useState } from 'react'
+import { loadCardCatalog } from '@/api/cardCatalog'
 import type { CardSummary } from '../cardFilter'
 
 export type SetInfo = { code: string; name: string; releaseDate: string | null }
@@ -28,9 +29,8 @@ export function useCardCatalog(): CardCatalog {
 
   useEffect(() => {
     let cancelled = false
-    fetch('/api/cards')
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then((list: CardSummary[]) => {
+    loadCardCatalog()
+      .then((list) => {
         if (!cancelled) {
           setCatalog(list)
           setLoading(false)

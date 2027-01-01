@@ -23,6 +23,7 @@ import {
 } from '@/store/deckLibrary'
 import type { PrintingRef } from '@/types'
 import { PrintingPicker, type PrintingDTO } from './PrintingPicker'
+import { loadCardCatalog } from '@/api/cardCatalog'
 import { ManaCost, ManaSymbol } from '@/components/ui/ManaSymbols'
 import { useDfcHoverFlip } from '@/components/ui/useDfcHoverFlip'
 import {
@@ -288,9 +289,8 @@ export function DeckbuilderPage() {
   const [catalog, setCatalog] = useState<CardSummary[]>([])
   useEffect(() => {
     let cancelled = false
-    fetch('/api/cards')
-      .then((r) => (r.ok ? r.json() : []))
-      .then((list: CardSummary[]) => {
+    loadCardCatalog()
+      .then((list) => {
         if (!cancelled) setCatalog(list)
       })
       .catch(() => {})

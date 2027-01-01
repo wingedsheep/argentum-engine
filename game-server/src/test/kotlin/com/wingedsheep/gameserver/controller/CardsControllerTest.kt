@@ -9,6 +9,12 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
+import org.springframework.http.HttpHeaders
+import tools.jackson.databind.json.JsonMapper
+import java.util.zip.GZIPInputStream
+
+private fun HttpHeaders.contentEncoding() = getFirst(HttpHeaders.CONTENT_ENCODING)
 
 class CardsControllerTest : FunSpec({
 
@@ -44,5 +50,23 @@ class CardsControllerTest : FunSpec({
         result.errors shouldBe emptyList()
         result.cards.map { it.name } shouldContain "Anaconda"
         controller.search("pow>=4 t:snake").cards.map { it.name } shouldNotContain "Anaconda"
+    }
+
+    test("the compressed catalog is the plain one, under the same revalidatable tag") {
+        val plain = controller.catalog(null)
+        val compressed = controller.catalog("gzip, br")
+        plain.body shouldBe controller.getCards()
+        plain.headers.contentEncoding() shouldBe null
+        compressed.headers.contentEncoding() shouldBe "gzip"
+        compressed.headers.eTag shouldBe plain.headers.eTag
+        compressed.headers.cacheControl shouldBe "no-cache"
+
+        val json = GZIPInputStream((compressed.body as ByteArray).inputStream()).use { JsonMapper().readTree(it) }
+        json.values().map { it["name"].asString() } shouldBe controller.getCards().map { it.name }
+    }
+
+    test("a different catalog gets a different tag") {
+        val other = CardRegistry().apply { register(listOf(BudokaGardener)) }
+        CardsController(other, PrintingRegistry()).catalog("gzip").headers.eTag shouldNotBe controller.catalog("gzip").headers.eTag
     }
 })
