@@ -71,8 +71,7 @@ class MoveAllCountersExecutor(
             )
             if (placed <= 0) continue
             val firstOfTypeThisTurn = DamageUtils.isFirstCounterOfTypeThisTurn(newState, destinationId, counterType)
-            val current = newState.getEntity(destinationId)?.get<CountersComponent>() ?: CountersComponent()
-            newState = newState.updateEntity(destinationId) { it.with(current.withAdded(counterType, placed)) }
+            newState = newState.addCounters(destinationId, counterType, placed)
             events.add(
                 CountersAddedEvent(
                     destinationId, counterType, placed, destName, firstThisTurn,

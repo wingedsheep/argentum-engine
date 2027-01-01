@@ -750,14 +750,11 @@ class CostHandler(
                     predicateEvaluator = predicateEvaluator, byEffect = false
                 )
                 if (blightCounters <= 0) return CostPaymentResult.success(state, manaPool)
-                val counters = targetContainer.get<CountersComponent>() ?: CountersComponent()
                 val firstThisTurn = DamageUtils
                     .isFirstCounterThisTurn(state, targetId)
                 val firstOfTypeThisTurn = DamageUtils
                     .isFirstCounterOfTypeThisTurn(state, targetId, CounterType.MINUS_ONE_MINUS_ONE)
-                val withCounters = state.updateEntity(targetId) { c ->
-                    c.with(counters.withAdded(CounterType.MINUS_ONE_MINUS_ONE, blightCounters))
-                }
+                val withCounters = state.addCounters(targetId, CounterType.MINUS_ONE_MINUS_ONE, blightCounters)
                 val newState = DamageUtils
                     .markCounterPlacedOnCreature(
                         withCounters, controllerId, targetId, CounterType.MINUS_ONE_MINUS_ONE
@@ -1282,7 +1279,6 @@ class CostHandler(
             if (!state.projectedState.canReceiveCounters(sourceId, counterType)) {
                 CostPaymentResult.failure("Counters can't be put on this permanent")
             } else {
-                val current = state.getEntity(sourceId)?.get<CountersComponent>() ?: CountersComponent()
                 val modifiedCount = ReplacementEffectUtils.applyCounterPlacementModifiers(
                     state, sourceId, counterType, atom.count, placerId = controllerId,
                     predicateEvaluator = predicateEvaluator, byEffect = false
@@ -1294,9 +1290,7 @@ class CostHandler(
                 } else {
                     val firstThisTurn = DamageUtils.isFirstCounterThisTurn(state, sourceId)
                     val firstOfTypeThisTurn = DamageUtils.isFirstCounterOfTypeThisTurn(state, sourceId, counterType)
-                    val newState = state.updateEntity(sourceId) { c ->
-                        c.with(current.withAdded(counterType, modifiedCount))
-                    }.let {
+                    val newState = state.addCounters(sourceId, counterType, modifiedCount).let {
                         DamageUtils.markCounterPlacedOnCreature(
                             it, controllerId, sourceId, counterType
                         )

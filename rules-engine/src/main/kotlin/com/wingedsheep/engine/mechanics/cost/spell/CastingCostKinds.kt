@@ -19,7 +19,6 @@ import com.wingedsheep.engine.handlers.effects.DamageUtils
 import com.wingedsheep.engine.legalactions.AdditionalCostData
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
-import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
@@ -60,13 +59,10 @@ private fun blight(ledger: SpellCostLedger, targetId: EntityId, rawAmount: Int) 
         predicateEvaluator = ledger.zones.predicateEvaluator, byEffect = false
     )
     if (amount <= 0) return
-    val counters = targetContainer.get<CountersComponent>() ?: CountersComponent()
     val firstThisTurn = DamageUtils.isFirstCounterThisTurn(ledger.state, targetId)
     val firstOfTypeThisTurn =
         DamageUtils.isFirstCounterOfTypeThisTurn(ledger.state, targetId, CounterType.MINUS_ONE_MINUS_ONE)
-    ledger.state = ledger.state.updateEntity(targetId) { c ->
-        c.with(counters.withAdded(CounterType.MINUS_ONE_MINUS_ONE, amount))
-    }
+    ledger.state = ledger.state.addCounters(targetId, CounterType.MINUS_ONE_MINUS_ONE, amount)
     ledger.state = DamageUtils.markCounterPlacedOnCreature(
         ledger.state, ledger.playerId, targetId, CounterType.MINUS_ONE_MINUS_ONE
     )

@@ -78,9 +78,7 @@ class DoubleCountersExecutor(
             val firstOfTypeThisTurn = DamageUtils.isFirstCounterOfTypeThisTurn(newState, targetId, counterType)
 
             val current = newState.getEntity(targetId)?.get<CountersComponent>() ?: CountersComponent()
-            newState = newState.updateEntity(targetId) { container ->
-                container.with(current.withAdded(counterType, added))
-            }
+            newState = newState.addCounters(targetId, counterType, added)
             events.add(
                 CountersAddedEvent(
                     targetId, counterType, added, entityName,

@@ -305,6 +305,34 @@ class LayersTest : RulesTest({
             you.controls(flying)
             (bear has Keyword.FLYING) shouldBe true
         }
+        rule("613.7c", "a keyword counter gives its keyword as of when the latest of its kind was put on") {
+            val bear = you.controls(creature(2, 2))
+            fun flies(vararg order: Effect): Boolean {
+                order.forEach { you.does(it) }
+                return bear has Keyword.FLYING
+            }
+            val all = Filter.Creature
+            val counter = Effects.ForEachInGroup(Group(all)) { Effects.AddCounters(CounterType.FLYING, 1, it) }
+            val loss = Effects.ForEachInGroup(Group(all)) { Effects.RemoveAllAbilities(it) }
+            val noFlying = Effects.ForEachInGroup(Group(all)) { Effects.RemoveKeyword(Keyword.FLYING, it) }
+            flies(counter) shouldBe true
+            flies(loss) shouldBe false
+            flies(counter) shouldBe true
+            flies(noFlying) shouldBe false
+            flies(loss then counter) shouldBe true
+            flies(counter then loss) shouldBe false
+        }
+        rule("613.7c", "so an older exalted counter is lost along with the other abilities, and a newer one counts for itself") {
+            val bear = you.controls(creature(2, 2, Keyword.EXALTED)).withCounters(CounterType.EXALTED, 2)
+            you.does(bear) { Effects.RemoveAllAbilities(it, Duration.Permanent) }
+            attack(bear); resolve()
+            bear.stats shouldBe (2 to 2)
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            bear.withCounters(CounterType.EXALTED, 1)
+            attack(bear); resolve()
+            bear.stats shouldBe (5 to 5)
+        }
         // What the ability is, given to a group or by an Aura, and what shows that a creature has it.
         fun dies() = TriggeredAbility.create(Triggers.self.dies(), gainLife())
         fun hurt() = TriggeredAbility.create(Triggers.self.isDealtDamage(), gainLife())
@@ -397,6 +425,25 @@ class LayersTest : RulesTest({
             (bear has Keyword.HASTE) shouldBe true
             you.controls(static(LoseAllAbilities.cardsInGraveyards()))
             (bear has Keyword.HASTE) shouldBe false
+        }
+        rule("613.7d", "a card that gives a keyword from the graveyard does so as of when it got there") {
+            val bear = you.controls(creature(2, 2))
+            val giver = creature(2, 2) { staticAbility { activeZones = setOf(Zone.GRAVEYARD); ability = GrantKeyword(Keyword.HASTE, Group(Filter.Creature)) } }
+            you.does(you.controls(giver)) { Effects.Destroy(it) }
+            (bear has Keyword.HASTE) shouldBe true
+            you.does(bear) { Effects.RemoveAllAbilities(it) }
+            (bear has Keyword.HASTE) shouldBe false
+            you.does(you.controls(giver)) { Effects.Destroy(it) }
+            (bear has Keyword.HASTE) shouldBe true
+        }
+        rule("613.8a", "\"you control enchanted creature\" waits for whatever decides who you are") {
+            val bear = you.controls(creature(2, 2))
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            val aura = opponent.resolves(aura { staticAbility { ability = ControlEnchantedPermanent } }, bear)
+            bear.controller shouldBe opponent
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            you.does(aura) { Effects.GainControl(it) }
+            listOf(aura, bear).map { it.controller } shouldBe listOf(you, you)
         }
         rule("613.8a", "one that asks for a keyword, or for no abilities, waits for one that gives a keyword") {
             val bear = you.controls(creature(2, 2))

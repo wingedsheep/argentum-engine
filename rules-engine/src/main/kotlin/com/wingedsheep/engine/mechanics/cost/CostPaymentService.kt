@@ -767,9 +767,7 @@ class CostPaymentService(private val services: EngineServices) {
             // Read the counters inside the update so a repeated id accumulates rather than
             // clobbering — no printed cost selects the same permanent twice, but the loop shouldn't
             // depend on that.
-            newState = newState.updateEntity(permanentId) { c ->
-                c.with((c.get<CountersComponent>() ?: CountersComponent()).withAdded(counterType, placed))
-            }
+            newState = newState.addCounters(permanentId, counterType, placed)
             val (marked, firstThisTurn, firstOfTypeThisTurn) = com.wingedsheep.engine.handlers.effects.DamageUtils
                 .recordCounterPlacement(newState, permanentId, counterType, placerId = payerId)
             newState = marked

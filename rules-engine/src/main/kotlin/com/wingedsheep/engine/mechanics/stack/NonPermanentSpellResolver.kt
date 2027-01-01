@@ -1045,11 +1045,7 @@ internal class NonPermanentSpellResolver(
         val cardName = state.getEntity(cardId)?.get<CardComponent>()?.name ?: ""
         var updated = state
         for (counterType in counters) {
-            updated = updated.updateEntity(cardId) { c ->
-                val current = c.get<com.wingedsheep.engine.state.components.battlefield.CountersComponent>()
-                    ?: com.wingedsheep.engine.state.components.battlefield.CountersComponent()
-                c.with(current.withAdded(counterType, 1))
-            }
+            updated = updated.addCounters(cardId, counterType, 1)
             events.add(CountersAddedEvent(cardId, counterType, 1, cardName))
         }
         return updated
