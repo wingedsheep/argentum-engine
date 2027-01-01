@@ -21,10 +21,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *
  * "The highest life total among all players" is a per-player maximum, not a sum, so it reads
  * [DynamicAmount.GreatestAmongPlayers] — that combinator rebinds the measured player for each
- * seat, letting the inner `LifeTotal(Player.You)` mean "that player's life". The amount is
- * re-evaluated per player as the effect walks the seats, which is safe here precisely because
- * setting everyone to the maximum can only ever raise a life total: the maximum is a fixed
- * point of the operation, so every player lands on the same number regardless of order.
+ * seat, letting the inner `LifeTotal(Player.You)` mean "that player's life".
  */
 val ArbiterOfKnollridge = card("Arbiter of Knollridge") {
     manaCost = "{6}{W}"

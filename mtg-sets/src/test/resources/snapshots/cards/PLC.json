@@ -3000,12 +3000,9 @@
                 "interveningIf": {
                     "type": "Compare",
                     "left": {
-                        "type": "CountPlayersWith",
-                        "scope": "EachOpponent",
-                        "condition": {
-                            "type": "SourceDealtDamageToPlayerThisTurn",
-                            "player": "You"
-                        }
+                        "type": "TurnTracking",
+                        "player": "EachOpponent",
+                        "tracker": "DAMAGE_RECEIVED_FROM_SOURCE"
                     },
                     "operator": "GTE",
                     "right": {

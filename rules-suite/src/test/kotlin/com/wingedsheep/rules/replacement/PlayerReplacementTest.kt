@@ -547,6 +547,13 @@ class PlayerReplacementTest : RulesTest({
         life("lose twice as much", ModifyLifeLoss(2), Effects.LoseLife(2, EffectTarget.Controller), life = 16)
         life("lose twice as much, when they pay it", ModifyLifeLoss(2), Effects.PayLife(2), life = 16)
         life("lose twice as much, when it's set lower", ModifyLifeLoss(2), Effects.SetLifeTotal(15, EffectTarget.Controller), life = 10)
+        rule("608.2h", "gain twice as much when everyone's is set to the highest, which the others don't follow") {
+            you.controls(replacing(ModifyLifeGain()))
+            you.life = 10
+            you.does(Effects.SetLifeTotal(
+                DynamicAmounts.greatestAmongPlayers(DynamicAmounts.lifeTotal(Player.You), Player.Each), EffectTarget.PlayerRef(Player.Each)))
+            listOf(you.life, opponent.life) shouldBe listOf(30, 20)
+        }
         fact("gain what radiation would take") {
             you.controls(replacing(GainLifeInsteadOfLosingLife(LifeLossOrigin.RADIATION)))
             opponent.does(you) { Effects.AddCounters(CounterType.RAD, 1, it) }

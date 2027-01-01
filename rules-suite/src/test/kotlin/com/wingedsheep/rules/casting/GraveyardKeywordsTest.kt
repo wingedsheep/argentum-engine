@@ -577,5 +577,19 @@ class GraveyardKeywordsTest : RulesTest({
             imp.zone shouldBe Zone.HAND
             you.graveyard.size shouldBe 4
         }
+        rule("121.2c", "asks one player during their draws, and the others still make theirs") {
+            you.hasInGraveyard(creature(1, 1) { keywordAbility(KeywordAbility.dredge(1)) })
+            val wurm = you.controls(creature(5, 9) {
+                triggeredAbility { trigger = Triggers.self.leaves(); effect = Effects.EachPlayerDrawsForDamageDealtToSource() }
+            })
+            you.does(Effects.DrawCards(2, EffectTarget.PlayerRef(Player.Each)))
+            while (decision is YesNoDecision) no()
+            listOf(you.hand.size, opponent.hand.size) shouldBe listOf(2, 2)
+            you.resolves(damageSpell(1), wurm)
+            opponent.resolves(damageSpell(1), wurm)
+            you.does(wurm) { Effects.Destroy(it) }
+            while (decision is YesNoDecision) no()
+            listOf(you.hand.size, opponent.hand.size) shouldBe listOf(3, 3)
+        }
     }
 })

@@ -35,6 +35,6 @@ class DrawingExecutors(
         DrawUpToExecutor(DrawCardPrimitive(cardRegistry, amountEvaluator.predicates), decisionHandler),
         EachPlayerDiscardsOrLoseLifeExecutor(effectExecutor),
         ReplaceNextDrawWithExecutor(),
-        EachPlayerDrawsForDamageDealtToSourceExecutor(drawCardsExecutor),
+        EachPlayerDrawsForDamageDealtToSourceExecutor(effectExecutor),
     )
 }
