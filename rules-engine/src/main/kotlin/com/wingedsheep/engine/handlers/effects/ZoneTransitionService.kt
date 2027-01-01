@@ -992,34 +992,8 @@ class ZoneTransitionService(
             newState = com.wingedsheep.engine.mechanics.StickerSeparation.mark(newState, entityId, partnerIds)
         }
 
-        // 8a2. Void: track that a nonland permanent left the battlefield this turn.
-        // Uses the last-known projected type line so that creature-lands (which carry the
-        // land type) correctly do NOT enable void.
-        if (leavingBattlefield && lastKnownTypeLine?.isLand == false) {
-            newState = newState.copy(nonlandPermanentLeftBattlefieldThisTurn = true)
-        }
-
-        // 8a3. Per-player permanent-LTB tracking (Shortcut to Mushrooms, LTR).
-        // Counts every permanent type — including lands and tokens — leaving the
-        // battlefield this turn under the last-known controller. Credited to the
-        // last-known controller (which defaults to ownerId when no ControllerComponent
-        // is present) so a Threaten-style steal-and-sacrifice counts for the thief.
-        if (leavingBattlefield) {
-            newState = newState.updateEntity(controllerId) { playerContainer ->
-                val existing = playerContainer.get<PermanentLeftBattlefieldThisTurnComponent>()
-                    ?: PermanentLeftBattlefieldThisTurnComponent()
-                playerContainer.with(PermanentLeftBattlefieldThisTurnComponent(existing.count + 1))
-            }
-            // Creature-scoped sibling (Kutzil's Flanker). Uses the last-known projected type line so
-            // a creature-land counts only if it was a creature as it left.
-            if (lastKnownTypeLine?.isCreature == true) {
-                newState = newState.updateEntity(controllerId) { playerContainer ->
-                    val existing = playerContainer.get<CreatureLeftBattlefieldThisTurnComponent>()
-                        ?: CreatureLeftBattlefieldThisTurnComponent()
-                    playerContainer.with(CreatureLeftBattlefieldThisTurnComponent(existing.count + 1))
-                }
-            }
-        }
+        // 8a2. Track that a permanent left the battlefield this turn.
+        if (leavingBattlefield) newState = recordPermanentLeft(newState, controllerId, lastKnownTypeLine)
 
         // 8b. Track creature deaths inline so subsequent effects can see counts
         if (leavingBattlefield && actualDestZone == Zone.GRAVEYARD && (lastKnownTypeLine ?: cardComponent.typeLine).isCreature) {
@@ -1961,6 +1935,76 @@ class ZoneTransitionService(
      */
     fun freezeLookBack(state: GameState, entityIds: Collection<EntityId>): Map<EntityId, LookBackGrants> =
         if (entityIds.size < 2) emptyMap() else LookBackGrants.frozen(state, entityIds, cardRegistry, conditionEvaluator)
+
+    /**
+     * The phased-in permanents in [permanentIds] leave the game because their owner does (CR 603.6c).
+     * They go to no zone, so this only settles what leaving means to everything that stays: the
+     * last-known information, the turn's records, the attachment links, and a leaves-the-battlefield
+     * event for each. The event names [Zone.SIDEBOARD], the zone for what is outside the game, so
+     * nothing reads it as dying or being exiled. The caller removes the entities.
+     */
+    fun leaveWithOwner(state: GameState, permanentIds: List<EntityId>): Pair<GameState, List<EngineGameEvent>> {
+        val lookBack = LookBackGrants.frozen(state, permanentIds, cardRegistry, conditionEvaluator)
+        val events = mutableListOf<EngineGameEvent>()
+        var s = state
+        for (id in permanentIds) {
+            val container = state.getEntity(id) ?: continue
+            val card = container.get<CardComponent>() ?: continue
+            val ownerId = card.ownerId ?: continue
+            val grants = lookBack[id]
+            val snapshot = lastKnownOnExit(
+                state, id, container, grants?.permanent, ZoneEntryOptions(lookBackGrants = grants)
+            ) ?: continue
+
+            s = cleanupReverseAttachmentLink(s, id)
+            s = ZoneMovementUtils.markAttachmentsHostLeft(s, id, snapshot)
+            s = freezeOntoSpells(s, id, snapshot)
+            s = freezeOntoAbilities(s, id, snapshot)
+            val exiledIds = container.get<com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent>()?.exiledIds
+            val visit = snapshot.battlefieldEntryTimestamp
+            if (visit != null && !exiledIds.isNullOrEmpty()) {
+                s = s.copy(departedLinkedExile = s.departedLinkedExile + (visit to exiledIds))
+            }
+            s = recordPermanentLeft(s, snapshot.controllerId ?: ownerId, snapshot.typeLine)
+            events += ZoneChangeEvent(
+                entityId = id,
+                entityName = card.name,
+                fromZone = Zone.BATTLEFIELD,
+                toZone = Zone.SIDEBOARD,
+                ownerId = ownerId,
+                lastKnown = snapshot,
+                oldObject = state.objectRef(id),
+            )
+        }
+        return s to events
+    }
+
+    /** The per-turn records of a permanent having left the battlefield under [controllerId]. */
+    private fun recordPermanentLeft(
+        state: GameState,
+        controllerId: EntityId,
+        lastKnownTypeLine: com.wingedsheep.sdk.core.TypeLine?,
+    ): GameState {
+        // Void: uses the last-known projected type line so that creature-lands (which carry the
+        // land type) correctly do NOT enable void.
+        val s = if (lastKnownTypeLine?.isLand == false) state.copy(nonlandPermanentLeftBattlefieldThisTurn = true)
+            else state
+        // Per-player permanent-LTB tracking (Shortcut to Mushrooms, LTR). Counts every permanent
+        // type — including lands and tokens. Credited to the last-known controller, so a
+        // Threaten-style steal-and-sacrifice counts for the thief.
+        return s.updateEntity(controllerId) { player ->
+            val left = player.get<PermanentLeftBattlefieldThisTurnComponent>()
+                ?: PermanentLeftBattlefieldThisTurnComponent()
+            val counted = player.with(PermanentLeftBattlefieldThisTurnComponent(left.count + 1))
+            // Creature-scoped sibling (Kutzil's Flanker). Uses the last-known projected type line so
+            // a creature-land counts only if it was a creature as it left.
+            if (lastKnownTypeLine?.isCreature != true) counted else {
+                val creatures = player.get<CreatureLeftBattlefieldThisTurnComponent>()
+                    ?: CreatureLeftBattlefieldThisTurnComponent()
+                counted.with(CreatureLeftBattlefieldThisTurnComponent(creatures.count + 1))
+            }
+        }
+    }
 
     /**
      * Move multiple entities to a zone, as one simultaneous event. For library destinations, defers

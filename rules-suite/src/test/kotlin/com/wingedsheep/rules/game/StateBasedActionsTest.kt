@@ -87,6 +87,57 @@ class StateBasedActionsTest : RulesTest({
         }
     }
 
+    section("A player who leaves") {
+        rule("603.6c", "has their permanents leave the battlefield, without dying", players = 3) {
+            val leaves = enchantment { countsEach(Triggers.a(Filter.Creature).leaves()) }
+            you.controls(leaves)
+            opponent.controls(leaves)
+            thirdPlayer.controls(enchantment { countsEach(Triggers.a(Filter.Creature).dies()) })
+            val lent = opponent.controls(creature(2, 2) { countsEach(Triggers.self.leaves()) })
+            you.does(lent) { Effects.GainControl(it) }
+            opponent.controls(creature(2, 2))
+            opponent.takes { Concede(it) }
+            resolve()
+            listOf(you, thirdPlayer).map { it.counters(CounterType.ENERGY) } shouldBe listOf(3, 0)
+        }
+        rule("800.4a", "has what they still control exiled", players = 3) {
+            val revived = you.hasInGraveyard(creature(2, 2))
+            opponent.does(revived) { Effects.PutOntoBattlefieldUnderYourControl(it) }
+            revived.controller shouldBe opponent
+            opponent.takes { Concede(it) }
+            revived.zone shouldBe Zone.EXILE
+        }
+        rule("800.4a", "gives a spell they took over back to its caster", players = 3) {
+            val spell = you.casts(spell(gainLife()))
+            opponent.casts(targeting(TargetFilter.SpellOnStack) { Effects.GainControl(it) }, spell)
+            resolveTop()
+            opponent.takes { Concede(it) }
+            resolve()
+            (you.life to thirdPlayer.life) shouldBe (21 to 20)
+        }
+        rule("800.4c", "no longer gets back what somebody borrowed from them: it is exiled", players = 3) {
+            val revived = thirdPlayer.hasInGraveyard(creature(2, 2))
+            opponent.does(revived) { Effects.PutOntoBattlefieldUnderYourControl(it) }
+            you.does(revived) { Effects.GainControl(it, Duration.EndOfTurn) }
+            opponent.takes { Concede(it) }
+            revived.controller shouldBe you
+            advanceToNextTurn()
+            revived.zone shouldBe Zone.EXILE
+        }
+        for ((cr, whose) in listOf("800.4b" to null, "800.4a" to "opponent")) {
+            rule(cr, "no longer controls ${if (whose == null) "a turn to come" else "the turn under way"}", players = 3) {
+                thirdPlayer.does(opponent) { Effects.HijackNextTurn(it) }
+                if (whose != null) {
+                    advanceTo(Step.PRECOMBAT_MAIN, opponent)
+                    state.actorFor(opponent.id) shouldBe thirdPlayer.id
+                }
+                driver.submit(Concede(thirdPlayer.id)).error shouldBe null
+                advanceTo(Step.PRECOMBAT_MAIN, opponent)
+                state.actorFor(opponent.id) shouldBe opponent.id
+            }
+        }
+    }
+
     section("Creatures") {
         rule("704.5f", "with toughness 0 are put into the graveyard, indestructible or not") {
             val god = you.controls(creature(2, 2, Keyword.INDESTRUCTIBLE))

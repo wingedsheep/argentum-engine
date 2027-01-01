@@ -216,6 +216,67 @@ class EnteringChoicesTest : RulesTest({
         }
     }
 
+    section("Asked of a player who leaves the game") {
+        val ways = listOf<Pair<String, Game.(CardDefinition) -> Obj>>(
+            "cast" to { card -> you.casts(card).also { resolveTop() } },
+            "put onto the battlefield" to { card -> you.holds(card).also { held -> you.does(held) { Effects.PutOntoBattlefield(it) } } },
+        )
+        val typed = creature(2, 2) {
+            replacementEffect(EntersWithChoice(ChoiceType.CREATURE_TYPE, chooser = Player.AnOpponent))
+            staticAbility { ability = GrantKeyword(Keyword.FLYING, Group.ChosenSubtypeCreatures()) }
+        }
+        for ((how, enters) in ways) {
+            rule("800.4g", "$how: the other opponent chooses instead", players = 3) {
+                val (elf, bird) = listOf("Elf", "Bird").map { you.controls(creature(1, 1, type = "Creature — $it", name = "Some $it")) }
+                val entering = enters(typed)
+                chooseOption("$opponent")
+                seat(decision!!.playerId) shouldBe opponent
+                driver.submit(Concede(opponent.id)).error shouldBe null
+                seat(decision!!.playerId) shouldBe thirdPlayer
+                chooseOption("Elf")
+                resolve()
+                entering.onBattlefield shouldBe true
+                ((elf has Keyword.FLYING) to (bird has Keyword.FLYING)) shouldBe (true to false)
+            }
+            rule("800.4g", "$how: you pick which of the others chooses", players = 4) {
+                val entering = enters(typed)
+                chooseOption("$opponent")
+                driver.submit(Concede(opponent.id)).error shouldBe null
+                seat(decision!!.playerId) shouldBe you
+                pending<ChooseOptionDecision>().options.size shouldBe 2
+                chooseOption("${seats[3]}")
+                seat(decision!!.playerId) shouldBe seats[3]
+                chooseOption("Elf")
+                resolve()
+                entering.onBattlefield shouldBe true
+            }
+            // Each player chooses in turn order; whoever leaves is passed over, whether or not it was theirs.
+            for ((leaves, asked) in listOf(1 to 0, 1 to 1, 2 to 2)) {
+                fact("$how: each player chooses but player ${leaves + 1}, who leaves while player ${asked + 1} does", players = 3) {
+                    val body = you.controls(creature(1, 1))
+                    val entering = enters(creature(2, 2) {
+                        replacementEffect(EntersWithChoice(ChoiceType.MODE, chooser = Player.Each,
+                            modeOptions = listOf(ModeOption("war", "War"), ModeOption("peace", "Peace"))))
+                        staticAbility {
+                            ability = GrantDynamicStats(Group(Filter.Creature),
+                                powerBonus = DynamicAmounts.conditional(SourceChosenModeIs("war", Player.ControllerOfAffectedEntity), 3, 0),
+                                toughnessBonus = Amount.Fixed(0))
+                        }
+                    })
+                    repeat(asked) { chooseOption("War") }
+                    seat(decision!!.playerId) shouldBe seats[asked]
+                    driver.submit(Concede(seats[leaves].id)).error shouldBe null
+                    while (decision != null) {
+                        seat(decision!!.playerId) shouldNotBe seats[leaves]
+                        chooseOption("War")
+                    }
+                    resolve()
+                    (entering.onBattlefield to body.stats) shouldBe (true to (4 to 1))
+                }
+            }
+        }
+    }
+
     section("What it copies") {
         rule("707.5", "a card in a graveyard, exiled for it") {
             val body = you.hasInGraveyard(creature(4, 5))

@@ -147,6 +147,7 @@ class EngineServices(
         { state -> continuationHandler.drainAutomatic(state, emptyList()) }
     val sbaChecker = StateBasedActionChecker(
         zones, cardRegistry = cardRegistry, finishAbandonedResolution = finishAbandonedResolution,
+        passOnEntryChoice = com.wingedsheep.engine.handlers.continuations.DepartedEntryChooser(this)::moveOn,
         effectExecutor = effectExecutorRegistry::execute,
     )
     val turnManager = TurnManager(

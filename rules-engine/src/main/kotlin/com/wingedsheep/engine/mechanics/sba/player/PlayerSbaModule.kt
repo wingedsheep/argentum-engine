@@ -10,8 +10,12 @@ class PlayerSbaModule(
     private val decisionHandler: com.wingedsheep.engine.handlers.DecisionHandler,
     /** See [PlayerLeavesGameProcessor.process]. */
     private val finishAbandonedResolution: (com.wingedsheep.engine.state.GameState) -> ExecutionResult,
+    /** See [PlayerLeavesGameProcessor.process]. */
+    private val passOnEntryChoice:
+        (com.wingedsheep.engine.state.GameState, com.wingedsheep.sdk.model.EntityId) -> ExecutionResult?,
 ) : StateBasedActionModule {
     override fun checks(): List<StateBasedActionCheck> = listOf(
+        DepartedControllerCheck(zones),
         StartYourEnginesCheck(),
         AscendCitysBlessingCheck(),
         StoriedEnduringStoryCheck(),
@@ -23,6 +27,6 @@ class PlayerSbaModule(
         PoisonLossCheck(predicateEvaluator = zones.predicateEvaluator),
         GameLossSourceChoiceCheck(zones, decisionHandler),
         TeamLossPropagationCheck(predicateEvaluator = zones.predicateEvaluator),
-        PlayerLeavesGameCheck(zones, finishAbandonedResolution)
+        PlayerLeavesGameCheck(zones, finishAbandonedResolution, passOnEntryChoice)
     )
 }
