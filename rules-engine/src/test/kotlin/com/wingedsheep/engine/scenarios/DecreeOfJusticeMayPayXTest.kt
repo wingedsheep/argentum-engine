@@ -2,6 +2,7 @@ package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.ChooseNumberDecision
 import com.wingedsheep.engine.core.YesNoDecision
+import com.wingedsheep.engine.support.answerForcedPayments
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
@@ -114,9 +115,9 @@ class DecreeOfJusticeMayPayXTest : ScenarioTestBase() {
                 }
             }
 
-            test("with no payable mana, paying is still offered and pays X=0 without a number chooser") {
-                // Exactly enough Plains for cycling {2}{W} (3) and none left over: {0} is the only
-                // payment, so "yes" pays it outright.
+            test("with no payable mana, paying is still offered and the number is pinned to 0") {
+                // Exactly enough Plains for cycling {2}{W} (3) and none left over. The hand could
+                // hold a Spirit Guide, so the number is asked for, with {0} as the only payment.
                 val game = scenario()
                     .withPlayers("Player1", "Player2")
                     .withCardInHand(1, "Decree of Justice")
@@ -134,9 +135,10 @@ class DecreeOfJusticeMayPayXTest : ScenarioTestBase() {
                 }
                 game.answerYesNo(true)
 
-                withClue("With nothing payable but 0, no number chooser follows") {
-                    (game.getPendingDecision() is ChooseNumberDecision) shouldBe false
+                withClue("With nothing payable but 0, the number chooser offers only 0") {
+                    game.getPendingDecision().shouldBeInstanceOf<ChooseNumberDecision>().maxValue shouldBe 0
                 }
+                game.answerForcedPayments()
                 game.resolveStack()
                 withClue("No mana to pay → no Soldier tokens") {
                     game.findPermanents("Soldier Token").shouldBe(emptyList())

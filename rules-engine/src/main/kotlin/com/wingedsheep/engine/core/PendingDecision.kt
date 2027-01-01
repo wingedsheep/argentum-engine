@@ -968,6 +968,15 @@ data class SelectManaSourcesDecision(
      * show: floating mana may cover it all, or auto-pay may need a source that can't be picked.
      */
     val autoPaySucceeds: Boolean = false,
+    /**
+     * False when the payer can't pay [requiredCost], so declining is the only legal answer: the
+     * payment twin of [YesNoDecision.yesAvailable]. Whether the question is asked may depend only
+     * on what every player knows (#3340). A hand that could hold a Spirit Guide keeps the payment
+     * publicly possible, and the hidden cards decide only what the question offers. With this
+     * false (and [canDecline] true) the decision is forced, so the AI and the human auto-answer
+     * both decline without a prompt.
+     */
+    val payAvailable: Boolean = true,
 ) : PendingDecision {
     /**
      * Whether `autoPay = true` can pay this: it was checked ([autoPaySucceeds]), the solver found sources, the whole cost goes to
@@ -975,8 +984,10 @@ data class SelectManaSourcesDecision(
      * mana is owed at all (Heat Wave's life-only block tax, War Cadence's {0} with X = 0).
      */
     val autoPayable: Boolean
-        get() = autoPaySucceeds || autoPaySuggestion.isNotEmpty() || suggestedPhyrexianLifePayments.isNotEmpty() ||
-            requiredCost.isEmpty() || requiredCost == "{0}"
+        get() = payAvailable && (
+            autoPaySucceeds || autoPaySuggestion.isNotEmpty() || suggestedPhyrexianLifePayments.isNotEmpty() ||
+                requiredCost.isEmpty() || requiredCost == "{0}"
+            )
 }
 
 /**

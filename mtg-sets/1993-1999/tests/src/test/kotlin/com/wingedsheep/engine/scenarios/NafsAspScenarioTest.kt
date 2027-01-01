@@ -2,6 +2,7 @@ package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.DeclareAttackers
 import com.wingedsheep.engine.core.StopDelayedTrigger
+import com.wingedsheep.engine.support.answerForcedPayments
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
@@ -61,6 +62,8 @@ class NafsAspScenarioTest : ScenarioTestBase() {
                 // End Player1's turn, advance through cleanup to Player2's draw step.
                 game.passUntilPhase(Phase.BEGINNING, Step.DRAW)
                 game.resolveStack()
+                game.answerForcedPayments()
+                game.resolveStack()
 
                 withClue("Player1's life must not move — target is the damaged player, not the controller") {
                     game.getLifeTotal(1) shouldBe p1LifeBefore
@@ -101,8 +104,10 @@ class NafsAspScenarioTest : ScenarioTestBase() {
                     game.state.delayedTriggers.size shouldBe 1
                 }
 
-                // Advance one more step to DRAW — the trigger fires and resolves.
+                // Advance one more step to DRAW — trigger fires and the forced refusal suffers.
                 game.passUntilPhase(Phase.BEGINNING, Step.DRAW)
+                game.resolveStack()
+                game.answerForcedPayments()
                 game.resolveStack()
 
                 withClue("Bite lands on P2's DRAW step") {
@@ -217,8 +222,12 @@ class NafsAspScenarioTest : ScenarioTestBase() {
                 }
 
                 // Advance to P2's draw step: both bites fire and, with no mana to pay {1},
-                // P2 loses 1 life per bite.
+                // both can only suffer — P2 loses 1 life per bite.
                 game.passUntilPhase(Phase.BEGINNING, Step.DRAW)
+                game.resolveStack()
+                game.answerForcedPayments()
+                game.resolveStack()
+                game.answerForcedPayments()
                 game.resolveStack()
 
                 withClue("Both deferred bites resolve at the draw step → P2 loses 2 more life") {

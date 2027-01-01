@@ -356,13 +356,15 @@ class SelectFromCollectionExecutor(
             return EffectResult.success(stateAfter).copy(updatedCollections = collections)
         }
 
-        // A positive request capped at zero by hidden cards
-        // (e.g. distinct names in a library search) must still ask, just like a nonempty pool.
+        // A positive request capped at zero by hidden cards (distinct names in a library search,
+        // or a mana payment the hand might have made) must still ask, just like a nonempty pool.
         fun noPicks(requested: Int): EffectResult {
             // Optional looks display the pool even when nothing can be picked. Exact choices
             // only show ineligible cards alongside a decision that would otherwise be needed.
             val look = effect.showAllCards && effect.selection !is SelectionMode.ChooseExactly
-            val mustAsk = look || (requested > 0 && limits.payment > 0 && eligibilityHidden)
+            val visiblyNothing = requested == 0 || limits.publicPayment <= 0 ||
+                (!eligibilityHidden && minOf(limits.cards, eligibleCards.size) <= 0)
+            val mustAsk = look || !visiblyNothing
             if (!mustAsk) return selectedWithoutAsking(emptyList())
             return createDecision(
                 grouped, context, effect, emptyList(), 0, 0, decidingPlayerId,
@@ -498,8 +500,17 @@ class SelectFromCollectionExecutor(
         )
     }
 
-    // Payment depends on public resources. Only the card limit can reveal hidden information.
-    private data class SelectionLimits(val payment: Int = Int.MAX_VALUE, val cards: Int = Int.MAX_VALUE)
+    /**
+     * [payment] is how many cards the payer can pay for, and [publicPayment] the most they could as
+     * far as every player can tell: a mana ability in hand (a Spirit Guide) counts only in the
+     * first, and a hand that might hold one leaves the second unlimited. The public one decides
+     * whether to ask, the real one what the question offers (#3340).
+     */
+    private data class SelectionLimits(
+        val payment: Int = Int.MAX_VALUE,
+        val publicPayment: Int = Int.MAX_VALUE,
+        val cards: Int = Int.MAX_VALUE
+    )
 
     private fun powerOf(state: GameState, id: EntityId): Int? =
         com.wingedsheep.engine.mechanics.targeting.NumericTargetEquality.value(
@@ -514,6 +525,7 @@ class SelectFromCollectionExecutor(
         controllerPermanentColors: Set<com.wingedsheep.sdk.core.Color>? = null
     ): SelectionLimits {
         var payment = Int.MAX_VALUE
+        var publicPayment = Int.MAX_VALUE
         var cards = Int.MAX_VALUE
         for (restriction in restrictions) {
             val limit = when (restriction) {
@@ -626,13 +638,15 @@ class SelectFromCollectionExecutor(
                         state.isLifePaymentBlocked(payerId, LifePaymentPurpose.OTHER) -> 0
                         else -> maxOf(0, state.lifeTotal(payerId)) / restriction.lifePerSelected
                     }
+                    val publicManaCap = if (manaSolver.mayHoldHiddenManaAbilities(state, payerId)) Int.MAX_VALUE else manaCap
+                    publicPayment = minOf(publicPayment, publicManaCap, lifeCap)
                     minOf(manaCap, lifeCap)
                 }
             }
             if (restriction is SelectionRestriction.MaxAffordablePayment) payment = minOf(payment, limit)
             else cards = minOf(cards, limit)
         }
-        return SelectionLimits(payment, cards)
+        return SelectionLimits(payment, publicPayment, cards)
     }
 
     private fun spellFaces(
