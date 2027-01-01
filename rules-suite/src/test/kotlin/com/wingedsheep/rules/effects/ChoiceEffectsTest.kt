@@ -109,11 +109,11 @@ class ChoiceEffectsTest : RulesTest({
         rule("705.2", "flipping two at once") {
             you.controls(static(WinCoinFlips()))
             val heads = DynamicAmounts.storedNumber("heads")
-            you.does(Effects.Composite(
+            you.does(Effects.Composite(listOf(
                 Effects.FlipCoins(2),
                 Effects.If(Conditions.CompareAmounts(heads, ComparisonOperator.EQ, 2), then = gainLife(1)),
                 Effects.If(Conditions.CompareAmounts(heads, ComparisonOperator.EQ, 0), then = gainLife(5)),
-            ))
+            )))
             you.life shouldBe 21
         }
         rule("705.2", "heads counters the target spell, tails copies it") {

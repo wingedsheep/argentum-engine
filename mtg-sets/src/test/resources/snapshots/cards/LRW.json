@@ -2474,7 +2474,7 @@
                             "player": "ChosenOpponent"
                         }
                     },
-                    "descriptionOverride": "Clash with an opponent. If you win, gain control of enchanted creature. Otherwise, target opponent gains control of enchanted creature"
+                    "descriptionOverride": "Clash with an opponent. If you win, gain control of enchanted creature. Otherwise, the chosen player gains control of enchanted creature"
                 },
                 "descriptionOverride": "clash with an opponent. If you win, gain control of enchanted creature. Otherwise, that player gains control of enchanted creature."
             }
