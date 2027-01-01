@@ -147,8 +147,8 @@ class PlayerReferenceTest : RulesTest({
                 effect = Effects.ExileLibraryUntilManaValue(Player.EachTargetedPlayer, threshold = 5, storeAs = "exiled")
             }
             you.resolves(exile)
-            you.resolves(exile, you, thirdPlayer)
-            tops.map { it.zone } shouldBe listOf(Zone.EXILE, Zone.LIBRARY, Zone.EXILE)
+            you.resolves(exile, opponent, thirdPlayer)
+            tops.map { it.zone } shouldBe listOf(Zone.LIBRARY, Zone.EXILE, Zone.EXILE)
         }
         rule("108.3", "the controller and the owner of a target", players = 3) {
             val stolen = opponent.controls(creature(1, 1))
