@@ -1,0 +1,11 @@
+.rise {
+  animation: rise 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(12px) rotate(-60deg) scale(0.6); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise { animation: none; }
+}

@@ -2,6 +2,7 @@ import { prefersReducedMotion } from '@/components/game/board/battlefieldLayout'
 import { battlefieldCardElement } from '@/utils/cardAnchor'
 import { dissolve } from './dissolve'
 import { FIGHT_IMPACT_MS, playFights, type Fight, type Lunge } from './fights'
+import { playFlips, type Flips } from './flips'
 import type { ZoneMove } from './planZoneMoves'
 
 /** More cards than this at once is a blur either way; the rest just leave. */
@@ -274,13 +275,16 @@ function settleBoard(before: BoardPositions, landing: ReadonlySet<string>, wait:
   for (const [el, frames, delay] of moved) el.animate(frames, { duration: SETTLE_MS, delay, easing: GLIDE, fill: 'backwards' })
 }
 
+const NO_FLIPS: Flips = { cards: [], turnedTo: null }
+
 /** Send the captured cards on their way, once the board they left has been redrawn. */
-export function playZoneMoves(ghosts: readonly Ghost[], board: BoardPositions | null, fights: readonly Fight[] = []): void {
-  if (ghosts.length === 0 && !board && fights.length === 0) return
+export function playZoneMoves(ghosts: readonly Ghost[], board: BoardPositions | null, fights: readonly Fight[] = [], flips: Flips = NO_FLIPS): void {
+  if (ghosts.length === 0 && !board && fights.length === 0 && flips.cards.length === 0 && !flips.turnedTo) return
   const layer = document.querySelector<HTMLElement>('[data-zone-move-layer]')
   if (!layer) return
   // Before the next paint, or the new layout would flash for a frame ahead of its own animation.
   requestAnimationFrame(() => {
+    if (!prefersReducedMotion()) playFlips(layer, flips)
     const impact = fights.length > 0 && !prefersReducedMotion() ? FIGHT_IMPACT_MS : 0
     const lunges = impact > 0 ? playFights(layer, fights) : null
     const landing = new Set(ghosts.filter((g) => g.move.to === 'battlefield').map((g) => g.move.cardId as string))

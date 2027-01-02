@@ -1,6 +1,7 @@
 import React from 'react'
 import { createPortal } from 'react-dom'
 import { DayNight } from '@/types/enums'
+import styles from './DayNightBadge.module.css'
 
 /**
  * The game's **day/night designation** (Innistrad, CR 731) as a compact game-level badge.
@@ -61,7 +62,8 @@ export function DayNightBadge({ designation }: { designation?: DayNight | null |
       onMouseEnter={() => setAnchor(badgeRef.current?.getBoundingClientRect() ?? null)}
       onMouseLeave={() => setAnchor(null)}
     >
-      <span aria-hidden style={{ fontSize: 13, lineHeight: 1, filter: `drop-shadow(0 0 3px ${hue}cc)` }}>
+      {/* Keyed, so the new light rises into the badge each time it changes. */}
+      <span key={designation} aria-hidden className={styles.rise} style={{ fontSize: 13, lineHeight: 1, display: 'inline-block', filter: `drop-shadow(0 0 3px ${hue}cc)` }}>
         {glyph}
       </span>
       <span>{label}</span>

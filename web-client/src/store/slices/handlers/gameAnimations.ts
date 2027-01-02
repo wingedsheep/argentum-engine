@@ -7,6 +7,7 @@ import type { CardFlippedOntoBattlefieldEvent, ClientEvent, ClientGameState, Ent
 import { ZoneType } from '@/types'
 import { prefersReducedMotion } from '@/components/game/board/battlefieldLayout'
 import { FIGHT_IMPACT_MS, captureFights } from '@/components/animations/zoneMoves/fights'
+import { captureFlips } from '@/components/animations/zoneMoves/flips'
 import { battlefieldChanged, planZoneMoves } from '@/components/animations/zoneMoves/planZoneMoves'
 import { captureBoard, captureLeavingCards, playZoneMoves } from '@/components/animations/zoneMoves/playZoneMoves'
 import type {
@@ -269,6 +270,17 @@ export function queueAnimations(
   }
 }
 
+/** Fetch the other side of a card as it enters, so that it is there when the card turns over. */
+function preloadBackFaces(previous: ClientGameState | null, next: ClientGameState) {
+  for (const zone of next.zones) {
+    if (zone.zoneId.zoneType !== ZoneType.BATTLEFIELD) continue
+    for (const id of zone.cardIds) {
+      const url = next.cards[id]?.backFaceImageUri
+      if (url && previous?.cards[id]?.backFaceImageUri !== url) new Image().src = url
+    }
+  }
+}
+
 /**
  * Copies the cards that are about to leave the board or the stack while they are still drawn. Call
  * it before the new state is committed, and the function it returns right after.
@@ -280,8 +292,10 @@ export function prepareCardMoves(
 ): () => void {
   const leaving = captureLeavingCards(planZoneMoves(events, previous, next))
   const fights = captureFights(events, next)
+  const flips = captureFlips(events, previous, next)
+  preloadBackFaces(previous, next)
   const board = events.length > 0 && battlefieldChanged(previous, next) ? captureBoard() : null
-  return () => playZoneMoves(leaving, board, fights)
+  return () => playZoneMoves(leaving, board, fights, flips)
 }
 
 /**
