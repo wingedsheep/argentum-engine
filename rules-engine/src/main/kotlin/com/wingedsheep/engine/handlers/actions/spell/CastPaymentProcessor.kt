@@ -247,7 +247,8 @@ class CastPaymentProcessor(
         }
 
         // Pay base cost first
-        var poolAfterPayment = costHandler.payManaCost(pool, cost, spellContext)
+        var poolAfterPayment = costHandler.payManaCost(
+            pool.holdingForX(xValue * cost.xCount.coerceAtLeast(1), xManaRestriction), cost, spellContext)
             ?: return PaymentResult(state, emptyList(), "Insufficient mana in pool")
 
         var whiteSpent = poolComponent.white - poolAfterPayment.white
@@ -400,7 +401,7 @@ class CastPaymentProcessor(
         val pool = toManaPool(poolComponent).withSpendingColors(state, playerId)
 
         val payable = manaSolver.settleMonoHybrids(state, playerId, cost, xValue, excludeSources, spellContext, xManaRestriction)
-        val partialResult = pool.payPartial(payable, spellContext)
+        val partialResult = pool.holdingForX(xValue * cost.xCount.coerceAtLeast(1), xManaRestriction).payPartial(payable, spellContext)
         var poolAfterPayment = partialResult.newPool
         val remainingCost = partialResult.remainingCost
         val manaSpentFromPool = partialResult.manaSpent

@@ -165,10 +165,12 @@ internal class ActivationChoicePauses(
         // The non-X portion ({X} alone is 0; {1}{X} is 1).
         val fixedMana = manaXCost?.let { manaSolver.leastManaOwed(state, action.playerId, it) } ?: 0
         val manaMaxX = if (manaXCost?.hasX == true) {
-            (manaSolver.getAvailableManaCount(state, action.playerId, spellContext = buildAbilityPaymentContext(
+            val paymentContext = buildAbilityPaymentContext(
                 activation.cardComponent, state.projectedState, action.sourceId, activation.ability, action.playerId)
-            ) - fixedMana).coerceAtLeast(0) /
-                manaXCost.xCount.coerceAtLeast(1)
+            val most = (manaSolver.getAvailableManaCount(state, action.playerId, spellContext = paymentContext) - fixedMana)
+                .coerceAtLeast(0) / manaXCost.xCount.coerceAtLeast(1)
+            manaSolver.maxXUnderRestriction(
+                state, action.playerId, manaXCost, most, activation.ability.xManaRestriction, paymentContext)
         } else null
         val loyaltyMaxX = if (loyaltyX) {
             castPermissionUtils.maxLoyaltyX(state, action.sourceId, action.playerId)

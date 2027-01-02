@@ -3,10 +3,13 @@ package com.wingedsheep.engine.mechanics
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.components.identity.TextChanges
+import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.model.CardScript
 import com.wingedsheep.sdk.scripting.AdditionalCost
+import com.wingedsheep.sdk.scripting.text.replaceColorWords
 import com.wingedsheep.engine.mechanics.cost.spell.SpellCosts
 
 /**
@@ -30,6 +33,16 @@ object CastCharacteristics {
      */
     fun scriptForCast(definition: CardDefinition, action: CastSpell): CardScript =
         action.faceIndex?.let { definition.cardFaces.getOrNull(it)?.script } ?: definition.script
+
+    /**
+     * "Spend only [colors] on X" (Soul Burn) as the face [action] casts reads it, or empty. The card is a
+     * spell by the time it is paid for, so its text changes reach these color words.
+     */
+    fun xManaRestriction(state: GameState, definition: CardDefinition, action: CastSpell): Set<Color> {
+        val printed = scriptForCast(definition, action).xManaRestriction
+        if (printed.isEmpty()) return printed
+        return TextChanges.forSpell(state, action.cardId)?.let(printed::replaceColorWords) ?: printed
+    }
 
     /** The additional costs the face [action] casts prints, if its mana cost has an `{X}`; null when it has none. */
     fun costsBesidePrintedX(definition: CardDefinition, action: CastSpell): List<AdditionalCost>? {

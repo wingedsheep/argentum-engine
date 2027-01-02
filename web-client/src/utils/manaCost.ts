@@ -127,6 +127,15 @@ export function materializeX(symbols: readonly string[], xValue: number | null |
 }
 
 /**
+ * [manaCost] with each {X} written as the pips that may pay it, for an X only some colours can pay
+ * ("spend only black mana on X"): {X}{1}{B} with X = 2 reads {B}{B}{1}{B}. Two colours make a
+ * hybrid pip, which either pays.
+ */
+export function withRestrictedX(manaCost: string, xValue: number, colors: readonly string[]): string {
+  return manaCost.replaceAll('{X}', `{${colors.join('/')}}`.repeat(xValue))
+}
+
+/**
  * Build the remaining mana cost symbols after applying convoke creatures.
  * Each creature pays for one colored symbol (exact or matching half of a hybrid,
  * per CR 107.4e / 702.51a) or one generic mana.

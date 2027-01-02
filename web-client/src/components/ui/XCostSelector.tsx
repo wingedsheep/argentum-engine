@@ -1,5 +1,6 @@
 import { useGameStore } from '@/store/gameStore.ts'
 import { AbilityText } from './ManaSymbols'
+import { XManaNote } from './XManaNote'
 import type { GameAction } from '@/types/actions'
 
 /** What confirming does: only a spell is cast; cycling, suspending and turning face up aren't. */
@@ -126,6 +127,10 @@ export function XCostSelector() {
 
         {xSelectionState.actionInfo.xAlsoPaidInLife && (
           <p style={{ ...styles.manaInfo, color: '#ccc', marginBottom: 4 }}>You pay {selectedX} life</p>
+        )}
+
+        {!isRepeatCount && !isAdditionalManaForCounters && (
+          <XManaNote colors={xSelectionState.actionInfo.xManaColors} style={{ marginBottom: 4 }} />
         )}
 
         <p style={styles.manaInfo}>

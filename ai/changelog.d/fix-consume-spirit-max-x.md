@@ -1,0 +1,1 @@
+- #PRNUM The AI now casts spells and activates abilities whose X takes only some colors of mana (Consume Spirit, Crypt Rats) for an X it can really pay, instead of only trying ones that are too big.

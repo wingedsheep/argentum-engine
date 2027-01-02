@@ -408,6 +408,7 @@ class ActivatedAbilityEnumerator(
                     context.costUtils.calculateMaxAffordableX(
                         state, playerId, ability.cost, abilityManaCost, precomputedSources = context.availableManaSources, sourceId = entityId,
                         loyaltySurcharge = if (ability.cost == AbilityCost.LoyaltyX) context.castPermissionUtils.loyaltyCostSurcharge(state, playerId) else 0,
+                        xManaRestriction = ability.xManaRestriction,
                     )
                 } else null
                 // "X can't be 0" abilities (Gogo, Master of Mimicry) surface a minimum X so the
@@ -549,6 +550,7 @@ class ActivatedAbilityEnumerator(
                             additionalCostInfo = costInfo,
                             hasXCost = abilityHasXCost,
                             maxAffordableX = abilityMaxAffordableX,
+                            xManaColors = ability.xManaRestriction,
                             minX = abilityMinX,
                             autoTapPreview = abilityAutoTapPreview,
                             manaCostString = abilityManaCostString,
@@ -574,6 +576,7 @@ class ActivatedAbilityEnumerator(
                             additionalCostInfo = costInfo,
                             hasXCost = abilityHasXCost,
                             maxAffordableX = abilityMaxAffordableX,
+                            xManaColors = ability.xManaRestriction,
                             minX = abilityMinX,
                             autoTapPreview = abilityAutoTapPreview,
                             maxRepeatableActivations = maxRepeatableActivations,
@@ -625,6 +628,7 @@ class ActivatedAbilityEnumerator(
                             additionalCostInfo = costInfo,
                             hasXCost = abilityHasXCost,
                             maxAffordableX = abilityMaxAffordableX,
+                            xManaColors = ability.xManaRestriction,
                             minX = abilityMinX,
                             autoTapPreview = abilityAutoTapPreview,
                             manaCostString = abilityManaCostString,
@@ -654,6 +658,7 @@ class ActivatedAbilityEnumerator(
                         holdPriority = holdForOwnSpellCost,
                         hasXCost = abilityHasXCost,
                         maxAffordableX = abilityMaxAffordableX,
+                        xManaColors = ability.xManaRestriction,
                         minX = abilityMinX,
                         autoTapPreview = abilityAutoTapPreview,
                         maxRepeatableActivations = maxRepeatableActivations,

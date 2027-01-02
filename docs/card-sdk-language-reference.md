@@ -1366,8 +1366,8 @@ counts a hybrid Phyrexian pip paid with life like any other Phyrexian pip.
 - `cantBeCopied` — spell can't be copied (CR 707.10).
 - `xManaRestriction = setOf(Color.BLACK, Color.RED)` — "spend only [colors] on X." Restricts which
   mana may pay the `{X}` portion of the cost (the fixed colored/generic portion is unaffected).
-  Available in both `spell { }` and `activatedAbility { }` blocks; honored by the mana solver and the
-  payment path. Per-color amount spent on X is then readable via `DynamicAmount.ManaSpentOnX(color)`.
+  Available in both `spell { }` and `activatedAbility { }` blocks; honored by the mana solver, the
+  payment path and the largest X offered. Per-color amount spent on X is then readable via `DynamicAmount.ManaSpentOnX(color)`.
   Soul Burn (`spell { xManaRestriction = setOf(Color.BLACK, Color.RED) }`) and Atalya, Samite Master
   (`activatedAbility { xManaRestriction = setOf(Color.WHITE) }`) are the first users.
 - `payOnlyWithManaOf = ManaColorSet.SourceChosenColor` (in `activatedAbility { }`) — "Spend only mana of the

@@ -35,6 +35,7 @@ import { TargetReselectedAnimations } from '../animations/TargetReselectedAnimat
 import { useResponsive, useViewportSize, MOBILE_BREAKPOINT } from '@/hooks/useResponsive'
 import { ManaSymbol } from '../ui/ManaSymbols'
 import { PhyrexianLifeToggles } from '../ui/PhyrexianLifeToggles'
+import { XManaNote } from '../ui/XManaNote'
 import { parseManaCost } from '@/utils/manaCost'
 import { computeCoverage } from '../decisions/manaCoverage'
 
@@ -2444,10 +2445,15 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
               border: `1px solid ${manaProgress.satisfied >= manaProgress.total ? 'rgba(74, 222, 128, 0.5)' : 'rgba(255, 255, 255, 0.2)'}`,
               borderRadius: 8,
               padding: responsive.isMobile ? '8px 12px' : '10px 16px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 10,
             }}>
+              {/* A restricted X is counted among its colour's pips below; say which mana that takes. */}
+              {((manaSelectionState.action as { xValue?: number }).xValue ?? 0) > 0 && (
+                <XManaNote
+                  colors={manaSelectionState.actionInfo.xManaColors}
+                  style={{ fontSize: responsive.fontSize.small, marginBottom: 6 }}
+                />
+              )}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               {manaProgress.entries.map(([symbol, required]) => {
                 const fulfilled = manaProgress.colorSatisfied?.[symbol] ?? 0
                 return (
@@ -2470,6 +2476,7 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
               }}>
                 ({manaProgress.satisfied}/{manaProgress.total})
               </span>
+              </div>
             </div>
           )}
           {/* Confirm / Cancel buttons */}
