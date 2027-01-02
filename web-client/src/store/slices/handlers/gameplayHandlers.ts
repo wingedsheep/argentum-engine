@@ -15,7 +15,7 @@ import { CLEARED_PIPELINE_SELECTIONS, isActionStillOffered } from '../ui/pipelin
 import type { SetState, GetState } from './types'
 import { useTableTalkStore } from '@/store/tableTalkStore'
 import { setHoverPosition } from '@/store/hoverPosition'
-import { getPreferences, usePreferences } from '@/store/preferencesStore'
+import { animationsOff, getPreferences, usePreferences } from '@/store/preferencesStore'
 import { autoAnswerFor, scheduleAutoAnswer } from './autoAnswer'
 import { diceRollFrom } from './diceRoll'
 import { createSetPriorityModeMessage, createSetStopOverridesMessage, createSetTriggerOrderingMessage } from '@/types'
@@ -404,6 +404,7 @@ function processStateUpdate(
   // them straight back on top of the overlay CLEARED_ANIMATIONS just emptied. An eliminated player
   // who chooses to keep watching clears gameOverState, and their animations resume with it.
   const suppressAnimations = gameOverState !== null
+  const skipAnimations = suppressAnimations || animationsOff()
 
   // Two-Headed Giant (CR 810) / Team vs. Team (CR 808): re-derive the seat → team map from the
   // state itself. The game-start roster also carries it, but that message is a one-shot — a
@@ -806,11 +807,11 @@ function processStateUpdate(
     // long game paid steadily more per click. Map only the new tail and keep the prefix's
     // existing entries, which also keeps their identity stable for the log list.
     eventLog: appendGameLogTail(state.eventLog, resolvedState.gameLog),
-    ...(newDrawAnimations.length > 0 && !suppressAnimations ? { drawAnimations: [...state.drawAnimations, ...newDrawAnimations] } : {}),
-    ...(newDamageAnimations.length > 0 && !suppressAnimations ? { damageAnimations: [...state.damageAnimations, ...newDamageAnimations] } : {}),
-    ...(newRevealAnimations.length > 0 && !suppressAnimations ? { revealAnimations: [...state.revealAnimations, ...newRevealAnimations] } : {}),
-    ...(newCoinFlipAnimations.length > 0 && !suppressAnimations ? { coinFlipAnimations: [...state.coinFlipAnimations, ...newCoinFlipAnimations] } : {}),
-    ...(diceRoll && !suppressAnimations ? { diceRolls: [...state.diceRolls, diceRoll] } : {}),
+    ...(newDrawAnimations.length > 0 && !skipAnimations ? { drawAnimations: [...state.drawAnimations, ...newDrawAnimations] } : {}),
+    ...(newDamageAnimations.length > 0 && !skipAnimations ? { damageAnimations: [...state.damageAnimations, ...newDamageAnimations] } : {}),
+    ...(newRevealAnimations.length > 0 && !skipAnimations ? { revealAnimations: [...state.revealAnimations, ...newRevealAnimations] } : {}),
+    ...(newCoinFlipAnimations.length > 0 && !skipAnimations ? { coinFlipAnimations: [...state.coinFlipAnimations, ...newCoinFlipAnimations] } : {}),
+    ...(diceRoll && !skipAnimations ? { diceRolls: [...state.diceRolls, diceRoll] } : {}),
     ...(newFlipShow ? { flipShow: newFlipShow } : {}),
     ...(newTargetReselectedAnimations.length > 0 && !suppressAnimations
       ? { targetReselectedAnimations: [...state.targetReselectedAnimations, ...newTargetReselectedAnimations] }

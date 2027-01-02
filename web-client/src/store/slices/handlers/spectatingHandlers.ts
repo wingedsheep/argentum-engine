@@ -2,6 +2,7 @@
  * Handlers for spectating, combat UI, and disconnect messages.
  */
 import type { MessageHandlers } from '@/network/messageHandlers.ts'
+import { animationsOff } from '@/store/preferencesStore'
 import { keepAttackerPreview, keepBlockerPreview } from './combatPreview'
 import { isPlaying, isPlayingMatch } from '@/components/table/tableRoute'
 import type { SetState, GetState } from './types'
@@ -58,7 +59,7 @@ export function createSpectatingHandlers(set: SetState, get: GetState): Pick<Mes
       }
       if (msg.players && Object.keys(get().avatarByPlayerId).length === 0) get().setSeatAvatars(msg.players)
 
-      if (msg.gameState && prevState?.gameState) {
+      if (msg.gameState && prevState?.gameState && !animationsOff()) {
         const prevPlayers = prevState.gameState.players
         const newPlayers = msg.gameState.players
 

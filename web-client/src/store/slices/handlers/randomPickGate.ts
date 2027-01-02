@@ -9,6 +9,7 @@
 import type { EntityId, RandomTargetChosenEvent, ServerMessage } from '@/types'
 import type { RandomPick, RandomPickShow } from '../types'
 import { targetAnchorElement } from '@/utils/cardAnchor'
+import { animationsOff } from '@/store/preferencesStore'
 import { prefersReducedMotion } from '@/components/game/board/battlefieldLayout'
 import { AFTERGLOW_MS, LAND_MS, MAX_PICKS, POINT_AWAY_MS, pickTimings } from '@/components/animations/randomPick/plan'
 import type { GetState, SetState } from './types'
@@ -127,7 +128,7 @@ function picksToShow(message: ServerMessage, get: GetState): RandomPick[] {
   if (events.length === 0) return []
   const { sessionId, gameState, gameOverState } = get()
   // Nobody is watching a hidden tab, and its animation frames don't run.
-  if (sessionId == null || !gameState || gameOverState || typeof document === 'undefined' || document.hidden) return []
+  if (sessionId == null || !gameState || gameOverState || animationsOff() || typeof document === 'undefined' || document.hidden) return []
   return events
     .filter((event) => {
       const anchor = (id: EntityId) => targetAnchorElement(id, gameState)
