@@ -1398,137 +1398,11 @@ object ClientEventTransformer {
             // trigger; the trigger's own ability events carry the player-visible effects.
             is DamagePreventedEvent -> null
 
-            is CardsDrawnEvent -> {
-                val isYours = event.playerId == viewingPlayerId
-                val canSeeIdentity = isYours || viewingPlayerId in event.identityViewers
-                if (event.cardIds.isNotEmpty()) {
-                    if (event.count > 1) {
-                        // For multiple cards, show the count and names if visible
-                        val cardNamesList = if (canSeeIdentity && event.cardNames.isNotEmpty()) {
-                            event.cardNames
-                        } else emptyList()
-                        val desc = when {
-                            isYours && cardNamesList.isNotEmpty() ->
-                                "You drew ${event.count} cards: ${cardNamesList.joinToString(", ")}"
-                            isYours -> "You drew ${event.count} cards"
-                            canSeeIdentity && cardNamesList.isNotEmpty() ->
-                                "Opponent drew ${event.count} cards: ${cardNamesList.joinToString(", ")}"
-                            else -> "Opponent drew ${event.count} cards"
-                        }
-                        ClientEvent.CardDrawn(
-                            playerId = event.playerId,
-                            cardId = if (canSeeIdentity) event.cardIds.first() else null,
-                            cardName = if (canSeeIdentity) event.cardNames.firstOrNull() else null,
-                            isYours = isYours,
-                            description = desc
-                        )
-                    } else {
-                        val firstName = event.cardNames.firstOrNull()
-                        ClientEvent.CardDrawn(
-                            playerId = event.playerId,
-                            cardId = if (canSeeIdentity) event.cardIds.first() else null,
-                            cardName = if (canSeeIdentity) firstName else null,
-                            isYours = isYours
-                        )
-                    }
-                } else null
-            }
+            is CardsDrawnEvent -> cardsDrawn(event, viewingPlayerId)
 
-            is CardsDiscardedEvent -> {
-                // A cycling cost's discard is already narrated by its CardCycledEvent — logging
-                // both would read as two separate actions.
-                if (event.cardIds.isNotEmpty() && !event.asCyclingCost) {
-                    val isYours = event.playerId == viewingPlayerId
-                    val visibleNames = event.cardIds.mapIndexed { index, id ->
-                        if (!isYours && id in event.undefinedCharacteristics) "a card"
-                        else event.cardNames.getOrNull(index) ?: "Card"
-                    }
-                    val firstId = event.cardIds.first().takeUnless { !isYours && it in event.undefinedCharacteristics }
-                    if (visibleNames.size > 1) {
-                        val names = visibleNames.joinToString(", ")
-                        val desc = when (isYours) {
-                            true -> "You discarded $names"
-                            false -> "Opponent discarded $names"
-                        }
-                        ClientEvent.CardDiscarded(
-                            playerId = event.playerId,
-                            cardId = firstId,
-                            cardName = visibleNames.firstOrNull() ?: "Card",
-                            isYours = isYours,
-                            description = desc
-                        )
-                    } else {
-                        val firstName = visibleNames.firstOrNull() ?: "Card"
-                        ClientEvent.CardDiscarded(
-                            playerId = event.playerId,
-                            cardId = firstId,
-                            cardName = firstName,
-                            isYours = isYours
-                        )
-                    }
-                } else null
-            }
+            is CardsDiscardedEvent -> cardsDiscarded(event, viewingPlayerId)
 
-            is ZoneChangeEvent -> {
-                val isYours = event.ownerId == viewingPlayerId
-                // A move between hidden zones (a mulligan, a card put back from hand, a tuck
-                // within a library) is identified only to an owner who held the card in hand at
-                // one end. Anything else learns that a card moved, not which one: a reveal that
-                // makes it public arrives as its own event.
-                // A conjured card comes from no zone at all, so one made in a hidden zone is just as unseen.
-                val hiddenOrigin = event.fromZone == null || event.fromZone in HIDDEN_ZONES || event.fromFaceDownExile
-                val hiddenMove = hiddenOrigin && event.toZone in HIDDEN_ZONES
-                val identified = !hiddenMove ||
-                    (isYours && (event.fromZone == Zone.HAND || event.toZone == Zone.HAND))
-                // A card that landed face down (manifested, foretold, exiled face down) keeps its
-                // face from everyone but its owner, who may look at it.
-                val faceDownName = if (isYours) null else state?.let { faceDownDisplayName(it, event.entityId) }
-                val movedCardId = if (identified) event.entityId else null
-                val movedCardName = when {
-                    !identified -> "card"
-                    faceDownName != null -> faceDownName
-                    else -> event.entityName
-                }
-                when (event.toZone) {
-                    com.wingedsheep.sdk.core.Zone.BATTLEFIELD -> ClientEvent.PermanentEntered(
-                        cardId = event.entityId,
-                        cardName = movedCardName,
-                        controllerId = event.ownerId,
-                        enteredTapped = false, // Would need to check state
-                        isYours = isYours,
-                        copyOf = event.copyOfOriginalName
-                    )
-                    com.wingedsheep.sdk.core.Zone.GRAVEYARD -> ClientEvent.PermanentLeft(
-                        cardId = event.entityId,
-                        cardName = movedCardName,
-                        destination = "graveyard",
-                        ownerId = event.ownerId,
-                        isYours = isYours
-                    )
-                    com.wingedsheep.sdk.core.Zone.EXILE -> ClientEvent.PermanentLeft(
-                        cardId = event.entityId,
-                        cardName = movedCardName,
-                        destination = "exile",
-                        ownerId = event.ownerId,
-                        isYours = isYours
-                    )
-                    com.wingedsheep.sdk.core.Zone.HAND -> ClientEvent.PermanentLeft(
-                        cardId = movedCardId,
-                        cardName = movedCardName,
-                        destination = "hand",
-                        ownerId = event.ownerId,
-                        isYours = isYours
-                    )
-                    com.wingedsheep.sdk.core.Zone.LIBRARY -> ClientEvent.PermanentLeft(
-                        cardId = movedCardId,
-                        cardName = movedCardName,
-                        destination = "library",
-                        ownerId = event.ownerId,
-                        isYours = isYours
-                    )
-                    else -> null
-                }
-            }
+            is ZoneChangeEvent -> zoneChange(event, viewingPlayerId, state)
 
             is CreatureDestroyedEvent -> ClientEvent.CreatureDied(
                 creatureId = event.entityId,
@@ -2037,31 +1911,7 @@ is PermanentsSacrificedEvent -> {
                 sourceName = event.sourceName
             )
 
-            is CardsChosenAtRandomEvent -> {
-                // Everyone sees the cards of a public zone; only its owner sees a hand.
-                val poolSeen = event.zone in OPEN_ZONES || (event.zone == Zone.HAND && event.playerId == viewingPlayerId)
-                val chosen = event.chosenIds.mapIndexed { i, id ->
-                    if (poolSeen || event.discarding || isOpenlyVisible(state, id)) {
-                        ClientEvent.RandomlyChosenCard(
-                            id, event.chosenNames.getOrNull(i), state?.getEntity(id)?.get<CardComponent>()?.imageUri
-                        )
-                    } else ClientEvent.RandomlyChosenCard(null, null, null)
-                }
-                val names = chosen.map { it.name ?: "a card" }
-                val what = if (names.size == 1) names.single() else names.dropLast(1).joinToString(", ") + " and " + names.last()
-                val said = "$what ${if (names.size == 1) "was" else "were"} chosen at random"
-                ClientEvent.CardsChosenAtRandom(
-                    playerId = event.playerId,
-                    zone = event.zone,
-                    sourceId = event.sourceId,
-                    sourceName = event.sourceName,
-                    candidateIds = if (poolSeen) event.candidateIds else emptyList(),
-                    chosen = chosen,
-                    discarding = event.discarding,
-                    description = (event.sourceName?.let { "$it: $said" } ?: said.replaceFirstChar(Char::uppercase)) +
-                        if (event.discarding) " to be discarded" else ""
-                )
-            }
+            is CardsChosenAtRandomEvent -> cardsChosenAtRandom(event, viewingPlayerId, state)
 
             is RandomTargetChosenEvent -> ClientEvent.RandomTargetChosen(
                 controllerId = event.controllerId,
@@ -2251,5 +2101,167 @@ is PermanentsSacrificedEvent -> {
                 text?.let { ClientEvent.VariantDeck(event.playerId, event.cardId, it) }
             }
         }
+    }
+
+    /** Where a card went, as far as this viewer may know. */
+    private fun zoneChange(event: ZoneChangeEvent, viewingPlayerId: EntityId, state: GameState?): ClientEvent? {
+        val isYours = event.ownerId == viewingPlayerId
+        // A move between hidden zones (a mulligan, a card put back from hand, a tuck
+        // within a library) is identified only to an owner who held the card in hand at
+        // one end. Anything else learns that a card moved, not which one: a reveal that
+        // makes it public arrives as its own event.
+        // A conjured card comes from no zone at all, so one made in a hidden zone is just as unseen.
+        val hiddenOrigin = event.fromZone == null || event.fromZone in HIDDEN_ZONES || event.fromFaceDownExile
+        val hiddenMove = hiddenOrigin && event.toZone in HIDDEN_ZONES
+        val identified = !hiddenMove ||
+            (isYours && (event.fromZone == Zone.HAND || event.toZone == Zone.HAND))
+        // A card that landed face down (manifested, foretold, exiled face down) keeps its
+        // face from everyone but its owner, who may look at it.
+        val faceDownName = if (isYours) null else state?.let { faceDownDisplayName(it, event.entityId) }
+        val movedCardId = if (identified) event.entityId else null
+        val movedCardName = when {
+            !identified -> "card"
+            faceDownName != null -> faceDownName
+            else -> event.entityName
+        }
+        return when (event.toZone) {
+            com.wingedsheep.sdk.core.Zone.BATTLEFIELD -> ClientEvent.PermanentEntered(
+                cardId = event.entityId,
+                cardName = movedCardName,
+                controllerId = event.ownerId,
+                enteredTapped = false, // Would need to check state
+                isYours = isYours,
+                copyOf = event.copyOfOriginalName
+            )
+            com.wingedsheep.sdk.core.Zone.GRAVEYARD -> ClientEvent.PermanentLeft(
+                cardId = event.entityId,
+                cardName = movedCardName,
+                destination = "graveyard",
+                ownerId = event.ownerId,
+                isYours = isYours
+            )
+            com.wingedsheep.sdk.core.Zone.EXILE -> ClientEvent.PermanentLeft(
+                cardId = event.entityId,
+                cardName = movedCardName,
+                destination = "exile",
+                ownerId = event.ownerId,
+                isYours = isYours
+            )
+            com.wingedsheep.sdk.core.Zone.HAND -> ClientEvent.PermanentLeft(
+                cardId = movedCardId,
+                cardName = movedCardName,
+                destination = "hand",
+                ownerId = event.ownerId,
+                isYours = isYours
+            )
+            com.wingedsheep.sdk.core.Zone.LIBRARY -> ClientEvent.PermanentLeft(
+                cardId = movedCardId,
+                cardName = movedCardName,
+                destination = "library",
+                ownerId = event.ownerId,
+                isYours = isYours
+            )
+            else -> null
+        }
+    }
+
+    /** A draw; the cards are named only to those who see them. */
+    private fun cardsDrawn(event: CardsDrawnEvent, viewingPlayerId: EntityId): ClientEvent? {
+        val isYours = event.playerId == viewingPlayerId
+        val canSeeIdentity = isYours || viewingPlayerId in event.identityViewers
+        return if (event.cardIds.isNotEmpty()) {
+            if (event.count > 1) {
+                // For multiple cards, show the count and names if visible
+                val cardNamesList = if (canSeeIdentity && event.cardNames.isNotEmpty()) {
+                    event.cardNames
+                } else emptyList()
+                val desc = when {
+                    isYours && cardNamesList.isNotEmpty() ->
+                        "You drew ${event.count} cards: ${cardNamesList.joinToString(", ")}"
+                    isYours -> "You drew ${event.count} cards"
+                    canSeeIdentity && cardNamesList.isNotEmpty() ->
+                        "Opponent drew ${event.count} cards: ${cardNamesList.joinToString(", ")}"
+                    else -> "Opponent drew ${event.count} cards"
+                }
+                ClientEvent.CardDrawn(
+                    playerId = event.playerId,
+                    cardId = if (canSeeIdentity) event.cardIds.first() else null,
+                    cardName = if (canSeeIdentity) event.cardNames.firstOrNull() else null,
+                    isYours = isYours,
+                    description = desc
+                )
+            } else {
+                val firstName = event.cardNames.firstOrNull()
+                ClientEvent.CardDrawn(
+                    playerId = event.playerId,
+                    cardId = if (canSeeIdentity) event.cardIds.first() else null,
+                    cardName = if (canSeeIdentity) firstName else null,
+                    isYours = isYours
+                )
+            }
+        } else null
+    }
+
+    /** A discard, unless it paid for cycling. */
+    private fun cardsDiscarded(event: CardsDiscardedEvent, viewingPlayerId: EntityId): ClientEvent? {
+        // A cycling cost's discard is already narrated by its CardCycledEvent — logging
+        // both would read as two separate actions.
+        return if (event.cardIds.isNotEmpty() && !event.asCyclingCost) {
+            val isYours = event.playerId == viewingPlayerId
+            val visibleNames = event.cardIds.mapIndexed { index, id ->
+                if (!isYours && id in event.undefinedCharacteristics) "a card"
+                else event.cardNames.getOrNull(index) ?: "Card"
+            }
+            val firstId = event.cardIds.first().takeUnless { !isYours && it in event.undefinedCharacteristics }
+            if (visibleNames.size > 1) {
+                val names = visibleNames.joinToString(", ")
+                val desc = when (isYours) {
+                    true -> "You discarded $names"
+                    false -> "Opponent discarded $names"
+                }
+                ClientEvent.CardDiscarded(
+                    playerId = event.playerId,
+                    cardId = firstId,
+                    cardName = visibleNames.firstOrNull() ?: "Card",
+                    isYours = isYours,
+                    description = desc
+                )
+            } else {
+                val firstName = visibleNames.firstOrNull() ?: "Card"
+                ClientEvent.CardDiscarded(
+                    playerId = event.playerId,
+                    cardId = firstId,
+                    cardName = firstName,
+                    isYours = isYours
+                )
+            }
+        } else null
+    }
+
+    /** A random choice of cards, with the candidates this viewer may see. */
+    private fun cardsChosenAtRandom(event: CardsChosenAtRandomEvent, viewingPlayerId: EntityId, state: GameState?): ClientEvent? {
+        // Everyone sees the cards of a public zone; only its owner sees a hand.
+        val poolSeen = event.zone in OPEN_ZONES || (event.zone == Zone.HAND && event.playerId == viewingPlayerId)
+        val chosen = event.chosenIds.mapIndexed { i, id ->
+            if (poolSeen || event.discarding || isOpenlyVisible(state, id)) {
+                ClientEvent.RandomlyChosenCard(
+                    id, event.chosenNames.getOrNull(i), state?.getEntity(id)?.get<CardComponent>()?.imageUri
+                )
+            } else ClientEvent.RandomlyChosenCard(null, null, null)
+        }
+        val names = chosen.map { it.name ?: "a card" }
+        val what = if (names.size == 1) names.single() else names.dropLast(1).joinToString(", ") + " and " + names.last()
+        val said = "$what ${if (names.size == 1) "was" else "were"} chosen at random"
+        return ClientEvent.CardsChosenAtRandom(
+            playerId = event.playerId,
+            zone = event.zone,
+            sourceId = event.sourceId,
+            sourceName = event.sourceName,
+            candidateIds = if (poolSeen) event.candidateIds else emptyList(),
+            chosen = chosen,
+            discarding = event.discarding,
+            description = (event.sourceName?.let { "$it: $said" } ?: said.replaceFirstChar(Char::uppercase)) +
+                if (event.discarding) " to be discarded" else ""
+        )
     }
 }
