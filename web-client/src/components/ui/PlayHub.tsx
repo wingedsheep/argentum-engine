@@ -60,6 +60,7 @@ import { SetIcon } from './SetIcon'
 import { LaunchDeckChoice } from './LaunchDeckChoice'
 import { useStarterDecks, type StarterDeck } from '@/store/useStarterDecks'
 import type { UnifiedDeck } from '@/store/useUnifiedDecks'
+import { MobileBackButton } from './MobileBackButton'
 import styles from './PlayHub.module.css'
 
 const PLAY_PREFIX = '/play'
@@ -89,7 +90,8 @@ export function PlayHub({
     // Switching between tiles replaces rather than stacks, so one Back always closes the panel.
     navigate(path, { replace: selected !== null })
   }
-  const close = () => navigate('/', { replace: false })
+  // Closing a sheet must not leave the dismissed mode one Back away.
+  const close = () => navigate('/', { replace: true })
 
   // Escape closes the panel, as it would a sheet or dialog.
   useEffect(() => {
@@ -240,6 +242,7 @@ function LaunchPanel({
   return (
     <section className={styles.panel} aria-labelledby="launch-heading" data-testid="launch-panel">
       <header className={styles.panelHeader}>
+        <MobileBackButton onBack={onClose} />
         <ModeIcon mode={mode} group={info.group} />
         <div className={styles.panelTitleBlock}>
           <h2 id="launch-heading" className={styles.panelTitle}>{info.label}</h2>

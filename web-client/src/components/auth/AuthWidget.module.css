@@ -237,3 +237,7 @@
   .avatarOnline,
   .avatarRequests { display: block; }
 }
+
+@media (max-width: 900px), (pointer: coarse) {
+  .menu { max-height: calc(100dvh - 80px); overflow-y: auto; }
+}

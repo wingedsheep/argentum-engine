@@ -16,7 +16,7 @@
 
 .sep { color: rgba(255, 255, 255, 0.3); font-size: 18px; }
 
-/* Narrow top bars keep the mode switch; the shelf is one tap away from the wordmark's home. */
+/* Keep both editor tabs reachable beside Back and the signed-in account controls. */
 @media (max-width: 640px) {
   .library, .sep { display: none; }
 }
@@ -48,3 +48,9 @@
 .option:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
 .option[aria-selected='true'] { background: rgba(255, 255, 255, 0.14); color: #fff; }
 .option:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }
+
+
+@media (max-width: 480px) {
+  .suffix { display: none; }
+  .option { padding: 0 7px; font-size: 13px; }
+}

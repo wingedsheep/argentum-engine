@@ -1492,7 +1492,7 @@ export function DeckbuilderPage() {
 
   return (
     <>
-    <PageShell title={<BuilderModeSwitch mode="deck" onLeave={stashDeck} />} fit width="full" plain>
+    <PageShell beforeBack={stashDeck} title={<BuilderModeSwitch mode="deck" onLeave={stashDeck} />} fit width="full" plain>
       <div className={styles.toolbar}>
         <BuilderViewToggle
           className={styles.viewToggle}

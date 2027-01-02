@@ -16,12 +16,14 @@ import { type PublicProfile, ProfileNotFoundError, fetchPublicProfile } from '@/
 import { StatsDashboard } from '@/components/profile/StatsDashboard'
 import { useStatsFilterParam } from '@/components/stats/StatsFilterBar'
 import { AccountPage, Avatar, MessageCard, accountStyles as a } from '@/components/profile/accountUi'
+import { useAppBack } from '@/components/ui/MobileBackButton'
 import { pageStyles as p } from '@/components/ui/PageShell'
 import { useAuthStore } from '@/store/authStore'
 import { useFriendsStore } from '@/store/friendsStore'
 
 export function PublicProfilePage() {
   const navigate = useNavigate()
+  const goBack = useAppBack()
   const { userId } = useParams<{ userId: string }>()
   const [profile, setProfile] = useState<PublicProfile | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'notfound' | 'error'>('loading')
@@ -127,7 +129,7 @@ export function PublicProfilePage() {
               ? 'This profile doesn’t exist or is no longer available.'
               : 'Something went wrong fetching this player’s stats.'}
           </p>
-          <button type="button" className={p.button} onClick={() => navigate(-1)}>
+          <button type="button" className={p.button} onClick={goBack}>
             ← Go back
           </button>
         </MessageCard>

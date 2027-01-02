@@ -41,7 +41,7 @@ export function LearnPage() {
   const mission = missionById(missionId)
   return (
     <div className={styles.root}>
-      <PageShell title="Learn to play" actions={<ProgressPips current={mission?.id} />}>
+      <PageShell title={<>Learn<span className={styles.titleSuffix}> to play</span></>} actions={<ProgressPips current={mission?.id} />}>
         {mission ? <Brief mission={mission} /> : <CourseHome />}
       </PageShell>
     </div>
