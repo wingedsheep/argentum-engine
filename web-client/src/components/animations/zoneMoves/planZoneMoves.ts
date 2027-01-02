@@ -88,6 +88,16 @@ export function planZoneMoves(
   return moves
 }
 
+/**
+ * The new permanents that get an entrance: everybody's but [player]'s own. Players know what they
+ * put into play themselves, so that is simply there. Pass null for someone watching.
+ */
+export function entrances(previous: ClientGameState | null, next: ClientGameState, player: EntityId | null): ReadonlySet<EntityId> {
+  if (!previous) return new Set()
+  const before = new Set(idsIn(previous, ZoneType.BATTLEFIELD))
+  return new Set(idsIn(next, ZoneType.BATTLEFIELD).filter((id) => !before.has(id) && (player === null || next.cards[id]?.controllerId !== player)))
+}
+
 /** Whether a permanent entered or left: the only updates after which the rest of the board shifts. */
 export function battlefieldChanged(previous: ClientGameState | null, next: ClientGameState): boolean {
   if (!previous) return false

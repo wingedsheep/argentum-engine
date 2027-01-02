@@ -260,15 +260,15 @@ export function captureBoard(): BoardPositions {
   return at
 }
 
-/** Ease the permanents that stayed into their new places, and fade in the ones that are new. */
-function settleBoard(before: BoardPositions, landing: ReadonlySet<string>, carried: ReadonlySet<string>, wait: number) {
+/** Ease the permanents that stayed into their new places, and fade in the ones in [appearing]. */
+function settleBoard(before: BoardPositions, appearing: ReadonlySet<string>, carried: ReadonlySet<string>, wait: number) {
   const moved: [HTMLElement, Keyframe[], number][] = []
   for (const el of document.querySelectorAll<HTMLElement>('[data-zone$="-battlefield"] [data-card-id]')) {
     const id = el.dataset.cardId!
     if (carried.has(id)) continue
     const old = before.get(id)
     if (!old) {
-      if (!landing.has(id)) moved.push([el, [{ opacity: 0, scale: '0.94' }], 0])
+      if (appearing.has(id)) moved.push([el, [{ opacity: 0, scale: '0.94' }], 0])
       continue
     }
     const now = centre(el.getBoundingClientRect())
@@ -287,6 +287,8 @@ export interface BoardChanges {
   readonly leaving: readonly Ghost[]
   /** Where everything stood, when the update makes the rest shift. */
   readonly board: BoardPositions | null
+  /** New permanents that get an entrance; any other is simply there. */
+  readonly entering: ReadonlySet<string>
   readonly fights: readonly Fight[]
   readonly flips: Flips
   readonly handovers: readonly Handover[]
@@ -297,7 +299,7 @@ export interface BoardChanges {
 }
 
 /** Send the captured cards on their way, once the board they left has been redrawn. */
-export function playBoardChanges({ leaving: ghosts, board, fights, flips, handovers, counters, turn, libraries, crowns }: BoardChanges): void {
+export function playBoardChanges({ leaving: ghosts, board, entering, fights, flips, handovers, counters, turn, libraries, crowns }: BoardChanges): void {
   if (ghosts.length === 0 && !board && fights.length === 0 && flips.cards.length === 0 && !flips.turnedTo && counters.length === 0 && !turn && libraries.length === 0 && crowns.length === 0) return
   const layer = document.querySelector<HTMLElement>('[data-zone-move-layer]')
   if (!layer) return
@@ -313,9 +315,10 @@ export function playBoardChanges({ leaving: ghosts, board, fights, flips, handov
     }
     const impact = fights.length > 0 && !prefersReducedMotion() ? FIGHT_IMPACT_MS : 0
     const lunges = impact > 0 ? playFights(layer, fights) : null
-    const landing = new Set(ghosts.filter((g) => g.move.to === 'battlefield').map((g) => g.move.cardId as string))
+    const landing = new Set<string>(ghosts.filter((g) => g.move.to === 'battlefield').map((g) => g.move.cardId))
+    const appearing = new Set([...entering].filter((id) => !landing.has(id)))
     const left = ghosts.filter((g) => g.move.from === 'battlefield')
-    if (board && !prefersReducedMotion()) settleBoard(board, landing, new Set(handovers.map((h) => h.cardId)), (left.length > 0 ? 260 : 0) + impact)
+    if (board && !prefersReducedMotion()) settleBoard(board, appearing, new Set(handovers.map((h) => h.cardId)), (left.length > 0 ? 260 : 0) + impact)
     const covered = ghosts.some((g) => g.move.from === 'stack' && !g.move.countered)
     const answered = new Set<string>()
     const ripple = Math.min(RIPPLE_MS, MAX_RIPPLE_MS / Math.max(1, left.length))

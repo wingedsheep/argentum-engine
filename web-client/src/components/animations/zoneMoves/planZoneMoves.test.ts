@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ClientEvent, ClientGameState } from '@/types'
-import { planZoneMoves } from './planZoneMoves'
+import { entityId } from '@/types'
+import { entrances, planZoneMoves } from './planZoneMoves'
 
 type Zones = Partial<Record<'Battlefield' | 'Stack' | 'Graveyard' | 'Exile' | 'Command' | 'Library', string[]>>
 
@@ -58,5 +59,24 @@ describe('planZoneMoves', () => {
 
   it('stays out of the way when the whole game is swapped', () => {
     expect(planZoneMoves(events({ type: 'subgameStarted' }, left('bear', 'exile')), state({ Battlefield: ['bear'] }), state({}))).toEqual([])
+  })
+})
+
+describe('entrances', () => {
+  const board = (controllers: Record<string, string>) =>
+    ({
+      zones: [{ zoneId: { zoneType: 'Battlefield', ownerId: 'me' }, cardIds: Object.keys(controllers) }],
+      cards: Object.fromEntries(Object.entries(controllers).map(([id, controllerId]) => [id, { id, controllerId }])),
+    }) as unknown as ClientGameState
+  const before = board({ forest: 'me' })
+  const after = board({ forest: 'me', bear: 'me', elf: 'them' })
+
+  it('gives one to what others put into play, not to the player’s own', () => {
+    expect([...entrances(before, after, entityId('me'))]).toEqual(['elf'])
+  })
+
+  it('gives one to everything for someone watching, and to nothing without a state to compare with', () => {
+    expect([...entrances(before, after, null)]).toEqual(['bear', 'elf'])
+    expect(entrances(null, after, null).size).toBe(0)
   })
 })

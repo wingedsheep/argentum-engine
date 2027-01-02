@@ -25,8 +25,8 @@ export function showWatchedState(
     return
   }
   const decorative = !animationsOff()
-  const moveCards = decorative ? prepareCardMoves(events, previous, next, selectViewingPlayerId(get())) : null
   const viewer = { seat: selectViewingPlayerId(get()), watching: true }
+  const moveCards = decorative ? prepareCardMoves(events, previous, next, viewer) : null
   set((state) => ({
     ...commit(state),
     ...queueAnimations(state, animationsFrom(events, next, viewer, null), decorative),
