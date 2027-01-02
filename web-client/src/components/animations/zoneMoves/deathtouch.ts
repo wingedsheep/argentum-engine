@@ -88,8 +88,8 @@ export function veins(width: number, height: number, at: Point, seed: string): r
   return found
 }
 
-/** The venom in a card: spreading from the wound, and the mark of what did it. */
-export function venomIn({ cardId, rect, at }: Wound, delay: number): HTMLElement {
+/** The venom in a card: spreading from the wound, and the mark of what did it, [aside] when the middle is taken. */
+export function venomIn({ cardId, rect, at }: Wound, delay: number, aside = false): HTMLElement {
   const { width, height } = rect
   const venom = document.createElement('div')
   Object.assign(venom.style, { position: 'absolute', inset: '0', overflow: 'hidden', borderRadius: '5px', pointerEvents: 'none' })
@@ -124,9 +124,13 @@ export function venomIn({ cardId, rect, at }: Wound, delay: number): HTMLElement
   venom.append(svg)
 
   const size = Math.min(width, height) * 0.5
+  const middle = {
+    x: aside && width > height ? width * 0.78 : width / 2,
+    y: aside && width <= height ? height * 0.2 : height / 2,
+  }
   const mark = document.createElement('div')
   Object.assign(mark.style, {
-    position: 'absolute', left: `${(width - size) / 2}px`, top: `${(height - size) / 2}px`, width: `${size}px`, height: `${size}px`, display: 'grid', placeItems: 'center',
+    position: 'absolute', left: `${middle.x - size / 2}px`, top: `${middle.y - size / 2}px`, width: `${size}px`, height: `${size}px`, display: 'grid', placeItems: 'center',
     borderRadius: '50%', background: 'radial-gradient(circle, rgba(6, 16, 8, 0.92) 42%, rgba(6, 16, 8, 0.55) 62%, transparent 72%)', color: '#d4ffc2', opacity: '0',
     fontSize: `${size * 0.6}px`, lineHeight: '1', textShadow: '0 0 8px rgba(124, 240, 96, 0.9)',
   })
@@ -144,7 +148,8 @@ export function playSurvivedVenom(layer: HTMLElement, wound: Wound, delay: numbe
   const card = battlefieldCardElement(wound.cardId)
   if (!card) return
   const box = document.createElement('div')
-  box.append(venomIn(wound, delay))
+  // A survivor shows how much damage it took in its middle.
+  box.append(venomIn(wound, delay, true))
   Object.assign(box.style, { position: 'fixed', width: `${wound.rect.width}px`, height: `${wound.rect.height}px`, pointerEvents: 'none' })
   layer.append(box)
   // The card leans into its own blow and may be moving over; the venom stays in it.

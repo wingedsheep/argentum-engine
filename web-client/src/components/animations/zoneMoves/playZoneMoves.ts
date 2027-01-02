@@ -28,6 +28,8 @@ const COUNTER_DELAY_MS = 200
 const RIPPLE_MS = 18
 const MAX_RIPPLE_MS = 160
 const SETTLE_MS = 300
+/** Venom glows to the last; the neighbours don't slide in under it. */
+const LINGER_MS = 160
 
 const GLIDE = 'cubic-bezier(0.3, 0, 0.15, 1)'
 
@@ -409,7 +411,7 @@ export function playBoardChanges({ leaving: ghosts, board, entering, arrivals, f
     const resolved = prefersReducedMotion() ? [] : ghosts.filter((g) => g.move.to === 'battlefield')
     if (!prefersReducedMotion()) {
       const dying = new Set(left.map((g) => g.move.cardId))
-      const venom = wounds.some((w) => dying.has(w.cardId)) ? VENOM_MS : 0
+      const venom = wounds.some((w) => dying.has(w.cardId)) ? VENOM_MS + LINGER_MS : 0
       const wait = Math.max((left.length > 0 ? 260 + venom : 0) + impact, surges.length > 0 ? impact + SURGE_GONE_MS : 0)
       if (board) keepSettling(board, new Set(handovers.map((h) => h.cardId)), wait)
       playArrivals(layer, arrivals, resolved, board ? entering : new Set(), wait)
