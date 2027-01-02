@@ -22,7 +22,7 @@ export function OpponentDecisionIndicator() {
   if (!opponentDecisionStatus || voting) return null
 
   return (
-    <div style={styles.container}>
+    <div style={styles.container} data-opponent-deciding>
       <div style={styles.spinner} />
       <DecisionSourceThumbnail
         sourceId={opponentDecisionStatus.sourceId}
