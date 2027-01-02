@@ -33,7 +33,7 @@ export function changedSides(previous: ClientGameState | null, next: ClientGameS
 export function playHandovers(layer: HTMLElement, handovers: readonly Handover[], from: BoardPositions): void {
   const crossing = handovers.slice(0, MAX_CROSSING).flatMap(({ cardId, color }) => {
     const card = battlefieldCardElement(cardId)
-    const start = from.get(cardId)
+    const start = from.cards.get(cardId)
     if (!(card instanceof HTMLElement) || !start) return []
     return [{ card, color, start, rect: card.getBoundingClientRect() }]
   }).sort((a, b) => a.start.x - b.start.x)

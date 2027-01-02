@@ -7,6 +7,7 @@ import type { CardFlippedOntoBattlefieldEvent, ClientEvent, ClientGameState, Ent
 import { ZoneType } from '@/types'
 import { prefersReducedMotion } from '@/components/game/board/battlefieldLayout'
 import { FIGHT_IMPACT_MS, captureFights } from '@/components/animations/zoneMoves/fights'
+import { STRIKE_IMPACT_MS, captureStrikes, combatHits } from '@/components/animations/zoneMoves/strikes'
 import { captureFlips } from '@/components/animations/zoneMoves/flips'
 import { changedCounters } from '@/components/animations/zoneMoves/counterPops'
 import type { TurnChange } from '@/components/animations/zoneMoves/turnBanner'
@@ -104,6 +105,10 @@ export function animationsFrom(
   const tableReveal = tableRevealOf(events)
   const secretOut = tableReveal?.kind === 'secret' && !prefersReducedMotion() ? SECRET_OUT_MS : 0
 
+  // A blow's numbers come up as it lands.
+  const blow = events.some((e) => e.type === 'creaturesFought') ? FIGHT_IMPACT_MS : combatHits(events).size > 0 ? STRIKE_IMPACT_MS : 0
+  const impact = Math.max(secretOut, blow > 0 && !prefersReducedMotion() ? blow : 0)
+
   let animIndex = 0
   playerLifeChanges.forEach((changes, targetPlayerId) => {
     if (changes.damage > 0) {
@@ -114,7 +119,7 @@ export function animationsFrom(
         amount: changes.damage,
         isLifeGain: false,
         startTime: Date.now() + animIndex * 50,
-        afterMs: secretOut,
+        afterMs: impact,
       })
       animIndex++
     }
@@ -126,7 +131,7 @@ export function animationsFrom(
         amount: changes.lifeGain,
         isLifeGain: true,
         startTime: Date.now() + animIndex * 50,
-        afterMs: secretOut,
+        afterMs: impact,
       })
       animIndex++
     }
@@ -155,7 +160,6 @@ export function animationsFrom(
     permanentDamage.set(event.targetId, (permanentDamage.get(event.targetId) ?? 0) + event.amount)
   })
 
-  const impact = events.some((e) => e.type === 'creaturesFought') && !prefersReducedMotion() ? FIGHT_IMPACT_MS : secretOut
   permanentDamage.forEach((amount, targetId) => {
     // Only permanents that survived the damage get a number, and it's not a compromise for the
     // sake of anchoring it: a creature that died already announced itself by leaving the board,
@@ -329,6 +333,7 @@ export function prepareCardMoves(
     entering,
     arrivals: captureArrivals(events, previous, next, entering),
     fights: captureFights(events, next),
+    strikes: captureStrikes(events),
     flips: captureFlips(events, previous, next),
     handovers,
     turn: turnChange(events, next, viewer),

@@ -281,6 +281,8 @@ export interface GameOverState {
   canPlayAgain?: boolean
   /** The ante settlement (CR 407) when the game was played for ante. */
   ante?: import('../../types').AnteResult | null
+  /** The game ended in a blow that is still on screen; the result waits for it to land. */
+  afterBlow?: boolean
 }
 
 /**

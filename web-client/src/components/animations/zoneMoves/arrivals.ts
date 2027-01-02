@@ -216,8 +216,9 @@ function fly(layer: HTMLElement, cardId: string, from: DOMRect, { card, hidden, 
     const now = standIn(cardId)
     if (now) {
       hide(now.card)
-      end = centre(now.card.getBoundingClientRect())
-      endScale = now.card.offsetWidth / width
+      const drawn = now.card.getBoundingClientRect()
+      end = centre(drawn)
+      endScale = Math.max(drawn.width, drawn.height) / Math.max(width, height)
     }
     const t = clock.effect?.getComputedTiming().progress ?? 0
     // Highest halfway, by distance covered rather than by time: it is down when it arrives.

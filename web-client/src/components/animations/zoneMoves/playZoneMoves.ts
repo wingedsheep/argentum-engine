@@ -5,6 +5,7 @@ import { dissolve } from './dissolve'
 import { FIGHT_IMPACT_MS, playFights, type Fight, type Lunge } from './fights'
 import { playCounterPops, type CounterPop } from './counterPops'
 import { playFlips, type Flips } from './flips'
+import { STRIKE_IMPACT_MS, playStrikes, type Strike } from './strikes'
 import { playHandovers, type Handover } from './handovers'
 import { passCrown, type Crown } from './crowns'
 import { playLibraryMove, type LibraryMove } from './libraryMoves'
@@ -243,43 +244,108 @@ function play(layer: HTMLElement, ghost: Ghost, { delay, covered, answered, lung
   }
 }
 
-/** Where every permanent stood before an update that changes who is on the board. */
-export type BoardPositions = ReadonlyMap<string, Point>
+/** Where something was drawn, and how large. */
+export interface Place extends Point { readonly size: number }
 
-export function captureBoard(): BoardPositions {
-  const at = new Map<string, Point>()
-  for (const el of document.querySelectorAll<HTMLElement>('[data-zone$="-battlefield"] [data-card-id]')) {
-    at.set(el.dataset.cardId!, centre(el.getBoundingClientRect()))
-  }
-  return at
+/** Where every permanent stood before an update that changes who is on the board. */
+export interface BoardPositions {
+  readonly cards: ReadonlyMap<string, Place>
+  /** The life totals and the phase bar between the two boards, which make way for them. */
+  readonly hud: Point | null
 }
 
-/** Ease the permanents that stayed into their new places, once [wait] is over. */
+const boardCards = () => document.querySelectorAll<HTMLElement>('[data-zone$="-battlefield"] [data-card-id]')
+const boardHud = () => document.querySelector<HTMLElement>('[data-board-hud]')
+/** What moves with a card: the frame also holds what hangs outside it, a crown or its counter buttons. */
+const frameOf = (card: HTMLElement) => card.parentElement ?? card
+
+export function captureBoard(): BoardPositions {
+  const cards = new Map<string, Place>()
+  for (const el of boardCards()) {
+    // Caught on its way from an earlier update, a card is drawn smaller or larger than it is laid out.
+    const scale = Number.parseFloat(getComputedStyle(frameOf(el)).scale)
+    cards.set(el.dataset.cardId!, { ...centre(el.getBoundingClientRect()), size: el.offsetHeight * (Number.isNaN(scale) ? 1 : scale) })
+  }
+  const hud = boardHud()
+  return { cards, hud: hud && centre(hud.getBoundingClientRect()) }
+}
+
+/** The board solves its layout once more after it has measured its new rows. It is done by then. */
+const LAYOUT_FRAMES = 8
+
+/** What is still easing into place; a later update takes over from wherever it has got to. */
+let settling: Animation[] = []
+
+/**
+ * Put the board in its new layout at once, so that it can be measured. Cards ease their own size
+ * when nothing else moves them; here that would shift them underneath the easing of their place.
+ */
+function finishLayout() {
+  settling.forEach((a) => a.cancel())
+  settling = []
+  const boards = document.querySelectorAll('[data-zone$="-battlefield"]')
+  boards.forEach((b) => b.setAttribute('data-laying-out', ''))
+  void document.body.offsetWidth
+  boards.forEach((b) => b.removeAttribute('data-laying-out'))
+}
+
+/**
+ * Hold everything that stayed where it was, and ease it into its new place and size once [wait] is
+ * over: the board closes up after the dead are gone, not underneath them.
+ */
 function settleBoard(before: BoardPositions, carried: ReadonlySet<string>, wait: number) {
-  const moved: [Element, string][] = []
+  const moved: [Element, string, string][] = []
+  const frames = new Map<Element, { readonly dx: number; readonly dy: number; readonly scale: number; readonly around: Point }>()
   const added: Element[] = []
-  for (const el of document.querySelectorAll<HTMLElement>('[data-zone$="-battlefield"] [data-card-id]')) {
+  for (const el of boardCards()) {
     const id = el.dataset.cardId!
-    const old = before.get(id)
-    if (!old) added.push(el.parentElement ?? el)
+    const old = before.cards.get(id)
+    const frame = frameOf(el)
+    if (!old) added.push(frame)
     if (!old || carried.has(id)) continue
     const now = centre(el.getBoundingClientRect())
-    const dx = old.x - now.x
-    const dy = old.y - now.y
-    if (Math.abs(dx) + Math.abs(dy) < 1.5) continue
-    // The card's frame, which also holds what hangs outside the card: a crown, its counter buttons.
-    moved.push([el.parentElement ?? el, `${dx}px ${dy}px`])
+    const around = centre(frame.getBoundingClientRect())
+    const scale = old.size / el.offsetHeight
+    // The frame scales around its own middle, which takes an off-centre card along.
+    const dx = old.x - around.x - scale * (now.x - around.x)
+    const dy = old.y - around.y - scale * (now.y - around.y)
+    if (Math.abs(dx) + Math.abs(dy) < 1.5 && Math.abs(scale - 1) < 0.01) continue
+    frames.set(frame, { dx, dy, scale, around })
+    moved.push([frame, `${dx}px ${dy}px`, String(scale)])
   }
-  const shifts = new Map(moved)
-  // A pile's buttons belong to no card of it; they keep up with the nearest one.
+  // A pile's buttons belong to no card of it; they keep to the corner of the nearest one.
   for (const el of document.querySelectorAll('[data-zone$="-battlefield"] [data-pile-button]')) {
-    const shift = shifts.get(el.parentElement?.querySelector('[data-card-id]')?.parentElement ?? el)
-    if (shift) moved.push([el, shift])
+    const frame = frames.get(el.parentElement?.querySelector('[data-card-id]')?.parentElement ?? el)
+    if (!frame) continue
+    const at = centre(el.getBoundingClientRect())
+    const grown = frame.scale - 1
+    moved.push([el, `${frame.dx + grown * (at.x - frame.around.x)}px ${frame.dy + grown * (at.y - frame.around.y)}px`, '1'])
+  }
+  const hud = boardHud()
+  if (hud && before.hud) {
+    const dy = before.hud.y - centre(hud.getBoundingClientRect()).y
+    if (Math.abs(dy) >= 1.5) moved.push([hud, `0 ${dy}px`, '1'])
   }
   // Written only after everything has been measured, or each card would force a layout of its own.
   // A new card is there at once, so the others slide out from under it rather than across it.
   for (const el of added) el.animate([{ zIndex: 5 }, { zIndex: 5 }], { duration: wait + SETTLE_MS })
-  for (const [el, shift] of moved) el.animate([{ translate: shift }, { translate: '0 0' }], { duration: SETTLE_MS, delay: wait, easing: GLIDE, fill: 'backwards' })
+  settling = moved.map(([el, translate, scale]) =>
+    el.animate([{ translate, scale }, { translate: '0 0', scale: '1' }], { duration: SETTLE_MS, delay: wait, easing: GLIDE, fill: 'backwards' }))
+}
+
+/** Settle the board, and again if its layout turns out not to have been the last word. */
+function keepSettling(before: BoardPositions, carried: ReadonlySet<string>, wait: number) {
+  settleBoard(before, carried, wait)
+  const mine = settling
+  const sizes = [...boardCards()].map((el) => [el, el.offsetHeight] as const)
+  const began = performance.now()
+  const check = (frames: number) => requestAnimationFrame(() => {
+    if (settling !== mine || frames === 0) return
+    if (sizes.every(([el, height]) => el.offsetHeight === height)) return check(frames - 1)
+    finishLayout()
+    settleBoard(before, carried, Math.max(0, wait - (performance.now() - began)))
+  })
+  check(LAYOUT_FRAMES)
 }
 
 /** Everything an update does to the cards in play, captured while they were still drawn as before. */
@@ -293,6 +359,7 @@ export interface BoardChanges {
   /** Where those of them came from that weren't on the stack. */
   readonly arrivals: readonly Arrival[]
   readonly fights: readonly Fight[]
+  readonly strikes: readonly Strike[]
   readonly flips: Flips
   readonly handovers: readonly Handover[]
   readonly counters: readonly CounterPop[]
@@ -302,12 +369,13 @@ export interface BoardChanges {
 }
 
 /** Send the captured cards on their way, once the board they left has been redrawn. */
-export function playBoardChanges({ leaving: ghosts, board, entering, arrivals, fights, flips, handovers, counters, turn, libraries, crowns }: BoardChanges): void {
-  if (ghosts.length === 0 && !board && fights.length === 0 && flips.cards.length === 0 && !flips.turnedTo && counters.length === 0 && !turn && libraries.length === 0 && crowns.length === 0) return
+export function playBoardChanges({ leaving: ghosts, board, entering, arrivals, fights, strikes, flips, handovers, counters, turn, libraries, crowns }: BoardChanges): void {
+  if (ghosts.length === 0 && !board && fights.length === 0 && strikes.length === 0 && flips.cards.length === 0 && !flips.turnedTo && counters.length === 0 && !turn && libraries.length === 0 && crowns.length === 0) return
   const layer = document.querySelector<HTMLElement>('[data-zone-move-layer]')
   if (!layer) return
   // Before the next paint, or the new layout would flash for a frame ahead of its own animation.
   requestAnimationFrame(() => {
+    if (board && !prefersReducedMotion()) finishLayout()
     if (turn) announceTurn(layer, turn)
     libraries.forEach((move) => playLibraryMove(layer, move))
     if (!prefersReducedMotion()) {
@@ -316,14 +384,16 @@ export function playBoardChanges({ leaving: ghosts, board, entering, arrivals, f
       playCounterPops(layer, counters)
       if (board) playHandovers(layer, handovers, board)
     }
-    const impact = fights.length > 0 && !prefersReducedMotion() ? FIGHT_IMPACT_MS : 0
-    const lunges = impact > 0 ? playFights(layer, fights) : null
+    // What a blow causes waits for it to land.
+    const impact = prefersReducedMotion() ? 0 : fights.length > 0 ? FIGHT_IMPACT_MS : strikes.length > 0 ? STRIKE_IMPACT_MS : 0
+    const lunges = new Map(impact > 0 ? playFights(layer, fights) : [])
     const left = ghosts.filter((g) => g.move.from === 'battlefield')
     const resolved = prefersReducedMotion() ? [] : ghosts.filter((g) => g.move.to === 'battlefield')
     if (!prefersReducedMotion()) {
       const wait = (left.length > 0 ? 260 : 0) + impact
-      if (board) settleBoard(board, new Set(handovers.map((h) => h.cardId)), wait)
+      if (board) keepSettling(board, new Set(handovers.map((h) => h.cardId)), wait)
       playArrivals(layer, arrivals, resolved, board ? entering : new Set(), wait)
+      for (const [id, lean] of playStrikes(strikes, new Set(left.map((g) => g.move.cardId)))) lunges.set(id, lean)
     }
     const covered = ghosts.some((g) => g.move.from === 'stack' && !g.move.countered)
     const answered = new Set<string>()
@@ -331,7 +401,7 @@ export function playBoardChanges({ leaving: ghosts, board, entering, arrivals, f
     left.sort((a, b) => a.rect.left - b.rect.left)
     for (const ghost of ghosts) if (!resolved.includes(ghost)) play(layer, ghost, {
       delay: Math.max(0, left.indexOf(ghost)) * ripple + (ghost.move.from === 'battlefield' ? impact : 0),
-      covered, answered, lunge: lunges?.get(ghost.move.cardId),
+      covered, answered, lunge: lunges.get(ghost.move.cardId),
     })
   })
 }

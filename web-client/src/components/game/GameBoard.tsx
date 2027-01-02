@@ -1250,7 +1250,7 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
           can't cross. The outer flex row mirrors `playerRowWithZones` (main
           area + zone pile spacer) so the step strip aligns with the cards
           above/below rather than the viewport. */}
-      <div style={{
+      <div data-board-hud style={{
         gridRow: 3,
         display: 'flex',
         alignItems: 'center',
