@@ -301,6 +301,14 @@
   animation: stepBack 0.4s ease-out var(--all-turned) backwards;
 }
 
+.subtitle[data-turning='true'] {
+  animation: nameFind 0.3s ease-out var(--all-turned) backwards;
+}
+
+@keyframes nameFind {
+  from { opacity: 0; }
+}
+
 @keyframes turnUp {
   from {
     opacity: 0;
