@@ -150,3 +150,21 @@ export function layOutCards(count: number, viewport: { w: number; h: number }): 
   })
   return { width, height, spots }
 }
+
+/** Cards of [size] as near to [spots] as they can be without covering each other or leaving the screen. */
+export function spreadOut(spots: readonly Spot[], size: { w: number; h: number }, viewport: { w: number; h: number }): Spot[] {
+  const gap = 12
+  // The caption goes below.
+  const keep = (v: number, half: number, end: number) => Math.max(half, Math.min(end - half, v))
+  const placed = spots.map(({ x, y }) => ({ x: keep(x, size.w / 2 + 10, viewport.w), y: keep(y, size.h / 2 + 10, viewport.h - 76) }))
+  const byRow = [...placed].sort((a, b) => a.x - b.x)
+  for (let pass = 0; pass < 12; pass++) {
+    byRow.forEach((a, i) => byRow.slice(i + 1).forEach((b) => {
+      const overlap = size.w + gap - (b.x - a.x)
+      if (overlap <= 0 || Math.abs(a.y - b.y) >= size.h) return
+      a.x = keep(a.x - overlap / 2, size.w / 2 + 10, viewport.w)
+      b.x = keep(b.x + overlap / 2, size.w / 2 + 10, viewport.w)
+    }))
+  }
+  return placed
+}

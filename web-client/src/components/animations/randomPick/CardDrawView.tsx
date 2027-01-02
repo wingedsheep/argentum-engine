@@ -6,7 +6,7 @@ import { prefersReducedMotion } from '@/components/game/board/battlefieldLayout'
 import { CARD_BACK_IMAGE_URL, getCardImageUrl } from '@/utils/cardImages.ts'
 import { whereIs, type MoveDestination } from '../zoneMoves/planZoneMoves'
 import { destinationRect } from '../zoneMoves/playZoneMoves'
-import { DEAL_MS, NEXT_CARD_MS, SETTLE_MS, layOutCards, planSweep, type PickTiming, type Spot, type Stop } from './plan'
+import { DEAL_MS, NEXT_CARD_MS, SETTLE_MS, layOutCards, planSweep, spreadOut, type PickTiming, type Spot, type Stop } from './plan'
 import styles from './CardDrawView.module.css'
 
 const FLY_MS = 380
@@ -66,14 +66,9 @@ export function CardDrawView({ draw, timing, began, skipped, phase }: {
   /** Where each drawn card is held up: larger, and wholly on screen. */
   const held = useMemo(() => {
     const scale = Math.max(1.12, Math.min(READABLE_HEIGHT / scene.height, 2.2, draw.drawn.length > 1 ? 1.35 : 2.2))
-    const half = { w: (scene.width * scale) / 2 + 10, h: (scene.height * scale) / 2 + 10 }
-    return {
-      scale,
-      spot: ({ x, y }: Spot): Spot => ({
-        x: Math.max(half.w, Math.min(scene.viewport.w - half.w, x)),
-        y: Math.max(half.h, Math.min(scene.viewport.h - half.h - 76, y)),
-      }),
-    }
+    const size = { w: scene.width * scale, h: scene.height * scale }
+    const spots = spreadOut(draw.drawn.map((d) => scene.spots[d.index]!), size, scene.viewport)
+    return { scale, at: new Map(draw.drawn.map((d, i) => [d.index, spots[i]!])) }
   }, [scene, draw])
 
   useLayoutEffect(() => {
@@ -105,11 +100,15 @@ export function CardDrawView({ draw, timing, began, skipped, phase }: {
       if (!drawn) {
         run(face, [{ opacity: 1, filter: 'saturate(1)' }, { opacity: 0.28, filter: 'saturate(0.3)' }], lands, 300, 'ease-out')
       } else {
-        const to = at(held.spot(spot), held.scale)
+        const to = at(held.at.get(i)!, held.scale)
         // `replace` over the deal animation: later in the list, and only once it has started.
         el?.animate([{ transform: at(spot) }, { transform: to }], { delay: lands, duration: still ? 1 : FLIP_MS, easing: GLIDE, fill: 'forwards' })
         const turns = draw.cards[i]!.name === null && drawn.face.name !== null
         if (turns) {
+          if (!still) {
+            // The light would outline a card that is edge-on for a moment.
+            light(el, 'glow')?.animate([{ opacity: 1 }, { opacity: 0, offset: 0.25 }, { opacity: 0, offset: 0.7 }, { opacity: 1 }], { delay: lands, duration: FLIP_MS + 80 })
+          }
           run(light(el, 'turn'), still
             ? [{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(0deg)' }]
             : [{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(84deg)', offset: 0.5 }, { transform: 'rotateY(0deg)' }],
@@ -142,6 +141,7 @@ export function CardDrawView({ draw, timing, began, skipped, phase }: {
         path.push({ transform: at(scene.spots[stops[s - 1]!.index]!), offset: Math.min(1, when / sweepEnds), easing: 'cubic-bezier(0.5, 0, 0.3, 1)' })
         path.push({ transform: at(scene.spots[index]!), offset: Math.min(1, (when + travel) / sweepEnds), easing: 'linear' })
       }
+      path.push({ transform: path[path.length - 1]!.transform!, offset: 1 })
       run(frame.current, path, deal, sweepEnds, 'linear')
       frame.current?.animate([{ opacity: 0 }, { opacity: 1 }], { delay: deal - 120, duration: 160, fill: 'both' })
       frame.current?.animate([{ opacity: 1 }, { opacity: 0 }], { delay: lands, duration: 160, fill: 'forwards' })
@@ -174,7 +174,7 @@ export function CardDrawView({ draw, timing, began, skipped, phase }: {
       }
       const end = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
       el.animate([
-        { transform: at(held.spot(scene.spots[index]!), held.scale), opacity: 1 },
+        { transform: at(held.at.get(index)!, held.scale), opacity: 1 },
         { opacity: 1, offset: 0.7 },
         { transform: at(end, Math.min(rect.width / scene.width, 1)), opacity: 0 },
       ], { duration: FLY_MS, easing: 'cubic-bezier(0.45, 0, 0.3, 1)', fill: 'forwards' })
@@ -182,7 +182,7 @@ export function CardDrawView({ draw, timing, began, skipped, phase }: {
   }, [released, draw, scene, held])
 
   const names = draw.drawn.map((d) => d.face.name ?? 'A card')
-  const lowest = Math.max(...draw.drawn.map((d) => held.spot(scene.spots[d.index]!).y)) + (scene.height * held.scale) / 2
+  const lowest = Math.max(...draw.drawn.map((d) => held.at.get(d.index)!.y)) + (scene.height * held.scale) / 2
   const size = { width: scene.width, height: scene.height }
   return (
     <div ref={stage} className={styles.stage} data-phase={phase} data-testid="random-cards">
