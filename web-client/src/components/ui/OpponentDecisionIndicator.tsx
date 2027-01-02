@@ -16,7 +16,10 @@ export function OpponentDecisionIndicator() {
     return s.gameState?.players.find((p) => p.playerId === id)?.name ?? null
   })
 
-  if (!opponentDecisionStatus) return null
+  // A vote has its own board, which shows whose turn it is.
+  const voting = useGameStore((s) => s.voteBoard !== null)
+
+  if (!opponentDecisionStatus || voting) return null
 
   return (
     <div style={styles.container}>
