@@ -19,6 +19,8 @@ import { getPreferences, usePreferences } from '@/store/preferencesStore'
 import { autoAnswerFor, scheduleAutoAnswer } from './autoAnswer'
 import { coinFlipFrom } from './coinFlip'
 import { diceRollFrom } from './diceRoll'
+import { battlefieldChanged, planZoneMoves } from '@/components/animations/zoneMoves/planZoneMoves'
+import { captureBoard, captureLeavingCards, playZoneMoves } from '@/components/animations/zoneMoves/playZoneMoves'
 import { createSetPriorityModeMessage, createSetStopOverridesMessage, createSetTriggerOrderingMessage } from '@/types'
 import type {
   LogEntry,
@@ -758,6 +760,15 @@ function processStateUpdate(
     msg.autoAnswerPublic === true
   )
 
+  // Cards leaving the board or the stack are copied while they are still drawn; the commit below
+  // removes them.
+  const leavingCards = suppressAnimations
+    ? []
+    : captureLeavingCards(planZoneMoves(msg.events, get().gameState, resolvedState))
+  const boardBefore = !suppressAnimations && msg.events.length > 0 && battlefieldChanged(get().gameState, resolvedState)
+    ? captureBoard()
+    : null
+
   set((state) => ({
     gameState: resolvedState,
     interactionEpoch: msg.interactionEpoch ?? null,
@@ -852,6 +863,8 @@ function processStateUpdate(
       ? CLEARED_ACTION_SELECTIONS
       : isPipelineOutpaced(state, msg.legalActions) ? CLEARED_PIPELINE_SELECTIONS : {}),
   }))
+
+  playZoneMoves(leavingCards, boardBefore)
 
   scheduleAutoAnswer(autoAnswer, set, get)
 
