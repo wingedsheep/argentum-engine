@@ -55,6 +55,8 @@ export type {
   RolledDie,
   FlipShow,
   RandomPick,
+  RandomCardDraw,
+  DrawnFromCard,
   RandomPickShow,
   TargetReselectedAnimation,
   MatchIntro,

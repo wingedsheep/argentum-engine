@@ -1028,6 +1028,23 @@ export interface RandomPick {
   chosenName: string
 }
 
+/** A card in a random draw. Null where the viewer sees only its back. */
+export interface DrawnFromCard {
+  name: string | null
+  imageUri: string | null
+}
+
+/** Cards of a hand or pile, laid out on the table, out of which the game draws some at random. */
+export interface RandomCardDraw {
+  sourceName: string | null
+  playerId: EntityId
+  /** The zone they lie in, to fly out of. */
+  zone: string
+  cards: readonly DrawnFromCard[]
+  /** Which of [cards] are drawn, in the order the highlight finds them, and what they turn out to be. */
+  drawn: readonly { index: number; cardId: EntityId | null; face: DrawnFromCard }[]
+}
+
 /**
  * The random picks of one update, playing over the board as it was before them. The update itself
  * waits (see `randomPickGate`) until the phase is `released`; `pointing-away` is the moment before it, in
@@ -1035,7 +1052,7 @@ export interface RandomPick {
  */
 export interface RandomPickShow {
   id: number
-  picks: readonly RandomPick[]
+  picks: readonly (RandomPick | RandomCardDraw)[]
   /** When each pick starts, lands and ends, in ms from the start of the show. */
   timings: readonly PickTiming[]
   phase: 'picking' | 'pointing-away' | 'released'

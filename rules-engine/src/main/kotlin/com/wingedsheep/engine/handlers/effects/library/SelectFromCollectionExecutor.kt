@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.library
 
+import com.wingedsheep.engine.handlers.effects.RandomCardDraw
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PipelineState
@@ -348,6 +349,9 @@ class SelectFromCollectionExecutor(
         val eligibilityHidden = hiddenDeciders.isNotEmpty()
         val prior = context.pipeline.storedCollections
         val grouped = if (effect.asPile && cards.isNotEmpty()) state.recordGuessOrPile(context) else state
+        fun ownerOf(card: EntityId): EntityId? =
+            state.getEntity(card)?.get<com.wingedsheep.engine.state.components.identity.CardComponent>()?.ownerId
+
         fun selectedWithoutAsking(selected: List<EntityId>, stateAfter: GameState = grouped): EffectResult {
             val collections = mutableMapOf(effect.storeSelected to selected)
             if (remainderName != null) collections[remainderName] = cards.filter { it !in selected }
@@ -431,8 +435,12 @@ class SelectFromCollectionExecutor(
                 // Preserve the seeded shuffle even at zero for existing game replays.
                 val (shuffledEligible, stateAfterShuffle) = grouped.nextRandom { shuffle(eligibleCards) }
                 val selected = shuffledEligible.take(count)
-                val result = selectedWithoutAsking(selected, stateAfterShuffle)
-                if (selected.isEmpty()) return result
+                val picked = selectedWithoutAsking(selected, stateAfterShuffle)
+                if (selected.isEmpty()) return picked
+                val owner = ownerOf(selected.first()) ?: context.controllerId
+                val result = picked.copy(events = picked.events + listOfNotNull(
+                    RandomCardDraw.eventFor(grouped, owner, eligibleCards, selected, context.sourceId, effect.randomDiscard)
+                ))
                 // A random card need not be a player's choice. An explicit chooser gets
                 // the event even though the engine, not a picker, draws the card.
                 if (decidingPlayerId != null && !effect.randomDiscard) {
@@ -440,13 +448,9 @@ class SelectFromCollectionExecutor(
                         decidingPlayerId, "Chose a card at random", randomChoice = true
                     ))
                 }
-                if (!effect.randomDiscard) result else {
-                    val owner = state.getEntity(selected.first())?.get<com.wingedsheep.engine.state.components.identity.CardComponent>()?.ownerId
-                        ?: context.controllerId
-                    result.copy(events = result.events + com.wingedsheep.engine.core.PlayerActionTakenEvent(
-                        owner, "Discarded at random", randomChoice = true
-                    ))
-                }
+                if (!effect.randomDiscard) result else result.copy(events = result.events + PlayerActionTakenEvent(
+                    owner, "Discarded at random", randomChoice = true
+                ))
             }
         }
     }

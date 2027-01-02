@@ -67,6 +67,7 @@ export type ClientEvent =
   | PermanentsSacrificedEvent
   | TargetReselectedEvent
   | RandomTargetChosenEvent
+  | CardsChosenAtRandomEvent
   | DecisionMadeEvent
 
 // ============================================================================
@@ -676,6 +677,22 @@ export interface RandomTargetChosenEvent {
   readonly candidateIds: readonly EntityId[]
   readonly chosenId: EntityId
   readonly chosenName: string
+  readonly description: string
+}
+
+/** The game picked `chosen` at random out of the cards of a hand, graveyard or other zone. */
+export interface CardsChosenAtRandomEvent {
+  readonly type: 'cardsChosenAtRandom'
+  /** Whose cards they are, or who discards them. */
+  readonly playerId: EntityId
+  readonly zone: string | null
+  readonly sourceId: EntityId | null
+  readonly sourceName: string | null
+  /** What it could have been; empty when this viewer can't see those cards. */
+  readonly candidateIds: readonly EntityId[]
+  /** All null for a card this viewer may not know. */
+  readonly chosen: readonly { readonly cardId: EntityId | null; readonly name: string | null; readonly imageUri: string | null }[]
+  readonly discarding: boolean
   readonly description: string
 }
 

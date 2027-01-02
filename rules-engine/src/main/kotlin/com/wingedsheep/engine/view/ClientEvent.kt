@@ -1125,6 +1125,25 @@ sealed interface ClientEvent {
         override val description: String = "$sourceName: $chosenName was chosen at random"
     ) : ClientEvent
 
+    /** The game picked cards at random out of a zone; clients animate the draw. */
+    @Serializable
+    @SerialName("cardsChosenAtRandom")
+    data class CardsChosenAtRandom(
+        val playerId: EntityId,
+        val zone: Zone?,
+        val sourceId: EntityId?,
+        val sourceName: String?,
+        /** What it could have been. Empty for a viewer who can't see those cards, nor may count them. */
+        val candidateIds: List<EntityId>,
+        val chosen: List<RandomlyChosenCard>,
+        val discarding: Boolean,
+        override val description: String
+    ) : ClientEvent
+
+    /** One card picked at random; all null for a viewer who may not know which. */
+    @Serializable
+    data class RandomlyChosenCard(val cardId: EntityId?, val name: String?, val imageUri: String?)
+
     // =========================================================================
     // Room Events (CR 709.5)
     // =========================================================================
@@ -1276,6 +1295,14 @@ object ClientEventTransformer {
             }
         }
     }
+
+    /** Zones whose cards lie face up for everyone; a face-down card in one is masked by its id. */
+    private val OPEN_ZONES = setOf(Zone.BATTLEFIELD, Zone.GRAVEYARD, Zone.EXILE, Zone.STACK, Zone.COMMAND)
+
+    /** Whether [id] now lies face up where everyone can see it. */
+    private fun isOpenlyVisible(state: GameState?, id: EntityId): Boolean =
+        state != null && faceDownDisplayName(state, id) == null &&
+            state.zones.any { (key, cards) -> key.zoneType in OPEN_ZONES && id in cards }
 
     /** The name every player may read for a player or a permanent. */
     private fun objectName(state: GameState?, id: EntityId): String? =
@@ -2009,6 +2036,32 @@ is PermanentsSacrificedEvent -> {
                 newTargetName = event.newTargetName,
                 sourceName = event.sourceName
             )
+
+            is CardsChosenAtRandomEvent -> {
+                // Everyone sees the cards of a public zone; only its owner sees a hand.
+                val poolSeen = event.zone in OPEN_ZONES || (event.zone == Zone.HAND && event.playerId == viewingPlayerId)
+                val chosen = event.chosenIds.mapIndexed { i, id ->
+                    if (poolSeen || event.discarding || isOpenlyVisible(state, id)) {
+                        ClientEvent.RandomlyChosenCard(
+                            id, event.chosenNames.getOrNull(i), state?.getEntity(id)?.get<CardComponent>()?.imageUri
+                        )
+                    } else ClientEvent.RandomlyChosenCard(null, null, null)
+                }
+                val names = chosen.map { it.name ?: "a card" }
+                val what = if (names.size == 1) names.single() else names.dropLast(1).joinToString(", ") + " and " + names.last()
+                val said = "$what ${if (names.size == 1) "was" else "were"} chosen at random"
+                ClientEvent.CardsChosenAtRandom(
+                    playerId = event.playerId,
+                    zone = event.zone,
+                    sourceId = event.sourceId,
+                    sourceName = event.sourceName,
+                    candidateIds = if (poolSeen) event.candidateIds else emptyList(),
+                    chosen = chosen,
+                    discarding = event.discarding,
+                    description = (event.sourceName?.let { "$it: $said" } ?: said.replaceFirstChar(Char::uppercase)) +
+                        if (event.discarding) " to be discarded" else ""
+                )
+            }
 
             is RandomTargetChosenEvent -> ClientEvent.RandomTargetChosen(
                 controllerId = event.controllerId,

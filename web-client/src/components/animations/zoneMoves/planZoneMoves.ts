@@ -23,6 +23,12 @@ const PILES: Partial<Record<string, MoveDestination>> = {
   [ZoneType.COMMAND]: 'command',
 }
 
+/** The pile a card is in now, as far as the viewer can see. */
+export function whereIs(state: ClientGameState, cardId: EntityId): MoveDestination {
+  const zone = state.zones.find((z) => z.cardIds.includes(cardId))
+  return (zone && PILES[zone.zoneId.zoneType]) ?? 'nowhere'
+}
+
 const idsIn = (state: ClientGameState, zone: ZoneType): EntityId[] =>
   state.zones.filter((z) => z.zoneId.zoneType === zone).flatMap((z) => z.cardIds)
 

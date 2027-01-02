@@ -609,6 +609,7 @@ class TriggerIndex(
             is com.wingedsheep.engine.core.StatsModifiedEvent,
             is com.wingedsheep.engine.core.TargetReselectedEvent,
             is com.wingedsheep.engine.core.RandomTargetChosenEvent,
+            is com.wingedsheep.engine.core.CardsChosenAtRandomEvent,
             is com.wingedsheep.engine.core.TurnChangedEvent,
             is com.wingedsheep.engine.core.ResolutionControlEvent,
             is com.wingedsheep.engine.core.TurnHijackedEvent,

@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.handlers
 
+import com.wingedsheep.engine.core.CardsChosenAtRandomEvent
+import com.wingedsheep.engine.handlers.effects.RandomCardDraw
 import com.wingedsheep.engine.mechanics.HandObjectRestrictions
 import com.wingedsheep.engine.mechanics.cost.PutOnLibraryCost
 import com.wingedsheep.engine.state.components.battlefield.NotedOpponentComponent
@@ -1059,6 +1061,7 @@ class CostHandler(
         )
         is CostAtom.Discard -> {
             var workState = state
+            var draw: CardsChosenAtRandomEvent? = null
             val toDiscard: List<EntityId> = if (atom.random) {
                 // Engine chooses the discarded cards at random — no player selection.
                 val eligible = findMatchingCardsUnified(
@@ -1069,7 +1072,9 @@ class CostHandler(
                 }
                 val (shuffled, advanced) = state.nextRandom { shuffle(eligible) }
                 workState = advanced
-                shuffled.take(atom.count)
+                shuffled.take(atom.count).also {
+                    draw = RandomCardDraw.eventFor(state, controllerId, eligible, it, sourceId, discarding = true)
+                }
             } else {
                 if (choices.discardChoices.size < atom.count) {
                     return CostPaymentResult.failure("Must choose ${atom.count} card(s) to discard")
@@ -1092,7 +1097,7 @@ class CostHandler(
                 chosen
             }
             val result = zones.discardCards(workState, controllerId, toDiscard)
-            CostPaymentResult.success(result.state, manaPool, result.events)
+            CostPaymentResult.success(result.state, manaPool, listOfNotNull(draw) + result.events)
         }
         is CostAtom.ExileFrom ->
             exileCardsFromZone(state, controllerId, sourceId, atom, choices.exileChoices, manaPool, choices.xValue)

@@ -538,6 +538,14 @@ class ChanceAndChoiceTriggersTest : RulesTest({
             repeat(2) { you.holds(land()) }
             you.does(Effects.Pipeline { discard(chooseRandom(1, gather(Zone.HAND))) })
         }
+        fact("the game tells which cards it picked from, and which") {
+            val hand = List(3) { you.holds(land()).id }
+            you.does(Effects.Pipeline { discard(chooseRandom(2, gather(Zone.HAND))) })
+            val pick = driver.events.filterIsInstance<CardsChosenAtRandomEvent>().single()
+            pick.candidateIds shouldContainExactlyInAnyOrder hand
+            pick.chosenIds shouldContainExactlyInAnyOrder hand.filter { it in driver.state.getZone(you.id, Zone.GRAVEYARD) }
+            (pick.zone to pick.discarding) shouldBe (Zone.HAND to true)
+        }
         fires("whenever you discard at random to cast a spell", Triggers.you.makesRandomChoice(), times = 2) {
             repeat(3) { you.holds(land()) }
             fun paying(cost: AdditionalCost) = instant(text = { additionalCost(cost) }) { effect = gainLife() }

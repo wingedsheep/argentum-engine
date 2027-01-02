@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.cost.spell
 
+import com.wingedsheep.engine.handlers.effects.RandomCardDraw
 import com.wingedsheep.engine.legalactions.utils.TargetEnumerationUtils
 import com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality
 import com.wingedsheep.engine.state.LifePaymentPurpose
@@ -244,8 +245,11 @@ internal fun payRandomDiscard(ledger: SpellCostLedger, count: Int, filter: GameO
     if (pool.size < count) return "Not enough cards to discard at random"
     if (count == 0) return null
     val (shuffled, advanced) = ledger.state.nextRandom { shuffle(pool) }
+    val chosen = shuffled.take(count)
+    RandomCardDraw.eventFor(ledger.state, ledger.playerId, pool, chosen, ledger.action.cardId, discarding = true)
+        ?.let(ledger.events::add)
     ledger.state = advanced
-    discardAsCost(ledger, shuffled.take(count))
+    discardAsCost(ledger, chosen)
     ledger.events.add(PlayerActionTakenEvent(ledger.playerId, "Discarded at random", randomChoice = true))
     return null
 }
