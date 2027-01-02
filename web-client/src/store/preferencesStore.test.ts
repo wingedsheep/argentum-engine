@@ -62,6 +62,7 @@ describe('parsePreferences', () => {
     expect(p.battlefield.creatures.groupFrom).toBe(10)
     expect(p.battlefield.maxVisibleLayers).toBe(1)
     expect(p.display).toEqual({ motion: 'system', hoverPreview: false })
+    expect(parsePreferences({ display: { motion: 'off' } }).display.motion).toBe('off')
   })
 
   it('keeps known own-stack stops, deduped, and defaults to none', () => {

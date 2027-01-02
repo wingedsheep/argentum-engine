@@ -47,6 +47,7 @@ const FORCED_CHOICE_OPTIONS: { value: ForcedChoiceMode; label: string; hint: str
 const MOTION_OPTIONS: { value: MotionPreference; label: string }[] = [
   { value: 'system', label: 'Follow system' },
   { value: 'reduce', label: 'Always reduce' },
+  { value: 'off', label: 'Off' },
 ]
 
 const OWN_STACK_STOP_LABELS: Record<OwnStackStop, { label: string; hint: string }> = {
@@ -288,12 +289,12 @@ export function PreferencesPanel({ compact = false }: { compact?: boolean }) {
         <header className={s.sectionHead}>
           <h2 className={s.sectionTitle}>Display</h2>
         </header>
-        <Field label="Reduce motion" hint="Cut animations and transitions short. “Follow system” uses your device's accessibility setting.">
+        <Field label="Animations" hint="“Follow system” uses your device's reduce-motion setting. “Always reduce” cuts animations short. “Off” also skips dice, coin flips, card draws and floating numbers; the log still has every result.">
           <Segmented
             value={display.motion}
             options={MOTION_OPTIONS}
             onChange={(motion) => update('display', { motion })}
-            label="Reduce motion"
+            label="Animations"
           />
         </Field>
         <Toggle

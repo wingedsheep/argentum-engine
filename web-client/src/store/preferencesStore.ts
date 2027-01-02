@@ -34,8 +34,11 @@ export interface StackingRule {
   stackSize: number
 }
 
-/** `system` follows the OS "reduce motion" setting; `reduce` always cuts animations short. */
-export type MotionPreference = 'system' | 'reduce'
+/**
+ * `system` follows the OS "reduce motion" setting; `reduce` always cuts animations short; `off` also
+ * skips the ones that only dress up something the board and the log already say (see [animationsOff]).
+ */
+export type MotionPreference = 'system' | 'reduce' | 'off'
 /**
  * What to do with a question that has only one legal answer (#3340): answer it at once, answer it
  * after a human-like pause, or show it like any other.
@@ -161,7 +164,7 @@ const STEP_SET = new Set<string>(STOPPABLE_STEPS)
 export const OWN_STACK_STOPS: readonly OwnStackStop[] = ['TRIGGERED_ABILITIES', 'ACTIVATED_ABILITIES', 'SPELLS']
 const OWN_STACK_STOP_SET = new Set<string>(OWN_STACK_STOPS)
 const MODES = new Set<string>(['auto', 'stops', 'fullControl', 'fast'])
-const MOTIONS = new Set<string>(['system', 'reduce'])
+const MOTIONS = new Set<string>(['system', 'reduce', 'off'])
 const FORCED_CHOICE_MODES = new Set<string>(['instant', 'delayed', 'ask'])
 
 function obj(v: unknown): Record<string, unknown> {
@@ -370,10 +373,16 @@ export function syncPreferences(): Promise<void> {
   return syncing
 }
 
+/**
+ * The player wants no dice, coins, random-target highlight, flying cards or floating numbers at all.
+ * What has to be read, such as where a Chaos Orb landed or who won a clash, still shows.
+ */
+export const animationsOff = (): boolean => getPreferences().display.motion === 'off'
+
 /** Mirror the motion preference onto <html> for the global CSS rule and `prefersReducedMotion()`. */
 function applyMotion(motion: MotionPreference) {
   if (typeof document === 'undefined') return
-  if (motion === 'reduce') document.documentElement.dataset.motion = 'reduce'
+  if (motion !== 'system') document.documentElement.dataset.motion = 'reduce'
   else delete document.documentElement.dataset.motion
 }
 applyMotion(getPreferences().display.motion)
