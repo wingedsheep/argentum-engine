@@ -1243,6 +1243,24 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     related: ['decisions', 'game-table', 'dice-rolls'],
   },
   {
+    id: 'card-movement',
+    section: 'playing',
+    title: 'Cards leaving play',
+    summary:
+      'When a card leaves the battlefield or the stack, you see what happened to it and where it went.',
+    body: [
+      { kind: 'ul', items: [
+        'Died or sacrificed — the card darkens and dissolves along an ember edge, and a mote of light drifts to its owner’s graveyard. Tokens leave no mote, as they have nowhere to go.',
+        'Exiled — it pales and dissolves in white light, which drifts to the exile pile.',
+        'Returned — the card glides to its owner’s hand or library.',
+        'A permanent spell that resolved — the card glides from the stack to its place on the battlefield. Instants and sorceries fade, and their light goes to the graveyard.',
+        'A spell that was countered, or had no legal target left — it breaks up in blue light on the stack.',
+      ] },
+      { kind: 'p', text: 'You can keep playing while cards move. If your device or your Preferences reduce motion, cards fade out instead.' },
+    ],
+    related: ['game-log', 'game-table', 'dice-rolls'],
+  },
+  {
     id: 'dice-rolls',
     section: 'playing',
     title: 'Dice rolls',
@@ -1256,7 +1274,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       ] },
       { kind: 'p', text: 'The server rolls, so every player sees the same numbers. A prompt that follows the roll opens once the dice are gone, and clicking anywhere hurries them along. If your device is set to reduce motion, the dice appear already at rest.' },
     ],
-    related: ['game-log', 'dexterity-flips'],
+    related: ['game-log', 'dexterity-flips', 'card-movement'],
   },
   {
     id: 'emotes',
