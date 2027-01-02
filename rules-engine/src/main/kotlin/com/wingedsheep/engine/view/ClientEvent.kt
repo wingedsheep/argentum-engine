@@ -460,6 +460,41 @@ sealed interface ClientEvent {
         override val description: String = "$permanentName became saddled"
     ) : ClientEvent
 
+    /** A crew ability of a Vehicle resolved (CR 702.122e): it is a creature until end of turn. */
+    @Serializable
+    @SerialName("permanentCrewed")
+    data class PermanentCrewed(
+        val permanentId: EntityId,
+        val permanentName: String,
+        override val description: String = "$permanentName became crewed"
+    ) : ClientEvent
+
+    /** What a creature was tapped for; the serial names are the client's vocabulary. */
+    @Serializable
+    enum class PowerUse { CREW, SADDLE, STATION }
+
+    /**
+     * A creature was tapped to crew, saddle or station a permanent. One event per creature, as the
+     * cost is paid; what becomes of it is told when the ability resolves. [power] is what the
+     * creature counts for.
+     */
+    @Serializable
+    @SerialName("creatureLentPower")
+    data class CreatureLentPower(
+        val creatureId: EntityId,
+        val creatureName: String,
+        val permanentId: EntityId,
+        val permanentName: String,
+        val controllerId: EntityId,
+        val use: PowerUse,
+        val power: Int,
+        override val description: String = "$creatureName " + when (use) {
+            PowerUse.CREW -> "crews"
+            PowerUse.SADDLE -> "saddles"
+            PowerUse.STATION -> "stations"
+        } + " $permanentName"
+    ) : ClientEvent
+
     /** The game's turn order now runs the other way (Aeon Engine). */
     @Serializable
     @SerialName("turnOrderReversed")
@@ -1931,9 +1966,31 @@ is PermanentsSacrificedEvent -> {
 
             // Internal trigger signal. The tap, activated ability, and resulting continuous effect
             // already provide the player-visible narration and state change.
-            is CrewOrSaddleContributionEvent -> null
-            // Trigger bookkeeping only: the Vehicle animating already shows the crew resolving.
-            is com.wingedsheep.engine.core.BecameCrewedEvent -> null
+            is CrewOrSaddleContributionEvent -> ClientEvent.CreatureLentPower(
+                creatureId = event.contributorId,
+                creatureName = objectName(state, event.contributorId) ?: "A creature",
+                permanentId = event.permanentId,
+                permanentName = objectName(state, event.permanentId) ?: "a permanent",
+                controllerId = event.controllerId,
+                use = when (event.kind) {
+                    CrewOrSaddleKind.CREW -> ClientEvent.PowerUse.CREW
+                    CrewOrSaddleKind.SADDLE -> ClientEvent.PowerUse.SADDLE
+                },
+                power = event.power
+            )
+            is CreatureStationedEvent -> ClientEvent.CreatureLentPower(
+                creatureId = event.creatureId,
+                creatureName = objectName(state, event.creatureId) ?: "A creature",
+                permanentId = event.permanentId,
+                permanentName = objectName(state, event.permanentId) ?: "a permanent",
+                controllerId = event.controllerId,
+                use = ClientEvent.PowerUse.STATION,
+                power = event.power
+            )
+            is com.wingedsheep.engine.core.BecameCrewedEvent -> ClientEvent.PermanentCrewed(
+                permanentId = event.entityId,
+                permanentName = event.entityName
+            )
 
             // Internal signal that drives the CR 702.35a madness trigger. The player-visible
             // narration is already complete without it: the CardsDiscardedEvent says the card was

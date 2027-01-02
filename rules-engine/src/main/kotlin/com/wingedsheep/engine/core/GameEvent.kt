@@ -2876,6 +2876,8 @@ data class CardCycledEvent(
  *
  * One event is emitted per contributing creature. [permanentId] is the Vehicle or Mount that the
  * creature crewed or saddled and becomes the triggering entity for the resolving payoff.
+ * [power] is what the creature counted for towards the cost, which an ability can make more or less
+ * than its actual power.
  */
 @Serializable
 @SerialName("CrewOrSaddleContributionEvent")
@@ -2883,11 +2885,27 @@ data class CrewOrSaddleContributionEvent(
     val contributorId: EntityId,
     val permanentId: EntityId,
     val controllerId: EntityId,
-    val kind: CrewOrSaddleKind
+    val kind: CrewOrSaddleKind,
+    val power: Int = 0
 ) : GameEvent
 
 @Serializable
 enum class CrewOrSaddleKind { CREW, SADDLE }
+
+/**
+ * A creature was tapped to pay for a station ability (CR 702.184a). Nothing triggers on it; it tells
+ * the players which creature stationed [permanentId], which the tap and the activation apart don't.
+ * [power] is the number of charge counters it is worth right now — the ability reads it again as it
+ * resolves.
+ */
+@Serializable
+@SerialName("CreatureStationedEvent")
+data class CreatureStationedEvent(
+    val creatureId: EntityId,
+    val permanentId: EntityId,
+    val controllerId: EntityId,
+    val power: Int
+) : GameEvent
 
 // =============================================================================
 // Plot Events

@@ -201,7 +201,10 @@ class CrewVehicleHandler(
                         contributorId = creatureId,
                         permanentId = action.vehicleId,
                         controllerId = action.playerId,
-                        kind = CrewOrSaddleKind.CREW
+                        kind = CrewOrSaddleKind.CREW,
+                        power = CrewSaddleContributionEvaluator.evaluate(
+                            state, state.projectedState, cardRegistry, creatureId, CrewSaddleCost.CREW
+                        )
                     )
                 )
             }

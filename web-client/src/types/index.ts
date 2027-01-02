@@ -128,6 +128,10 @@ export type {
   RandomTargetChosenEvent,
   CardsChosenAtRandomEvent,
   CreaturesFoughtEvent,
+  CreatureLentPowerEvent,
+  PermanentCrewedEvent,
+  PermanentSaddledEvent,
+  PowerUse,
   VoteCastEvent,
   VotingFinishedEvent,
 } from './events'

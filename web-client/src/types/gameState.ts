@@ -409,6 +409,17 @@ export interface ClientCard {
    * resolved saddle ability and lost at end of turn. Battlefield only. */
   readonly isSaddled?: boolean
 
+  /** Crew N of this Vehicle's cheapest crew ability (CR 702.122a), or absent if it has none.
+   * Public, like [saddleRequirement]. Battlefield only. */
+  readonly crewRequirement?: number | null
+
+  /** Whether this permanent became crewed this turn (CR 702.122e). Battlefield only. */
+  readonly isCrewed?: boolean
+
+  /** The charge counts in this permanent's station symbols (CR 721.2a), lowest first; absent or
+   * empty for anything without them. Battlefield only. */
+  readonly stationLevels?: readonly number[]
+
   /** Morph cost for face-down creatures (only visible to controller) */
   readonly morphCost?: string | null
 

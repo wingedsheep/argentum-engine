@@ -417,6 +417,7 @@ internal class CardActiveEffectsProjector(
                     !grantedKeywordLost(state, floating, entityId)
             }
             .groupBy { publicSourceName(state, it) to durationPhrase(state, it) }
+            .filterNot { (_, group) -> onlyCrewed(state, entityId, group) }
             .map { (key, group) ->
                 val (sourceName, ending) = key
                 ClientCardEffect(
@@ -427,6 +428,11 @@ internal class CardActiveEffectsProjector(
                     icon = "temporary-effect"
                 ).lasting(ending)
             }
+
+    /** Whether [group] is a crewed Vehicle's own "becomes a creature", which its "Crewed" mark already says. */
+    private fun onlyCrewed(state: GameState, entityId: EntityId, group: List<ActiveFloatingEffect>): Boolean =
+        state.getEntity(entityId)?.get<CrewSaddleContributorsComponent>()?.isCrewed == true &&
+            group.all { it.sourceId == entityId } && temporaryChanges(state, group).isEmpty()
 
     /** A keyword or protection [floating] granted [entityId] that a later "loses all abilities" effect took (CR 613.7). */
     private fun grantedKeywordLost(state: GameState, floating: ActiveFloatingEffect, entityId: EntityId): Boolean {

@@ -7,6 +7,7 @@ import { playCounterPops, type CounterPop } from './counterPops'
 import { playFlips, type Flips } from './flips'
 import { STRIKE_IMPACT_MS, playStrikes, type Strike } from './strikes'
 import { playHandovers, type Handover } from './handovers'
+import { playPowerUps, powerUpLead, type PowerUps } from './powerUps'
 import { passCrown, type Crown } from './crowns'
 import { playLibraryMove, type LibraryMove } from './libraryMoves'
 import { announceTurn, type TurnChange } from './turnBanner'
@@ -366,11 +367,12 @@ export interface BoardChanges {
   readonly turn: TurnChange | null
   readonly libraries: readonly LibraryMove[]
   readonly crowns: readonly Crown[]
+  readonly powerUps: PowerUps
 }
 
 /** Send the captured cards on their way, once the board they left has been redrawn. */
-export function playBoardChanges({ leaving: ghosts, board, entering, arrivals, fights, strikes, flips, handovers, counters, turn, libraries, crowns }: BoardChanges): void {
-  if (ghosts.length === 0 && !board && fights.length === 0 && strikes.length === 0 && flips.cards.length === 0 && !flips.turnedTo && counters.length === 0 && !turn && libraries.length === 0 && crowns.length === 0) return
+export function playBoardChanges({ leaving: ghosts, board, entering, arrivals, fights, strikes, flips, handovers, counters, turn, libraries, crowns, powerUps }: BoardChanges): void {
+  if (ghosts.length === 0 && !board && fights.length === 0 && strikes.length === 0 && flips.cards.length === 0 && !flips.turnedTo && counters.length === 0 && !turn && libraries.length === 0 && crowns.length === 0 && powerUps.efforts.length === 0 && powerUps.awakenings.length === 0) return
   const layer = document.querySelector<HTMLElement>('[data-zone-move-layer]')
   if (!layer) return
   // Before the next paint, or the new layout would flash for a frame ahead of its own animation.
@@ -386,15 +388,18 @@ export function playBoardChanges({ leaving: ghosts, board, entering, arrivals, f
     }
     // What a blow causes waits for it to land.
     const impact = prefersReducedMotion() ? 0 : fights.length > 0 ? FIGHT_IMPACT_MS : strikes.length > 0 ? STRIKE_IMPACT_MS : 0
+    // A crewed Vehicle joins the creatures once the crew has done its part.
+    const lead = powerUpLead(powerUps)
     const lunges = new Map(impact > 0 ? playFights(layer, fights) : [])
     const left = ghosts.filter((g) => g.move.from === 'battlefield')
     const resolved = prefersReducedMotion() ? [] : ghosts.filter((g) => g.move.to === 'battlefield')
     if (!prefersReducedMotion()) {
-      const wait = (left.length > 0 ? 260 : 0) + impact
+      const wait = Math.max((left.length > 0 ? 260 : 0) + impact, lead)
       if (board) keepSettling(board, new Set(handovers.map((h) => h.cardId)), wait)
       playArrivals(layer, arrivals, resolved, board ? entering : new Set(), wait)
       for (const [id, lean] of playStrikes(strikes, new Set(left.map((g) => g.move.cardId)))) lunges.set(id, lean)
     }
+    playPowerUps(layer, powerUps, lead)
     const covered = ghosts.some((g) => g.move.from === 'stack' && !g.move.countered)
     const answered = new Set<string>()
     const ripple = Math.min(RIPPLE_MS, MAX_RIPPLE_MS / Math.max(1, left.length))

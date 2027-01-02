@@ -61,6 +61,7 @@ import {
   PASSIVE_COUNTER_TYPES,
 } from '../board/shared'
 import { CARD_COUNTER_ROTATE_TRANSITION, CARD_REDUCED_MOTION_TRANSITION, CARD_RESIZE_TRANSITION, prefersReducedMotion } from '../board/battlefieldLayout'
+import { nextStationLevel } from '@/utils/stationLevel'
 import { styles, bandColorFor, passiveCounterBadgeStyle, UNTAP_FROST_RIM, UNTAP_FROST_FILL } from '../board/styles'
 import {
   TARGET_COLOR, TARGET_COLOR_BRIGHT, TARGET_GLOW, TARGET_GLOW_BRIGHT, TARGET_GLOW_OUTER, TARGET_SHADOW,
@@ -390,6 +391,8 @@ function GameCardImpl({
   // portrait back face stops being rotated.
   const isLandscapePrint = !faceDown && (!!battlefield || inCommandZone) && card.isLandscapeFace === true
   const totalRotateDeg = (isLandscapePrint ? 90 : 0) + (isTapped ? 90 : 0)
+  /** The next "N+" of a permanent with station symbols; null for anything else, and past the last one. */
+  const stationLevel = battlefield && !faceDown ? nextStationLevel(card.stationLevels, getChargeCounters(card)) : null
   // Applied wherever a chip counter-rotates by `-totalRotateDeg`: it has to ease alongside the
   // card's own turn instead of snapping to its final angle the instant the permanent taps.
   const counterRotateTransition = battlefield && !prefersReducedMotion() ? CARD_COUNTER_ROTATE_TRANSITION : undefined
@@ -1464,7 +1467,8 @@ function GameCardImpl({
         (card.power !== null && card.toughness !== null) ||
         (getLoyaltyCounters(card) > 0 && (card.power === null || card.power === undefined)) ||
         hasStatCounters(card) ||
-        getPlagueCounters(card) > 0
+        getPlagueCounters(card) > 0 ||
+        card.saddleRequirement != null || card.crewRequirement != null || card.isCrewed
       ) && (
         <div style={{
           position: 'absolute',
@@ -1538,6 +1542,46 @@ function GameCardImpl({
               >
                 <DamageSwordIcon size={Math.round(responsive.badges.counterTextFontSize * 1.15)} />
                 <span style={{ fontWeight: 800 }}>{card.toughnessCombatDamage.amount}</span>
+              </div>
+            )}
+
+            {/* Saddle (CR 702.171): a Mount reads as saddled or not, and that is the whole difference
+                between its payoffs being on and off. The designation is granted by a resolved saddle
+                ability and lost at end of turn without any visible event, so the board itself has to
+                carry it. Two states, one slot: lit "Saddled" once it's on, muted "Saddle N" while it
+                isn't — the second doubles as "this permanent is a Mount, and here's the price".
+                Shown on every player's Mounts; saddled status is public and changes how you block.
+                On top of the power and toughness, not in the crowded top-left provenance lane: unlike a
+                dashed or warped marker this one is on every Mount for that permanent's whole life, so it
+                must not sit on the card name — and combat-relevant state is what the eye already goes to
+                this corner for. */}
+            {battlefield && !faceDown && card.saddleRequirement != null && (
+              <div
+                data-power-badge="SADDLE"
+                style={{ ...(card.isSaddled ? styles.saddledBadge : styles.saddleAvailableBadge), fontSize: responsive.badges.smallLabelFontSize }}
+                title={
+                  card.isSaddled
+                    ? `Saddled (CR 702.171b) until end of turn — its "while saddled" abilities are active`
+                    : `Saddle ${card.saddleRequirement} (CR 702.171a) — tap other untapped creatures you control with total power ${card.saddleRequirement} or more, as a sorcery, to saddle it`
+                }
+              >
+                {card.isSaddled ? 'Saddled' : `Saddle ${card.saddleRequirement}`}
+              </div>
+            )}
+
+            {/* Crew (CR 702.122): the same two states in the same corner. A Vehicle prints its power and
+                toughness whether or not it is a creature, so this is what tells the two apart. */}
+            {battlefield && !faceDown && card.saddleRequirement == null && (card.crewRequirement != null || card.isCrewed) && (
+              <div
+                data-power-badge="CREW"
+                style={{ ...(card.isCrewed ? styles.crewedBadge : styles.crewAvailableBadge), fontSize: responsive.badges.smallLabelFontSize }}
+                title={
+                  card.isCrewed
+                    ? `Crewed (CR 702.122) — it is a creature until end of turn`
+                    : `Crew ${card.crewRequirement} (CR 702.122a) — tap other untapped creatures you control with total power ${card.crewRequirement} or more to make it a creature until end of turn`
+                }
+              >
+                {card.isCrewed ? 'Crewed' : `Crew ${card.crewRequirement}`}
               </div>
             )}
 
@@ -1740,28 +1784,6 @@ function GameCardImpl({
         </>
       )}
 
-      {/* Saddle (CR 702.171): a Mount reads as saddled or not, and that is the whole difference
-          between its payoffs being on and off. The designation is granted by a resolved saddle
-          ability and lost at end of turn without any visible event, so the board itself has to
-          carry it. Two states, one slot: lit "Saddled" once it's on, muted "Saddle N" while it
-          isn't — the second doubles as "this permanent is a Mount, and here's the price".
-          Shown on every player's Mounts; saddled status is public and changes how you block.
-          Bottom-left, not the crowded top-left provenance lane: unlike a dashed or warped marker
-          this one is on every Mount for that permanent's whole life, so it must not sit on the
-          card name — and combat-relevant state is what the eye already goes to the bottom for. */}
-      {battlefield && !faceDown && card.saddleRequirement != null && (
-        <div
-          style={card.isSaddled ? styles.saddledBadge : styles.saddleAvailableBadge}
-          title={
-            card.isSaddled
-              ? `Saddled (CR 702.171b) until end of turn — its "while saddled" abilities are active`
-              : `Saddle ${card.saddleRequirement} (CR 702.171a) — tap other untapped creatures you control with total power ${card.saddleRequirement} or more, as a sorcery, to saddle it`
-          }
-        >
-          {card.isSaddled ? 'Saddled' : `Saddle ${card.saddleRequirement}`}
-        </div>
-      )}
-
       {/* Dash (CR 702.109, Khans of Tarkir): a permanent cast for its dash cost — hasty, returned to
           its owner's hand at the beginning of the next end step. */}
       {battlefield && card.isDashed && !faceDown && (
@@ -1795,15 +1817,22 @@ function GameCardImpl({
       )}
 
       {/* Charge counter badge */}
-      {battlefield && getChargeCounters(card) > 0 && (
-        <div style={{
-          ...styles.chargeCounterBadge,
-          fontSize: responsive.badges.counterTextFontSize,
-          padding: responsive.badges.badgePadding,
-        }}>
+      {battlefield && (getChargeCounters(card) > 0 || stationLevel !== null) && (
+        <div
+          data-power-badge="STATION"
+          {...(stationLevel !== null
+            ? { title: `${getChargeCounters(card)} of ${stationLevel} charge counters towards its ${stationLevel}+ abilities (CR 721.2a)` }
+            : {})}
+          style={{
+            ...styles.chargeCounterBadge,
+            fontSize: responsive.badges.counterTextFontSize,
+            padding: responsive.badges.badgePadding,
+          }}
+        >
           <i className={`ms ms-${counterManaClass.CHARGE}`} style={{ fontSize: responsive.badges.counterIconFontSize }} />
           <span style={{ fontWeight: 700 }}>
             {getChargeCounters(card)}
+            {stationLevel !== null && <span style={{ opacity: 0.7 }}>/{stationLevel}</span>}
           </span>
         </div>
       )}

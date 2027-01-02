@@ -459,6 +459,25 @@ data class ClientCard(
      */
     val isSaddled: Boolean = false,
 
+    /**
+     * Crew N (CR 702.122a): the least power that crews this Vehicle, or null if it has no crew
+     * ability. Battlefield only, and sent for every player's Vehicles like [saddleRequirement].
+     */
+    val crewRequirement: Int? = null,
+
+    /**
+     * Whether a crew ability of this permanent has resolved this turn (CR 702.122e). Battlefield
+     * only. A Vehicle shows its power and toughness all the time, so without this nothing on the
+     * card says that it is a creature for now.
+     */
+    val isCrewed: Boolean = false,
+
+    /**
+     * The charge counts printed in this permanent's station symbols (CR 721.2a), lowest first:
+     * 2 and 12 for "2+ |" and "12+ |". Battlefield only; empty for anything without them.
+     */
+    val stationLevels: List<Int> = emptyList(),
+
     /** Whether this card is plotted in exile (CR 718 — Plot keyword, castable for free on a later turn). Exile only. */
     val isPlotted: Boolean = false,
 

@@ -102,10 +102,14 @@ export function entrances(previous: ClientGameState | null, next: ClientGameStat
   return new Set(idsIn(next, ZoneType.BATTLEFIELD).filter((id) => !before.has(id) && (player === null || next.cards[id]?.controllerId !== player)))
 }
 
-/** Whether a permanent entered or left: the only updates after which the rest of the board shifts. */
+/**
+ * Whether a permanent entered, left, or moved between the creatures and the rest because it became
+ * or stopped being a creature: the updates after which the rest of the board shifts.
+ */
 export function battlefieldChanged(previous: ClientGameState | null, next: ClientGameState): boolean {
   if (!previous) return false
   const before = new Set(idsIn(previous, ZoneType.BATTLEFIELD))
   const after = idsIn(next, ZoneType.BATTLEFIELD)
-  return after.length !== before.size || after.some((id) => !before.has(id))
+  const isCreature = (state: ClientGameState, id: EntityId) => state.cards[id]?.cardTypes?.includes('CREATURE') === true
+  return after.length !== before.size || after.some((id) => !before.has(id) || isCreature(previous, id) !== isCreature(next, id))
 }

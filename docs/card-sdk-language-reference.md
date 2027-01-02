@@ -18456,7 +18456,10 @@ MacCready, Lamplight Mayor (granted).
   Both halves reach the client on the card itself: `ClientCard.saddleRequirement` (the printed N,
   present on every battlefield Mount) and `ClientCard.isSaddled` (the live designation). Both are
   public — a saddled Mount and an unsaddled one are otherwise identical permanents, and the
-  designation expires at cleanup with no event of its own.
+  designation expires at cleanup with no event of its own. A Vehicle has the same pair in
+  `ClientCard.crewRequirement` and `ClientCard.isCrewed`, and a permanent with station symbols has
+  `ClientCard.stationLevels`, read from the `N+ |` lines of its Oracle text. As a crew, saddle or
+  station cost is paid, `ClientEvent.CreatureLentPower` names each creature tapped for it.
 - `CrewSaddleContribution(characteristic = POWER, modifier = 0, costs = {CREW, SADDLE})` — changes only the numeric value
   a creature contributes while paying a Crew or Saddle cost; it does not change that creature's
   power or toughness. The selected `characteristic` is read from projected state before `modifier`

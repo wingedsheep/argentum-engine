@@ -320,7 +320,10 @@ data class CrewSaddleContributorsComponent(
      * time each turn" rider; reset with the rest of the component at end of turn.
      */
     val crewResolutions: Int = 0
-) : Component
+) : Component {
+    /** Whether a crew ability has made this permanent a creature for the turn. */
+    val isCrewed: Boolean get() = crewResolutions > 0
+}
 
 /**
  * Marks a permanent as having been cast for its impending cost (CR 702.176a).

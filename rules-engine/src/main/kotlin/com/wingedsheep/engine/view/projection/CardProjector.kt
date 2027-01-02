@@ -6,6 +6,7 @@ import com.wingedsheep.engine.mechanics.targeting.ColorProtection
 import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.state.components.identity.ownCardUnderTextExchange
 import com.wingedsheep.engine.mechanics.combat.BandsWithOtherRules
+import com.wingedsheep.engine.handlers.actions.ability.CrewRequirement
 import com.wingedsheep.engine.handlers.actions.spell.usesOptionalSpellText
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.effects.AnnouncedDivision
@@ -699,6 +700,9 @@ internal class CardProjector(
             isMonstrous = container.has<MonstrousComponent>(),
             saddleRequirement = zoneStatus.saddleRequirement,
             isSaddled = zoneStatus.isSaddled,
+            crewRequirement = zoneStatus.crewRequirement,
+            isCrewed = zoneStatus.isCrewed,
+            stationLevels = zoneStatus.stationLevels,
             isPlotted = zoneStatus.isPlotted,
             isParadigm = zoneStatus.isParadigm,
             isSuspended = zoneStatus.isSuspended,
@@ -1044,6 +1048,9 @@ internal class CardProjector(
         val isBlitzed: Boolean,
         val saddleRequirement: Int?,
         val isSaddled: Boolean,
+        val crewRequirement: Int?,
+        val isCrewed: Boolean,
+        val stationLevels: List<Int>,
     )
 
     /**
@@ -1115,12 +1122,33 @@ internal class CardProjector(
                 null
             },
             isSaddled = onBattlefield && container.has<SaddledComponent>(),
+            crewRequirement = if (onBattlefield) {
+                CrewRequirement.lowest(frame.state, frame.projectedState, cardRegistry, frame.entityId)
+            } else {
+                null
+            },
+            isCrewed = onBattlefield && container.get<CrewSaddleContributorsComponent>()?.isCrewed == true,
+            stationLevels = if (onBattlefield && !frame.projectedState.hasLostAllAbilities(frame.entityId)) {
+                stationLevels(frame.cardDef)
+            } else {
+                emptyList()
+            },
         )
+    }
+
+    private fun stationLevels(definition: CardDefinition?): List<Int> {
+        val text = definition?.oracleText ?: return emptyList()
+        if (STATION_SYMBOL_MARK !in text) return emptyList()
+        return STATION_SYMBOL.findAll(text).map { it.groupValues[1].toInt() }.toSortedSet().toList()
     }
 
     private companion object {
         const val PROTECTION_PREFIX = "PROTECTION_FROM_"
         const val HEXPROOF_FROM_PREFIX = "HEXPROOF_FROM_"
+
+        /** How a station symbol is written in Oracle text, at the start of a line: "12+ | Flying". */
+        val STATION_SYMBOL = Regex("^(\\d+)\\+ \\|", RegexOption.MULTILINE)
+        const val STATION_SYMBOL_MARK = "+ |"
 
         // Projected keywords, types and colors are strings that often name something else (a subtype,
         // a flag), so they are looked up here: `valueOf` throws for each of those.
