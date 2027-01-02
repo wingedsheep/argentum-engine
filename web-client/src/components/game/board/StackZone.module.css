@@ -1,0 +1,12 @@
+/* Something new on the stack settles into its place. Spells are cast all game long, so this is a nudge
+   that catches the eye, not a show. */
+.item {
+  animation: settle 0.16s ease-out;
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}

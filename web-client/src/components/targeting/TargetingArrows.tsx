@@ -203,10 +203,16 @@ function centerOf(element: Element | null): Point | null {
 }
 
 /**
- * Get the center position of a card element by its ID.
+ * Where arrows meet a card: its center. A stack item with others on top of it shows only its title
+ * strip, and its center lies under the item covering it, so arrows meet the end of that strip instead.
  */
-function getCardCenter(cardId: EntityId): Point | null {
-  return centerOf(document.querySelector(`[data-card-id="${cardId}"]`))
+function getCardAnchor(cardId: EntityId): Point | null {
+  const element = document.querySelector(`[data-card-id="${cardId}"]`)
+  const covering = element?.matches('[data-stack-item]') ? element.nextElementSibling : null
+  if (!element || !covering?.matches('[data-stack-item]')) return centerOf(element)
+
+  const rect = element.getBoundingClientRect()
+  return { x: rect.right - 10, y: (rect.top + covering.getBoundingClientRect().top) / 2 }
 }
 
 /** Where an arrow to this card ends; see [cardAnchorElement] for cards that aren't drawn themselves. */
@@ -249,7 +255,7 @@ function getTargetPosition(target: ClientChosenTarget, gameState: ClientGameStat
     case 'Permanent':
       return resolveCardAnchor(target.entityId, gameState)
     case 'Spell':
-      return getCardCenter(target.spellEntityId)
+      return getCardAnchor(target.spellEntityId)
     case 'Card':
       // Card in a zone (e.g., graveyard) - use the same card lookup
       return resolveCardAnchor(target.cardId, gameState)
@@ -303,7 +309,7 @@ export function TargetingArrows() {
       const newArrows: TargetArrow[] = []
 
       for (const card of cardsWithTargets) {
-        const stackPos = getCardCenter(card.id)
+        const stackPos = getCardAnchor(card.id)
         if (!stackPos) continue
 
         // Target arrows: stack item → target (orange)
@@ -336,7 +342,7 @@ export function TargetingArrows() {
 
         // Source arrow: triggering entity → stack item (cyan, reversed)
         if (card.triggeringEntityId) {
-          const triggerPos = getCardCenter(card.triggeringEntityId)
+          const triggerPos = getCardAnchor(card.triggeringEntityId)
           if (triggerPos) {
             newArrows.push({
               sourceId: card.id,
