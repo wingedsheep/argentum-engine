@@ -1,0 +1,27 @@
+.number {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: calc(var(--z-animation) + 1);
+  pointer-events: none;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  white-space: nowrap;
+  /* A dark rim drawn behind the fill keeps it readable over any card art, without a glow. */
+  paint-order: stroke fill;
+  -webkit-text-stroke: 4px rgba(12, 8, 12, 0.82);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+}
+
+.number[data-kind='loss'] { color: #ff8176; }
+.number[data-kind='gain'] { color: #8be8ad; }
+.number[data-on='player'] { font-size: 34px; }
+.number[data-on='permanent'] { font-size: 23px; }
+
+@media (max-width: 640px), (max-height: 560px) {
+  .number[data-on='player'] { font-size: 27px; }
+  .number[data-on='permanent'] { font-size: 19px; }
+}

@@ -22,6 +22,9 @@
 .scrimFixed { position: fixed; z-index: 1000; }
 /* The game-over result: above every in-game animation layer, not just the board. */
 .scrimResult { z-index: var(--z-game-result); }
+/* Long enough to see the last hit land, short enough not to wonder what is happening. */
+.scrimResult[data-after-blow], .scrimResult[data-after-blow] > .card { animation-delay: 0.6s; animation-fill-mode: backwards; }
+:global(html[data-motion='reduce']) .scrimResult, :global(html[data-motion='reduce']) .scrimResult > .card { animation: none; }
 
 .card {
   position: relative;

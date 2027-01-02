@@ -103,6 +103,12 @@ html[data-motion='reduce'] *::after {
   scroll-behavior: auto !important;
 }
 
+/* A board being measured in its new layout: sizes are final at once, a card that taps still turns.
+   Set and removed within one frame by components/animations/zoneMoves/playZoneMoves.ts. */
+[data-laying-out] * {
+  transition-property: transform !important;
+}
+
 /* Recharts 3 focuses a chart layer on click (keyboard accessibility). Keep the ring for keyboard
    focus, drop it for mouse clicks, where it boxes the plot area for no reason. */
 .recharts-wrapper :focus:not(:focus-visible) {

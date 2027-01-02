@@ -925,6 +925,9 @@ export function createGameplayHandlers(set: SetState, get: GetState): Pick<Messa
       const result: 'win' | 'lose' | 'draw' = msg.winnerId === null ? 'draw' : won ? 'win' : 'lose'
       trackEvent('game_over', { result, reason: msg.reason })
       setInGame(false)
+      // The blow that ended it is what everybody waited for: let its number play out on the board,
+      // which the result card then covers.
+      const { damageAnimations } = get()
       set({
         gameOverState: {
           winnerId: msg.winnerId,
@@ -934,8 +937,10 @@ export function createGameplayHandlers(set: SetState, get: GetState): Pick<Messa
           gameId: msg.gameId,
           ...(msg.ante ? { ante: msg.ante } : {}),
           ...(msg.canPlayAgain ? { canPlayAgain: true } : {}),
+          ...(damageAnimations.length > 0 ? { afterBlow: true } : {}),
         },
         ...CLEARED_ANIMATIONS,
+        damageAnimations,
       })
     },
 
