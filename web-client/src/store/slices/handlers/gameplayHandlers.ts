@@ -37,6 +37,7 @@ function getEventPlayerId(event: { type: string; sides?: readonly { playerId: En
     case 'playerLost': return event.playerId as EntityId
     case 'spellCast': return event.casterId as EntityId
     case 'permanentEntered': return event.controllerId as EntityId
+    case 'creaturesFought': return event.controllerId as EntityId
     case 'creatureAttacked': return event.attackingPlayerId as EntityId
     case 'handLookedAt': return event.viewingPlayerId as EntityId
     case 'handRevealed': return event.revealingPlayerId as EntityId

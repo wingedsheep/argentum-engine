@@ -68,6 +68,7 @@ export type ClientEvent =
   | TargetReselectedEvent
   | RandomTargetChosenEvent
   | CardsChosenAtRandomEvent
+  | CreaturesFoughtEvent
   | VoteCastEvent
   | VotingFinishedEvent
   | DecisionMadeEvent
@@ -679,6 +680,16 @@ export interface RandomTargetChosenEvent {
   readonly candidateIds: readonly EntityId[]
   readonly chosenId: EntityId
   readonly chosenName: string
+  readonly description: string
+}
+
+/** Two creatures fought; the damage they dealt comes as its own events. */
+export interface CreaturesFoughtEvent {
+  readonly type: 'creaturesFought'
+  readonly creatureId: EntityId
+  /** The same creature when it fought itself. */
+  readonly opponentId: EntityId
+  readonly controllerId: EntityId
   readonly description: string
 }
 

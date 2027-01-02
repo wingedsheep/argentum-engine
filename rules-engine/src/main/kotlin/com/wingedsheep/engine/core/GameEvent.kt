@@ -837,7 +837,9 @@ data class CreatureFoughtEvent(
     val opponentId: EntityId,
     val controllerId: EntityId,
     /** Another fighter in this same simultaneous fight instruction. */
-    val continuesInstruction: Boolean = false
+    val continuesInstruction: Boolean = false,
+    /** The same fight as the event before it, told from the other side. */
+    val second: Boolean = false,
 ) : GameEvent
 
 /**

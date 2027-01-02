@@ -1,6 +1,7 @@
 import { prefersReducedMotion } from '@/components/game/board/battlefieldLayout'
 import { battlefieldCardElement } from '@/utils/cardAnchor'
 import { dissolve } from './dissolve'
+import { FIGHT_IMPACT_MS, playFights, type Fight, type Lunge } from './fights'
 import type { ZoneMove } from './planZoneMoves'
 
 /** More cards than this at once is a blur either way; the rest just leave. */
@@ -26,15 +27,15 @@ const PALE = 'rgb(236, 214, 168)'
 const SEVERED = 'rgb(104, 184, 255)'
 const SPENT = 'rgb(168, 178, 232)'
 
-interface Point { readonly x: number; readonly y: number }
+export interface Point { readonly x: number; readonly y: number }
 
-interface Ghost {
+export interface Ghost {
   readonly move: ZoneMove
   readonly node: HTMLElement
   readonly rect: DOMRect
 }
 
-const centre = (r: DOMRect): Point => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 })
+export const centre = (r: DOMRect): Point => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 })
 
 /** On-screen only: a table with several boards keeps the ones it has slid away from mounted. */
 function visibleRect(selector: string): DOMRect | null {
@@ -63,6 +64,19 @@ export function destinationRect(move: Pick<ZoneMove, 'cardId' | 'ownerId' | 'to'
   }
 }
 
+/** A copy of a card exactly as it is drawn now. */
+export function copyOf(el: HTMLElement): HTMLElement {
+  const node = el.cloneNode(true) as HTMLElement
+  // Arrows and drop targets find cards by these; the copy must not answer for the real one.
+  for (const n of [node, ...node.querySelectorAll<HTMLElement>('*')]) {
+    n.removeAttribute('data-card-id')
+    n.removeAttribute('data-testid')
+    n.removeAttribute('id')
+  }
+  Object.assign(node.style, { margin: '0', transition: 'none', animation: 'none', boxShadow: 'none', zIndex: 'auto', pointerEvents: 'none' })
+  return node
+}
+
 /**
  * Copy the leaving cards exactly as they are drawn now — art, counters, tapped or not. Call it
  * before the new state is committed: afterwards React has already removed them.
@@ -77,21 +91,14 @@ export function captureLeavingCards(moves: readonly ZoneMove[]): readonly Ghost[
     if (!(el instanceof HTMLElement)) continue
     const rect = el.getBoundingClientRect()
     if (rect.width === 0 || rect.right <= 0 || rect.left >= window.innerWidth) continue
-    const node = el.cloneNode(true) as HTMLElement
-    // Arrows and drop targets find cards by these; the copy must not answer for the real one.
-    for (const n of [node, ...node.querySelectorAll<HTMLElement>('*')]) {
-      n.removeAttribute('data-card-id')
-      n.removeAttribute('data-testid')
-      n.removeAttribute('id')
-    }
-    Object.assign(node.style, { margin: '0', transition: 'none', animation: 'none', boxShadow: 'none', zIndex: 'auto', pointerEvents: 'none' })
+    const node = copyOf(el)
     ghosts.push({ move, node, rect })
   }
   return ghosts
 }
 
 /** Wrap a copy so the wrapper's centre is the card's centre, whatever transform the card carries. */
-function mount(layer: HTMLElement, { node, rect }: Ghost): HTMLElement {
+export function mount(layer: HTMLElement, { node, rect }: Pick<Ghost, 'node' | 'rect'>): HTMLElement {
   const box = document.createElement('div')
   Object.assign(box.style, {
     position: 'fixed', left: `${rect.left}px`, top: `${rect.top}px`,
@@ -106,7 +113,7 @@ function mount(layer: HTMLElement, { node, rect }: Ghost): HTMLElement {
   return box
 }
 
-function after(box: HTMLElement, ms: number) {
+export function after(box: HTMLElement, ms: number) {
   // A plain timer on the element's own timeline, so the copy goes when its effects have finished.
   const end = box.animate([], { duration: ms })
   end.onfinish = end.oncancel = () => box.remove()
@@ -164,9 +171,9 @@ function glide(box: HTMLElement, from: DOMRect, target: DOMRect, scale: number, 
   after(box, GLIDE_MS)
 }
 
-interface Beat { readonly delay: number; readonly covered: boolean; readonly answered: Set<string> }
+interface Beat { readonly delay: number; readonly covered: boolean; readonly answered: Set<string>; readonly lunge?: Lunge | undefined }
 
-function play(layer: HTMLElement, ghost: Ghost, { delay, covered, answered }: Beat) {
+function play(layer: HTMLElement, ghost: Ghost, { delay, covered, answered, lunge }: Beat) {
   const { move, rect } = ghost
   const target = destinationRect(move)
   const box = mount(layer, ghost)
@@ -176,6 +183,9 @@ function play(layer: HTMLElement, ghost: Ghost, { delay, covered, answered }: Be
     after(box, FADE_MS)
     return
   }
+
+  // It dies of the blow, so it goes through the fight first.
+  if (lunge) box.animate(lunge.frames, { duration: lunge.duration })
 
   const mote = (color: string, at: number) => {
     if (!target) return
@@ -265,19 +275,24 @@ function settleBoard(before: BoardPositions, landing: ReadonlySet<string>, wait:
 }
 
 /** Send the captured cards on their way, once the board they left has been redrawn. */
-export function playZoneMoves(ghosts: readonly Ghost[], board: BoardPositions | null): void {
-  if (ghosts.length === 0 && !board) return
+export function playZoneMoves(ghosts: readonly Ghost[], board: BoardPositions | null, fights: readonly Fight[] = []): void {
+  if (ghosts.length === 0 && !board && fights.length === 0) return
   const layer = document.querySelector<HTMLElement>('[data-zone-move-layer]')
   if (!layer) return
   // Before the next paint, or the new layout would flash for a frame ahead of its own animation.
   requestAnimationFrame(() => {
+    const impact = fights.length > 0 && !prefersReducedMotion() ? FIGHT_IMPACT_MS : 0
+    const lunges = impact > 0 ? playFights(layer, fights) : null
     const landing = new Set(ghosts.filter((g) => g.move.to === 'battlefield').map((g) => g.move.cardId as string))
     const left = ghosts.filter((g) => g.move.from === 'battlefield')
-    if (board && !prefersReducedMotion()) settleBoard(board, landing, left.length > 0 ? 260 : 0)
+    if (board && !prefersReducedMotion()) settleBoard(board, landing, (left.length > 0 ? 260 : 0) + impact)
     const covered = ghosts.some((g) => g.move.from === 'stack' && !g.move.countered)
     const answered = new Set<string>()
     const ripple = Math.min(RIPPLE_MS, MAX_RIPPLE_MS / Math.max(1, left.length))
     left.sort((a, b) => a.rect.left - b.rect.left)
-    for (const ghost of ghosts) play(layer, ghost, { delay: Math.max(0, left.indexOf(ghost)) * ripple, covered, answered })
+    for (const ghost of ghosts) play(layer, ghost, {
+      delay: Math.max(0, left.indexOf(ghost)) * ripple + (ghost.move.from === 'battlefield' ? impact : 0),
+      covered, answered, lunge: lunges?.get(ghost.move.cardId),
+    })
   })
 }
