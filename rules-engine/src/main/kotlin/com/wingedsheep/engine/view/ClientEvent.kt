@@ -710,6 +710,8 @@ sealed interface ClientEvent {
         val fromZone: com.wingedsheep.sdk.core.Zone? = null,
         /** Zone the card moved to, when the reveal represents a zone transition. */
         val toZone: com.wingedsheep.sdk.core.Zone? = null,
+        /** The finds of a search that went card by card; null when the cards were revealed all at once. */
+        val soughtIds: List<EntityId>? = null,
         override val description: String = "Revealed ${cardNames.joinToString(", ")}${source?.let { " ($it)" } ?: ""}"
     ) : ClientEvent
 
@@ -1686,7 +1688,8 @@ object ClientEventTransformer {
                     source = event.source,
                     cardOwnerIds = event.cardOwnerIds,
                     fromZone = event.fromZone,
-                    toZone = event.toZone
+                    toZone = event.toZone,
+                    soughtIds = event.soughtIds
                 )
             }
 

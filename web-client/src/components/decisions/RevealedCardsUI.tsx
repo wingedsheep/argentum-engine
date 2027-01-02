@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useGameStore } from '@/store/gameStore.ts'
 import type { EntityId, PendingDecision } from '@/types'
 import { useResponsive, calculateFittingCardWidth } from '@/hooks/useResponsive.ts'
@@ -6,6 +6,46 @@ import { getCardImageUrl } from '@/utils/cardImages.ts'
 import { DecisionCardPreview } from './DecisionComponents'
 import { revealAttribution } from './revealAttribution'
 import styles from './RevealedCardsUI.module.css'
+import { prefersReducedMotion } from '@/components/game/board/battlefieldLayout'
+
+/** Between one card of a search turning up and the next. */
+const TURN_GAP_MS = 150
+/** However deep the search went, it is over in this time. */
+const MAX_TURNING_MS = 1800
+
+/**
+ * Keep the card that is turning up in view when the ribbon is wider than the screen, which also
+ * leaves it at the end, where the find is.
+ */
+function useFollowTurning(reveal: string | undefined, cardCount: number, turnMs: number, active: boolean) {
+  const ribbon = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = ribbon.current
+    if (!el || !active) return
+    const overflow = el.scrollWidth - el.clientWidth
+    if (overflow <= 0) return
+    if (prefersReducedMotion()) { el.scrollTo({ left: overflow, behavior: 'instant' }); return }
+    const step = el.scrollWidth / cardCount
+    const began = performance.now()
+    let frame = requestAnimationFrame(function follow(now: number) {
+      // Half a card ahead, so that it turns over fully in view.
+      const shown = ((now - began) / turnMs + 1.5) * step
+      el.scrollTo({ left: Math.min(overflow, Math.max(0, shown - el.clientWidth)), behavior: 'instant' })
+      if (shown - el.clientWidth < overflow) frame = requestAnimationFrame(follow)
+    })
+    // Whoever scrolls for themselves takes over.
+    const stop = () => cancelAnimationFrame(frame)
+    el.addEventListener('wheel', stop, { passive: true })
+    el.addEventListener('pointerdown', stop)
+    return () => {
+      stop()
+      el.removeEventListener('wheel', stop)
+      el.removeEventListener('pointerdown', stop)
+    }
+    // A new reveal starts over, also when it has as many cards as the last.
+  }, [reveal, cardCount, turnMs, active])
+  return ribbon
+}
 
 /**
  * When the caster's reveal is immediately followed by a SelectCards decision whose
@@ -69,6 +109,9 @@ export function RevealedCardsUI() {
   const [hoveredCardId, setHoveredCardId] = useState<EntityId | null>(null)
   const [isHoveringSource, setIsHoveringSource] = useState(false)
   const [minimized, setMinimized] = useState(false)
+  const count = revealedCardsInfo?.cardIds.length ?? 0
+  const turnMs = Math.min(TURN_GAP_MS, MAX_TURNING_MS / Math.max(1, count))
+  const ribbon = useFollowTurning(revealedCardsInfo?.cardIds.join(), count, turnMs, revealedCardsInfo?.soughtIds !== undefined)
 
   // Determine which reveal mode is active
   const isHandReveal = !!revealedHandCardIds
@@ -137,11 +180,18 @@ export function RevealedCardsUI() {
     ? "Opponent's Hand"
     : `${attribution.heading}${revealedCardsInfo!.source ? ` — ${revealedCardsInfo!.source}` : ''}`
 
+  // A search that went card by card is shown that way: what it passed over steps back, the find lights up.
+  const sought = isCardReveal ? revealedCardsInfo!.soughtIds : undefined
+  const turning = sought !== undefined && !prefersReducedMotion()
+  const allTurned = `${Math.round(cards.length * turnMs + 160)}ms`
+
   const subtitle = isHandReveal
     ? cards.length === 0
       ? 'Opponent has no cards in hand'
       : `${cards.length} card${cards.length !== 1 ? 's' : ''}`
-    : revealedCardsInfo!.cardNames.join(', ')
+    : sought
+      ? revealedCardsInfo!.cardNames.filter((_, i) => sought.includes(revealedCardsInfo!.cardIds[i]!)).join(', ') || (cards.length === 1 ? '1 card' : `${cards.length} cards`)
+      : revealedCardsInfo!.cardNames.join(', ')
 
   // Calculate card size that fits all cards
   const availableWidth = responsive.viewportWidth - responsive.containerPadding * 2 - 64
@@ -184,7 +234,7 @@ export function RevealedCardsUI() {
   const sourceCardImageUrl = sourceCardName ? getCardImageUrl(sourceCardName) : null
 
   return (
-    <div className={styles.overlay}>
+    <div className={styles.overlay} data-reveal-open>
       {/* Header */}
       <div className={styles.header}>
         {sourceCardImageUrl && (
@@ -197,12 +247,13 @@ export function RevealedCardsUI() {
           />
         )}
         <h2 className={styles.title}>{title}</h2>
-        <p className={styles.subtitle}>{subtitle}</p>
+        {/* It names the find, so it waits for the card itself. */}
+        <p key={revealedCardsInfo?.cardIds.join()} className={styles.subtitle} data-turning={turning} style={{ '--all-turned': allTurned } as React.CSSProperties}>{subtitle}</p>
       </div>
 
       {/* Card ribbon */}
       {cards.length > 0 && (
-        <div className={styles.cardRibbon} style={{ gap }}>
+        <div ref={ribbon} className={styles.cardRibbon} style={{ gap }} data-turning={turning}>
           {cards.map((card, index) => {
             const isHovered = hoveredCardId === card.id
             const cardImageUrl = getCardImageUrl(card.name, card.imageUri)
@@ -214,7 +265,9 @@ export function RevealedCardsUI() {
                 onMouseEnter={(e) => handleMouseEnter(card.id, e)}
                 onMouseLeave={handleMouseLeave}
                 className={styles.card}
+                data-sought={sought ? sought.includes(card.id) : undefined}
                 style={{
+                  ...(sought ? { '--turned-at': `${Math.round(index * turnMs)}ms`, '--all-turned': allTurned } as React.CSSProperties : {}),
                   position: 'relative',
                   width: cardWidth,
                   height: cardHeight,
