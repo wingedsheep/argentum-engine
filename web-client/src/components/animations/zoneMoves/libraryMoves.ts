@@ -40,7 +40,7 @@ export function playLibraryMove(layer: HTMLElement, move: LibraryMove): void {
   if (!pile) return
   const still = prefersReducedMotion()
   if (move.kind === 'shuffle') {
-    if (!still) riffle(layer, pile, document.querySelector(`[data-zone-owner="${id}"][data-zone$="-library"] img`))
+    if (!still) riffle(layer, pile, document.querySelector(`[data-zone-owner="${id}"][data-zone$="-library"]`))
     return
   }
   if (!still) putBack(layer, pile, visibleRect(`[data-graveyard-id="${id}"]`), move)
@@ -96,7 +96,7 @@ function riffle(layer: HTMLElement, pile: DOMRect, drawn: HTMLElement | null) {
   const reach = w * 1.4
   const middle = pile.left + w / 2
   const inward = Math.min(0, window.innerWidth - middle - reach) + Math.max(0, reach - middle)
-  // The pile itself is in hand meanwhile.
+  // The pile itself is in hand meanwhile, and so is its count.
   drawn?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: RIFFLE_MS })
   for (let i = 0; i < RIFFLE_CARDS; i++) {
     const side = i % 2 === 0 ? -1 : 1
