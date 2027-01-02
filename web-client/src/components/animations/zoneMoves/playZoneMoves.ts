@@ -1,5 +1,6 @@
 import { prefersReducedMotion } from '@/components/game/board/battlefieldLayout'
 import { battlefieldCardElement } from '@/utils/cardAnchor'
+import { playArrivals, type Arrival } from './arrivals'
 import { dissolve } from './dissolve'
 import { FIGHT_IMPACT_MS, playFights, type Fight, type Lunge } from './fights'
 import { playCounterPops, type CounterPop } from './counterPops'
@@ -164,7 +165,7 @@ function sendMote(layer: HTMLElement, from: Point, pile: DOMRect, color: string,
 }
 
 /** An intact card gliding to its destination along a shallow arc, sized to what it lands on. */
-function glide(box: HTMLElement, from: DOMRect, target: DOMRect, scale: number, arrive: number): void {
+function glide(box: HTMLElement, from: DOMRect, target: DOMRect, scale: number): void {
   const a = centre(from)
   const b = centre(target)
   const dx = b.x - a.x
@@ -173,7 +174,7 @@ function glide(box: HTMLElement, from: DOMRect, target: DOMRect, scale: number, 
   // Two animations, two axes of motion: the travel, and a lift that rises and settles on top of it.
   box.animate([{ translate: '0 0', scale: '1' }, { translate: `${dx}px ${dy}px`, scale: String(scale) }], { duration: GLIDE_MS, easing: GLIDE, fill: 'forwards' })
   box.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${-lift}px)`, offset: 0.4 }, { transform: 'translateY(0)' }], { duration: GLIDE_MS, easing: 'ease-in-out' })
-  box.animate([{ opacity: 1 }, { opacity: 1, offset: 0.78 }, { opacity: arrive }], { duration: GLIDE_MS, fill: 'forwards' })
+  box.animate([{ opacity: 1 }, { opacity: 1, offset: 0.78 }, { opacity: 0 }], { duration: GLIDE_MS, fill: 'forwards' })
   after(box, GLIDE_MS)
 }
 
@@ -200,15 +201,8 @@ function play(layer: HTMLElement, ghost: Ghost, { delay, covered, answered, lung
     answered.add(key)
   }
 
-  if (!move.countered && target && (move.to === 'battlefield' || move.to === 'hand' || move.to === 'library' || move.to === 'command')) {
-    const fit = Math.max(target.height, 30) / rect.height
-    if (move.to === 'battlefield') {
-      // The permanent is already on the board; it takes over from its card as that lands.
-      battlefieldCardElement(move.cardId)?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.72 }], { duration: GLIDE_MS })
-      glide(box, rect, target, fit, 0)
-    } else {
-      glide(box, rect, target, Math.min(1, fit), 0)
-    }
+  if (!move.countered && target && (move.to === 'hand' || move.to === 'library' || move.to === 'command')) {
+    glide(box, rect, target, Math.min(1, Math.max(target.height, 30) / rect.height))
     return
   }
 
@@ -260,25 +254,32 @@ export function captureBoard(): BoardPositions {
   return at
 }
 
-/** Ease the permanents that stayed into their new places, and fade in the ones in [appearing]. */
-function settleBoard(before: BoardPositions, appearing: ReadonlySet<string>, carried: ReadonlySet<string>, wait: number) {
-  const moved: [HTMLElement, Keyframe[], number][] = []
+/** Ease the permanents that stayed into their new places, once [wait] is over. */
+function settleBoard(before: BoardPositions, carried: ReadonlySet<string>, wait: number) {
+  const moved: [Element, string][] = []
+  const added: Element[] = []
   for (const el of document.querySelectorAll<HTMLElement>('[data-zone$="-battlefield"] [data-card-id]')) {
     const id = el.dataset.cardId!
-    if (carried.has(id)) continue
     const old = before.get(id)
-    if (!old) {
-      if (appearing.has(id)) moved.push([el, [{ opacity: 0, scale: '0.94' }], 0])
-      continue
-    }
+    if (!old) added.push(el.parentElement ?? el)
+    if (!old || carried.has(id)) continue
     const now = centre(el.getBoundingClientRect())
     const dx = old.x - now.x
     const dy = old.y - now.y
     if (Math.abs(dx) + Math.abs(dy) < 1.5) continue
-    moved.push([el, [{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], wait])
+    // The card's frame, which also holds what hangs outside the card: a crown, its counter buttons.
+    moved.push([el.parentElement ?? el, `${dx}px ${dy}px`])
+  }
+  const shifts = new Map(moved)
+  // A pile's buttons belong to no card of it; they keep up with the nearest one.
+  for (const el of document.querySelectorAll('[data-zone$="-battlefield"] [data-pile-button]')) {
+    const shift = shifts.get(el.parentElement?.querySelector('[data-card-id]')?.parentElement ?? el)
+    if (shift) moved.push([el, shift])
   }
   // Written only after everything has been measured, or each card would force a layout of its own.
-  for (const [el, frames, delay] of moved) el.animate(frames, { duration: SETTLE_MS, delay, easing: GLIDE, fill: 'backwards' })
+  // A new card is there at once, so the others slide out from under it rather than across it.
+  for (const el of added) el.animate([{ zIndex: 5 }, { zIndex: 5 }], { duration: wait + SETTLE_MS })
+  for (const [el, shift] of moved) el.animate([{ translate: shift }, { translate: '0 0' }], { duration: SETTLE_MS, delay: wait, easing: GLIDE, fill: 'backwards' })
 }
 
 /** Everything an update does to the cards in play, captured while they were still drawn as before. */
@@ -289,6 +290,8 @@ export interface BoardChanges {
   readonly board: BoardPositions | null
   /** New permanents that get an entrance; any other is simply there. */
   readonly entering: ReadonlySet<string>
+  /** Where those of them came from that weren't on the stack. */
+  readonly arrivals: readonly Arrival[]
   readonly fights: readonly Fight[]
   readonly flips: Flips
   readonly handovers: readonly Handover[]
@@ -299,7 +302,7 @@ export interface BoardChanges {
 }
 
 /** Send the captured cards on their way, once the board they left has been redrawn. */
-export function playBoardChanges({ leaving: ghosts, board, entering, fights, flips, handovers, counters, turn, libraries, crowns }: BoardChanges): void {
+export function playBoardChanges({ leaving: ghosts, board, entering, arrivals, fights, flips, handovers, counters, turn, libraries, crowns }: BoardChanges): void {
   if (ghosts.length === 0 && !board && fights.length === 0 && flips.cards.length === 0 && !flips.turnedTo && counters.length === 0 && !turn && libraries.length === 0 && crowns.length === 0) return
   const layer = document.querySelector<HTMLElement>('[data-zone-move-layer]')
   if (!layer) return
@@ -315,15 +318,18 @@ export function playBoardChanges({ leaving: ghosts, board, entering, fights, fli
     }
     const impact = fights.length > 0 && !prefersReducedMotion() ? FIGHT_IMPACT_MS : 0
     const lunges = impact > 0 ? playFights(layer, fights) : null
-    const landing = new Set<string>(ghosts.filter((g) => g.move.to === 'battlefield').map((g) => g.move.cardId))
-    const appearing = new Set([...entering].filter((id) => !landing.has(id)))
     const left = ghosts.filter((g) => g.move.from === 'battlefield')
-    if (board && !prefersReducedMotion()) settleBoard(board, appearing, new Set(handovers.map((h) => h.cardId)), (left.length > 0 ? 260 : 0) + impact)
+    const resolved = prefersReducedMotion() ? [] : ghosts.filter((g) => g.move.to === 'battlefield')
+    if (!prefersReducedMotion()) {
+      const wait = (left.length > 0 ? 260 : 0) + impact
+      if (board) settleBoard(board, new Set(handovers.map((h) => h.cardId)), wait)
+      playArrivals(layer, arrivals, resolved, board ? entering : new Set(), wait)
+    }
     const covered = ghosts.some((g) => g.move.from === 'stack' && !g.move.countered)
     const answered = new Set<string>()
     const ripple = Math.min(RIPPLE_MS, MAX_RIPPLE_MS / Math.max(1, left.length))
     left.sort((a, b) => a.rect.left - b.rect.left)
-    for (const ghost of ghosts) play(layer, ghost, {
+    for (const ghost of ghosts) if (!resolved.includes(ghost)) play(layer, ghost, {
       delay: Math.max(0, left.indexOf(ghost)) * ripple + (ghost.move.from === 'battlefield' ? impact : 0),
       covered, answered, lunge: lunges?.get(ghost.move.cardId),
     })

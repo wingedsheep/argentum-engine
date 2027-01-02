@@ -27,6 +27,7 @@ function StackToggle({
 }) {
   return (
     <button
+      data-pile-button=""
       onClick={(e) => {
         e.stopPropagation()
         onToggle()
@@ -157,6 +158,8 @@ function CardStackImpl({
 
   return (
     <div
+      // Lets an animation find the pile a card is in when the pile doesn't draw it.
+      {...(hasHiddenMembers ? { 'data-pile-ids': group.cardIds.join(' ') } : {})}
       style={{
         position: 'relative',
         width: totalWidth,
