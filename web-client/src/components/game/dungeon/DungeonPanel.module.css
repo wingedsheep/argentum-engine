@@ -1,0 +1,14 @@
+/* The room's name steps in when the marker moves on to it. */
+.room {
+  animation: arrive 620ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(-7px); text-shadow: 0 0 12px #ffe2a0; }
+  50% { opacity: 1; transform: none; text-shadow: 0 0 12px #ffe2a0; }
+  to { text-shadow: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room { animation: none; }
+}

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { ClientPlayer } from '@/types'
 import { DungeonMap, layoutDungeon } from './DungeonMap'
+import styles from './DungeonPanel.module.css'
 
 /**
  * A player's dungeon in the command zone (CR 309): a small tile naming the dungeon and the room
@@ -51,7 +52,7 @@ export function DungeonPanel({ player, compact = false }: { player: ClientPlayer
         {dungeon && (
           <>
             <span style={{ fontSize: compact ? 10 : 12, fontWeight: 700, lineHeight: 1.15 }}>{dungeon.name}</span>
-            <span style={{ fontSize: compact ? 9 : 11, color: '#f0c869', lineHeight: 1.15 }}>🧭 {current?.name}</span>
+            <span key={dungeon.currentRoom} className={styles.room} style={{ fontSize: compact ? 9 : 11, color: '#f0c869', lineHeight: 1.15 }}>🧭 {current?.name}</span>
             <span aria-hidden style={{ display: 'flex', gap: 3, marginTop: 2 }}>
               {rows.map((_, r) => (
                 <span
@@ -60,7 +61,8 @@ export function DungeonPanel({ player, compact = false }: { player: ClientPlayer
                     flex: 1,
                     height: 4,
                     borderRadius: 2,
-                    background: r <= level ? '#d4af37' : 'rgba(255,255,255,0.15)',
+                    background: `linear-gradient(90deg, #d4af37 50%, rgba(255,255,255,0.15) 50%) ${r <= level ? '0%' : '100%'} 0 / 200% 100%`,
+                    transition: 'background-position 600ms ease-out',
                   }}
                 />
               ))}

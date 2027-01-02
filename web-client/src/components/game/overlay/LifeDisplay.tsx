@@ -719,7 +719,7 @@ function effectTooltipPosition(anchor: DOMRect): React.CSSProperties {
 /**
  * Active effects badges - shows status effects on a player.
  */
-export function ActiveEffectsBadges({ effects }: { effects: readonly ClientPlayerEffect[] | undefined }) {
+export function ActiveEffectsBadges({ effects, playerId }: { effects: readonly ClientPlayerEffect[] | undefined; playerId: EntityId }) {
   const responsive = useResponsiveContext()
   const [hoveredEffect, setHoveredEffect] = React.useState<string | null>(null)
   const [hoverPos, setHoverPos] = React.useState<{ x: number; y: number } | null>(null)
@@ -756,6 +756,7 @@ export function ActiveEffectsBadges({ effects }: { effects: readonly ClientPlaye
         return (
         <div
           key={effect.effectId}
+          data-player-effect={`${playerId}:${effect.effectId}`}
           style={{
             ...styles.effectBadge,
             padding: responsive.isMobile ? '2px 6px' : '4px 8px',
