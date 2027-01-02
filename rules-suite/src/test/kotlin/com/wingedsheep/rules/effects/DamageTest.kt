@@ -463,6 +463,12 @@ class DamageTest : RulesTest({
             you.does(Effects.Pipeline { run(Effects.FightPairs(gather(Filter.Creature.youControl()), gather(Filter.Creature.opponentControls()))) })
             (mine + theirs).map { it.damage } shouldBe listOf(1, 1, 1, 1)
         }
+        fact("a fight is announced once for each creature, the second as the other half of the first") {
+            val (mine, theirs) = you.controls(creature(1, 9)) to opponent.controls(creature(2, 9))
+            you.does(mine, theirs) { a, b -> Effects.Fight(a, b) }
+            driver.events.filterIsInstance<CreatureFoughtEvent>().map { it.creatureId to it.second }.distinct() shouldBe
+                listOf(mine.id to false, theirs.id to true)
+        }
         fact("as though with wither, to creatures but not to players") {
             you.controls(static(DamageAsThoughSourceHad(Keyword.WITHER)))
             val bear = opponent.controls(creature(4, 4))
