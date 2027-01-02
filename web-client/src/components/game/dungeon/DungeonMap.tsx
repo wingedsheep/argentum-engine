@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { prefersReducedMotion } from '@/components/game/board/battlefieldLayout'
 import type { ClientDungeon } from '@/types'
 
 /**
@@ -60,6 +61,8 @@ export function DungeonMap({
     })
     return pos
   }, [rows, roomW, roomH, width, scale])
+
+  const here = positions[dungeon.currentRoom]
 
   const selectableSet = new Set(selectable ?? [])
 
@@ -143,16 +146,36 @@ export function DungeonMap({
               opacity: !canPick && selectable && !isCurrent ? 0.6 : 1,
               overflow: 'hidden',
               fontFamily: 'inherit',
+              transition: 'background 300ms, border-color 300ms, box-shadow 300ms',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontWeight: 700, fontSize: 12 * scale, lineHeight: 1.15 }}>
-              {isCurrent && <span aria-label="Venture marker">🧭</span>}
+              {/* The marker itself is drawn over the map, so that it can walk from room to room. */}
+              {isCurrent && <span aria-label="Venture marker" style={{ width: 15 * scale, flexShrink: 0 }} />}
               <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{room.name}</span>
             </div>
             <div style={{ fontSize: 10 * scale, lineHeight: 1.2, color: '#c9bfa6', marginTop: 2 }}>{room.text}</div>
           </button>
         )
       })}
+      {here && (
+        <span
+          aria-hidden
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            transform: `translate(${here.x + 7 * scale}px, ${here.y + 5 * scale}px)`,
+            transition: prefersReducedMotion() ? undefined : 'transform 750ms cubic-bezier(0.45, 0, 0.15, 1)',
+            fontSize: 12 * scale,
+            lineHeight: 1.15,
+            pointerEvents: 'none',
+            filter: 'drop-shadow(0 0 5px rgba(240, 200, 105, 0.9))',
+          }}
+        >
+          🧭
+        </span>
+      )}
     </div>
   )
 }

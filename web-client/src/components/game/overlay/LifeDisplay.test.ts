@@ -24,7 +24,7 @@ afterEach(() => { Object.assign(initial, { legalActions }) })
 function badge(offer: LegalActionInfo): string {
   Object.assign(initial, { legalActions: [offer] })
   return renderToStaticMarkup(createElement(ResponsiveContext.Provider, { value: { fontSize: {} } as ResponsiveSizes },
-    createElement(ActiveEffectsBadges, { effects: [emblem] })))
+    createElement(ActiveEffectsBadges, { effects: [emblem], playerId: entityId('p1') })))
 }
 
 describe('emblem badges', () => {

@@ -732,12 +732,13 @@ function DesignationGlyphs({ player, compact }: { player: ClientPlayer; compact:
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
       {monarch && (
-        <span title={`${player.name} is the monarch`} data-testid="rail-monarch" style={{ fontSize: size }}>👑</span>
+        <span title={`${player.name} is the monarch`} data-testid="rail-monarch" data-player-effect={`${player.playerId}:monarch`} style={{ fontSize: size }}>👑</span>
       )}
       {initiative && (
         <span
           title={`${player.name} has the initiative`}
           data-testid="rail-initiative"
+          data-player-effect={`${player.playerId}:initiative`}
           style={{
             fontSize: size,
             padding: '0 3px',

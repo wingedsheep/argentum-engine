@@ -1268,6 +1268,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
         'Scry and surveil — the cards rise from the library and go back on top, underneath or into the graveyard. When somebody else does it, a note says how many went where; which cards they were stays hidden.',
         'Shuffling — the library parts and falls back together.',
         'A changed target — the arrow of the spell or ability swings over to what it points at now.',
+        'The crown and the initiative — when somebody becomes the monarch or takes the initiative, it flies over from the player who had it. On an open dungeon map, the marker walks to the next room.',
       ] },
       { kind: 'p', text: 'You can keep playing while cards move. If your device or your Preferences reduce motion, cards fade out instead.' },
     ],

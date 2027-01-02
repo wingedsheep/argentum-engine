@@ -1296,7 +1296,7 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
                   : {})}
               />}
               <SpeedGauge speed={centerOrbOpponent.speed ?? 0} />
-              {!responsive.isMobile && <ActiveEffectsBadges effects={centerOrbOpponent.activeEffects} />}
+              {!responsive.isMobile && <ActiveEffectsBadges effects={centerOrbOpponent.activeEffects} playerId={centerOrbOpponent.playerId} />}
               {!responsive.isMobile && centerOrbOpponent.manaPool && <ManaPool manaPool={centerOrbOpponent.manaPool} />}
             </>
           )}
@@ -1452,7 +1452,7 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
               {!compactLife && (teamBannersActive || (bottomStripActive && !viewerIsObserver)) && !spectatorMode && eliminatedBottomSeat == null && <EmotePicker />}
               {!teamBannersActive && !(bottomStripActive && !viewerIsObserver) && <LifeDisplay life={bottomHudPlayer.life} isPlayer playerId={bottomHudPlayer.playerId} playerName={bottomHudPlayer.name} spectatorMode={spectatorMode || eliminatedBottomSeat != null} poisonCounters={bottomHudPlayer.poisonCounters} radCounters={bottomHudPlayer.radCounters ?? 0} ticketCounters={bottomHudPlayer.ticketCounters ?? 0} energyCounters={bottomHudPlayer.energyCounters ?? 0} experienceCounters={bottomHudPlayer.experienceCounters ?? 0} commanderDamage={bottomHudPlayer.commanderDamage ?? []} handSize={bottomHudPlayer.handSize} maxHandSize={bottomHudPlayer.maxHandSize} {...(isMulti ? { seatColor: bottomHudSeatColor.base } : {})} {...(teamCenterOrbs ? { teamName: bottomTeamLabel, teamMembers: bottomTeamMembers } : {})} />}
               <SpeedGauge speed={bottomHudPlayer.speed ?? 0} />
-              {!responsive.isMobile && <ActiveEffectsBadges effects={bottomHudPlayer.activeEffects} />}
+              {!responsive.isMobile && <ActiveEffectsBadges effects={bottomHudPlayer.activeEffects} playerId={bottomHudPlayer.playerId} />}
               {!responsive.isMobile && bottomHudPlayer.manaPool && <ManaPool manaPool={bottomHudPlayer.manaPool} />}
             </>
           )}

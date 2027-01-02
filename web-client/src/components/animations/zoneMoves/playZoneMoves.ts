@@ -5,6 +5,7 @@ import { FIGHT_IMPACT_MS, playFights, type Fight, type Lunge } from './fights'
 import { playCounterPops, type CounterPop } from './counterPops'
 import { playFlips, type Flips } from './flips'
 import { playHandovers, type Handover } from './handovers'
+import { passCrown, type Crown } from './crowns'
 import { playLibraryMove, type LibraryMove } from './libraryMoves'
 import { announceTurn, type TurnChange } from './turnBanner'
 import type { ZoneMove } from './planZoneMoves'
@@ -292,11 +293,12 @@ export interface BoardChanges {
   readonly counters: readonly CounterPop[]
   readonly turn: TurnChange | null
   readonly libraries: readonly LibraryMove[]
+  readonly crowns: readonly Crown[]
 }
 
 /** Send the captured cards on their way, once the board they left has been redrawn. */
-export function playBoardChanges({ leaving: ghosts, board, fights, flips, handovers, counters, turn, libraries }: BoardChanges): void {
-  if (ghosts.length === 0 && !board && fights.length === 0 && flips.cards.length === 0 && !flips.turnedTo && counters.length === 0 && !turn && libraries.length === 0) return
+export function playBoardChanges({ leaving: ghosts, board, fights, flips, handovers, counters, turn, libraries, crowns }: BoardChanges): void {
+  if (ghosts.length === 0 && !board && fights.length === 0 && flips.cards.length === 0 && !flips.turnedTo && counters.length === 0 && !turn && libraries.length === 0 && crowns.length === 0) return
   const layer = document.querySelector<HTMLElement>('[data-zone-move-layer]')
   if (!layer) return
   // Before the next paint, or the new layout would flash for a frame ahead of its own animation.
@@ -304,6 +306,7 @@ export function playBoardChanges({ leaving: ghosts, board, fights, flips, handov
     if (turn) announceTurn(layer, turn)
     libraries.forEach((move) => playLibraryMove(layer, move))
     if (!prefersReducedMotion()) {
+      crowns.forEach((crown) => passCrown(layer, crown))
       playFlips(layer, flips)
       playCounterPops(layer, counters)
       if (board) playHandovers(layer, handovers, board)
