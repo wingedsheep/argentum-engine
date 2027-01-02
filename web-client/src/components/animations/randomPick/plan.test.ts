@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_LAID_OUT, layOutCards, loopOrder, pickTimings, planSweep, SETTLE_MS } from './plan'
+import { MAX_LAID_OUT, layOutCards, loopOrder, pickTimings, planSweep, SETTLE_MS, spreadOut } from './plan'
 
 const row = (n: number) => Array.from({ length: n }, (_, i) => ({ x: i * 100, y: i % 2 ? 0 : 300 }))
 
@@ -57,4 +57,10 @@ describe('layOutCards', () => {
       }
     }
   })
+})
+
+it('holds up neighbouring cards side by side, also at the edge of the screen', () => {
+  const [a, b] = spreadOut([{ x: 90, y: 400 }, { x: 200, y: 400 }], { w: 200, h: 280 }, { w: 1280, h: 800 })
+  expect(a!.x).toBeGreaterThanOrEqual(100)
+  expect(b!.x - a!.x).toBeGreaterThanOrEqual(200)
 })

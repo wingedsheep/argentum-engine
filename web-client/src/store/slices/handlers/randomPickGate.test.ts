@@ -22,6 +22,7 @@ let receive: (message: ServerMessage) => void
 const update = (name: string, ...chosen: string[]) => ({
   type: 'stateUpdate',
   name,
+  state: { cards: {} },
   events: chosen.map((chosenId) => ({
     type: 'randomTargetChosen', sourceId: 'pilot', sourceName: 'Pilot', candidateIds: ['a', 'b', 'c'], chosenId, chosenName: chosenId,
   })),
@@ -123,6 +124,7 @@ const hand = (size: number) => ({
 const discard = (candidateIds: string[], ...chosen: string[]) => ({
   type: 'stateUpdate',
   name: 'discard',
+  state: { cards: { fresh: { name: 'card fresh', imageUri: null } } },
   events: [{
     type: 'cardsChosenAtRandom', playerId: 'bob', zone: 'Hand', sourceId: 'hymn', sourceName: 'Hymn', candidateIds, discarding: true,
     chosen: chosen.map((cardId) => ({ cardId, name: `card ${cardId}`, imageUri: null })),
@@ -152,4 +154,10 @@ it('applies a random discard at once when there was nothing to choose between', 
   store.gameState = hand(1)
   receive(discard([], 'z'))
   expect(delivered).toEqual(['discard'])
+})
+
+it('knows a card that was drawn in the same update', () => {
+  store.gameState = hand(2)
+  receive(discard(['x', 'fresh', 'y'], 'x'))
+  expect((store.randomPickShow!.picks[0] as Draw).cards.map((c) => c.name)).toEqual(['card x', 'card fresh', 'card y'])
 })
