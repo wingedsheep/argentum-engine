@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { animationsOff } from '@/store/preferencesStore'
 import { prefersReducedMotion } from '@/components/game/board/battlefieldLayout'
 import { useGameStore } from '@/store/gameStore.ts'
@@ -33,7 +33,7 @@ const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 
 function useSwing(target: EntityId | undefined, end: Point): { end: Point; swung: number } {
   const shown = useRef({ target, end })
   const [swing, setSwing] = useState<{ from: Point; swung: number } | null>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const before = shown.current
     if (before.target === target || !target || animationsOff() || prefersReducedMotion()) return
     const began = performance.now()
@@ -45,7 +45,7 @@ function useSwing(target: EntityId | undefined, end: Point): { end: Point; swung
     setSwing({ from: before.end, swung: 0 })
     return () => { cancelAnimationFrame(frame); setSwing(null) }
   }, [target])
-  useEffect(() => { shown.current = { target, end } })
+  useLayoutEffect(() => { shown.current = { target, end } })
   if (!swing) return { end, swung: 1 }
   const t = easeInOut(swing.swung)
   return { end: { x: swing.from.x + (end.x - swing.from.x) * t, y: swing.from.y + (end.y - swing.from.y) * t }, swung: swing.swung }
