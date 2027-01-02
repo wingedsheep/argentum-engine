@@ -380,7 +380,9 @@ sealed interface ServerMessage {
         /** Card info for display (entity ID -> card info) */
         val cards: Map<EntityId, MulliganCardInfo> = emptyMap(),
         /** Whether this player is on the play (goes first) */
-        val isOnThePlay: Boolean = false
+        val isOnThePlay: Boolean = false,
+        /** Who goes first, which at a larger table [isOnThePlay] alone doesn't tell. */
+        val startingPlayerId: EntityId? = null
     ) : ServerMessage
 
     /**

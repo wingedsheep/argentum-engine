@@ -1008,7 +1008,8 @@ class GameSession(
             canExileAndRedraw = state != null && MulliganHandler.canExileAndRedraw(state, playerId),
             cardsToPutOnBottom = mulligans?.cardsToBottom ?: count,
             cards = cards,
-            isOnThePlay = isOnThePlay
+            isOnThePlay = isOnThePlay,
+            startingPlayerId = state?.activePlayerId
         ), ServerMessage.MulliganDecision.serializer())
     }
 

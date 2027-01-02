@@ -215,6 +215,54 @@
   white-space: nowrap;
 }
 
+/* The draw for first player: a ring of light that passes from face to face and stays with one. */
+.portrait::after,
+.portraitSeat::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  border: 3px solid #ffe2a8;
+  box-shadow: 0 0 22px 3px rgba(255, 206, 116, 0.75), inset 0 0 12px rgba(255, 206, 116, 0.45);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease-out;
+}
+[data-light='passing']::after {
+  opacity: 0.9;
+  transition-duration: 0.03s;
+}
+[data-light='first']::after {
+  opacity: 1;
+  transition-duration: 0.03s;
+  animation: chosen 0.65s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.portrait, .portraitSeat { transition: filter 0.35s ease, scale 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+[data-light='first'] { scale: 1.06; }
+[data-light='waiting'] { filter: brightness(0.72) saturate(0.8); }
+
+@keyframes chosen {
+  0% { inset: -7px; }
+  30% { inset: -15px; box-shadow: 0 0 46px 10px rgba(255, 214, 130, 0.9), inset 0 0 20px rgba(255, 206, 116, 0.7); }
+}
+
+.goesFirst {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #ffd58a;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(-4px);
+}
+.goesFirst[data-show='true'] {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
 @media (max-width: 639px) {
   .band {
     /* One column as wide as the longer row, centred, so both rows share a left edge. */

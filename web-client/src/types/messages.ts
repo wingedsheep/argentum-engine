@@ -1608,6 +1608,8 @@ export interface MulliganDecisionMessage {
   readonly cardsToPutOnBottom: number
   readonly cards: Record<EntityId, MulliganCardInfo>
   readonly isOnThePlay: boolean
+  /** Who goes first. */
+  readonly startingPlayerId?: EntityId | null
 }
 
 /**
