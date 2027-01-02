@@ -2,7 +2,8 @@
  * Handlers for spectating, combat UI, and disconnect messages.
  */
 import type { MessageHandlers } from '@/network/messageHandlers.ts'
-import { animationsOff } from '@/store/preferencesStore'
+import { CLEARED_ANIMATIONS } from './gameAnimations'
+import { showWatchedState } from './watchedState'
 import { keepAttackerPreview, keepBlockerPreview } from './combatPreview'
 import { isPlaying, isPlayingMatch } from '@/components/table/tableRoute'
 import type { SetState, GetState } from './types'
@@ -44,7 +45,7 @@ export function createSpectatingHandlers(set: SetState, get: GetState): Pick<Mes
     },
 
     onSpectatorStateUpdate: (msg) => {
-      const { spectatingState: prevState, addDamageAnimation, sessionId } = get()
+      const { sessionId } = get()
 
       // Ignore spectator updates if we're in an active game
       if (sessionId) return
@@ -59,32 +60,12 @@ export function createSpectatingHandlers(set: SetState, get: GetState): Pick<Mes
       }
       if (msg.players && Object.keys(get().avatarByPlayerId).length === 0) get().setSeatAvatars(msg.players)
 
-      if (msg.gameState && prevState?.gameState && !animationsOff()) {
-        const prevPlayers = prevState.gameState.players
-        const newPlayers = msg.gameState.players
-
-        for (const newPlayer of newPlayers) {
-          const prevPlayer = prevPlayers.find(p => p.playerId === newPlayer.playerId)
-          if (prevPlayer && prevPlayer.life !== newPlayer.life) {
-            const diff = newPlayer.life - prevPlayer.life
-            addDamageAnimation({
-              id: `spectator-life-${newPlayer.playerId}-${Date.now()}`,
-              targetId: newPlayer.playerId,
-              targetIsPlayer: true,
-              amount: Math.abs(diff),
-              isLifeGain: diff > 0,
-              startTime: Date.now(),
-            })
-          }
-        }
-      }
-
       // The spectator stream carries the full client state, so the declaration step bounds the
       // preview exactly as it does for players. A stream without it drops the preview rather
       // than keeping it — a missing arrow is a nicety lost, a stuck one is the bug.
       const spectatorStep = msg.gameState?.currentStep ?? null
 
-      set((state) => ({
+      showWatchedState(msg.events ?? [], msg.gameState ?? null, (state) => ({
         spectatingState: {
           gameSessionId: msg.gameSessionId,
           gameState: msg.gameState ?? null,
@@ -112,7 +93,7 @@ export function createSpectatingHandlers(set: SetState, get: GetState): Pick<Mes
         )
           ? state.opponentBlockerAssignments
           : null,
-      }))
+      }), set, get)
     },
 
     onSpectatingStarted: (msg) => {
@@ -136,7 +117,7 @@ export function createSpectatingHandlers(set: SetState, get: GetState): Pick<Mes
     },
 
     onSpectatingStopped: () => {
-      set({ spectatingState: null })
+      set({ ...CLEARED_ANIMATIONS, clashInfo: null, spectatingState: null })
       // Leaving the stream: drop the stamped team map and portraits so the next spectate (stamped
       // only while the map is empty) starts clean.
       get().setSeatTeams({})

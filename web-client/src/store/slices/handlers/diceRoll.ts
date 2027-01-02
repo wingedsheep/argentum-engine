@@ -1,15 +1,17 @@
-import type { ClientEvent, DieRolledEvent, EntityId } from '@/types'
+import type { ClientEvent, DieRolledEvent } from '@/types'
 import type { DiceRoll } from '../types'
+import type { Viewer } from './gameAnimations'
 
 let rollCount = 0
 
 /** Every die of one state update, thrown together; null when none were rolled. */
-export function diceRollFrom(events: readonly ClientEvent[], viewerId: EntityId | null): DiceRoll | null {
+export function diceRollFrom(events: readonly ClientEvent[], viewer: Viewer): DiceRoll | null {
   const dice = events
     .filter((e): e is DieRolledEvent => e.type === 'dieRolled')
     .map((e) => ({
       playerId: e.playerId,
-      isYours: e.playerId === viewerId,
+      isYours: e.playerId === viewer.seat,
+      watching: viewer.watching,
       sides: e.sides,
       natural: e.natural ?? e.result,
       result: e.result,

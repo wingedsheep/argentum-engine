@@ -5,8 +5,7 @@ import { nextClash } from './clash'
 import type { MessageHandlers } from '@/network/messageHandlers.ts'
 import { ErrorCode, ZoneType } from '@/types'
 import type { EntityId } from '@/types'
-import type { ClientGameState, ClientEvent, DecisionResponse, LegalActionInfo, PendingDecision, OpponentDecisionStatus, PriorityModeValue, Step, CardFlippedOntoBattlefieldEvent } from '@/types'
-import type { FlipShow } from '../types'
+import type { ClientGameState, ClientEvent, DecisionResponse, LegalActionInfo, PendingDecision, OpponentDecisionStatus, PriorityModeValue, Step } from '@/types'
 import { trackEvent, setInGame } from '@/utils/analytics.ts'
 import { applyStateDelta } from '@/network/deltaApplicator.ts'
 import { getWebSocket, clearLobbyId, requestReauth } from '../shared'
@@ -17,17 +16,10 @@ import { useTableTalkStore } from '@/store/tableTalkStore'
 import { setHoverPosition } from '@/store/hoverPosition'
 import { animationsOff, getPreferences, usePreferences } from '@/store/preferencesStore'
 import { autoAnswerFor, scheduleAutoAnswer } from './autoAnswer'
-import { coinFlipFrom } from './coinFlip'
-import { diceRollFrom } from './diceRoll'
-import { battlefieldChanged, planZoneMoves } from '@/components/animations/zoneMoves/planZoneMoves'
-import { captureBoard, captureLeavingCards, playZoneMoves } from '@/components/animations/zoneMoves/playZoneMoves'
+import { CLEARED_ANIMATIONS, animationsFrom, prepareCardMoves, queueAnimations } from './gameAnimations'
 import { createSetPriorityModeMessage, createSetStopOverridesMessage, createSetTriggerOrderingMessage } from '@/types'
 import type {
   LogEntry,
-  DrawAnimation,
-  DamageAnimation,
-  RevealAnimation,
-  TargetReselectedAnimation,
   GameStore,
   SubgameTransition,
 } from '../types'
@@ -307,23 +299,6 @@ function isPipelineOutpaced(
 }
 
 /**
- * The transient animation queues, emptied together. Every one of these layers sits far above the
- * result overlay in the stacking order (they're meant to clear modals), so once the game is over
- * they keep floating numbers and reveals on top of the Victory/Defeat card — narrating an exchange
- * whose outcome the player has already been told. Cleared rather than merely hidden: a layer that
- * stops rendering never runs its own completion callback, so the entries would outlive the game.
- */
-const CLEARED_ANIMATIONS = {
-  drawAnimations: [],
-  damageAnimations: [],
-  revealAnimations: [],
-  coinFlips: [],
-  diceRolls: [],
-  flipShow: null,
-  targetReselectedAnimations: [],
-} as const
-
-/**
  * Process a state update — shared between full StateUpdate and StateDeltaUpdate.
  * Takes the resolved (full) ClientGameState and the envelope fields.
  */
@@ -430,15 +405,6 @@ function processStateUpdate(
     })
   }
 
-  // Animations spawned by this update are collected here and committed with the state itself,
-  // in one store write. Each separate write re-runs every subscriber's selector across the
-  // whole board — a combat update that draws a card and changes two life totals used to cost
-  // four of those passes before anything could paint.
-  const newDrawAnimations: DrawAnimation[] = []
-  const newDamageAnimations: DamageAnimation[] = []
-  const newRevealAnimations: RevealAnimation[] = []
-  const newTargetReselectedAnimations: TargetReselectedAnimation[] = []
-
   // Check for hand reveal events
   const handLookedAtEvent = msg.events.find(
     (e) => e.type === 'handLookedAt'
@@ -482,11 +448,6 @@ function processStateUpdate(
   //
   // Exception: zone-transition reveals (fromZone/toZone set — e.g., graveyard → battlefield
   // via reanimation) always use the overlay so the opponent sees *what* came back and *why*.
-  const battlefieldCardIds = new Set<EntityId>(
-    resolvedState.zones
-      .filter((z) => z.zoneId.zoneType === 'Battlefield')
-      .flatMap((z) => z.cardIds)
-  )
   const alreadyPublicIds = battlefieldIdsAlreadyPublic(get().gameState, resolvedState)
   const isZoneTransitionReveal = !!(cardsRevealedEvent?.fromZone && cardsRevealedEvent?.toZone)
   const beheldBattlefieldIds = cardsRevealedEvent && !isZoneTransitionReveal
@@ -539,188 +500,7 @@ function processStateUpdate(
     .filter((n): n is string => typeof n === 'string')
   reconcileBeholdPulses(stackItemNames)
 
-  // Process card draw events for animations
-  const cardDrawnEvents = msg.events.filter((e) => e.type === 'cardDrawn') as {
-    type: 'cardDrawn'
-    playerId: EntityId
-    cardId: EntityId | null
-    cardName: string | null
-  }[]
-
-  cardDrawnEvents.forEach((event, index) => {
-    const isOpponent = event.playerId !== playerId
-    const card = event.cardId ? resolvedState.cards[event.cardId] : undefined
-    newDrawAnimations.push({
-      id: `draw-${event.cardId ?? event.playerId}-${Date.now()}-${index}`,
-      cardId: event.cardId,
-      cardName: event.cardName,
-      imageUri: card?.imageUri ?? null,
-      playerId: event.playerId,
-      isOpponent,
-      startTime: Date.now() + index * 100,
-    })
-  })
-
-  // Process life changed events for animations
-  const lifeChangedEvents = msg.events.filter(
-    (e) => e.type === 'lifeChanged' && (e as { change: number }).change !== 0
-  ) as {
-    type: 'lifeChanged'
-    playerId: EntityId
-    change: number
-  }[]
-
-  const playerLifeChanges = new Map<EntityId, { damage: number; lifeGain: number }>()
-  lifeChangedEvents.forEach((event) => {
-    const current = playerLifeChanges.get(event.playerId) ?? { damage: 0, lifeGain: 0 }
-    if (event.change < 0) {
-      current.damage += Math.abs(event.change)
-    } else {
-      current.lifeGain += event.change
-    }
-    playerLifeChanges.set(event.playerId, current)
-  })
-
-  let animIndex = 0
-  playerLifeChanges.forEach((changes, targetPlayerId) => {
-    if (changes.damage > 0) {
-      newDamageAnimations.push({
-        id: `life-${targetPlayerId}-${Date.now()}-damage`,
-        targetId: targetPlayerId,
-        targetIsPlayer: true,
-        amount: changes.damage,
-        isLifeGain: false,
-        startTime: Date.now() + animIndex * 50,
-      })
-      animIndex++
-    }
-    if (changes.lifeGain > 0) {
-      newDamageAnimations.push({
-        id: `life-${targetPlayerId}-${Date.now()}-gain`,
-        targetId: targetPlayerId,
-        targetIsPlayer: true,
-        amount: changes.lifeGain,
-        isLifeGain: true,
-        startTime: Date.now() + animIndex * 50,
-      })
-      animIndex++
-    }
-  })
-
-  // Damage dealt to a permanent — creature, planeswalker, battle. The player half of `damageDealt`
-  // is deliberately skipped: `lifeChanged` above already covers it, and it covers it more
-  // truthfully, since damage can be prevented or redirected on its way to becoming life loss.
-  // Without this a blocked creature's only feedback is its toughness quietly recolouring, so a
-  // trade in a crowded combat is easy to miss entirely.
-  const permanentDamageEvents = msg.events.filter(
-    (e) => e.type === 'damageDealt' &&
-      !(e as { targetIsPlayer: boolean }).targetIsPlayer &&
-      (e as { amount: number }).amount > 0
-  ) as {
-    type: 'damageDealt'
-    targetId: EntityId
-    amount: number
-  }[]
-
-  // One permanent can be dealt damage several times in a single update — an attacker blocked by
-  // two creatures takes one event per blocker. Sum them into a single number: "-5" reads as the
-  // trade it is, where three floaters stacked on one card just read as noise.
-  const permanentDamage = new Map<EntityId, number>()
-  permanentDamageEvents.forEach((event) => {
-    permanentDamage.set(event.targetId, (permanentDamage.get(event.targetId) ?? 0) + event.amount)
-  })
-
-  permanentDamage.forEach((amount, targetId) => {
-    // Only permanents that survived the damage get a number, and it's not a compromise for the
-    // sake of anchoring it: a creature that died already announced itself by leaving the board,
-    // which is a far louder signal than any floater. The number is for the case with no other
-    // feedback — damage marked on something that's still standing. Skipping the dead ones also
-    // means no floater can outlive the card it belongs to and end up labelling a stranger.
-    if (!battlefieldCardIds.has(targetId)) return
-    newDamageAnimations.push({
-      id: `damage-${targetId}-${Date.now()}`,
-      targetId,
-      targetIsPlayer: false,
-      amount,
-      isLifeGain: false,
-      // Combat damage is dealt simultaneously (CR 510.2), so these don't stagger the way the
-      // per-player life floaters do — the whole exchange lands on one beat.
-      startTime: Date.now(),
-    })
-  })
-
-  // Process morph face-up events for reveal animations
-  const turnedFaceUpEvents = msg.events.filter((e) => e.type === 'turnedFaceUp') as {
-    type: 'turnedFaceUp'
-    cardId: EntityId
-    cardName: string
-    controllerId: EntityId
-  }[]
-
-  turnedFaceUpEvents.forEach((event, index) => {
-    const isOpponent = event.controllerId !== playerId
-    const card = resolvedState.cards[event.cardId]
-    newRevealAnimations.push({
-      id: `reveal-${event.cardId}-${Date.now()}-${index}`,
-      cardName: event.cardName,
-      imageUri: card?.imageUri ?? null,
-      isOpponent,
-      startTime: Date.now() + index * 200,
-    })
-  })
-
-  const coinFlip = coinFlipFrom(msg.events, playerId)
-  const diceRoll = diceRollFrom(msg.events, playerId)
-
-  // A dexterity flip (Chaos Orb): join the thrower's own in-flight show, or start the replay on
-  // every other client. The event carries the table as it lay, since the board it changed is gone.
-  const flipEvent = msg.events.find((e) => e.type === 'cardFlippedOntoBattlefield') as
-    | CardFlippedOntoBattlefieldEvent
-    | undefined
-  let newFlipShow: FlipShow | null = null
-  if (flipEvent && !suppressAnimations) {
-    const result = {
-      landing: flipEvent.landing,
-      turnedOver: flipEvent.turnedOver,
-      touched: flipEvent.touched,
-      affected: flipEvent.affected,
-    }
-    const inFlight = get().flipShow
-    newFlipShow =
-      inFlight && inFlight.isYours && inFlight.result === null && inFlight.flipperId === flipEvent.playerId
-        ? { ...inFlight, table: flipEvent.table, result }
-        : {
-            id: `flip-${flipEvent.playerId}-${Date.now()}`,
-            table: flipEvent.table,
-            sourceName: flipEvent.sourceName,
-            sourceImageUri: flipEvent.sourceImageUri,
-            flipperId: flipEvent.playerId,
-            isYours: flipEvent.playerId === playerId,
-            aim: null,
-            result,
-            startedAt: Date.now(),
-          }
-  }
-
-  // Process target reselection events for animations
-  const targetReselectedEvents = msg.events.filter((e) => e.type === 'targetReselected') as {
-    type: 'targetReselected'
-    spellOrAbilityName: string
-    oldTargetName: string
-    newTargetName: string
-    sourceName: string
-  }[]
-
-  targetReselectedEvents.forEach((event, index) => {
-    newTargetReselectedAnimations.push({
-      id: `reselect-${Date.now()}-${index}`,
-      spellOrAbilityName: event.spellOrAbilityName,
-      oldTargetName: event.oldTargetName,
-      newTargetName: event.newTargetName,
-      sourceName: event.sourceName,
-      startTime: Date.now() + index * 200,
-    })
-  })
+  const animations = animationsFrom(msg.events, resolvedState, { seat: playerId, watching: false }, get().flipShow)
 
   // Sync stop overrides from server echo
   const serverOverrides = msg.stopOverrides
@@ -761,14 +541,7 @@ function processStateUpdate(
     msg.autoAnswerPublic === true
   )
 
-  // Cards leaving the board or the stack are copied while they are still drawn; the commit below
-  // removes them.
-  const leavingCards = skipAnimations
-    ? []
-    : captureLeavingCards(planZoneMoves(msg.events, get().gameState, resolvedState))
-  const boardBefore = !skipAnimations && msg.events.length > 0 && battlefieldChanged(get().gameState, resolvedState)
-    ? captureBoard()
-    : null
+  const moveCards = skipAnimations ? null : prepareCardMoves(msg.events, get().gameState, resolvedState)
 
   set((state) => ({
     gameState: resolvedState,
@@ -789,15 +562,7 @@ function processStateUpdate(
     // long game paid steadily more per click. Map only the new tail and keep the prefix's
     // existing entries, which also keeps their identity stable for the log list.
     eventLog: appendGameLogTail(state.eventLog, resolvedState.gameLog),
-    ...(newDrawAnimations.length > 0 && !skipAnimations ? { drawAnimations: [...state.drawAnimations, ...newDrawAnimations] } : {}),
-    ...(newDamageAnimations.length > 0 && !skipAnimations ? { damageAnimations: [...state.damageAnimations, ...newDamageAnimations] } : {}),
-    ...(newRevealAnimations.length > 0 && !skipAnimations ? { revealAnimations: [...state.revealAnimations, ...newRevealAnimations] } : {}),
-    ...(coinFlip && !skipAnimations ? { coinFlips: [...state.coinFlips, coinFlip] } : {}),
-    ...(diceRoll && !skipAnimations ? { diceRolls: [...state.diceRolls, diceRoll] } : {}),
-    ...(newFlipShow ? { flipShow: newFlipShow } : {}),
-    ...(newTargetReselectedAnimations.length > 0 && !suppressAnimations
-      ? { targetReselectedAnimations: [...state.targetReselectedAnimations, ...newTargetReselectedAnimations] }
-      : {}),
+    ...(suppressAnimations ? {} : queueAnimations(state, animations, !skipAnimations)),
     waitingForOpponentMulligan: false,
     revealedHandCardIds: (() => {
       if (faceDownCastByOpponent) return null
@@ -865,7 +630,7 @@ function processStateUpdate(
       : isPipelineOutpaced(state, msg.legalActions) ? CLEARED_PIPELINE_SELECTIONS : {}),
   }))
 
-  playZoneMoves(leavingCards, boardBefore)
+  moveCards?.()
 
   scheduleAutoAnswer(autoAnswer, set, get)
 

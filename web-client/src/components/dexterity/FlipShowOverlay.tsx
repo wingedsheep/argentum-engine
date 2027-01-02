@@ -35,6 +35,7 @@ function FlipShowView({ show }: { show: FlipShow }) {
   const setFlipShow = useGameStore((s) => s.setFlipShow)
   const gameState = useGameStore((s) => s.gameState)
   const viewerId = useGameStore((s) => s.playerId)
+  const yours = show.isYours && !show.watching
   const view = useMemo(() => makeFlipView(show.table, !show.isYours), [show.table, show.isYours])
   const orbImage = getCardImageUrl(show.sourceName, show.sourceImageUri)
   const reducedMotion = useMemo(prefersReducedMotion, [])
@@ -169,7 +170,7 @@ function FlipShowView({ show }: { show: FlipShow }) {
     return { marks, chips }
   }, [result, gameState])
 
-  const whose = show.isYours ? 'Your' : `${playerName(show.flipperId)}'s`
+  const whose = yours ? 'Your' : `${playerName(show.flipperId)}'s`
   const summary = (() => {
     if (!result) return null
     const names = result.affected.map((id) => {
@@ -220,9 +221,9 @@ function FlipShowView({ show }: { show: FlipShow }) {
       <div className={styles.header}>
         <div className={styles.headerArt} style={{ backgroundImage: `url("${orbImage}")` }} />
         <div className={styles.headerText}>
-          <div className={styles.title}>{show.isYours ? `Flip ${show.sourceName}` : `${playerName(show.flipperId)} flips ${show.sourceName}`}</div>
+          <div className={styles.title}>{yours ? `Flip ${show.sourceName}` : `${playerName(show.flipperId)} flips ${show.sourceName}`}</div>
           <div className={styles.subtitle}>
-            {landed ? 'It has landed.' : show.isYours ? 'It’s in the air…' : 'Here it comes — watch where it lands.'}
+            {landed ? 'It has landed.' : yours ? 'It’s in the air…' : 'Here it comes — watch where it lands.'}
           </div>
         </div>
       </div>
@@ -260,7 +261,7 @@ function FlipShowView({ show }: { show: FlipShow }) {
             </button>
           </>
         ) : (
-          <span className={styles.subtitle}>{show.isYours ? 'Flipping…' : 'In the air…'}</span>
+          <span className={styles.subtitle}>{yours ? 'Flipping…' : 'In the air…'}</span>
         )}
       </div>
     </div>

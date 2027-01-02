@@ -948,8 +948,10 @@ export interface FlipShow {
   sourceName: string
   sourceImageUri: string | null
   flipperId: EntityId
-  /** True on the thrower's own client. */
+  /** True on the thrower's own client, and for the bottom seat of a game being watched. */
   isYours: boolean
+  /** The viewer holds no seat in this game, so nobody in it is "you". */
+  watching: boolean
   /** The thrower's intent, known only on their client before the result arrives. */
   aim: { x: number; y: number } | null
   result: {
@@ -964,7 +966,9 @@ export interface FlipShow {
 /** One coin of a [CoinFlip], as the server flipped it. */
 export interface FlippedCoin {
   playerId: EntityId
+  /** From the bottom of the screen: the viewer's own seat, unless they are [watching]. */
   isYours: boolean
+  watching: boolean
   heads: boolean
   /** Null when nobody wins or loses this flip, and the side is all there is to tell. */
   won: boolean | null
@@ -983,7 +987,9 @@ export interface CoinFlip {
 /** One die of a [DiceRoll], as the server resolved it. */
 export interface RolledDie {
   playerId: EntityId
+  /** From the bottom of the screen: the viewer's own seat, unless they are [watching]. */
   isYours: boolean
+  watching: boolean
   sides: number
   /** The face that came up. */
   natural: number

@@ -1,3 +1,4 @@
+import type { ClientEvent } from '@/types'
 import type { PlayerSeatInfo } from '@/types/messages.ts'
 
 /**
@@ -21,6 +22,8 @@ export interface SpectatorStateUpdate {
   priorityPlayerId: string | null
   combat: unknown
   decisionStatus: unknown
+  /** What led here from the frame before. Missing in replays archived by an older server. */
+  events?: readonly ClientEvent[] | null
 }
 
 
@@ -39,6 +42,7 @@ export interface SpectatorReplayDelta {
   combatCleared?: boolean | null
   decisionStatus?: unknown | null
   decisionCleared?: boolean | null
+  events?: readonly ClientEvent[] | null
 }
 
 /**
@@ -146,6 +150,7 @@ function applySpectatorDelta(
       : prev.priorityPlayerId,
     combat: delta.combatCleared ? null : (delta.combat ?? prev.combat),
     decisionStatus: delta.decisionCleared ? null : (delta.decisionStatus ?? prev.decisionStatus),
+    events: delta.events ?? [],
   }
 }
 

@@ -10,6 +10,7 @@ import type { EntityId, RandomTargetChosenEvent, ServerMessage } from '@/types'
 import type { RandomPick, RandomPickShow } from '../types'
 import { targetAnchorElement } from '@/utils/cardAnchor'
 import { animationsOff } from '@/store/preferencesStore'
+import { selectGameState } from '@/store/selectors'
 import { prefersReducedMotion } from '@/components/game/board/battlefieldLayout'
 import { AFTERGLOW_MS, LAND_MS, MAX_PICKS, POINT_AWAY_MS, pickTimings } from '@/components/animations/randomPick/plan'
 import type { GetState, SetState } from './types'
@@ -18,17 +19,21 @@ import type { GetState, SetState } from './types'
 const GAME_MESSAGES: ReadonlySet<ServerMessage['type']> = new Set<ServerMessage['type']>([
   'stateUpdate', 'stateDeltaUpdate', 'gameOver', 'playerEliminated', 'opponentAttackerTargets',
   'opponentBlockerAssignments', 'postGame', 'matchComplete', 'roundComplete', 'betweenGames',
-  'tournamentComplete', 'freeForAllGameComplete',
+  'tournamentComplete', 'freeForAllGameComplete', 'spectatorStateUpdate',
 ])
 
 /** Messages that put a different game, or none, on screen: stop the show and catch up at once. */
 const GAME_CHANGES: ReadonlySet<ServerMessage['type']> = new Set<ServerMessage['type']>([
   'connected', 'reconnected', 'gameCreated', 'gameStarted', 'gameCancelled', 'sessionReplaced', 'gameOpened',
   'gameOpenedElsewhere', 'gameUnavailable', 'tournamentMatchStarting', 'freeForAllGameStarting',
+  'spectatingStarted', 'spectatingStopped',
 ])
 
 /** Drops what the previous connection's gate still held: a new connection starts from a full state. */
 let abandonPrevious: () => void = () => {}
+
+/** Stop the show on screen and forget what waited for it: a replay jumped somewhere else. */
+export const abandonRandomPick = (): void => abandonPrevious()
 
 export function createRandomPickGate(
   deliver: (message: ServerMessage) => void,
@@ -123,12 +128,14 @@ export function createRandomPickGate(
 
 /** The picks of [message] that can be shown on the board as it stands. */
 function picksToShow(message: ServerMessage, get: GetState): RandomPick[] {
-  if (message.type !== 'stateUpdate' && message.type !== 'stateDeltaUpdate') return []
-  const events = message.events.filter((e): e is RandomTargetChosenEvent => e.type === 'randomTargetChosen')
+  const watching = message.type === 'spectatorStateUpdate'
+  if (!watching && message.type !== 'stateUpdate' && message.type !== 'stateDeltaUpdate') return []
+  const events = (message.events ?? []).filter((e): e is RandomTargetChosenEvent => e.type === 'randomTargetChosen')
   if (events.length === 0) return []
-  const { sessionId, gameState, gameOverState } = get()
+  const { sessionId, gameOverState } = get()
+  const gameState = selectGameState(get())
   // Nobody is watching a hidden tab, and its animation frames don't run.
-  if (sessionId == null || !gameState || gameOverState || animationsOff() || typeof document === 'undefined' || document.hidden) return []
+  if ((sessionId == null) !== watching || !gameState || gameOverState || animationsOff() || typeof document === 'undefined' || document.hidden) return []
   return events
     .filter((event) => {
       const anchor = (id: EntityId) => targetAnchorElement(id, gameState)

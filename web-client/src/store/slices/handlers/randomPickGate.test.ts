@@ -7,6 +7,7 @@ let drawn: Record<string, object> = {}
 vi.mock('@/utils/cardAnchor', () => ({ targetAnchorElement: (id: string) => drawn[id] ?? null }))
 let off = false
 vi.mock('@/store/preferencesStore', () => ({ animationsOff: () => off }))
+vi.mock('@/store/selectors', () => ({ selectGameState: (s: { gameState: object }) => s.gameState }))
 vi.stubGlobal('document', { hidden: false, documentElement: { dataset: {} } })
 vi.stubGlobal('window', {})
 
@@ -102,4 +103,14 @@ it('applies the result at once when animations are off', () => {
   receive(update('pick', 'a'))
   expect(delivered).toEqual(['pick'])
   expect(store.randomPickShow).toBeNull()
+})
+
+it('shows a pick to a spectator, and not for a watched game while playing', () => {
+  const watched = { ...update('pick', 'a'), type: 'spectatorStateUpdate' } as ServerMessage
+  receive(watched)
+  expect(delivered).toEqual(['pick'])
+  store.sessionId = null
+  receive(watched)
+  expect(store.randomPickShow?.picks).toHaveLength(1)
+  expect(delivered).toEqual(['pick'])
 })
