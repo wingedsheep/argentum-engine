@@ -5,6 +5,7 @@ import { FIGHT_IMPACT_MS, playFights, type Fight, type Lunge } from './fights'
 import { playCounterPops, type CounterPop } from './counterPops'
 import { playFlips, type Flips } from './flips'
 import { playHandovers, type Handover } from './handovers'
+import { announceTurn, type TurnChange } from './turnBanner'
 import type { ZoneMove } from './planZoneMoves'
 
 /** More cards than this at once is a blur either way; the rest just leave. */
@@ -288,15 +289,17 @@ export interface BoardChanges {
   readonly flips: Flips
   readonly handovers: readonly Handover[]
   readonly counters: readonly CounterPop[]
+  readonly turn: TurnChange | null
 }
 
 /** Send the captured cards on their way, once the board they left has been redrawn. */
-export function playBoardChanges({ leaving: ghosts, board, fights, flips, handovers, counters }: BoardChanges): void {
-  if (ghosts.length === 0 && !board && fights.length === 0 && flips.cards.length === 0 && !flips.turnedTo && counters.length === 0) return
+export function playBoardChanges({ leaving: ghosts, board, fights, flips, handovers, counters, turn }: BoardChanges): void {
+  if (ghosts.length === 0 && !board && fights.length === 0 && flips.cards.length === 0 && !flips.turnedTo && counters.length === 0 && !turn) return
   const layer = document.querySelector<HTMLElement>('[data-zone-move-layer]')
   if (!layer) return
   // Before the next paint, or the new layout would flash for a frame ahead of its own animation.
   requestAnimationFrame(() => {
+    if (turn) announceTurn(layer, turn)
     if (!prefersReducedMotion()) {
       playFlips(layer, flips)
       playCounterPops(layer, counters)

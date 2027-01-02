@@ -943,9 +943,10 @@ sealed interface ClientEvent {
         val turnNumber: Int,
         val activePlayerId: EntityId,
         val isYourTurn: Boolean? = null,
+        val extraTurn: Boolean = false,
         override val description: String = when (isYourTurn) {
-            true -> "--- Turn $turnNumber (Your turn) ---"
-            false -> "--- Turn $turnNumber (Opponent's turn) ---"
+            true -> "--- Turn $turnNumber (Your ${if (extraTurn) "extra " else ""}turn) ---"
+            false -> "--- Turn $turnNumber (Opponent's ${if (extraTurn) "extra " else ""}turn) ---"
             null -> "--- Turn $turnNumber ---"
         }
     ) : ClientEvent
@@ -1805,7 +1806,8 @@ object ClientEventTransformer {
             is TurnChangedEvent -> ClientEvent.TurnChanged(
                 turnNumber = event.turnNumber,
                 activePlayerId = event.activePlayerId,
-                isYourTurn = event.activePlayerId == viewingPlayerId
+                isYourTurn = event.activePlayerId == viewingPlayerId,
+                extraTurn = event.extraTurn
             )
 
             // AttackersDeclaredEvent and BlockersDeclaredEvent are handled in transformEventToList()

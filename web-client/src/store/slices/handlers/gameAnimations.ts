@@ -3,12 +3,13 @@
  * floating numbers, cards on their way out of play. Players, spectators and replays all go through
  * here, so whoever watches a game sees what the players saw.
  */
-import type { CardFlippedOntoBattlefieldEvent, ClientEvent, ClientGameState, EntityId } from '@/types'
+import type { CardFlippedOntoBattlefieldEvent, ClientEvent, ClientGameState, EntityId, TurnChangedEvent } from '@/types'
 import { ZoneType } from '@/types'
 import { prefersReducedMotion } from '@/components/game/board/battlefieldLayout'
 import { FIGHT_IMPACT_MS, captureFights } from '@/components/animations/zoneMoves/fights'
 import { captureFlips } from '@/components/animations/zoneMoves/flips'
 import { changedCounters } from '@/components/animations/zoneMoves/counterPops'
+import type { TurnChange } from '@/components/animations/zoneMoves/turnBanner'
 import { changedSides } from '@/components/animations/zoneMoves/handovers'
 import { sideColor } from '@/styles/seatColors'
 import { battlefieldChanged, planZoneMoves } from '@/components/animations/zoneMoves/planZoneMoves'
@@ -273,6 +274,17 @@ export function queueAnimations(
   }
 }
 
+/** The turn that begins with [events], as this viewer would call it. */
+function turnChange(events: readonly ClientEvent[], state: ClientGameState, viewer: EntityId | null): TurnChange | null {
+  const began = events.filter((e): e is TurnChangedEvent => e.type === 'turnChanged').at(-1)
+  if (!began) return null
+  const owner = state.players.find((p) => p.playerId === began.activePlayerId)
+  if (!owner) return null
+  const extra = began.extraTurn === true
+  const whose = owner.playerId === viewer && began.isYourTurn !== null ? 'Your' : `${owner.name}’s`
+  return { text: `${whose} ${extra ? 'extra turn' : 'turn'}`, color: sideColor(state.players, owner.playerId, viewer).bright, extra }
+}
+
 /** Fetch the other side of a card as it enters, so that it is there when the card turns over. */
 function preloadBackFaces(previous: ClientGameState | null, next: ClientGameState) {
   for (const zone of next.zones) {
@@ -303,6 +315,7 @@ export function prepareCardMoves(
     fights: captureFights(events, next),
     flips: captureFlips(events, previous, next),
     handovers,
+    turn: turnChange(events, next, viewer),
     // A new game or an undo changes counters too, without anything having happened to them.
     counters: events.length > 0 ? changedCounters(previous, next) : [],
     board: events.length > 0 && (handovers.length > 0 || battlefieldChanged(previous, next)) ? captureBoard() : null,

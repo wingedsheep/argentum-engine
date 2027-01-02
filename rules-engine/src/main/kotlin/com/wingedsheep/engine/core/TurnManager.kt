@@ -1444,7 +1444,8 @@ class TurnManager(
             extraTurn.first, extraTurn.second,
         )
         val result = finishTurnStart(begun, nextPlayer, followUps)
-        return result.copy(events = turnResult.events + result.events)
+        val started = turnResult.events.map { if (it is TurnChangedEvent) it.copy(extraTurn = extraTurn != null) else it }
+        return result.copy(events = started + result.events)
     }
 
     /** Where the regular seat walk stands once [player]'s turn is skipped: an extra turn leaves it alone. */
