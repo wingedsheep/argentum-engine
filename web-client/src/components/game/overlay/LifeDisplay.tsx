@@ -503,7 +503,7 @@ export function LifeDisplay({
       )}
 
       {poisonCounters > 0 && (
-        <div
+        <div data-player-counter={`${playerId}:poison`}
           title={`${poisonCounters} poison counter${poisonCounters === 1 ? '' : 's'}`}
           style={{
             marginTop: 4,
@@ -524,13 +524,13 @@ export function LifeDisplay({
         </div>
       )}
       {radCounters > 0 && (
-        <div title="Radiation: at this player's precombat main phase, they mill this many cards. Each nonland costs 1 life and removes a rad counter."
+        <div data-player-counter={`${playerId}:rad`} title="Radiation: at this player's precombat main phase, they mill this many cards. Each nonland costs 1 life and removes a rad counter."
           style={{ marginTop: 4, color: '#a3e635', fontSize: 11, fontWeight: 800 }}>
           ☢ {radCounters} RAD
         </div>
       )}
       {ticketCounters > 0 && (
-        <div
+        <div data-player-counter={`${playerId}:ticket`}
           title={`${ticketCounters} ticket counter${ticketCounters === 1 ? '' : 's'}`}
           style={{ display: 'flex', alignItems: 'center', gap: 3, marginTop: 4, fontSize: 12, fontWeight: 800, color: '#f6abda' }}
         >
@@ -538,7 +538,7 @@ export function LifeDisplay({
         </div>
       )}
       {energyCounters > 0 && (
-        <div
+        <div data-player-counter={`${playerId}:energy`}
           title={`${energyCounters} energy counter${energyCounters === 1 ? '' : 's'}`}
           style={{
             marginTop: 4,
@@ -559,7 +559,7 @@ export function LifeDisplay({
         </div>
       )}
       {experienceCounters > 0 && (
-        <div
+        <div data-player-counter={`${playerId}:experience`}
           title={`${experienceCounters} experience counter${experienceCounters === 1 ? '' : 's'}`}
           style={{
             marginTop: 4,

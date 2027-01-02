@@ -2,6 +2,7 @@ import { prefersReducedMotion } from '@/components/game/board/battlefieldLayout'
 import { battlefieldCardElement } from '@/utils/cardAnchor'
 import { dissolve } from './dissolve'
 import { FIGHT_IMPACT_MS, playFights, type Fight, type Lunge } from './fights'
+import { playCounterPops, type CounterPop } from './counterPops'
 import { playFlips, type Flips } from './flips'
 import { playHandovers, type Handover } from './handovers'
 import type { ZoneMove } from './planZoneMoves'
@@ -286,17 +287,19 @@ export interface BoardChanges {
   readonly fights: readonly Fight[]
   readonly flips: Flips
   readonly handovers: readonly Handover[]
+  readonly counters: readonly CounterPop[]
 }
 
 /** Send the captured cards on their way, once the board they left has been redrawn. */
-export function playBoardChanges({ leaving: ghosts, board, fights, flips, handovers }: BoardChanges): void {
-  if (ghosts.length === 0 && !board && fights.length === 0 && flips.cards.length === 0 && !flips.turnedTo) return
+export function playBoardChanges({ leaving: ghosts, board, fights, flips, handovers, counters }: BoardChanges): void {
+  if (ghosts.length === 0 && !board && fights.length === 0 && flips.cards.length === 0 && !flips.turnedTo && counters.length === 0) return
   const layer = document.querySelector<HTMLElement>('[data-zone-move-layer]')
   if (!layer) return
   // Before the next paint, or the new layout would flash for a frame ahead of its own animation.
   requestAnimationFrame(() => {
     if (!prefersReducedMotion()) {
       playFlips(layer, flips)
+      playCounterPops(layer, counters)
       if (board) playHandovers(layer, handovers, board)
     }
     const impact = fights.length > 0 && !prefersReducedMotion() ? FIGHT_IMPACT_MS : 0
