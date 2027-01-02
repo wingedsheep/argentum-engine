@@ -8,8 +8,10 @@ import { ZoneType } from '@/types'
 import { prefersReducedMotion } from '@/components/game/board/battlefieldLayout'
 import { FIGHT_IMPACT_MS, captureFights } from '@/components/animations/zoneMoves/fights'
 import { captureFlips } from '@/components/animations/zoneMoves/flips'
+import { changedSides } from '@/components/animations/zoneMoves/handovers'
+import { seatColor } from '@/styles/seatColors'
 import { battlefieldChanged, planZoneMoves } from '@/components/animations/zoneMoves/planZoneMoves'
-import { captureBoard, captureLeavingCards, playZoneMoves } from '@/components/animations/zoneMoves/playZoneMoves'
+import { captureBoard, captureLeavingCards, playBoardChanges } from '@/components/animations/zoneMoves/playZoneMoves'
 import type {
   CoinFlip, DamageAnimation, DiceRoll, DrawAnimation, FlipShow, GameStore, RevealAnimation, TargetReselectedAnimation,
 } from '../types'
@@ -269,6 +271,12 @@ export function queueAnimations(
   }
 }
 
+/** The colour a player's side goes by: near and far in a duel, the seat's own at a bigger table. */
+function sideColor(state: ClientGameState, playerId: EntityId, viewer: EntityId | null): string {
+  if (state.players.length <= 2) return playerId === viewer ? '#4a9aea' : '#ff9e46'
+  return seatColor(Math.max(0, state.players.findIndex((p) => p.playerId === playerId))).bright
+}
+
 /** Fetch the other side of a card as it enters, so that it is there when the card turns over. */
 function preloadBackFaces(previous: ClientGameState | null, next: ClientGameState) {
   for (const zone of next.zones) {
@@ -288,13 +296,20 @@ export function prepareCardMoves(
   events: readonly ClientEvent[],
   previous: ClientGameState | null,
   next: ClientGameState,
+  viewer: EntityId | null,
 ): () => void {
-  const leaving = captureLeavingCards(planZoneMoves(events, previous, next))
-  const fights = captureFights(events, next)
-  const flips = captureFlips(events, previous, next)
   preloadBackFaces(previous, next)
-  const board = events.length > 0 && battlefieldChanged(previous, next) ? captureBoard() : null
-  return () => playZoneMoves(leaving, board, fights, flips)
+  const handovers = events.length === 0 ? [] : changedSides(previous, next).map((cardId) => ({
+    cardId, color: sideColor(next, next.cards[cardId]!.controllerId, viewer),
+  }))
+  const changes = {
+    leaving: captureLeavingCards(planZoneMoves(events, previous, next)),
+    fights: captureFights(events, next),
+    flips: captureFlips(events, previous, next),
+    handovers,
+    board: events.length > 0 && (handovers.length > 0 || battlefieldChanged(previous, next)) ? captureBoard() : null,
+  }
+  return () => playBoardChanges(changes)
 }
 
 /**

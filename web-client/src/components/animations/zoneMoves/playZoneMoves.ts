@@ -3,6 +3,7 @@ import { battlefieldCardElement } from '@/utils/cardAnchor'
 import { dissolve } from './dissolve'
 import { FIGHT_IMPACT_MS, playFights, type Fight, type Lunge } from './fights'
 import { playFlips, type Flips } from './flips'
+import { playHandovers, type Handover } from './handovers'
 import type { ZoneMove } from './planZoneMoves'
 
 /** More cards than this at once is a blur either way; the rest just leave. */
@@ -256,10 +257,11 @@ export function captureBoard(): BoardPositions {
 }
 
 /** Ease the permanents that stayed into their new places, and fade in the ones that are new. */
-function settleBoard(before: BoardPositions, landing: ReadonlySet<string>, wait: number) {
+function settleBoard(before: BoardPositions, landing: ReadonlySet<string>, carried: ReadonlySet<string>, wait: number) {
   const moved: [HTMLElement, Keyframe[], number][] = []
   for (const el of document.querySelectorAll<HTMLElement>('[data-zone$="-battlefield"] [data-card-id]')) {
     const id = el.dataset.cardId!
+    if (carried.has(id)) continue
     const old = before.get(id)
     if (!old) {
       if (!landing.has(id)) moved.push([el, [{ opacity: 0, scale: '0.94' }], 0])
@@ -275,21 +277,33 @@ function settleBoard(before: BoardPositions, landing: ReadonlySet<string>, wait:
   for (const [el, frames, delay] of moved) el.animate(frames, { duration: SETTLE_MS, delay, easing: GLIDE, fill: 'backwards' })
 }
 
-const NO_FLIPS: Flips = { cards: [], turnedTo: null }
+/** Everything an update does to the cards in play, captured while they were still drawn as before. */
+export interface BoardChanges {
+  /** Copies of the cards that leave. */
+  readonly leaving: readonly Ghost[]
+  /** Where everything stood, when the update makes the rest shift. */
+  readonly board: BoardPositions | null
+  readonly fights: readonly Fight[]
+  readonly flips: Flips
+  readonly handovers: readonly Handover[]
+}
 
 /** Send the captured cards on their way, once the board they left has been redrawn. */
-export function playZoneMoves(ghosts: readonly Ghost[], board: BoardPositions | null, fights: readonly Fight[] = [], flips: Flips = NO_FLIPS): void {
+export function playBoardChanges({ leaving: ghosts, board, fights, flips, handovers }: BoardChanges): void {
   if (ghosts.length === 0 && !board && fights.length === 0 && flips.cards.length === 0 && !flips.turnedTo) return
   const layer = document.querySelector<HTMLElement>('[data-zone-move-layer]')
   if (!layer) return
   // Before the next paint, or the new layout would flash for a frame ahead of its own animation.
   requestAnimationFrame(() => {
-    if (!prefersReducedMotion()) playFlips(layer, flips)
+    if (!prefersReducedMotion()) {
+      playFlips(layer, flips)
+      if (board) playHandovers(layer, handovers, board)
+    }
     const impact = fights.length > 0 && !prefersReducedMotion() ? FIGHT_IMPACT_MS : 0
     const lunges = impact > 0 ? playFights(layer, fights) : null
     const landing = new Set(ghosts.filter((g) => g.move.to === 'battlefield').map((g) => g.move.cardId as string))
     const left = ghosts.filter((g) => g.move.from === 'battlefield')
-    if (board && !prefersReducedMotion()) settleBoard(board, landing, (left.length > 0 ? 260 : 0) + impact)
+    if (board && !prefersReducedMotion()) settleBoard(board, landing, new Set(handovers.map((h) => h.cardId)), (left.length > 0 ? 260 : 0) + impact)
     const covered = ghosts.some((g) => g.move.from === 'stack' && !g.move.countered)
     const answered = new Set<string>()
     const ripple = Math.min(RIPPLE_MS, MAX_RIPPLE_MS / Math.max(1, left.length))
