@@ -1104,7 +1104,7 @@ class CollectionTest : RulesTest({
         fact("revealed card by card until one matches, which the reveal tells apart from the rest") {
             val found = you.hasOnTopOfLibrary(creature(1, 1))
             val passed = you.hasOnTopOfLibrary(land())
-            you.does(Effects.Pipeline { reveal(gatherUntilMatch(Filter.Creature).second) })
+            you.does(Effects.Pipeline { reveal(gatherUntilMatch(Filter.Creature).revealed) })
             val reveal = driver.events.filterIsInstance<CardsRevealedEvent>().last()
             (reveal.cardIds to reveal.soughtIds) shouldBe (listOf(passed.id, found.id) to listOf(found.id))
         }
