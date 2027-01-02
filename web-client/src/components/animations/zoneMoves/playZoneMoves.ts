@@ -45,7 +45,8 @@ function visibleRect(selector: string): DOMRect | null {
   return null
 }
 
-function destinationRect(move: ZoneMove): DOMRect | null {
+/** Where a card that moved is drawn now, or the pile or hand that took it in. */
+export function destinationRect(move: Pick<ZoneMove, 'cardId' | 'ownerId' | 'to'>): DOMRect | null {
   const id = CSS.escape(move.ownerId)
   const player = `[data-player-id="${id}"], [data-life-id="${id}"]`
   const own = (selector: string) => visibleRect(selector) ?? visibleRect(player)

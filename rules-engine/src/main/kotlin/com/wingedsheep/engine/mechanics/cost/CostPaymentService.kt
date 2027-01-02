@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.cost
 
+import com.wingedsheep.engine.handlers.effects.RandomCardDraw
 import com.wingedsheep.engine.mechanics.mana.withTapProduction
 import com.wingedsheep.engine.mechanics.mana.allocateFloating
 import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
@@ -405,7 +406,7 @@ class CostPaymentService(private val services: EngineServices) {
             is CostAtom.Mana -> payMana(state, payerId, atom.cost, sourceId)
             is CostAtom.PayLife -> payLife(state, payerId, CostAtomAmounts.life(state, atom, payerId, predicateEvaluator, sourceId))
             is CostAtom.Discard ->
-                if (atom.random) discardRandom(state, payerId, atom.filter, atom.count)
+                if (atom.random) discardRandom(state, payerId, atom.filter, atom.count, sourceId)
                 else discardSelected(state, payerId, selected.keys.toList())
             is CostAtom.DiscardHand -> discardHand(state, payerId)
             is CostAtom.ExileFrom -> exileSelected(state, selected.keys.toList())
@@ -630,7 +631,7 @@ class CostPaymentService(private val services: EngineServices) {
         return CostPaymentExecution(result.state, result.events, success = true)
     }
 
-    private fun discardRandom(state: GameState, payerId: EntityId, filter: GameObjectFilter, count: Int): CostPaymentExecution {
+    private fun discardRandom(state: GameState, payerId: EntityId, filter: GameObjectFilter, count: Int, sourceId: EntityId?): CostPaymentExecution {
         val handZone = ZoneKey(payerId, Zone.HAND)
         val context = PredicateContext(controllerId = payerId)
         val valid = state.getZone(handZone).filter {
@@ -641,7 +642,8 @@ class CostPaymentService(private val services: EngineServices) {
         val (shuffled, stateAfterShuffle) = state.nextRandom { shuffle(valid) }
         val toDiscard = shuffled.take(count)
         val result = services.zones.discardCards(stateAfterShuffle, payerId, toDiscard)
-        val events = if (toDiscard.isEmpty()) result.events else result.events +
+        val draw = RandomCardDraw.eventFor(state, payerId, valid, toDiscard, sourceId, discarding = true)
+        val events = if (toDiscard.isEmpty()) result.events else listOfNotNull(draw) + result.events +
             com.wingedsheep.engine.core.PlayerActionTakenEvent(payerId, "Discarded at random", randomChoice = true)
         return CostPaymentExecution(result.state, events, success = true)
     }

@@ -122,6 +122,7 @@ export type {
   ClashEndedEvent,
   DieRolledEvent,
   RandomTargetChosenEvent,
+  CardsChosenAtRandomEvent,
 } from './events'
 export {
   isLifeChangedEvent,

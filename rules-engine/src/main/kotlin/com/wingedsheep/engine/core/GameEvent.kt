@@ -1177,6 +1177,27 @@ data class RandomTargetChosenEvent(
 ) : GameEvent
 
 /**
+ * The game picked [chosenIds] at random out of [candidateIds], the cards of a hand, graveyard or other
+ * zone ("discard a card at random", "return a card at random from your graveyard"). Names what it
+ * can about hidden cards, so it is masked per viewer before it leaves the server.
+ */
+@Serializable
+@SerialName("CardsChosenAtRandomEvent")
+data class CardsChosenAtRandomEvent(
+    /** Whose cards they are, or who discards them. */
+    val playerId: EntityId,
+    /** Where the cards were when the pick was made; null if they were in no zone. */
+    val zone: Zone?,
+    val sourceId: EntityId?,
+    val sourceName: String?,
+    val candidateIds: List<EntityId>,
+    val chosenIds: List<EntityId>,
+    val chosenNames: List<String>,
+    /** The chosen cards are discarded, which shows them to everyone. */
+    val discarding: Boolean
+) : GameEvent
+
+/**
  * A spell or ability resolved.
  */
 @Serializable

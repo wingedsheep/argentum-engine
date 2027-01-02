@@ -1923,6 +1923,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     body: [
       { kind: 'shortcuts' },
       { kind: 'p', text: 'When a target is chosen at random, a highlight runs over everything that could be picked before landing on one. Click, or press any key, to go straight to the result; that key does nothing else.' },
+      { kind: 'p', text: 'Cards picked at random from a hand, graveyard or exile, such as a random discard, work the same way: the cards are laid out, the highlight finds the picked ones and they are held up to read. Cards you aren’t allowed to see stay face down.' },
     ],
   },
   {

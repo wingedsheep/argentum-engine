@@ -4,6 +4,8 @@ import { selectGameState } from '@/store/selectors.ts'
 import type { EntityId } from '@/types'
 import { targetAnchorElement } from '@/utils/cardAnchor.ts'
 import { INTRO_MS, SETTLE_MS, planSweep, type PickTiming, type Stop } from './plan'
+import { isCardDraw } from '@/store/slices/handlers/randomPickGate'
+import { CardDrawView } from './CardDrawView'
 import styles from './RandomPick.module.css'
 
 interface Box {
@@ -77,6 +79,7 @@ export function RandomPickAnimation() {
 function RandomPickStage({ show }: { show: RandomPickShow }) {
   const { picks, timings, phase, skip } = show
   const [index, setIndex] = useState(0)
+  const [skipped, setSkipped] = useState(false)
   /** When the show began; skipping moves it into the past. */
   const began = useRef<number | null>(null)
   const last = timings[timings.length - 1]!
@@ -97,6 +100,7 @@ function RandomPickStage({ show }: { show: RandomPickShow }) {
       if (began.current === null || now - began.current >= last.landsAt) return
       began.current = now - last.landsAt
       setIndex(picks.length - 1)
+      setSkipped(true)
       skip()
     }
     // The board underneath is about to change, so a key meant for it (pass, confirm) must not reach
@@ -116,11 +120,17 @@ function RandomPickStage({ show }: { show: RandomPickShow }) {
     }
   }, [released, last, picks.length, skip])
 
+  const pick = picks[index]!
+  if (isCardDraw(pick)) {
+    return (
+      <CardDrawView key={index} draw={pick} timing={timings[index]!} began={began} skipped={skipped} phase={phase} />
+    )
+  }
   return (
     <div className={styles.stage} data-phase={phase} data-testid="random-pick">
       <Sweep
         key={index}
-        pick={picks[index]!}
+        pick={pick}
         timing={timings[index]!}
         intro={index === 0 ? INTRO_MS : 0}
         began={began}

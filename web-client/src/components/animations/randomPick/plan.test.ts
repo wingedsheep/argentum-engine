@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { loopOrder, pickTimings, planSweep, SETTLE_MS } from './plan'
+import { MAX_LAID_OUT, layOutCards, loopOrder, pickTimings, planSweep, SETTLE_MS, spreadOut } from './plan'
 
 const row = (n: number) => Array.from({ length: n }, (_, i) => ({ x: i * 100, y: i % 2 ? 0 : 300 }))
 
@@ -39,4 +39,28 @@ it('keeps many picks in one update from taking over the game', () => {
   expect(end(1)).toBeLessThan(3000)
   expect(end(8)).toBeLessThan(8000)
   expect(pickTimings(1, true)[0]!.end).toBeLessThan(1000)
+})
+
+describe('layOutCards', () => {
+  it('keeps every card on screen and apart from the others, on a desktop and on a phone', () => {
+    for (const viewport of [{ w: 1280, h: 800 }, { w: 844, h: 390 }, { w: 390, h: 844 }]) {
+      for (let n = 2; n <= MAX_LAID_OUT; n++) {
+        const { width, height, spots } = layOutCards(n, viewport)
+        expect(spots).toHaveLength(n)
+        spots.forEach((a, i) => {
+          expect(a.x - width / 2).toBeGreaterThanOrEqual(0)
+          expect(a.x + width / 2).toBeLessThanOrEqual(viewport.w)
+          expect(a.y - height / 2).toBeGreaterThanOrEqual(0)
+          expect(a.y + height / 2).toBeLessThanOrEqual(viewport.h)
+          spots.slice(i + 1).forEach((b) => expect(Math.abs(a.x - b.x) >= width || Math.abs(a.y - b.y) >= height).toBe(true))
+        })
+      }
+    }
+  })
+})
+
+it('holds up neighbouring cards side by side, also at the edge of the screen', () => {
+  const [a, b] = spreadOut([{ x: 90, y: 400 }, { x: 200, y: 400 }], { w: 200, h: 280 }, { w: 1280, h: 800 })
+  expect(a!.x).toBeGreaterThanOrEqual(100)
+  expect(b!.x - a!.x).toBeGreaterThanOrEqual(200)
 })

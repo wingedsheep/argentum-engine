@@ -101,3 +101,70 @@ export function planSweep(
   }
   return stops
 }
+
+// --- Cards drawn at random out of a hand or pile ---------------------------------------------------
+
+/** The cards fly out of their zone and come to rest on the table. */
+export const DEAL_MS = 460
+const CARD_SWEEP_MS = 1350
+/** Each further card of the same draw. */
+export const NEXT_CARD_MS = 420
+/** The drawn card turns over and is held up long enough to read. */
+export const CARD_LAND_MS = 1150
+/** More cards than this say nothing more; the draw shows a part of the pile with the drawn cards in it. */
+export const MAX_LAID_OUT = 21
+
+export function cardDrawTiming(start: number, drawn: number, reducedMotion: boolean): PickTiming {
+  const sweepMs = reducedMotion ? 0 : CARD_SWEEP_MS
+  const landsAt = start + (reducedMotion ? 0 : DEAL_MS) + sweepMs + (drawn - 1) * (reducedMotion ? 0 : NEXT_CARD_MS)
+  return { start, sweepMs, landsAt, end: landsAt + CARD_LAND_MS }
+}
+
+export interface CardSpots {
+  width: number
+  height: number
+  /** Centres, one per card. */
+  spots: Spot[]
+}
+
+/** Rows of cards around the middle of the table, as large as [count] of them allow. */
+export function layOutCards(count: number, viewport: { w: number; h: number }): CardSpots {
+  const room = { w: Math.min(viewport.w * 0.92, 1180), h: viewport.h * 0.56 }
+  const gap = 0.14
+  let best = { width: 0, perRow: 1 }
+  for (let rows = 1; rows <= Math.min(4, count); rows++) {
+    const perRow = Math.ceil(count / rows)
+    const width = Math.min(150, room.w / (perRow * (1 + gap)), room.h / (rows * 1.4 * (1 + gap * 0.7)))
+    if (width > best.width + 2) best = { width, perRow }
+  }
+  const { width, perRow } = best
+  const height = width * 1.4
+  const rows = Math.ceil(count / perRow)
+  const spots = Array.from({ length: count }, (_, i) => {
+    const row = Math.floor(i / perRow)
+    const inRow = Math.min(perRow, count - row * perRow)
+    return {
+      x: viewport.w / 2 + ((i % perRow) - (inRow - 1) / 2) * width * (1 + gap),
+      y: viewport.h * 0.46 + (row - (rows - 1) / 2) * height * (1 + gap * 0.7),
+    }
+  })
+  return { width, height, spots }
+}
+
+/** Cards of [size] as near to [spots] as they can be without covering each other or leaving the screen. */
+export function spreadOut(spots: readonly Spot[], size: { w: number; h: number }, viewport: { w: number; h: number }): Spot[] {
+  const gap = 12
+  // The caption goes below.
+  const keep = (v: number, half: number, end: number) => Math.max(half, Math.min(end - half, v))
+  const placed = spots.map(({ x, y }) => ({ x: keep(x, size.w / 2 + 10, viewport.w), y: keep(y, size.h / 2 + 10, viewport.h - 76) }))
+  const byRow = [...placed].sort((a, b) => a.x - b.x)
+  for (let pass = 0; pass < 12; pass++) {
+    byRow.forEach((a, i) => byRow.slice(i + 1).forEach((b) => {
+      const overlap = size.w + gap - (b.x - a.x)
+      if (overlap <= 0 || Math.abs(a.y - b.y) >= size.h) return
+      a.x = keep(a.x - overlap / 2, size.w / 2 + 10, viewport.w)
+      b.x = keep(b.x + overlap / 2, size.w / 2 + 10, viewport.w)
+    }))
+  }
+  return placed
+}

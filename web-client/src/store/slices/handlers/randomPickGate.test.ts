@@ -22,6 +22,7 @@ let receive: (message: ServerMessage) => void
 const update = (name: string, ...chosen: string[]) => ({
   type: 'stateUpdate',
   name,
+  state: { cards: {} },
   events: chosen.map((chosenId) => ({
     type: 'randomTargetChosen', sourceId: 'pilot', sourceName: 'Pilot', candidateIds: ['a', 'b', 'c'], chosenId, chosenName: chosenId,
   })),
@@ -113,4 +114,50 @@ it('shows a pick to a spectator, and not for a watched game while playing', () =
   receive(watched)
   expect(store.randomPickShow?.picks).toHaveLength(1)
   expect(delivered).toEqual(['pick'])
+})
+
+interface Draw { cards: { name: string | null }[]; drawn: { index: number; face: { name: string | null } }[] }
+const hand = (size: number) => ({
+  cards: Object.fromEntries(['x', 'y', 'z'].map((id) => [id, { name: `card ${id}`, imageUri: null }])),
+  zones: [{ zoneId: { zoneType: 'Hand', ownerId: 'bob' }, size, cardIds: [] }],
+})
+const discard = (candidateIds: string[], ...chosen: string[]) => ({
+  type: 'stateUpdate',
+  name: 'discard',
+  state: { cards: { fresh: { name: 'card fresh', imageUri: null } } },
+  events: [{
+    type: 'cardsChosenAtRandom', playerId: 'bob', zone: 'Hand', sourceId: 'hymn', sourceName: 'Hymn', candidateIds, discarding: true,
+    chosen: chosen.map((cardId) => ({ cardId, name: `card ${cardId}`, imageUri: null })),
+  }],
+}) as unknown as ServerMessage
+
+it('lays out the cards a random discard drew from, in place', () => {
+  store.gameState = hand(3)
+  receive(discard(['x', 'y', 'z'], 'z', 'x'))
+  const draw = store.randomPickShow!.picks[0] as Draw
+  expect(draw.cards.map((c) => c.name)).toEqual(['card x', 'card y', 'card z'])
+  expect(draw.drawn.map((d) => d.index)).toEqual([2, 0])
+  expect(delivered).toEqual([])
+})
+
+it('shows only backs of a hand the viewer cannot see, and turns over what was drawn', () => {
+  store.gameState = hand(5)
+  receive(discard([], 'z', 'x'))
+  const draw = store.randomPickShow!.picks[0] as Draw
+  expect(draw.cards).toHaveLength(5)
+  expect(draw.cards.every((c) => c.name === null)).toBe(true)
+  expect(new Set(draw.drawn.map((d) => d.index)).size).toBe(2)
+  expect(draw.drawn.map((d) => d.face.name)).toEqual(['card z', 'card x'])
+})
+
+it('applies a random discard at once when there was nothing to choose between', () => {
+  store.gameState = hand(1)
+  receive(discard([], 'z'))
+  expect(delivered).toEqual(['discard'])
+})
+
+it('knows a card that was drawn in the same update', () => {
+  store.gameState = hand(2)
+  receive(discard(['x', 'fresh', 'y'], 'x'))
+  expect((store.randomPickShow!.picks[0] as Draw).cards.map((c) => c.name)).toEqual(['card x', 'card fresh', 'card y'])
 })

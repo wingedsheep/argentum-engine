@@ -206,6 +206,7 @@ class CostDetailsTest : RulesTest({
             you.activates(source)
             decision shouldBe null
             (you.hand.size to you.graveyard.size) shouldBe (2 to 1)
+            driver.events.filterIsInstance<CardsChosenAtRandomEvent>().first().candidateIds.size shouldBe 3
         }
         rule("608.2h", "a card discarded at random is the one the ability asks about") {
             for ((cost, gained) in listOf("{R}{G}" to 2, "{R}" to 1)) {
