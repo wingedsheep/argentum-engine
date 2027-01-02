@@ -54,22 +54,22 @@ export function DecisionUI() {
   const clashInfo = useGameStore((state) => state.clashInfo)
   const responsive = useResponsive()
   const [decisionMinimized, setDecisionMinimized] = useState(false)
-  // A prompt that follows a dice roll would give the result away and sit under the dice, so it
+  // A prompt that follows a dice roll or coin flip would give the result away and sit under it, so it
   // opens once they are gone. One the player already has open stays put.
-  const diceRolling = useGameStore((state) => state.diceRolls.length > 0)
+  const throwing = useGameStore((state) => state.diceRolls.length > 0 || state.coinFlips.length > 0)
   const [openedId, setOpenedId] = useState<string | null>(null)
   const decisionId = pendingDecision?.id ?? null
-  const awaitingDice = diceRolling && decisionId !== openedId
+  const awaitingThrow = throwing && decisionId !== openedId
   useEffect(() => {
-    if (!diceRolling) setOpenedId(decisionId)
-  }, [diceRolling, decisionId])
+    if (!throwing) setOpenedId(decisionId)
+  }, [throwing, decisionId])
 
   // Reset minimized state when decision changes
   useEffect(() => {
     setDecisionMinimized(false)
   }, [pendingDecision?.id])
 
-  if (awaitingDice || !pendingDecision) return null
+  if (awaitingThrow || !pendingDecision) return null
   // The clash screen asks its own top-or-bottom question.
   if (clashDecision(clashInfo, pendingDecision)) return null
   if (pendingDecision.type === 'PlayCardDecision') return <PlayCardDecisionUI />

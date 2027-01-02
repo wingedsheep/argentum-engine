@@ -1,0 +1,88 @@
+{
+  "player1Name": "Alice",
+  "player2Name": "Bob",
+  "player1": {
+    "lifeTotal": 20,
+    "hand": [
+      "Crazed Firecat",
+      "Krark's Thumb"
+    ],
+    "battlefield": [
+      {
+        "name": "Mountain"
+      },
+      {
+        "name": "Mountain"
+      },
+      {
+        "name": "Mountain"
+      },
+      {
+        "name": "Mountain"
+      },
+      {
+        "name": "Mountain"
+      },
+      {
+        "name": "Mountain"
+      },
+      {
+        "name": "Mountain"
+      },
+      {
+        "name": "Mountain"
+      },
+      {
+        "name": "Mountain"
+      },
+      {
+        "name": "Tavern Swindler"
+      },
+      {
+        "name": "Tavern Swindler"
+      },
+      {
+        "name": "Tavern Swindler"
+      },
+      {
+        "name": "Tavern Swindler"
+      }
+    ],
+    "graveyard": [],
+    "library": [
+      "Swamp",
+      "Mountain",
+      "Swamp"
+    ]
+  },
+  "player2": {
+    "lifeTotal": 20,
+    "hand": [],
+    "battlefield": [
+      {
+        "name": "Swamp"
+      },
+      {
+        "name": "Mountain"
+      },
+      {
+        "name": "Tavern Swindler"
+      },
+      {
+        "name": "Tavern Swindler"
+      },
+      {
+        "name": "Tavern Swindler"
+      }
+    ],
+    "graveyard": [],
+    "library": [
+      "Swamp",
+      "Mountain",
+      "Swamp"
+    ]
+  },
+  "phase": "PRECOMBAT_MAIN",
+  "activePlayer": 1,
+  "priorityPlayer": 1
+}

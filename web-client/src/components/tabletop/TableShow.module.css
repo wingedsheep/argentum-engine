@@ -11,7 +11,7 @@
   opacity: 0;
 }
 
-/* Quietens the cards behind the dice without hiding them. */
+/* Quietens the cards behind the throw without hiding them. */
 .scrim {
   position: absolute;
   inset: 0;
@@ -48,10 +48,6 @@
   animation: appear 0.25s ease-out;
 }
 
-.noteIgnored {
-  color: var(--text-tertiary);
-}
-
 .caption {
   position: absolute;
   left: 50%;
@@ -74,14 +70,26 @@
   font-size: 30px;
 }
 
-.best {
-  color: #ffd98a;
-}
-
 .line {
   margin-top: 3px;
   font: 500 15px/1.4 var(--font-sans);
   color: var(--text-secondary);
+}
+
+.good {
+  color: #86e8a8;
+}
+
+.bad {
+  color: #ff9c94;
+}
+
+.best {
+  color: #ffd98a;
+}
+
+.muted {
+  color: var(--text-tertiary);
 }
 
 @keyframes appear {

@@ -117,6 +117,7 @@ export type {
   GameEndedEvent,
   HandLookedAtEvent,
   CardFlippedOntoBattlefieldEvent,
+  CoinFlippedEvent,
   ClashRevealedEvent,
   ClashEndedEvent,
   DieRolledEvent,

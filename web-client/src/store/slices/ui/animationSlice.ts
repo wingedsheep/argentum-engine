@@ -10,7 +10,7 @@ import type {
   DrawAnimation,
   DamageAnimation,
   RevealAnimation,
-  CoinFlipAnimation,
+  CoinFlip,
   DiceRoll,
   FlipShow,
   RandomPickShow,
@@ -54,7 +54,7 @@ export interface AnimationSliceState {
   drawAnimations: readonly DrawAnimation[]
   damageAnimations: readonly DamageAnimation[]
   revealAnimations: readonly RevealAnimation[]
-  coinFlipAnimations: readonly CoinFlipAnimation[]
+  coinFlips: readonly CoinFlip[]
   /** Rolls waiting to be shown, oldest first; the first is on screen. */
   diceRolls: readonly DiceRoll[]
   flipShow: FlipShow | null
@@ -80,8 +80,7 @@ export interface AnimationSliceActions {
   removeDamageAnimation: (id: string) => void
   addRevealAnimation: (animation: RevealAnimation) => void
   removeRevealAnimation: (id: string) => void
-  addCoinFlipAnimation: (animation: CoinFlipAnimation) => void
-  removeCoinFlipAnimation: (id: string) => void
+  removeCoinFlip: (id: string) => void
   removeDiceRoll: (id: string) => void
   setFlipShow: (show: FlipShow | null) => void
   addTargetReselectedAnimation: (animation: TargetReselectedAnimation) => void
@@ -106,7 +105,7 @@ export const createAnimationSlice: SliceCreator<AnimationSlice> = (set, get) => 
   drawAnimations: [],
   damageAnimations: [],
   revealAnimations: [],
-  coinFlipAnimations: [],
+  coinFlips: [],
   diceRolls: [],
   flipShow: null,
   randomPickShow: null,
@@ -220,22 +219,14 @@ export const createAnimationSlice: SliceCreator<AnimationSlice> = (set, get) => 
     }))
   },
 
-  addCoinFlipAnimation: (animation) => {
-    set((state) => ({
-      coinFlipAnimations: [...state.coinFlipAnimations, animation],
-    }))
-  },
-
   setFlipShow: (show) => set({ flipShow: show }),
 
   removeDiceRoll: (id) => {
     set((state) => ({ diceRolls: state.diceRolls.filter((r) => r.id !== id) }))
   },
 
-  removeCoinFlipAnimation: (id) => {
-    set((state) => ({
-      coinFlipAnimations: state.coinFlipAnimations.filter((a) => a.id !== id),
-    }))
+  removeCoinFlip: (id) => {
+    set((state) => ({ coinFlips: state.coinFlips.filter((f) => f.id !== id) }))
   },
 
   addTargetReselectedAnimation: (animation) => {
