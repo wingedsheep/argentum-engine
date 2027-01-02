@@ -76,6 +76,11 @@
   transition: background var(--transition-normal), border-color var(--transition-normal);
 }
 
+@media (max-width: 480px) {
+  .pips { gap: 3px; padding: 0; }
+  .pip { width: 6px; height: 6px; }
+}
+
 .pipDone {
   background: var(--ln-gold);
   border-color: var(--ln-gold);
@@ -894,4 +899,8 @@
   .cardNext {
     animation: none;
   }
+}
+
+@media (max-width: 380px) {
+  .titleSuffix { display: none; }
 }

@@ -121,11 +121,12 @@ export function BuilderModeSwitch({
           key={m}
           type="button"
           role="tab"
+          aria-label={m === 'deck' ? 'Deck builder' : 'Cube builder'}
           aria-selected={mode === m}
           className={styles.option}
           onClick={() => go(m)}
         >
-          {m === 'deck' ? 'Deck builder' : 'Cube builder'}
+          {m === 'deck' ? 'Deck' : 'Cube'}<span className={styles.suffix}> builder</span>
         </button>
       ))}
     </div>

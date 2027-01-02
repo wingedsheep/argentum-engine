@@ -44,10 +44,17 @@ export function initPwa() {
   }
 
   const standalone = window.matchMedia('(display-mode: standalone)')
-  if (standalone.matches || (navigator as Navigator & { standalone?: boolean }).standalone) return
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
   if (!ios && !/Android/.test(navigator.userAgent)) return
+
+  // Only an installed phone/tablet has a fixed game viewport. Browser tabs keep
+  // their usual zoom controls, including after an install offer is accepted.
+  const inApp = standalone.matches || (navigator as Navigator & { standalone?: boolean }).standalone
+  if (inApp) {
+    lockAppViewport()
+    return
+  }
 
   useInstall.setState({ platform: ios ? 'ios' : 'android' })
   window.addEventListener('beforeinstallprompt', (event) => {
@@ -56,6 +63,23 @@ export function initPwa() {
   })
   window.addEventListener('appinstalled', installed)
   standalone.addEventListener('change', () => {
-    if (standalone.matches) installed()
+    if (standalone.matches) {
+      installed()
+      lockAppViewport()
+    }
   })
+}
+
+function lockAppViewport() {
+  document.documentElement.dataset.mobileApp = 'true'
+  document.querySelector('meta[name="viewport"]')?.setAttribute(
+    'content', 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no',
+  )
+  // WebKit can ignore viewport limits. Cancel its page-scale gesture without
+  // intercepting single-finger scrolling, card drags or long presses.
+  document.addEventListener('gesturestart', preventPageZoom, { passive: false })
+}
+
+function preventPageZoom(event: Event) {
+  event.preventDefault()
 }

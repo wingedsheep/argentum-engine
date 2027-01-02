@@ -254,3 +254,18 @@
   .panel { padding: 14px 14px; border-radius: 14px; }
   .h1 { font-size: 24px; }
 }
+
+@media (max-width: 900px), (pointer: coarse) {
+  .topBar {
+    position: sticky;
+    top: 0;
+    gap: 8px;
+    background: rgba(9, 10, 18, 0.94);
+  }
+  .brandText, .crumbSep { display: none; }
+  .topBarEnd { gap: 6px; }
+  .page { scroll-padding-top: 68px; }
+}
+@media (max-width: 640px) {
+  .brand { display: none; }
+}

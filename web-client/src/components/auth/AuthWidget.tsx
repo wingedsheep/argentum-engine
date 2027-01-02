@@ -19,6 +19,7 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
+import { MobileBackButton } from '@/components/ui/MobileBackButton'
 import { LoginModal } from '@/components/auth/LoginModal'
 import { AvatarArt, hasAvatarArt } from '@/components/profile/AvatarArt'
 import { initialOf } from '@/components/profile/avatars'
@@ -143,6 +144,7 @@ export function AuthWidget() {
 
       {menuOpen && (
         <div className={styles.menu} role="menu" aria-label="Account">
+          <MobileBackButton menuItem onBack={() => setMenuOpen(false)} />
           <div className={styles.menuHeader}>
             <span className={styles.menuMuted}>Signed in as</span>
             <span className={styles.menuName}>{user.displayName}</span>

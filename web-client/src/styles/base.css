@@ -108,3 +108,18 @@ html[data-motion='reduce'] *::after {
 .recharts-wrapper :focus:not(:focus-visible) {
   outline: none;
 }
+
+/* Keep the installed mobile app at game scale. Allow scrolling in either direction
+ * and let controls with stricter touch-action rules handle their own drags. */
+html[data-mobile-app] {
+  touch-action: pan-x pan-y;
+}
+
+/* iOS zooms focused text fields smaller than 16px even with a fixed viewport. */
+@supports (-webkit-touch-callout: none) {
+  html[data-mobile-app] :is(input:not([type]), input[type='text'], input[type='search'],
+    input[type='email'], input[type='password'], input[type='url'], input[type='tel'],
+    input[type='number'], textarea, select):focus {
+    font-size: 16px;
+  }
+}

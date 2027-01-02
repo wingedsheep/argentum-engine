@@ -1,0 +1,25 @@
+.back {
+  display: none;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px 0 7px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  color: #eef0f6;
+  background: rgba(255, 255, 255, 0.07);
+  font: 600 14px var(--font-sans);
+  cursor: pointer;
+}
+.back:active { background: rgba(255, 255, 255, 0.16); }
+.back[role='menuitem'] { align-self: flex-start; }
+@media (max-width: 900px), (pointer: coarse) {
+  .back { display: inline-flex; }
+}
+@media (max-width: 360px) {
+  .back { padding: 0; }
+  .back span { display: none; }
+}

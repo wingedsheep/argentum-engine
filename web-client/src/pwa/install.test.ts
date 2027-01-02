@@ -1,15 +1,20 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { initPwa, installApp, useInstall } from './install'
 
-function browser(userAgent: string, standalone = false) {
+function browser(userAgent: string, standalone = false, iosStandalone = false) {
+  const viewport = { setAttribute: vi.fn() }
+  vi.stubGlobal('document', Object.assign(new EventTarget(), {
+    documentElement: { dataset: {} },
+    querySelector: (selector: string) => selector === 'meta[name="viewport"]' ? viewport : null,
+  }))
   const target = Object.assign(new EventTarget(), {
     isSecureContext: true,
     matchMedia: () => Object.assign(new EventTarget(), { matches: standalone }),
   })
   vi.stubGlobal('window', target)
-  vi.stubGlobal('navigator', { userAgent })
+  vi.stubGlobal('navigator', { userAgent, standalone: iosStandalone })
   initPwa()
-  return target
+  return Object.assign(target, { viewport })
 }
 
 afterEach(() => {
@@ -47,5 +52,31 @@ describe('mobile installation', () => {
     expect(useInstall.getState()).toEqual({ platform: 'android', prompt: null, pending: false })
     target.dispatchEvent(new Event('appinstalled'))
     expect(useInstall.getState().platform).toBeNull()
+  })
+})
+
+describe('installed game viewport', () => {
+  it.each([
+    ['Android', true, false],
+    ['iPhone', false, true],
+    ['iPad', true, false],
+  ] as const)('locks page scale in the installed %s app without blocking scrolling', (agent, standalone, ios) => {
+    const { viewport } = browser(agent, standalone, ios)
+    expect(document.documentElement.dataset.mobileApp).toBe('true')
+    expect(viewport.setAttribute).toHaveBeenCalledWith('content', expect.stringContaining('maximum-scale=1'))
+    expect(document.dispatchEvent(new Event('gesturestart', { cancelable: true }))).toBe(false)
+    expect(document.dispatchEvent(new Event('touchmove', { cancelable: true }))).toBe(true)
+  })
+
+  it.each([
+    ['Android', false],
+    ['iPhone', false],
+    ['Desktop', true],
+  ] as const)('keeps normal zoom in %s outside the mobile app', (agent, standalone) => {
+    const target = browser(agent, standalone)
+    target.dispatchEvent(new Event('appinstalled'))
+    expect(document.documentElement.dataset.mobileApp).toBeUndefined()
+    expect(target.viewport.setAttribute).not.toHaveBeenCalled()
+    expect(document.dispatchEvent(new Event('gesturestart', { cancelable: true }))).toBe(true)
   })
 })

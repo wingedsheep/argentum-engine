@@ -239,7 +239,7 @@ function CubeBuilder({
   }
 
   return (
-    <PageShell title={<BuilderModeSwitch mode="cube" onLeave={stashDraft} />} fit width="full" plain>
+    <PageShell beforeBack={stashDraft} title={<BuilderModeSwitch mode="cube" onLeave={stashDraft} />} fit width="full" plain>
       <div className={db.toolbar}>
         <BuilderViewToggle
           className={db.viewToggle}

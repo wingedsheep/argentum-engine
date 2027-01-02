@@ -169,6 +169,8 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { kind: 'p', text: 'In Safari, tap Share and choose Add to Home Screen. If you see Open as Web App, switch it on. Tap Add, then open Argentum from your home screen.' },
       { kind: 'h', text: 'Android' },
       { kind: 'p', text: 'In Preferences, tap Install Argentum and confirm. If the button is missing, open the Chrome menu, tap Add to Home screen and choose Install if offered.' },
+      { kind: 'h', text: 'Getting around' },
+      { kind: 'p', text: 'Tap Back at the top of a menu to return to the previous screen. If you launched Cards or Decks & Cubes from a home screen shortcut, Back takes you home. The installed app keeps the page at a fixed scale. To read a card during play, press and hold it.' },
       { kind: 'h', text: 'If you lose your connection' },
       { kind: 'p', text: 'An open game tries to reconnect. If you launch the app offline, it retries the same page when your connection returns. You can also tap Try again.' },
     ],
