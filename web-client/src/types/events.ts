@@ -431,6 +431,8 @@ export interface CardsRevealedEvent {
   /** Set when the reveal represents a zone transition (e.g., GRAVEYARD → HAND). */
   readonly fromZone?: string | null
   readonly toZone?: string | null
+  /** What a search going card by card turned up; absent when the cards were revealed all at once. */
+  readonly soughtIds?: readonly EntityId[] | null
   readonly description: string
 }
 

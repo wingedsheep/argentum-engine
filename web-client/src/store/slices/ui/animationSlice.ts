@@ -50,6 +50,8 @@ export interface AnimationSliceState {
     multipleRevealers?: boolean
     fromZone?: string | null
     toZone?: string | null
+    /** The cards came one by one until these turned up (possibly none); absent for an ordinary reveal. */
+    soughtIds?: readonly EntityId[]
   } | null
   clashInfo: ClashInfo | null
   /** The vote being taken, or just finished. */

@@ -1514,6 +1514,8 @@ export type GameStore = {
     fromZone?: string | null
     /** Zone the card moved to (e.g., 'Hand', 'Library') when this reveal is a zone transition. */
     toZone?: string | null
+    /** The cards came one by one until these turned up (possibly none); absent for an ordinary reveal. */
+    soughtIds?: readonly EntityId[]
   } | null
   opponentAttackerTargets: { selectedAttackers: readonly EntityId[]; attackerTargets: Record<EntityId, EntityId> } | null
   opponentBlockerAssignments: Record<EntityId, EntityId[]> | null

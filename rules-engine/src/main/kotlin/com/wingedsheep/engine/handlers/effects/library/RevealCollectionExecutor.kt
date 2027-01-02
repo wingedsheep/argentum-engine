@@ -68,7 +68,8 @@ class RevealCollectionExecutor : EffectExecutor<RevealCollectionEffect> {
             cardOwnerIds = LibraryRevealUtils.revealedCardOwners(state, cards, context.controllerId),
             revealToSelf = effect.revealToSelf,
             fromZone = effect.fromZone,
-            toZone = effect.toZone
+            toZone = effect.toZone,
+            soughtIds = context.pipeline.storedCollections[PipelineState.soughtKey(effect.from)]
         )
 
         // Everyone has now seen these cards, so later steps may skip on them (#3340).

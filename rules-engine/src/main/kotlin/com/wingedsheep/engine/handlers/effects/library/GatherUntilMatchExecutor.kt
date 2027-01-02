@@ -2,6 +2,7 @@ package com.wingedsheep.engine.handlers.effects.library
 
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.PipelineState
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
@@ -77,7 +78,8 @@ class GatherUntilMatchExecutor(
         return EffectResult.success(state).copy(
             updatedCollections = mapOf(
                 effect.storeMatch to matches.toList(),
-                effect.storeRevealed to allRevealed.toList()
+                effect.storeRevealed to allRevealed.toList(),
+                PipelineState.soughtKey(effect.storeRevealed) to matches.toList()
             )
         )
     }

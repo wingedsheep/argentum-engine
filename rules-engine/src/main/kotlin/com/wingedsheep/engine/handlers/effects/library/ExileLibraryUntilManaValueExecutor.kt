@@ -78,7 +78,9 @@ class ExileLibraryUntilManaValueExecutor(private val zones: ZoneTransitionServic
                     cardIds = exiledForPlayer.toList(),
                     cardNames = cardNames,
                     imageUris = imageUris,
-                    source = sourceName
+                    source = sourceName,
+                    // No one card is the find: it's their sum that reaches the threshold.
+                    soughtIds = emptyList()
                 )
             )
 

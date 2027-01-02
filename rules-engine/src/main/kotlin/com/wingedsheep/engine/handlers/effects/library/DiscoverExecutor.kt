@@ -112,7 +112,8 @@ class DiscoverExecutor(
                 imageUris = exiledCards.map { id ->
                     currentState.getEntity(id)?.get<CardComponent>()?.imageUri
                 },
-                source = sourceName
+                source = sourceName,
+                soughtIds = listOfNotNull(discoveredCard)
             )
         )
 

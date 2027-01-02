@@ -139,6 +139,7 @@ type RawCardsRevealedEvent = {
   multipleRevealers?: boolean
   fromZone?: string | null
   toZone?: string | null
+  soughtIds?: readonly EntityId[] | null
 }
 
 /**
@@ -186,6 +187,7 @@ function mergeCardsRevealedEvents(
     cardIds,
     cardNames,
     imageUris,
+    ...(events.every((e) => e.soughtIds) ? { soughtIds: events.flatMap((e) => e.soughtIds ?? []) } : {}),
     source: sources.length === 1 ? sources[0]! : null,
     ...(needOwners ? { cardOwnerIds } : {}),
     ...(sameRevealer ? {} : { multipleRevealers: true }),
@@ -609,7 +611,7 @@ function processStateUpdate(
            msg.pendingDecision.nonSelectableOptions ?? []
          )
           ? null
-          : { cardIds: filteredReveal.cardIds, cardNames: filteredReveal.cardNames, imageUris: filteredReveal.imageUris, source: filteredReveal.source, isYourReveal: filteredReveal.revealingPlayerId === playerId, revealingPlayerId: filteredReveal.revealingPlayerId, ...(filteredReveal.multipleRevealers ? { multipleRevealers: true } : {}), fromZone: filteredReveal.fromZone ?? null, toZone: filteredReveal.toZone ?? null, ...(filteredReveal.cardOwnerIsYours ? { cardOwnerIsYours: filteredReveal.cardOwnerIsYours } : {}), ...(filteredReveal.cardOwnerIds ? { cardOwnerIds: filteredReveal.cardOwnerIds } : {}) })
+          : { cardIds: filteredReveal.cardIds, cardNames: filteredReveal.cardNames, imageUris: filteredReveal.imageUris, source: filteredReveal.source, isYourReveal: filteredReveal.revealingPlayerId === playerId, revealingPlayerId: filteredReveal.revealingPlayerId, ...(filteredReveal.multipleRevealers ? { multipleRevealers: true } : {}), fromZone: filteredReveal.fromZone ?? null, toZone: filteredReveal.toZone ?? null, ...(filteredReveal.soughtIds ? { soughtIds: filteredReveal.soughtIds } : {}), ...(filteredReveal.cardOwnerIsYours ? { cardOwnerIsYours: filteredReveal.cardOwnerIsYours } : {}), ...(filteredReveal.cardOwnerIds ? { cardOwnerIds: filteredReveal.cardOwnerIds } : {}) })
       : cardsRevealedEvent ? null : state.revealedCardsInfo,
     // The opponent's streamed declaration previews expire with their own declaration step.
     opponentAttackerTargets: keepAttackerPreview(resolvedState.currentStep, resolvedState.combat != null)

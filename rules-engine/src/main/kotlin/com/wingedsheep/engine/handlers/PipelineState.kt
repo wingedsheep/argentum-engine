@@ -116,6 +116,12 @@ data class PipelineState(
         fun hiddenPoolKey(collection: String): String = "__hiddenPool:$collection"
 
         /**
+         * Reserved metadata collection published alongside [collection] when it was filled by going
+         * through a library until a match: the matches, so revealing it can tell what was looked for.
+         */
+        fun soughtKey(collection: String): String = "__sought:$collection"
+
+        /**
          * Reserved metadata collection: every card this pipeline has revealed to all players
          * (`RevealCollectionEffect`). A reveal is only an event, so [com.wingedsheep.engine.view.Visibility]
          * still calls those cards hidden; steps after it read this to know every player has seen them.

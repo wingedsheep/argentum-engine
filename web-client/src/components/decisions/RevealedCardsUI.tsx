@@ -6,6 +6,12 @@ import { getCardImageUrl } from '@/utils/cardImages.ts'
 import { DecisionCardPreview } from './DecisionComponents'
 import { revealAttribution } from './revealAttribution'
 import styles from './RevealedCardsUI.module.css'
+import { prefersReducedMotion } from '@/components/game/board/battlefieldLayout'
+
+/** Between one card of a search turning up and the next. */
+const TURN_GAP_MS = 150
+/** However deep the search went, it is over in this time. */
+const MAX_TURNING_MS = 1800
 
 /**
  * When the caster's reveal is immediately followed by a SelectCards decision whose
@@ -137,11 +143,17 @@ export function RevealedCardsUI() {
     ? "Opponent's Hand"
     : `${attribution.heading}${revealedCardsInfo!.source ? ` — ${revealedCardsInfo!.source}` : ''}`
 
+  // A search that went card by card is shown that way: what it passed over steps back, the find lights up.
+  const sought = isCardReveal ? revealedCardsInfo!.soughtIds : undefined
+  const turnMs = Math.min(TURN_GAP_MS, MAX_TURNING_MS / Math.max(1, cards.length))
+
   const subtitle = isHandReveal
     ? cards.length === 0
       ? 'Opponent has no cards in hand'
       : `${cards.length} card${cards.length !== 1 ? 's' : ''}`
-    : revealedCardsInfo!.cardNames.join(', ')
+    : sought
+      ? revealedCardsInfo!.cardNames.filter((_, i) => sought.includes(revealedCardsInfo!.cardIds[i]!)).join(', ') || (cards.length === 1 ? '1 card' : `${cards.length} cards`)
+      : revealedCardsInfo!.cardNames.join(', ')
 
   // Calculate card size that fits all cards
   const availableWidth = responsive.viewportWidth - responsive.containerPadding * 2 - 64
@@ -202,7 +214,7 @@ export function RevealedCardsUI() {
 
       {/* Card ribbon */}
       {cards.length > 0 && (
-        <div className={styles.cardRibbon} style={{ gap }}>
+        <div className={styles.cardRibbon} style={{ gap }} data-turning={sought !== undefined && !prefersReducedMotion()}>
           {cards.map((card, index) => {
             const isHovered = hoveredCardId === card.id
             const cardImageUrl = getCardImageUrl(card.name, card.imageUri)
@@ -214,7 +226,9 @@ export function RevealedCardsUI() {
                 onMouseEnter={(e) => handleMouseEnter(card.id, e)}
                 onMouseLeave={handleMouseLeave}
                 className={styles.card}
+                data-sought={sought ? sought.includes(card.id) : undefined}
                 style={{
+                  ...(sought ? { '--turned-at': `${Math.round(index * turnMs)}ms`, '--all-turned': `${Math.round(cards.length * turnMs + 160)}ms` } as React.CSSProperties : {}),
                   position: 'relative',
                   width: cardWidth,
                   height: cardHeight,

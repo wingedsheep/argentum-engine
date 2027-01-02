@@ -80,7 +80,7 @@
  * ========================================================================= */
 .cardRibbon {
   display: flex;
-  justify-content: center;
+  justify-content: safe center;
   overflow-x: auto;
   max-width: 100%;
   scroll-behavior: smooth;
@@ -266,4 +266,65 @@
 
 .restoreButton:hover {
   filter: brightness(1.1);
+}
+
+/* =========================================================================
+ * A search that went card by card: each turns over in its place, the ones passed over step back,
+ * and the find lights up.
+ * ========================================================================= */
+.card[data-sought='false'] .cardImage {
+  filter: brightness(0.5) saturate(0.6);
+  transition: filter 0.2s ease-out;
+}
+
+.card[data-sought='false']:hover .cardImage {
+  filter: none;
+  animation: none;
+}
+
+.card[data-sought='true'] {
+  border-color: rgb(255, 214, 120);
+  box-shadow: 0 0 0 1px rgba(255, 214, 120, 0.5), 0 0 26px rgba(255, 200, 90, 0.4);
+}
+
+[data-turning='true'] .card {
+  animation: turnUp 0.34s cubic-bezier(0.2, 0.75, 0.3, 1) var(--turned-at) backwards;
+}
+
+[data-turning='true'] .card[data-sought='true'] {
+  animation:
+    turnUp 0.34s cubic-bezier(0.2, 0.75, 0.3, 1) var(--turned-at) backwards,
+    found 0.7s ease-out var(--all-turned) backwards;
+}
+
+[data-turning='true'] .card[data-sought='false'] .cardImage {
+  animation: stepBack 0.4s ease-out var(--all-turned) backwards;
+}
+
+@keyframes turnUp {
+  from {
+    opacity: 0;
+    transform: perspective(700px) translateX(-18px) rotateY(-82deg);
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+@keyframes stepBack {
+  from {
+    filter: none;
+  }
+}
+
+@keyframes found {
+  from {
+    border-color: var(--border-solid-dark);
+    box-shadow: var(--shadow-lg);
+    scale: 1;
+  }
+  35% {
+    scale: 1.05;
+    box-shadow: 0 0 0 2px rgba(255, 226, 150, 0.9), 0 0 44px rgba(255, 208, 110, 0.75);
+  }
 }

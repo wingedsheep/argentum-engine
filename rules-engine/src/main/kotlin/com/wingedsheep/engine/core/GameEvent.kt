@@ -2635,7 +2635,14 @@ data class CardsRevealedEvent(
      * long, so this reveal adds no lasting hand knowledge of its own.
      */
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
-    val heldRevealed: Boolean = false
+    val heldRevealed: Boolean = false,
+    /**
+     * Set when a library was gone through card by card until something turned up (cascade, discover,
+     * "reveal cards until you reveal a …"): the cards it was looking for, empty if there were none.
+     * [cardIds] is then in the order they came. Null for cards revealed all at once.
+     */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val soughtIds: List<EntityId>? = null
 ) : GameEvent
 
 /**
