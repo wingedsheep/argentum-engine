@@ -61,7 +61,7 @@ export function playFlips(layer: HTMLElement, { cards, turnedTo }: Flips): void 
   const ordered = [...cards].sort((a, b) => a.rect.left - b.rect.left)
   const ripple = Math.min(RIPPLE_MS, MAX_RIPPLE_MS / Math.max(1, ordered.length))
   ordered.forEach(({ cardId, rect, node }, i) => {
-    const delay = turnedTo ? SWEEP_MS * (0.12 + 0.7 * (centre(rect).x / window.innerWidth)) : i * ripple
+    const delay = turnedTo ? SWEEP_MS * (0.02 + 0.62 * (centre(rect).x / window.innerWidth)) : i * ripple
     const box = mount(layer, { node, rect })
     // Added to the card's own transform, so a tapped one turns about its own long side.
     node.animate(
@@ -81,7 +81,7 @@ export function playFlips(layer: HTMLElement, { cards, turnedTo }: Flips): void 
 /** Dusk or dawn passing over the table, left to right. */
 function sweepLight(layer: HTMLElement, to: DayNight) {
   const night = to === DayNight.NIGHT
-  const edge = night ? 'rgba(142, 166, 255, 0.34)' : 'rgba(255, 214, 120, 0.36)'
+  const edge = night ? 'rgba(142, 166, 255, 0.24)' : 'rgba(255, 214, 120, 0.26)'
   const wash = night ? 'rgba(38, 52, 128, 0.26)' : 'rgba(255, 176, 76, 0.15)'
   const sky = document.createElement('div')
   Object.assign(sky.style, {
