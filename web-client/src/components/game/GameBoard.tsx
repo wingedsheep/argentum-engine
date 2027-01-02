@@ -4,6 +4,7 @@ import { useGameStore } from '@/store/gameStore'
 import { useInteraction } from '@/hooks/useInteraction'
 import { useViewingPlayer, useOpponent, useOpponents, useViewedOpponent, useStackCards, selectPriorityMode, useGhostCards, useBattlefieldCards, selectTeamMap, useIdentityColor, useViewerTeamIndex, useIsAlly, identitySeatColor, selectViewingPlayerId, useEliminatedBottomSeatId, useViewerEliminated, useIsSharedLifeTeamGame, useTeamLabelFor, useTeammateNames, useTeamHasPriority, useIsMyTeamTurn, useIsSharedTurnTeamGame, turnQueueHintFor } from '@/store/selectors'
 import { useMultiplayerView, useCombatDefenderFocus } from '@/hooks/useMultiplayerView'
+import { WaitingLabel } from './WaitingLabel'
 import { OpponentRail, railReservedWidth, overviewSupported } from './OpponentRail'
 import { hand, getNextStep, StepShortNames } from '@/types'
 import type { ClientPlayer, EntityId } from '@/types'
@@ -807,6 +808,10 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
     ? undefined
     : turnQueueHintFor(gameState.players, gameState.activePlayerId, viewingPlayer?.playerId, gameState.turnOrderReversed)
   const isInCombatMode = spectatorMode ? false : (combatState !== null)
+  // Who the game is waiting for, when it isn't us: the player making a choice, else whoever holds priority.
+  const waitingForId = opponentDecisionStatus?.playerId
+    ?? (hasPriority || pendingDecision || isInCombatMode ? null : gameState.priorityPlayerId)
+  const waitingFor = gameState.players.find((p) => p.playerId === waitingForId)?.name ?? null
   const isInDistributeMode = !spectatorMode && distributeState !== null
   const distributeTotalAllocated = distributeState
     ? Object.values(distributeState.distribution).reduce((sum, v) => sum + v, 0)
@@ -1842,7 +1847,8 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
               style={{
                 ...styles.floatingBarButton,
                 ...(passEnabled ? getPassButtonStyle() : {}),
-                ...(controls !== 'floating' && isInCombatMode && { display: 'none' }),
+                // The combat buttons take its place. Floating, it still holds up the row above them.
+                ...(isInCombatMode && (controls !== 'floating' ? { display: 'none' } : { visibility: 'hidden' })),
                 // A soft top sheen over whichever mode colour is active, so the one button that
                 // matters most reads as raised rather than as a flat swatch.
                 ...(passEnabled ? {
@@ -1864,11 +1870,11 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
                 fontSize: responsive.isMobile ? 12 : responsive.fontSize.normal,
                 border: passEnabled ? `1px solid ${getPassButtonStyle().borderColor}` : '1px solid #333',
                 transition: 'background-color 0.2s, border-color 0.2s',
-                opacity: passEnabled ? 1 : 0.4,
+                opacity: passEnabled ? 1 : waitingFor ? 0.85 : 0.4,
                 cursor: passEnabled ? 'pointer' : 'default',
               }}
             >
-              {passEnabled ? getPassButtonLabel() : 'Pass'}
+              {passEnabled ? getPassButtonLabel() : <WaitingLabel waitingFor={waitingFor} compact={responsive.isMobile} />}
             </button>
           </div>
         )
@@ -1885,9 +1891,9 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
                 style={{
                   ...styles.floatingBarButton,
                   ...styles.combatActionButton,
+                  ...styles.combatCommit,
+                  ...styles.combatAttack,
                   ...compactCombatButton,
-                  backgroundColor: '#c62828',
-                  border: '1px solid #ef5350',
                   opacity: combatState.validCreatures.length === 0 ? 0.5 : 1,
                 }}
               >
@@ -1897,7 +1903,8 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
                 onClick={() => confirmCombat(interactionEpoch)}
                 style={{
                   ...styles.floatingBarButton,
-                  ...styles.combatPassButton,
+                  ...styles.combatActionButton,
+                  ...styles.combatQuiet,
                   ...compactCombatButton,
                 }}
               >
@@ -1918,9 +1925,9 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
                     style={{
                       ...styles.floatingBarButton,
                       ...styles.combatActionButton,
+                      ...styles.combatCommit,
+                      ...styles.combatAttack,
                       ...compactCombatButton,
-                      backgroundColor: '#c62828',
-                      border: '1px solid #ef5350',
                       opacity: awaitingDefender ? 0.5 : 1,
                       cursor: awaitingDefender ? 'not-allowed' : 'pointer',
                     }}
@@ -1934,9 +1941,8 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
                 style={{
                   ...styles.floatingBarButton,
                   ...styles.combatActionButton,
+                  ...styles.combatQuiet,
                   ...compactCombatButton,
-                  backgroundColor: '#424242',
-                  border: '1px solid #757575',
                 }}
               >
                 Clear Attackers
@@ -1960,7 +1966,8 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
                 onClick={() => confirmCombat(interactionEpoch)}
                 style={{
                   ...styles.floatingBarButton,
-                  ...styles.combatPassButton,
+                  ...styles.combatActionButton,
+                  ...styles.combatQuiet,
                   ...compactCombatButton,
                 }}
               >
@@ -1974,9 +1981,9 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
                 style={{
                   ...styles.floatingBarButton,
                   ...styles.combatActionButton,
+                  ...styles.combatCommit,
+                  ...styles.combatBlock,
                   ...compactCombatButton,
-                  backgroundColor: '#c62828',
-                  border: '1px solid #ef5350',
                 }}
               >
                 Confirm Blocks
@@ -1986,9 +1993,8 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
                 style={{
                   ...styles.floatingBarButton,
                   ...styles.combatActionButton,
+                  ...styles.combatQuiet,
                   ...compactCombatButton,
-                  backgroundColor: '#424242',
-                  border: '1px solid #757575',
                 }}
               >
                 Clear Blockers

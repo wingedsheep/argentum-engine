@@ -114,21 +114,31 @@ export const styles: Record<string, React.CSSProperties> = {
   },
   combatActionButton: {
     width: 'auto',
+    minWidth: 120,
     height: 42,
-    padding: '0 24px',
+    padding: '0 22px',
+    borderRadius: 8,
     color: 'white',
     fontWeight: 600,
     fontSize: 15,
   },
-  combatPassButton: {
-    width: 170,
-    height: 42,
-    padding: '0 24px',
-    color: 'white',
-    fontWeight: 600,
-    fontSize: 15,
-    backgroundColor: '#424242',
-    border: '1px solid #757575',
+  // The button that commits the attack or the blocks: same raised look as Pass, which it replaces.
+  combatCommit: {
+    backgroundImage: 'linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 55%)',
+    boxShadow: '0 4px 14px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18)',
+  },
+  combatAttack: {
+    backgroundColor: '#c62828',
+    border: '1px solid #ef5350',
+  },
+  combatBlock: {
+    backgroundColor: '#1976d2',
+    border: '1px solid #4fc3f7',
+  },
+  // Skip, No Blocks, Clear: there when you want them, but never the one that catches the eye.
+  combatQuiet: {
+    backgroundColor: 'rgba(38, 42, 56, 0.92)',
+    border: '1px solid rgba(255, 255, 255, 0.22)',
   },
 
   playerArea: {
@@ -1062,29 +1072,10 @@ export const styles: Record<string, React.CSSProperties> = {
     fontWeight: 600,
     lineHeight: 1.3,
   },
-  stackContainer: {
-    position: 'fixed',
-    left: 16,
-    top: '50%',
-    transform: 'translateY(-50%)',
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    padding: '8px 12px',
-    backgroundColor: 'rgba(100, 50, 150, 0.3)',
-    borderRadius: 8,
-    border: '1px solid rgba(150, 100, 200, 0.4)',
-    zIndex: 50,
-    maxHeight: '60vh',
-    overflowY: 'auto',
-    maxWidth: 'calc(100vw - 32px)',
-  },
   stackHeader: {
-    color: '#b088d0',
+    color: '#c9b3e6',
     fontWeight: 600,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-    marginBottom: 8,
+    marginBottom: 6,
   },
   stackItems: {
     display: 'flex',

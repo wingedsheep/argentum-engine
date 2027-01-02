@@ -19,6 +19,7 @@ import { styles, passiveCounterBadgeStyle } from './styles'
 import { chosenModeGroupsForStack, groupStackCards, type StackGroup } from './stackGrouping'
 import { zoneCardTargetLabels } from './graveyardTargets'
 import { YieldContextMenu } from './YieldContextMenu'
+import motion from './StackZone.module.css'
 import { findYield, yieldTags, YIELD_TONE } from '../yields'
 
 /**
@@ -99,6 +100,14 @@ export function StackDisplay() {
     if (idx < 0) return null
     // Identity colour (team hue in 2HG) so the stack agrees with the rail and the plates.
     return { name: players[idx]?.name ?? 'Player', seat: identitySeatColor(teamMap, controllerId, idx) }
+  }
+  // With two players the same question is answered in the colours of the life totals: a stripe down
+  // each item's edge, which is all that shows of a covered one, and a line under the top item.
+  const ownerFor = (controllerId: EntityId) => {
+    if (isMulti) return null
+    const mine = controllerId === gameState?.viewingPlayerId
+    const name = players?.find((p) => p.playerId === controllerId)?.name ?? 'Opponent'
+    return { label: mine && !isSpectating ? 'You' : name, color: mine ? '#4a9aea' : '#ff9e46' }
   }
   const seatBorderFor = (controllerId: EntityId): React.CSSProperties => {
     const meta = seatMetaFor(controllerId)
@@ -202,7 +211,9 @@ export function StackDisplay() {
   const shortPod = isMulti && responsive.viewportHeight < 560
   const portraitPod = isMulti && responsive.isMobile && responsive.viewportHeight >= 760
   const compactStack = responsive.isMobile || shortPod
-  const stackImageWidth = compactStack ? (isMulti ? 70 : 55) : 140
+  // With two players it has the width for readable text, but a full-size card pushes its name out of view.
+  const isShort = responsive.viewportHeight < 560
+  const stackImageWidth = compactStack ? (isMulti ? 70 : 55) : isShort ? 76 : 140
   const stackImageHeight = Math.round(stackImageWidth * 1.4)
   // A sideways-printed card (split layout, Room, battle) keeps its full card size and is turned
   // to lie landscape: `stackImageHeight` wide and `stackImageWidth` tall. The column widens to fit
@@ -240,7 +251,7 @@ export function StackDisplay() {
 
     const pileShadow = '5px 5px 0 -2px rgba(40, 22, 64, 0.9), 9px 9px 0 -3px rgba(40, 22, 64, 0.6), 0 2px 8px rgba(0, 0, 0, 0.5)'
     const highlight: React.CSSProperties = isValidTarget && !isSelectedTarget
-      ? { boxShadow: '0 0 12px 4px rgba(255, 200, 0, 0.8)', borderRadius: 6 }
+      ? { boxShadow: `0 0 0 2px ${TARGET_COLOR}, 0 0 12px ${TARGET_GLOW}, 0 0 24px ${TARGET_SHADOW}`, borderRadius: 6 }
       : isSelectedTarget
         ? { boxShadow: '0 0 12px 4px rgba(0, 255, 100, 0.8)', borderRadius: 6 }
         : activatable
@@ -256,6 +267,7 @@ export function StackDisplay() {
     // of the ones above it are showing.
     const counters = listCardCounters(card)
     const caster = seatMetaFor(card.controllerId)
+    const owner = ownerFor(card.controllerId)
     const giftRecipient = isMulti && card.giftRecipient
       ? players?.find((player) => player.playerId === card.giftRecipient)?.name
       : undefined
@@ -297,6 +309,7 @@ export function StackDisplay() {
         key={opts.domKey}
         data-card-id={card.id}
         data-stack-item=""
+        className={motion.item}
         style={{
           ...styles.stackItem,
           // Overlap the slot below, showing cardOffset pixels of it. Slots differ in height once a
@@ -368,6 +381,12 @@ export function StackDisplay() {
             </div>
           )
         })()}
+        {owner && (
+          <span
+            title={owner.label === 'You' ? 'Yours' : `Controlled by ${owner.label}`}
+            style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, borderRadius: '6px 0 0 6px', background: owner.color, zIndex: 4 }}
+          />
+        )}
         {/* Yield marker — the viewer told the game to stop asking about this ability. Sits in the
             top strip, the part of a buried card that stays visible. Click to change or revoke. */}
         {(() => {
@@ -649,11 +668,12 @@ export function StackDisplay() {
       display: 'flex',
       flexDirection: 'column',
       alignItems: 'center',
-      padding: compactStack ? '4px 6px' : '8px 12px',
-      backgroundColor: shortPod ? '#28183b' : 'rgba(100, 50, 150, 0.3)',
-      borderRadius: 8,
-      border: '1px solid rgba(150, 100, 200, 0.4)',
-      maxHeight: '60vh',
+      padding: compactStack ? '4px 6px' : '8px 12px 10px',
+      background: 'var(--chrome-panel-bg)',
+      borderRadius: 12,
+      border: '1px solid rgba(170, 140, 220, 0.34)',
+      boxShadow: '0 8px 24px rgba(0, 0, 0, 0.4)',
+      maxHeight: isShort ? '70vh' : '60vh',
       overflowY: 'auto',
       maxWidth: 'calc(100vw - 32px)',
     }}>
@@ -664,7 +684,7 @@ export function StackDisplay() {
             ...styles.stackHeader,
             fontSize: responsive.fontSize.small,
           }}>
-            Stack ({stackCards.length})
+            {stackCards.length > 1 ? `Stack · ${stackCards.length}` : 'Stack'}
           </div>
           <div style={styles.stackItems}>
             {slots.map((slot, index) => {
@@ -692,20 +712,31 @@ export function StackDisplay() {
                   : {}),
               })
             })}
-            {/* Card name below top card */}
-            {topCard && (
-              <div style={{
-                color: '#e0d4f0',
-                fontSize: compactStack ? 10 : 11,
-                fontWeight: 600,
-                marginTop: 4,
-                textAlign: 'center',
-                maxWidth: compactStack ? 80 : 100,
-                lineHeight: 1.2,
-              }}>
-                {topCard.name}
-              </div>
-            )}
+            {/* Which item goes next, what it is and whose: the three things to know before passing. */}
+            {topCard && (() => {
+              const owner = ownerFor(topCard.controllerId)
+              return (
+                <div style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 1,
+                  marginTop: compactStack ? 4 : 7,
+                  textAlign: 'center',
+                  maxWidth: compactStack ? 84 : Math.max(stackImageWidth, 110),
+                  lineHeight: 1.25,
+                }}>
+                  {stackCards.length > 1 && !compactStack && (
+                    <span style={{ color: '#aab2c3', fontSize: 11 }}>Resolves first</span>
+                  )}
+                  <span style={{ color: '#fff', fontSize: compactStack ? 10 : 13, fontWeight: 600 }}>{topCard.name}</span>
+                  {owner && (
+                    <span style={{ color: owner.color, fontSize: compactStack ? 9 : 11, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {owner.label}
+                    </span>
+                  )}
+                </div>
+              )
+            })()}
             {/* The visible way into yields (right-click still works on every ability). Offered for
                 the top ability only — the one you're being asked about right now — and only while you
                 hold priority over it, not behind a decision that covers the board. */}
@@ -833,9 +864,9 @@ export function StackDisplay() {
         return (
           <div style={{
             padding: compactStack ? '4px 6px' : '6px 10px',
-            backgroundColor: 'rgba(30, 18, 50, 0.85)',
-            borderRadius: 6,
-            border: '1px solid rgba(150, 100, 200, 0.3)',
+            background: 'var(--chrome-panel-bg)',
+            borderRadius: 10,
+            border: '1px solid var(--chrome-panel-border)',
             maxWidth: shortPod ? 94 : compactStack ? 140 : 200,
             boxShadow: '0 2px 8px rgba(0, 0, 0, 0.4)',
             display: 'flex',
@@ -845,8 +876,8 @@ export function StackDisplay() {
             {perModeGroups.map((group, i) => (
               <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <div style={{
-                  color: '#e0d4f0',
-                  fontSize: compactStack ? 9 : 10,
+                  color: '#fff',
+                  fontSize: compactStack ? 9 : 12,
                   lineHeight: 1.35,
                   fontWeight: 600,
                   display: 'flex',
@@ -854,17 +885,16 @@ export function StackDisplay() {
                 }}>
                   <span style={{ color: '#b8a8cc' }}>•</span>
                   <span style={{ flex: 1 }}>
-                    <AbilityText text={group.modeDescription} size={compactStack ? 9 : 10} />
+                    <AbilityText text={group.modeDescription} size={compactStack ? 9 : 12} />
                   </span>
                 </div>
                 {group.targetNames.length > 0 && (
                   <div style={{
                     color: '#ffcc66',
-                    fontSize: compactStack ? 8 : 9,
+                    fontSize: compactStack ? 9 : 11,
                     lineHeight: 1.3,
                     paddingLeft: 10,
-                    fontStyle: 'italic',
-                  }}>
+                                      }}>
                     → {group.targetNames.join(', ')}
                   </div>
                 )}
@@ -889,10 +919,10 @@ export function StackDisplay() {
       return (
         <div style={{
           padding: compactStack ? '4px 6px' : '6px 10px',
-          backgroundColor: 'rgba(30, 18, 50, 0.85)',
-          borderRadius: 6,
-          border: '1px solid rgba(150, 100, 200, 0.3)',
-          maxWidth: compactStack ? 120 : 160,
+          background: 'var(--chrome-panel-bg)',
+          borderRadius: 10,
+          border: '1px solid var(--chrome-panel-border)',
+          maxWidth: compactStack ? 120 : 180,
           boxShadow: '0 2px 8px rgba(0, 0, 0, 0.4)',
         }}>
           {/* Never clamped: a cut-off rules sentence ("triggers only once..") reads as a different
@@ -901,8 +931,8 @@ export function StackDisplay() {
           <div
             title={displayText ?? undefined}
             style={{
-              color: '#b8a8cc',
-              fontSize: compactStack ? 8 : 9,
+              color: '#dfe4ee',
+              fontSize: compactStack ? 9 : 12,
               lineHeight: 1.35,
               textAlign: 'center',
               whiteSpace: 'pre-line',
@@ -912,17 +942,16 @@ export function StackDisplay() {
               scrollbarWidth: 'thin',
             }}
           >
-            {displayText && <AbilityText text={displayText} size={compactStack ? 9 : 10} />}
+            {displayText && <AbilityText text={displayText} size={compactStack ? 9 : 12} />}
           </div>
           {zoneTargets.length > 0 && (
             <div style={{
               marginTop: displayText ? 4 : 0,
               color: '#ffcc66',
-              fontSize: compactStack ? 8 : 9,
+              fontSize: compactStack ? 9 : 11,
               lineHeight: 1.3,
               textAlign: 'center',
-              fontStyle: 'italic',
-            }}>
+                          }}>
               → {zoneTargets.join(', ')}
             </div>
           )}
