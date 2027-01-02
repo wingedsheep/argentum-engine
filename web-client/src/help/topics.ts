@@ -1265,6 +1265,8 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
         'Counters — a badge swells as counters are added and dips as they come off. When many change at once, as with proliferate, they answer one after another from left to right.',
         'Revealing until something turns up — with cascade, discover and the like the cards turn over one by one. Those passed over dim, and the one that was found lights up.',
         'A new turn — a line of text over the phase bar says whose it is. An extra turn gets a larger one, in gold.',
+        'Scry and surveil — the cards rise from the library and go back on top, underneath or into the graveyard. When somebody else does it, a note says how many went where; which cards they were stays hidden.',
+        'Shuffling — the library parts and falls back together.',
       ] },
       { kind: 'p', text: 'You can keep playing while cards move. If your device or your Preferences reduce motion, cards fade out instead.' },
     ],

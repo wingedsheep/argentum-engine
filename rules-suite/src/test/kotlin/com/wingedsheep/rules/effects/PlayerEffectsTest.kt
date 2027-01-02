@@ -142,6 +142,15 @@ class PlayerEffectsTest : RulesTest({
             if (decision != null) choose()
             you.library.last() shouldBe top
         }
+        fact("the table learns how many cards a scry or surveil moved, not which") {
+            val (kept, gone) = you.hasOnTopOfLibrary(creature(1, 1)) to you.hasOnTopOfLibrary(creature(1, 1))
+            you.does(Effects.Surveil(2))
+            choose(gone)
+            if (decision != null) choose()
+            val surveil = driver.events.filterIsInstance<SurveiledEvent>().last()
+            (surveil.count to surveil.graveyardCount) shouldBe (2 to 1)
+            you.library.first() shouldBe kept
+        }
         rule("701.25a", "surveil may put them into the graveyard") {
             val top = you.hasOnTopOfLibrary(creature(1, 1))
             you.does(Effects.Surveil(1))

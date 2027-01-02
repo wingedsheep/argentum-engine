@@ -10,6 +10,7 @@ import { FIGHT_IMPACT_MS, captureFights } from '@/components/animations/zoneMove
 import { captureFlips } from '@/components/animations/zoneMoves/flips'
 import { changedCounters } from '@/components/animations/zoneMoves/counterPops'
 import type { TurnChange } from '@/components/animations/zoneMoves/turnBanner'
+import { libraryMoves } from '@/components/animations/zoneMoves/libraryMoves'
 import { changedSides } from '@/components/animations/zoneMoves/handovers'
 import { sideColor } from '@/styles/seatColors'
 import { battlefieldChanged, planZoneMoves } from '@/components/animations/zoneMoves/planZoneMoves'
@@ -316,6 +317,7 @@ export function prepareCardMoves(
     flips: captureFlips(events, previous, next),
     handovers,
     turn: turnChange(events, next, viewer),
+    libraries: libraryMoves(events, next, viewer),
     // A new game or an undo changes counters too, without anything having happened to them.
     counters: events.length > 0 ? changedCounters(previous, next) : [],
     board: events.length > 0 && (handovers.length > 0 || battlefieldChanged(previous, next)) ? captureBoard() : null,
