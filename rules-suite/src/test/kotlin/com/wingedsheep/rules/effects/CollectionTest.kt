@@ -259,6 +259,20 @@ class CollectionTest : RulesTest({
             })
             listOf(old.zone, paid.zone) shouldBe listOf(Zone.HAND, Zone.GRAVEYARD)
         }
+        fact("a hand and library handled without anyone looking stay hidden") {
+            val held = opponent.holds(creature(1, 1))
+            val cards = List(2) { opponent.hasOnTopOfLibrary(land()) }
+            you.does(opponent) { Effects.Pipeline {
+                val all = gather(
+                    CardSource.FromMultipleZones(listOf(Zone.HAND, Zone.LIBRARY), Player.TargetPlayer),
+                    lookAudience = LookAudience.None,
+                )
+                val top = gather(CardSource.TopOfLibrary(1, Player.TargetPlayer), lookAudience = LookAudience.None)
+                exile(exclude(all, exclude(all, top)))
+            } }
+            cards.map { it.zone } shouldBe listOf(Zone.LIBRARY, Zone.EXILE)
+            (listOf(held) + opponent.library).filter(you::sees) shouldBe emptyList()
+        }
     }
 
     section("As it last was") {

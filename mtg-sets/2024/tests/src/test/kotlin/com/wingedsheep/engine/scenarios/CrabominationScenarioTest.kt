@@ -5,6 +5,7 @@ import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.core.ChooseTargetsDecision
 import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.RevealedToComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
@@ -153,6 +154,29 @@ class CrabominationScenarioTest : ScenarioTestBase() {
             game.librarySize(2) shouldBe 1
             game.state.getExile(game.player2Id).size shouldBe 2
             game.isInExile(2, "Lightning Bolt") shouldBe true
+        }
+
+        test("the cards left in the opponent's hand and library stay hidden") {
+            val game = scenario()
+                .withPlayers("Player", "Opponent")
+                .withCardInHand(1, "Crabomination")
+                .withCardOnBattlefield(1, "Jalum Tome")
+                .withLandsOnBattlefield(1, "Swamp", 4)
+                .withCardInLibrary(2, "Grizzly Bears")
+                .withCardInLibrary(2, "Centaur Courser")
+                .withCardInLibrary(2, "Centaur Courser")
+                .withCardInHand(2, "Island")
+                .withCardInHand(2, "Lightning Bolt")
+                .withActivePlayer(1)
+                .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                .build()
+
+            game.castSpellWithEmerge(1, "Crabomination", "Jalum Tome").error shouldBe null
+            resolveIntoEtb(game)
+
+            val untouched = game.state.getHand(game.player2Id) + game.state.getLibrary(game.player2Id)
+            untouched.size shouldBe 3
+            untouched.filter { game.state.getEntity(it)?.get<RevealedToComponent>() != null } shouldBe emptyList()
         }
     }
 }

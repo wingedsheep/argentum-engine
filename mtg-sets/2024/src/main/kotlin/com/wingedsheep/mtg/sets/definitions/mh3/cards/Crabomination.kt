@@ -10,6 +10,7 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardSource
+import com.wingedsheep.sdk.scripting.effects.LookAudience
 
 /**
  * Crabomination — Modern Horizons 3 #85
@@ -27,6 +28,8 @@ import com.wingedsheep.sdk.scripting.effects.CardSource
  *   union is built from set differences over the opponent's library + graveyard + hand: strip
  *   the three picks from that pool to get "everything untouched", then subtract that from the
  *   pool again. The picks come from disjoint zones, so the result is exactly the three cards.
+ * - Nobody looks at the pool or the top card (`LookAudience.None`): the default would leave you
+ *   knowing every card still in that player's hand and library.
  * - The free cast happens during the trigger's resolution (ruling); a land can't be chosen.
  */
 val Crabomination = card("Crabomination") {
@@ -51,9 +54,13 @@ val Crabomination = card("Crabomination") {
                 CardSource.FromMultipleZones(
                     listOf(Zone.LIBRARY, Zone.GRAVEYARD, Zone.HAND),
                     opponent.asPlayer
-                )
+                ),
+                lookAudience = LookAudience.None
             )
-            val topCard = gather(CardSource.TopOfLibrary(1, opponent.asPlayer))
+            val topCard = gather(
+                CardSource.TopOfLibrary(1, opponent.asPlayer),
+                lookAudience = LookAudience.None
+            )
             val graveyardCard = chooseRandom(
                 1,
                 from = gather(CardSource.FromZone(Zone.GRAVEYARD, opponent.asPlayer))
