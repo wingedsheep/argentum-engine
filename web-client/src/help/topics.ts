@@ -1267,6 +1267,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
         'A new turn — a line of text over the phase bar says whose it is. An extra turn gets a larger one, in gold.',
         'Scry and surveil — the cards rise from the library and go back on top, underneath or into the graveyard. When somebody else does it, a note says how many went where; which cards they were stays hidden.',
         'Shuffling — the library parts and falls back together.',
+        'A changed target — the arrow of the spell or ability swings over to what it points at now.',
       ] },
       { kind: 'p', text: 'You can keep playing while cards move. If your device or your Preferences reduce motion, cards fade out instead.' },
     ],
