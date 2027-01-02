@@ -82,7 +82,7 @@ export function LifeDisplay({
   const responsive = useResponsiveContext()
   const targetingState = useGameStore((state) => state.targetingState)
   const pendingDecision = useGameStore((state) => state.pendingDecision)
-  const life = useLifeOnceKnown(lifeNow)
+  const life = useLifeOnceKnown(playerId, lifeNow)
   const avatarId = useGameStore((state) => state.avatarByPlayerId[playerId])
   const addTarget = useGameStore((state) => state.addTarget)
   const removeTarget = useGameStore((state) => state.removeTarget)

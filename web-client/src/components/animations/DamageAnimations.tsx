@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import { useGameStore, type DamageAnimation } from '@/store/gameStore.ts'
+import { keywordManaClass } from '@/assets/icons/keywords'
 import { battlefieldCardElement } from '@/utils/cardAnchor.ts'
 import { prefersReducedMotion } from '../game/board/battlefieldLayout'
 import styles from './DamageAnimations.module.css'
@@ -49,6 +50,7 @@ function FloatingNumber({ animation }: { animation: DamageAnimation }) {
     const still = prefersReducedMotion()
     const delay = Math.max(0, animation.startTime - Date.now()) + (animation.afterMs ?? 0)
     const below = targetIsPlayer && (first?.getBoundingClientRect().top ?? HEADROOM) < HEADROOM
+    el.dataset.label = below || !targetIsPlayer ? 'below' : 'above'
     const travel = still ? 0 : (targetIsPlayer ? 30 : 20) * (below ? 1 : -1)
     if (first && targetIsPlayer && !still) answer(first, isLifeGain, delay)
 
@@ -87,6 +89,12 @@ function FloatingNumber({ animation }: { animation: DamageAnimation }) {
   return (
     <div ref={ref} className={styles.number} data-kind={isLifeGain ? 'gain' : 'loss'} data-on={targetIsPlayer ? 'player' : 'permanent'}>
       {isLifeGain ? '+' : '−'}{amount}
+      {animation.trampled !== undefined && (
+        <span className={styles.via}>
+          <i className={`ms ms-${keywordManaClass.TRAMPLE}`} aria-hidden />
+          {animation.trampled < amount ? `${animation.trampled} trample` : 'Trample'}
+        </span>
+      )}
     </div>
   )
 }

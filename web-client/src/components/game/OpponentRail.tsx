@@ -599,7 +599,7 @@ function BottomSeatRailChip({ seat, isViewerSeat }: { seat: ClientPlayer; isView
             }}
           >
             <span aria-hidden style={{ color: tomb ? '#555' : '#ff6b6b', fontSize: sz.heart }}>❤</span>
-            <LifeOnceKnown life={seat.life} />
+            <LifeOnceKnown playerId={seat.playerId} life={seat.life} />
           </span>
         )}
 
@@ -1191,7 +1191,7 @@ function RailChip({
             }}
           >
             <span aria-hidden style={{ color: tomb ? '#555' : '#ff6b6b', fontSize: sz.heart }}>❤</span>
-            <LifeOnceKnown life={opponent.life} />
+            <LifeOnceKnown playerId={opponent.playerId} life={opponent.life} />
           </span>
         )}
 

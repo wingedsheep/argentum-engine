@@ -1264,6 +1264,8 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { kind: 'p', text: 'And on the battlefield:' },
       { kind: 'ul', items: [
         'Combat damage — each creature leans briefly into whatever it hits, and the numbers come up as the blow lands. The board closes up once the dead are gone.',
+        'Trample — an amber streak breaks through the blocker and carries on to the player, planeswalker or battle behind it. The damage appears when it arrives, and a label says how much of it was trample.',
+        'Deathtouch — green venom spreads through the creature from where it was hit, under a skull, and then it dissolves along a green edge. In a creature that can’t be destroyed the venom fades again.',
         'A fight — the two creatures run at each other and recoil, and only then does the loser fall.',
         'Transforming — the card turns over where it stands. When it becomes day or night, light crosses the table and each card turns as it passes.',
         'Changing sides — the card is lifted across to its new controller and glows in their colour as it lands.',

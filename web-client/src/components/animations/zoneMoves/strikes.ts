@@ -2,6 +2,7 @@ import type { ClientEvent, EntityId } from '@/types'
 import { battlefieldCardElement, playerAnchorElement } from '@/utils/cardAnchor'
 import type { Lunge } from './fights'
 import { centre, type Point } from './playZoneMoves'
+import type { Breach } from './trample'
 
 /**
  * Combat happens nearly every turn, so this is a nudge where a fight gets a full lunge: a short
@@ -35,11 +36,15 @@ export function reach(from: Point, to: Point, height: number): Point {
   return { x: (dx / apart) * distance, y: (dy / apart) * distance }
 }
 
-/** Measures who strikes whom. Call it before the new state is committed: the dead are still there. */
-export function captureStrikes(events: readonly ClientEvent[]): readonly Strike[] {
+/**
+ * Measures who strikes whom. Call it before the new state is committed: the dead are still there.
+ * An attacker in [found] strikes what it breaks through, however little damage that took.
+ */
+export function captureStrikes(events: readonly ClientEvent[], found: readonly Breach[] = []): readonly Strike[] {
   if (typeof document === 'undefined' || document.hidden) return []
   const strikes: Strike[] = []
-  for (const [cardId, { targetId }] of combatHits(events)) {
+  for (const [cardId, hardest] of combatHits(events)) {
+    const targetId = found.find((b) => b.attackerId === cardId)?.through ?? hardest.targetId
     const from = battlefieldCardElement(cardId)?.getBoundingClientRect()
     const to = (battlefieldCardElement(targetId) ?? playerAnchorElement(targetId))?.getBoundingClientRect()
     if (!from || !to || from.width === 0 || from.right <= 0 || from.left >= window.innerWidth) continue

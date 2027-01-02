@@ -6,7 +6,8 @@ import { after, centre, copyOf, mount, type Point } from './playZoneMoves'
 /** From the start of a fight to the blow: what the blow causes waits this long. */
 export const FIGHT_IMPACT_MS = 340
 const RECOIL_MS = 300
-const FIGHT_MS = FIGHT_IMPACT_MS + RECOIL_MS
+/** Until both are back in their places. */
+export const FIGHT_MS = FIGHT_IMPACT_MS + RECOIL_MS
 /** More fights than this at once stop being duels to follow. */
 const MAX_FIGHTS = 6
 

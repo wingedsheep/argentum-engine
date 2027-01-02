@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
 import { GameUI } from './components/ui/GameUI'
 import { OpponentDecisionIndicator } from './components/ui/OpponentDecisionIndicator'
 import { DisconnectCountdown } from './components/ui/DisconnectCountdown'
@@ -541,7 +541,7 @@ function GameOverlay() {
     // One amber action: play again when there is a rematch to offer, otherwise back to the menu.
     // Everything else sits in the quieter row beneath it.
     return (
-      <div className={`${overlay.scrim} ${overlay.scrimResult}`} role="dialog" aria-modal="true" aria-labelledby="game-over-title" data-after-blow={gameOverState.afterBlow}>
+      <div className={`${overlay.scrim} ${overlay.scrimResult}`} role="dialog" aria-modal="true" aria-labelledby="game-over-title" data-after-blow={gameOverState.afterBlow} style={{ '--after-blow': `${gameOverState.afterBlow ?? 0}ms` } as CSSProperties}>
         <div className={overlay.card} data-result={gameOverState.result}>
           <p className={overlay.eyebrow}>Game over</p>
           <h1 id="game-over-title" className={overlay.title}>{title}</h1>
