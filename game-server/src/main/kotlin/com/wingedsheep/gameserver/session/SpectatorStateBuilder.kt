@@ -16,6 +16,7 @@ import com.wingedsheep.engine.state.components.identity.LifeTotalComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.state.components.stack.TargetsComponent
 import com.wingedsheep.engine.view.ClientCommanderDamage
+import com.wingedsheep.engine.view.ClientEventTransformer
 import com.wingedsheep.engine.view.ClientGameState
 import com.wingedsheep.engine.view.ClientStateTransformer
 import com.wingedsheep.engine.view.DecisionMasker
@@ -47,13 +48,15 @@ class SpectatorStateBuilder(
      * [seatRoster] is the lightweight seat list echoed to the client. The heavy per-player board
      * state rides in the embedded [ClientGameState] (already N-player); the [SpectatorStateUpdate]'s
      * `player1`/`player2` legacy fields are the first two seats, kept for the current spectator
-     * board, replay viewer, and the external `tournament-newspaper` tooling.
+     * board, replay viewer, and the external `tournament-newspaper` tooling. [events] is what led to
+     * [state]; spectators get the public part of it.
      */
     fun buildState(
         state: GameState,
         seats: List<SpectatorSeat>,
         seatRoster: List<ServerMessage.PlayerSeatInfo>,
-        sessionId: String
+        sessionId: String,
+        events: List<GameEvent> = emptyList(),
     ): ServerMessage.SpectatorStateUpdate {
         require(seats.size >= 2) { "Spectator state needs at least 2 seated players" }
         val p1 = seats[0]
@@ -84,7 +87,8 @@ class SpectatorStateBuilder(
             activePlayerId = state.activePlayerId?.value,
             priorityPlayerId = state.priorityPlayerId?.value,
             combat = buildCombatState(state),
-            decisionStatus = decisionStatus
+            decisionStatus = decisionStatus,
+            events = ClientEventTransformer.transformForSpectators(events, state, visibility)
         )
     }
 

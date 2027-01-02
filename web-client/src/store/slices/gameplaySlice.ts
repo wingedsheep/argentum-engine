@@ -384,6 +384,7 @@ export const createGameplaySlice: SliceCreator<GameplaySlice> = (set, get) => ({
       sourceImageUri: pendingDecision.flippedImageUri,
       flipperId: pendingDecision.playerId,
       isYours: true,
+      watching: false,
       // Where the flick carries before spin and scatter: the flight heads there until the landing arrives.
       aim: {
         x: pendingDecision.table.handX + velocityX * pendingDecision.release.flightTime,

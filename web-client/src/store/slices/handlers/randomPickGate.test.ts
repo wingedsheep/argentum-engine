@@ -5,6 +5,9 @@ import type { GetState, SetState } from './types'
 // The board: each known id is drawn as its own element.
 let drawn: Record<string, object> = {}
 vi.mock('@/utils/cardAnchor', () => ({ targetAnchorElement: (id: string) => drawn[id] ?? null }))
+let off = false
+vi.mock('@/store/preferencesStore', () => ({ animationsOff: () => off }))
+vi.mock('@/store/selectors', () => ({ selectGameState: (s: { gameState: object }) => s.gameState }))
 vi.stubGlobal('document', { hidden: false, documentElement: { dataset: {} } })
 vi.stubGlobal('window', {})
 
@@ -31,6 +34,7 @@ beforeEach(() => {
   drawn = { a: {}, b: {}, c: {} }
   store = { sessionId: 's', gameState: {}, gameOverState: null, randomPickShow: null }
   delivered = []
+  off = false
   const set = (next: unknown) => Object.assign(store, typeof next === 'function' ? next(store) : next)
   receive = createRandomPickGate(
     (m) => delivered.push((m as unknown as { name: string }).name),
@@ -92,4 +96,21 @@ it('shows nothing when there is nothing to run over', () => {
   drawn = { a: {}, b: {}, c: {} }
   receive(update('left', 'a'))
   expect(delivered).toEqual(['badge', 'unseen', 'left'])
+})
+
+it('applies the result at once when animations are off', () => {
+  off = true
+  receive(update('pick', 'a'))
+  expect(delivered).toEqual(['pick'])
+  expect(store.randomPickShow).toBeNull()
+})
+
+it('shows a pick to a spectator, and not for a watched game while playing', () => {
+  const watched = { ...update('pick', 'a'), type: 'spectatorStateUpdate' } as ServerMessage
+  receive(watched)
+  expect(delivered).toEqual(['pick'])
+  store.sessionId = null
+  receive(watched)
+  expect(store.randomPickShow?.picks).toHaveLength(1)
+  expect(delivered).toEqual(['pick'])
 })

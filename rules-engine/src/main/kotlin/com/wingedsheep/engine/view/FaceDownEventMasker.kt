@@ -28,21 +28,30 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 internal class FaceDownEventMasker(private val visibility: Visibility) {
 
-    fun mask(events: List<ClientEvent>, state: GameState, viewingPlayerId: EntityId): List<ClientEvent> {
-        val hidden = hiddenNames(state, viewingPlayerId)
+    fun mask(
+        events: List<ClientEvent>,
+        state: GameState,
+        viewingPlayerId: EntityId,
+        isSpectator: Boolean = false,
+    ): List<ClientEvent> {
+        val hidden = hiddenNames(state, viewingPlayerId, isSpectator)
         if (hidden.isEmpty()) return events
         return events.map { event -> maskEvent(event, hidden) }
     }
 
     /** Each hidden object's id, mapped to its real name and the label the viewer sees instead. */
-    private fun hiddenNames(state: GameState, viewingPlayerId: EntityId): Map<String, Pair<Regex, String>> =
+    private fun hiddenNames(
+        state: GameState,
+        viewingPlayerId: EntityId,
+        isSpectator: Boolean,
+    ): Map<String, Pair<Regex, String>> =
         state.entities.keys
             .filter { faceDownDisplayName(state, it) != null }
-            .filter { visibility.isCardIdentityHiddenFrom(state, it, viewingPlayerId) }
+            .filter { visibility.isCardIdentityHiddenFrom(state, it, viewingPlayerId, isSpectator) }
             .flatMap { id ->
                 val entity = state.getEntity(id) ?: return@flatMap emptyList()
                 val name = entity.get<CardComponent>()?.name ?: return@flatMap emptyList()
-                val label = visibility.cardNameFor(state, id, viewingPlayerId) ?: return@flatMap emptyList()
+                val label = visibility.cardNameFor(state, id, viewingPlayerId, isSpectator) ?: return@flatMap emptyList()
                 if (name == label) return@flatMap emptyList()
                 // A card renamed by a face-down shuffle is still named by its old ids in the
                 // events of the action that shuffled it.

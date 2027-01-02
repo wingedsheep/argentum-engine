@@ -10,7 +10,7 @@ const me = entityId('me')
 const bob = entityId('bob')
 const nameOf = () => 'Bob'
 const coin = (over: Partial<FlippedCoin> = {}): FlippedCoin => ({
-  playerId: me, isYours: true, heads: true, won: true, ignored: false, sourceName: 'Tavern Swindler', ...over,
+  playerId: me, isYours: true, watching: false, heads: true, won: true, ignored: false, sourceName: 'Tavern Swindler', ...over,
 })
 
 describe('the throw', () => {
@@ -79,13 +79,21 @@ describe('the caption', () => {
   })
 })
 
+it('calls nobody "you" for someone watching, and a won flip good', () => {
+  const near = describeFlip([coin({ watching: true })], () => 'Alice')
+  expect(near).toMatchObject({ results: 'Alice won', tone: 'good', line: 'Alice flipped a coin for Tavern Swindler' })
+  const far = describeFlip([coin({ playerId: bob, isYours: false, watching: true })], nameOf)
+  expect(far).toMatchObject({ results: 'Bob won', tone: 'good' })
+})
+
 it('gathers the coins of one update into one flip', () => {
+  const viewer = { seat: me, watching: false }
   const event = {
     type: 'coinFlipped', playerId: bob, heads: false, won: null, ignored: true,
     sourceId: entityId('s'), sourceName: 'Goblin Kaboomist', description: '',
   } as ClientEvent
-  expect(coinFlipFrom([], me)).toBeNull()
-  expect(coinFlipFrom([event, event], me)?.coins).toEqual(Array(2).fill({
-    playerId: bob, isYours: false, heads: false, won: null, ignored: true, sourceName: 'Goblin Kaboomist',
+  expect(coinFlipFrom([], viewer)).toBeNull()
+  expect(coinFlipFrom([event, event], viewer)?.coins).toEqual(Array(2).fill({
+    playerId: bob, isYours: false, watching: false, heads: false, won: null, ignored: true, sourceName: 'Goblin Kaboomist',
   }))
 })

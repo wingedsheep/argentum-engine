@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useGameStore, type RandomPick, type RandomPickShow } from '@/store/gameStore.ts'
+import { selectGameState } from '@/store/selectors.ts'
 import type { EntityId } from '@/types'
 import { targetAnchorElement } from '@/utils/cardAnchor.ts'
 import { INTRO_MS, SETTLE_MS, planSweep, type PickTiming, type Stop } from './plan'
@@ -144,7 +145,7 @@ function Sweep({ pick, timing, intro, began }: {
   // Read once per viewport, not per state: this is the board as it was before the pick, and it stays
   // put until the update is released.
   const scene = useMemo(() => {
-    const { gameState } = useGameStore.getState()
+    const gameState = selectGameState(useGameStore.getState())
     const anchor = (id: EntityId) => targetAnchorElement(id, gameState)
     // Several candidates can share one anchor: everything on a board that isn't on screen is its
     // controller's badge.

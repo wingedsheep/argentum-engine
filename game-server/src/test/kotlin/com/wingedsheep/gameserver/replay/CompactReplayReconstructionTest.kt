@@ -1,5 +1,6 @@
 package com.wingedsheep.gameserver.replay
 
+import com.wingedsheep.engine.view.ClientEvent
 import com.wingedsheep.engine.view.ClientStateTransformer
 import com.wingedsheep.gameserver.ScenarioTestBase
 import com.wingedsheep.gameserver.session.GameSession
@@ -8,6 +9,7 @@ import com.wingedsheep.gameserver.session.passEmptyOpeningHands
 import com.wingedsheep.gameserver.session.SpectatorSeat
 import com.wingedsheep.gameserver.session.SpectatorStateBuilder
 import com.wingedsheep.sdk.model.EntityId
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -96,6 +98,11 @@ class CompactReplayReconstructionTest : ScenarioTestBase() {
             // (a divergence would truncate the delta list short).
             val reconstructed = reconstructor.reconstruct(replay)
             reconstructed.frameCount shouldBe (1 + actions.size)
+
+            // Each frame says what led to it, so the viewer can animate it; drawn cards stay hidden.
+            val draws = reconstructed.deltas.flatMap { it.events.orEmpty() }.filterIsInstance<ClientEvent.CardDrawn>()
+            draws.shouldNotBeEmpty()
+            draws.mapNotNull { it.cardId }.shouldBeEmpty()
         }
 
         test("a game whose state was injected (no recorded setup) is not replayable") {

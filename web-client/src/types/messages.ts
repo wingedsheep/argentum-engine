@@ -2464,6 +2464,8 @@ export interface SpectatorStateUpdateMessage {
   readonly combat: SpectatorCombatState | null
   /** Pending decision status (null if no decision in progress) */
   readonly decisionStatus?: SpectatorDecisionStatus | null
+  /** What led to this state, with every player's private details left out. */
+  readonly events?: readonly ClientEvent[]
 }
 
 export interface SpectatingStartedMessage {

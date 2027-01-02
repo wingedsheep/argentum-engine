@@ -69,7 +69,7 @@ describe('dice', () => {
 
 describe('dice captions', () => {
   const die = (over: Partial<RolledDie>): RolledDie => ({
-    playerId: entityId('me'), isYours: true, sides: 20, natural: 14, result: 14, ignored: false, sourceName: 'Pixie Guide', ...over,
+    playerId: entityId('me'), isYours: true, watching: false, sides: 20, natural: 14, result: 14, ignored: false, sourceName: 'Pixie Guide', ...over,
   })
   const name = () => 'Bob'
 
@@ -96,8 +96,9 @@ describe('dice from a state update', () => {
   }) as ClientEvent
 
   it('throws every die of the update together, and nothing when none were rolled', () => {
-    const roll = diceRollFrom([rolled({ ignored: true }), rolled({ playerId: 'bob', natural: 12 })], entityId('me'))
+    const viewer = { seat: entityId('me'), watching: false }
+    const roll = diceRollFrom([rolled({ ignored: true }), rolled({ playerId: 'bob', natural: 12 })], viewer)
     expect(roll?.dice.map((d) => [d.isYours, d.natural, d.result, d.ignored])).toEqual([[true, 9, 9, true], [false, 12, 9, false]])
-    expect(diceRollFrom([], entityId('me'))).toBeNull()
+    expect(diceRollFrom([], viewer)).toBeNull()
   })
 })

@@ -13,13 +13,17 @@
  * that lists games and must not navigate (navigating away would drop the WebSocket). What they
  * share is everything after "here are the frames" — which is all of this file.
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type React from 'react'
 import { useGameStore } from '@/store/gameStore.ts'
 import { SpectatorContext } from '../../contexts/SpectatorContext'
 import { GameBoard } from '../game/GameBoard'
 import { CombatArrows } from '../combat/CombatArrows'
-import type { SpectatingState } from '@/store/slices'
+import type { GameStore, SpectatingState } from '@/store/slices'
+import { CLEARED_ANIMATIONS } from '@/store/slices/handlers/gameAnimations'
+import { abandonRandomPick, createRandomPickGate } from '@/store/slices/handlers/randomPickGate'
+import { showWatchedState } from '@/store/slices/handlers/watchedState'
+import type { ServerMessage } from '@/types'
 import type { PublicReplayData, SpectatorStateUpdate } from '@/replay/reconstructSnapshots.ts'
 import { buildReplayScenarioUrl } from '../scenario/shareScenario'
 import { useViewportSize } from '@/hooks/useResponsive.ts'
@@ -33,6 +37,12 @@ const AUTOPLAY_INTERVAL_MS = 1000
 
 /** The HUD life orbs' 1v1 colours: player 1 (bottom, blue), player 2 (top, orange). */
 const DUEL_RINGS = ['rgba(74, 154, 234, 0.85)', 'rgba(255, 158, 70, 0.85)'] as const
+
+/** Something worth finishing is on screen, such as a coin in the air, so playback waits for it. */
+const showIsOn = (s: GameStore): boolean =>
+  s.randomPickShow !== null || s.coinFlips.length > 0 || s.diceRolls.length > 0 || s.flipShow !== null ||
+  // A clash that is still being decided needs the next frame to finish.
+  (s.clashInfo?.ended ?? false)
 
 export type ReplayMetadata = PublicReplayData['metadata']
 
@@ -75,8 +85,9 @@ export function ReplayPlayer({
   const setSeatTeams = useGameStore((s) => s.setSeatTeams)
   const setSeatAvatars = useGameStore((s) => s.setSeatAvatars)
 
+  /** Puts a frame on screen, animated when it is the next one and the viewer hasn't jumped to it. */
   const writeSnapshotToStore = useCallback(
-    (snapshot: SpectatorStateUpdate) => {
+    (snapshot: SpectatorStateUpdate, animate = false) => {
       const state: SpectatingState = {
         gameSessionId: snapshot.gameSessionId,
         gameState: snapshot.gameState as SpectatingState['gameState'],
@@ -93,9 +104,27 @@ export function ReplayPlayer({
         decisionStatus: snapshot.decisionStatus as SpectatingState['decisionStatus'],
         isReplay: true,
       }
-      setSpectatingState(state)
+      const events = animate ? snapshot.events ?? [] : []
+      if (!animate) {
+        abandonRandomPick()
+        useGameStore.setState({ ...CLEARED_ANIMATIONS, clashInfo: null })
+      }
+      showWatchedState(events, state.gameState, () => ({ spectatingState: state }), useGameStore.setState, useGameStore.getState)
     },
-    [setSpectatingState],
+    [],
+  )
+  /** Where the next frame goes: a random pick in it is shown before the frame itself. */
+  const showNext = useMemo(
+    () => createRandomPickGate(
+      (frame) => writeSnapshotToStore(frame as unknown as SpectatorStateUpdate, true),
+      useGameStore.setState,
+      useGameStore.getState,
+    ),
+    [writeSnapshotToStore],
+  )
+  const advanceTo = useCallback(
+    (snapshot: SpectatorStateUpdate) => showNext({ ...snapshot, type: 'spectatorStateUpdate' } as unknown as ServerMessage),
+    [showNext],
   )
 
   // Show frame 0 as soon as frames arrive, and rewind whenever a different replay is loaded.
@@ -120,6 +149,8 @@ export function ReplayPlayer({
 
   useEffect(() => {
     return () => {
+      abandonRandomPick()
+      useGameStore.setState({ ...CLEARED_ANIMATIONS, clashInfo: null })
       setSpectatingState(null)
       setSeatTeams({})
       setSeatAvatars([])
@@ -130,26 +161,23 @@ export function ReplayPlayer({
     (step: number) => {
       if (step < 0 || step >= snapshots.length) return
       setCurrentStep(step)
-      writeSnapshotToStore(snapshots[step]!)
+      if (step === currentStep + 1) advanceTo(snapshots[step]!)
+      else writeSnapshotToStore(snapshots[step]!)
     },
-    [snapshots, writeSnapshotToStore],
+    [snapshots, currentStep, advanceTo, writeSnapshotToStore],
   )
 
   useEffect(() => {
     if (!autoPlay) return
+    if (currentStep + 1 >= snapshots.length) {
+      setAutoPlay(false)
+      return
+    }
     const timer = setInterval(() => {
-      setCurrentStep((prev) => {
-        const next = prev + 1
-        if (next >= snapshots.length) {
-          setAutoPlay(false)
-          return prev
-        }
-        writeSnapshotToStore(snapshots[next]!)
-        return next
-      })
+      if (!showIsOn(useGameStore.getState())) goToStep(currentStep + 1)
     }, AUTOPLAY_INTERVAL_MS)
     return () => clearInterval(timer)
-  }, [autoPlay, snapshots, writeSnapshotToStore])
+  }, [autoPlay, snapshots, currentStep, goToStep])
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {

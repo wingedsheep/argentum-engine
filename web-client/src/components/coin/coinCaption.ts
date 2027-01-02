@@ -14,18 +14,22 @@ export interface CoinCaption {
 
 const unique = <T,>(values: readonly T[]): T[] => [...new Set(values)]
 
-/** Good is good for the viewer: an opponent losing their flip is good news. */
+/**
+ * Good is good for the viewer: an opponent losing their flip is good news. Someone watching has no
+ * side, so for them a won flip is the good one.
+ */
 export const outcomeOf = (coin: FlippedCoin): 'good' | 'bad' | null =>
-  coin.ignored || coin.won === null ? null : coin.won === coin.isYours ? 'good' : 'bad'
+  coin.ignored || coin.won === null ? null : coin.won === (coin.isYours || coin.watching) ? 'good' : 'bad'
 
 const wordFor = (coin: FlippedCoin): string =>
   coin.won === null ? (coin.heads ? 'Heads' : 'Tails') : coin.won ? 'Won' : 'Lost'
 
 /** Puts a flip into words. Every outcome is the server's. */
 export function describeFlip(coins: readonly FlippedCoin[], nameOf: (id: EntityId) => string): CoinCaption {
+  const callIt = (c: FlippedCoin) => (c.isYours && !c.watching ? 'You' : nameOf(c.playerId))
   const players = unique(coins.map((c) => c.playerId))
   const sources = unique(coins.map((c) => c.sourceName))
-  const who = players.length > 1 ? 'Players' : coins[0]!.isYours ? 'You' : nameOf(players[0]!)
+  const who = players.length > 1 ? 'Players' : callIt(coins[0]!)
   const counted = coins.filter((c) => !c.ignored)
   const words = counted.map(wordFor)
   const only = counted.length === 1 ? counted[0]! : null
@@ -45,7 +49,7 @@ export function describeFlip(coins: readonly FlippedCoin[], nameOf: (id: EntityI
       // The large result already speaks for the one coin that counts.
       if (players.length === 1 && c === only) return null
       const parts = [
-        players.length > 1 ? (c.isYours ? 'You' : nameOf(c.playerId)) : null,
+        players.length > 1 ? callIt(c) : null,
         sources.length > 1 ? c.sourceName : null,
         c.ignored ? 'Ignored' : wordFor(c),
       ]

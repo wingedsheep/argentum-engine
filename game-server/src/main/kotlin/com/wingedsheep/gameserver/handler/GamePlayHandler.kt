@@ -1119,7 +1119,7 @@ class GamePlayHandler(
 
             // Update spectators. (Replay recording no longer happens here — the compact replay
             // records the input stream as actions are applied, and reconstructs snapshots on demand.)
-            val spectatorState = gameSession.buildSpectatorState()
+            val spectatorState = gameSession.buildSpectatorState(allEvents)
             if (spectatorState != null) {
                 for (spectator in gameSession.getSpectators()) {
                     if (spectator.webSocketSession.isOpen) {

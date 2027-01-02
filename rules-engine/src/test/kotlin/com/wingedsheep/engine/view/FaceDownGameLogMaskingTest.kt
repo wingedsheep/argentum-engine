@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.view
 
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.core.CardsDrawnEvent
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.PaymentStrategy
@@ -181,6 +182,30 @@ class FaceDownGameLogMaskingTest : FunSpec({
         // The event-time snapshot is authoritative even after the stack object has changed zones.
         ClientEventTransformer.transform(listOf(castEvent), opponent)
             .single().description shouldBe "Opponent cast Face-down creature"
+    }
+
+    test("a spectator sees what happened but neither drawn cards nor face-down ones") {
+        val d = driver()
+        val caster = d.activePlayer!!
+        val cardId = d.putCardInHand(caster, "Disguised Angel")
+        d.giveMana(caster, Color.BLACK, 3)
+        d.submitSuccess(
+            CastSpell(caster, cardId, castFaceDown = true, paymentStrategy = PaymentStrategy.FromPool)
+        )
+        d.bothPass()
+        val drawn = CardsDrawnEvent(caster, 1, listOf(EntityId.of("drawn")), listOf("Secret Card"))
+
+        val seen = ClientEventTransformer.transformForSpectators(
+            d.events + drawn,
+            d.state,
+            Visibility(d.cardRegistry, conditionEvaluator = PredicateEvaluator(cardRegistry = null).conditions),
+        )
+
+        seen.filterIsInstance<ClientEvent.PermanentEntered>().map { it.cardId } shouldBe listOf(cardId)
+        seen.filterIsInstance<ClientEvent.CardDrawn>().last().cardId shouldBe null
+        val sent = Json.encodeToString(seen)
+        sent shouldNotContain "Disguised Angel"
+        sent shouldNotContain "Secret Card"
     }
 
     test("a face-down cast from face-up exile retains its public identity") {

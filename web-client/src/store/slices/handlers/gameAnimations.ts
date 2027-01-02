@@ -1,0 +1,297 @@
+/**
+ * What an update's events put on screen besides the new state itself: dice, coins, drawn cards,
+ * floating numbers, cards on their way out of play. Players, spectators and replays all go through
+ * here, so whoever watches a game sees what the players saw.
+ */
+import type { CardFlippedOntoBattlefieldEvent, ClientEvent, ClientGameState, EntityId } from '@/types'
+import { ZoneType } from '@/types'
+import { battlefieldChanged, planZoneMoves } from '@/components/animations/zoneMoves/planZoneMoves'
+import { captureBoard, captureLeavingCards, playZoneMoves } from '@/components/animations/zoneMoves/playZoneMoves'
+import type {
+  CoinFlip, DamageAnimation, DiceRoll, DrawAnimation, FlipShow, GameStore, RevealAnimation, TargetReselectedAnimation,
+} from '../types'
+import { coinFlipFrom } from './coinFlip'
+import { diceRollFrom } from './diceRoll'
+
+/** Who the animations are for. */
+export interface Viewer {
+  /** The seat at the bottom of the screen; what it does comes from that side. */
+  readonly seat: EntityId | null
+  /** Someone outside the game: that seat is not theirs, so nothing may call it "you". */
+  readonly watching: boolean
+}
+
+interface GameAnimations {
+  readonly draws: readonly DrawAnimation[]
+  readonly damage: readonly DamageAnimation[]
+  readonly reveals: readonly RevealAnimation[]
+  readonly targetsReselected: readonly TargetReselectedAnimation[]
+  readonly coinFlip: CoinFlip | null
+  readonly diceRoll: DiceRoll | null
+  readonly flipShow: FlipShow | null
+}
+
+/** [next] is the state after [events]; [inFlight] is the viewer's own dexterity flip, still in the air. */
+export function animationsFrom(
+  events: readonly ClientEvent[],
+  next: ClientGameState,
+  viewer: Viewer,
+  inFlight: FlipShow | null,
+): GameAnimations {
+  const newDrawAnimations: DrawAnimation[] = []
+  const newDamageAnimations: DamageAnimation[] = []
+  const newRevealAnimations: RevealAnimation[] = []
+  const newTargetReselectedAnimations: TargetReselectedAnimation[] = []
+  const onBattlefield = new Set<EntityId>(
+    next.zones.filter((z) => z.zoneId.zoneType === ZoneType.BATTLEFIELD).flatMap((z) => z.cardIds)
+  )
+
+  // Process card draw events for animations
+  const cardDrawnEvents = events.filter((e) => e.type === 'cardDrawn') as {
+    type: 'cardDrawn'
+    playerId: EntityId
+    cardId: EntityId | null
+    cardName: string | null
+  }[]
+
+  cardDrawnEvents.forEach((event, index) => {
+    const isOpponent = event.playerId !== viewer.seat
+    const card = event.cardId ? next.cards[event.cardId] : undefined
+    newDrawAnimations.push({
+      id: `draw-${event.cardId ?? event.playerId}-${Date.now()}-${index}`,
+      cardId: event.cardId,
+      cardName: event.cardName,
+      imageUri: card?.imageUri ?? null,
+      playerId: event.playerId,
+      isOpponent,
+      startTime: Date.now() + index * 100,
+    })
+  })
+
+  // Process life changed events for animations
+  const lifeChangedEvents = events.filter(
+    (e) => e.type === 'lifeChanged' && (e as { change: number }).change !== 0
+  ) as {
+    type: 'lifeChanged'
+    playerId: EntityId
+    change: number
+  }[]
+
+  const playerLifeChanges = new Map<EntityId, { damage: number; lifeGain: number }>()
+  lifeChangedEvents.forEach((event) => {
+    const current = playerLifeChanges.get(event.playerId) ?? { damage: 0, lifeGain: 0 }
+    if (event.change < 0) {
+      current.damage += Math.abs(event.change)
+    } else {
+      current.lifeGain += event.change
+    }
+    playerLifeChanges.set(event.playerId, current)
+  })
+
+  let animIndex = 0
+  playerLifeChanges.forEach((changes, targetPlayerId) => {
+    if (changes.damage > 0) {
+      newDamageAnimations.push({
+        id: `life-${targetPlayerId}-${Date.now()}-damage`,
+        targetId: targetPlayerId,
+        targetIsPlayer: true,
+        amount: changes.damage,
+        isLifeGain: false,
+        startTime: Date.now() + animIndex * 50,
+      })
+      animIndex++
+    }
+    if (changes.lifeGain > 0) {
+      newDamageAnimations.push({
+        id: `life-${targetPlayerId}-${Date.now()}-gain`,
+        targetId: targetPlayerId,
+        targetIsPlayer: true,
+        amount: changes.lifeGain,
+        isLifeGain: true,
+        startTime: Date.now() + animIndex * 50,
+      })
+      animIndex++
+    }
+  })
+
+  // Damage dealt to a permanent — creature, planeswalker, battle. The player half of `damageDealt`
+  // is deliberately skipped: `lifeChanged` above already covers it, and it covers it more
+  // truthfully, since damage can be prevented or redirected on its way to becoming life loss.
+  // Without this a blocked creature's only feedback is its toughness quietly recolouring, so a
+  // trade in a crowded combat is easy to miss entirely.
+  const permanentDamageEvents = events.filter(
+    (e) => e.type === 'damageDealt' &&
+      !(e as { targetIsPlayer: boolean }).targetIsPlayer &&
+      (e as { amount: number }).amount > 0
+  ) as {
+    type: 'damageDealt'
+    targetId: EntityId
+    amount: number
+  }[]
+
+  // One permanent can be dealt damage several times in a single update — an attacker blocked by
+  // two creatures takes one event per blocker. Sum them into a single number: "-5" reads as the
+  // trade it is, where three floaters stacked on one card just read as noise.
+  const permanentDamage = new Map<EntityId, number>()
+  permanentDamageEvents.forEach((event) => {
+    permanentDamage.set(event.targetId, (permanentDamage.get(event.targetId) ?? 0) + event.amount)
+  })
+
+  permanentDamage.forEach((amount, targetId) => {
+    // Only permanents that survived the damage get a number, and it's not a compromise for the
+    // sake of anchoring it: a creature that died already announced itself by leaving the board,
+    // which is a far louder signal than any floater. The number is for the case with no other
+    // feedback — damage marked on something that's still standing. Skipping the dead ones also
+    // means no floater can outlive the card it belongs to and end up labelling a stranger.
+    if (!onBattlefield.has(targetId)) return
+    newDamageAnimations.push({
+      id: `damage-${targetId}-${Date.now()}`,
+      targetId,
+      targetIsPlayer: false,
+      amount,
+      isLifeGain: false,
+      // Combat damage is dealt simultaneously (CR 510.2), so these don't stagger the way the
+      // per-player life floaters do — the whole exchange lands on one beat.
+      startTime: Date.now(),
+    })
+  })
+
+  // Process morph face-up events for reveal animations
+  const turnedFaceUpEvents = events.filter((e) => e.type === 'turnedFaceUp') as {
+    type: 'turnedFaceUp'
+    cardId: EntityId
+    cardName: string
+    controllerId: EntityId
+  }[]
+
+  turnedFaceUpEvents.forEach((event, index) => {
+    const isOpponent = event.controllerId !== viewer.seat
+    const card = next.cards[event.cardId]
+    newRevealAnimations.push({
+      id: `reveal-${event.cardId}-${Date.now()}-${index}`,
+      cardName: event.cardName,
+      imageUri: card?.imageUri ?? null,
+      isOpponent,
+      startTime: Date.now() + index * 200,
+    })
+  })
+
+  const coinFlip = coinFlipFrom(events, viewer)
+  const diceRoll = diceRollFrom(events, viewer)
+
+  // A dexterity flip (Chaos Orb): join the thrower's own in-flight show, or start the replay on
+  // every other client. The event carries the table as it lay, since the board it changed is gone.
+  const flipEvent = events.find((e) => e.type === 'cardFlippedOntoBattlefield') as
+    | CardFlippedOntoBattlefieldEvent
+    | undefined
+  let newFlipShow: FlipShow | null = null
+  if (flipEvent) {
+    const result = {
+      landing: flipEvent.landing,
+      turnedOver: flipEvent.turnedOver,
+      touched: flipEvent.touched,
+      affected: flipEvent.affected,
+    }
+    newFlipShow =
+      inFlight && inFlight.isYours && inFlight.result === null && inFlight.flipperId === flipEvent.playerId
+        ? { ...inFlight, table: flipEvent.table, result }
+        : {
+            id: `flip-${flipEvent.playerId}-${Date.now()}`,
+            table: flipEvent.table,
+            sourceName: flipEvent.sourceName,
+            sourceImageUri: flipEvent.sourceImageUri,
+            flipperId: flipEvent.playerId,
+            isYours: flipEvent.playerId === viewer.seat,
+            watching: viewer.watching,
+            aim: null,
+            result,
+            startedAt: Date.now(),
+          }
+  }
+
+  // Process target reselection events for animations
+  const targetReselectedEvents = events.filter((e) => e.type === 'targetReselected') as {
+    type: 'targetReselected'
+    spellOrAbilityName: string
+    oldTargetName: string
+    newTargetName: string
+    sourceName: string
+  }[]
+
+  targetReselectedEvents.forEach((event, index) => {
+    newTargetReselectedAnimations.push({
+      id: `reselect-${Date.now()}-${index}`,
+      spellOrAbilityName: event.spellOrAbilityName,
+      oldTargetName: event.oldTargetName,
+      newTargetName: event.newTargetName,
+      sourceName: event.sourceName,
+      startTime: Date.now() + index * 200,
+    })
+  })
+
+  return {
+    draws: newDrawAnimations,
+    damage: newDamageAnimations,
+    reveals: newRevealAnimations,
+    targetsReselected: newTargetReselectedAnimations,
+    coinFlip,
+    diceRoll,
+    flipShow: newFlipShow,
+  }
+}
+
+/**
+ * The store fields that start [animations]. They are committed together with the state, in one
+ * write: each separate write re-runs every subscriber's selector across the whole board.
+ *
+ * Without [decorative], only what has to be read is kept, such as where a Chaos Orb landed.
+ */
+export function queueAnimations(
+  state: GameStore,
+  animations: GameAnimations,
+  decorative: boolean,
+): Partial<GameStore> {
+  const { draws, damage, reveals, targetsReselected, coinFlip, diceRoll, flipShow } = animations
+  return {
+    ...(decorative && draws.length > 0 ? { drawAnimations: [...state.drawAnimations, ...draws] } : {}),
+    ...(decorative && damage.length > 0 ? { damageAnimations: [...state.damageAnimations, ...damage] } : {}),
+    ...(decorative && reveals.length > 0 ? { revealAnimations: [...state.revealAnimations, ...reveals] } : {}),
+    ...(decorative && coinFlip ? { coinFlips: [...state.coinFlips, coinFlip] } : {}),
+    ...(decorative && diceRoll ? { diceRolls: [...state.diceRolls, diceRoll] } : {}),
+    ...(flipShow ? { flipShow } : {}),
+    ...(targetsReselected.length > 0
+      ? { targetReselectedAnimations: [...state.targetReselectedAnimations, ...targetsReselected] }
+      : {}),
+  }
+}
+
+/**
+ * Copies the cards that are about to leave the board or the stack while they are still drawn. Call
+ * it before the new state is committed, and the function it returns right after.
+ */
+export function prepareCardMoves(
+  events: readonly ClientEvent[],
+  previous: ClientGameState | null,
+  next: ClientGameState,
+): () => void {
+  const leaving = captureLeavingCards(planZoneMoves(events, previous, next))
+  const board = events.length > 0 && battlefieldChanged(previous, next) ? captureBoard() : null
+  return () => playZoneMoves(leaving, board)
+}
+
+/**
+ * The transient animation queues, emptied together. Every one of these layers sits far above the
+ * result overlay in the stacking order (they're meant to clear modals), so once the game is over
+ * they keep floating numbers and reveals on top of the Victory/Defeat card — narrating an exchange
+ * whose outcome the player has already been told. Cleared rather than merely hidden: a layer that
+ * stops rendering never runs its own completion callback, so the entries would outlive the game.
+ */
+export const CLEARED_ANIMATIONS = {
+  drawAnimations: [],
+  damageAnimations: [],
+  revealAnimations: [],
+  coinFlips: [],
+  diceRolls: [],
+  flipShow: null,
+  targetReselectedAnimations: [],
+} as const

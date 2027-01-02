@@ -1,5 +1,6 @@
 package com.wingedsheep.gameserver.replay
 
+import com.wingedsheep.engine.view.ClientEvent
 import com.wingedsheep.engine.view.StateDelta
 import com.wingedsheep.gameserver.protocol.ServerMessage
 import kotlinx.serialization.Serializable
@@ -41,4 +42,7 @@ data class SpectatorReplayDelta(
 
     /** True if decision status was cleared (set to null) */
     val decisionCleared: Boolean? = null,
+
+    /** What happened between the two snapshots (null if nothing worth telling). */
+    val events: List<ClientEvent>? = null,
 )

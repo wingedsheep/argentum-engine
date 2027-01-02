@@ -1210,8 +1210,21 @@ object ClientEventTransformer {
             .flatMap { event -> transformEventToList(event, viewingPlayerId, state) }
         if (state == null) return transformed
         val masker = visibility?.let(::FaceDownEventMasker) ?: controllerOnlyMasker
-        return masker.mask(transformed, state, viewingPlayerId)
+        return masker.mask(transformed, state, viewingPlayerId, isSpectator = viewingPlayerId == SPECTATOR)
     }
+
+    /**
+     * The events as someone outside the game may see them. No seat is theirs, so every player is
+     * somebody else: nothing private to any player gets through, not even what a player could look at.
+     */
+    fun transformForSpectators(
+        events: List<GameEvent>,
+        state: GameState,
+        visibility: Visibility,
+    ): List<ClientEvent> = transform(events, SPECTATOR, state, visibility)
+
+    /** The viewer id of someone who holds no seat; the engine never mints it. */
+    private val SPECTATOR = EntityId("spectator")
 
     /** Masks with no card registry, so no static grants anyone a look under a face-down object. */
     private val controllerOnlyMasker by lazy {
@@ -1501,7 +1514,7 @@ object ClientEventTransformer {
                 spellId = event.spellEntityId,
                 // Legacy events already stored an event-time public name. Current events select
                 // through the captured audience without consulting a later game state.
-                spellName = event.cardPresentation?.nameFor(viewingPlayerId) ?: event.cardName,
+                spellName = event.cardPresentation?.nameFor(viewingPlayerId, isSpectator = viewingPlayerId == SPECTATOR) ?: event.cardName,
                 casterId = event.casterId,
                 isYours = event.casterId == viewingPlayerId,
                 targetNames = event.targetNames,
