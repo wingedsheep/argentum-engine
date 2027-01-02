@@ -94,9 +94,9 @@
 .sideOpponent { justify-content: flex-start; text-align: left; }
 .sideOpponent .sideText { align-items: flex-start; }
 
-/* The seat's portrait: a gold-ringed medallion that rises out of the top of the band, so the face is
-   the first thing read while the band itself stays slim over the art. A thin dark gap between the
-   picture and the ring keeps the gold from bleeding into bright art. */
+/* The seat's portrait: a medallion that rises out of the top of the band, so the face is the first
+   thing read while the band itself stays slim over the art. Its ring is a quiet one: gold is kept for
+   whoever goes first. A thin dark gap keeps the ring from bleeding into the picture. */
 .portrait,
 .portraitSeat {
   position: relative;
@@ -118,8 +118,7 @@
   font-size: 46px;
   box-shadow:
     0 0 0 3px rgba(10, 12, 20, 0.9),
-    0 0 0 5px rgba(242, 180, 92, 0.9),
-    0 0 26px 4px rgba(242, 180, 92, 0.18),
+    0 0 0 5px rgba(214, 220, 236, 0.3),
     0 16px 36px rgba(0, 0, 0, 0.6);
 }
 /* A pod's opponents: a row of smaller medallions that rise out of the band like the 1v1 portraits,
@@ -151,7 +150,7 @@
   font-size: calc(var(--seat) * 0.38);
   box-shadow:
     0 0 0 2.5px rgba(10, 12, 20, 0.9),
-    0 0 0 4px rgba(242, 180, 92, 0.85),
+    0 0 0 4px rgba(214, 220, 236, 0.3),
     0 12px 28px rgba(0, 0, 0, 0.55);
 }
 .podName {
@@ -215,36 +214,38 @@
   white-space: nowrap;
 }
 
-/* The draw for first player: a ring of light that passes from face to face and stays with one. */
-.portrait::after,
-.portraitSeat::after {
+/* Who goes first: a gold ring closes once round their portrait and stays, while the others step back a
+   little. One slow movement in one place, so it reads at a glance without pulling at the eye. */
+@property --closed {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+.portrait, .portraitSeat { --ring: 5px; transition: filter 0.7s ease; }
+.portraitSeat { --ring: 4px; }
+.portrait::before, .portrait::after,
+.portraitSeat::before, .portraitSeat::after {
   content: '';
   position: absolute;
-  inset: -7px;
+  inset: calc(-1 * var(--ring));
   border-radius: 50%;
-  border: 3px solid #ffe2a8;
-  box-shadow: 0 0 22px 3px rgba(255, 206, 116, 0.75), inset 0 0 12px rgba(255, 206, 116, 0.45);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.22s ease-out;
 }
-[data-light='passing']::after {
-  opacity: 0.9;
-  transition-duration: 0.03s;
+/* The ring itself, covering the quiet one. */
+.portrait::after, .portraitSeat::after {
+  background: conic-gradient(#f6c678 var(--closed), transparent calc(var(--closed) + 14deg));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
 }
-[data-light='first']::after {
+/* Its glow, which only comes up as the ring closes. */
+.portrait::before, .portraitSeat::before { box-shadow: 0 0 26px 3px rgba(242, 180, 92, 0.38); }
+[data-first='true']::after {
+  --closed: 360deg;
   opacity: 1;
-  transition-duration: 0.03s;
-  animation: chosen 0.65s cubic-bezier(0.2, 0.8, 0.3, 1);
+  transition: --closed 0.75s cubic-bezier(0.45, 0, 0.2, 1), opacity 0.15s ease;
 }
-.portrait, .portraitSeat { transition: filter 0.35s ease, scale 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
-[data-light='first'] { scale: 1.06; }
-[data-light='waiting'] { filter: brightness(0.72) saturate(0.8); }
-
-@keyframes chosen {
-  0% { inset: -7px; }
-  30% { inset: -15px; box-shadow: 0 0 46px 10px rgba(255, 214, 130, 0.9), inset 0 0 20px rgba(255, 206, 116, 0.7); }
-}
+[data-first='true']::before { opacity: 1; transition: opacity 0.6s ease 0.4s; }
+[data-first='false'] { filter: brightness(0.8) saturate(0.85); }
 
 .goesFirst {
   margin: 0;
@@ -255,12 +256,10 @@
   color: #ffd58a;
   white-space: nowrap;
   opacity: 0;
-  transform: translateY(-4px);
 }
 .goesFirst[data-show='true'] {
   opacity: 1;
-  transform: none;
-  transition: opacity 0.3s ease, transform 0.3s ease;
+  transition: opacity 0.5s ease 0.25s;
 }
 
 @media (max-width: 639px) {
@@ -303,4 +302,5 @@
 @media (prefers-reduced-motion: reduce) {
   .art { animation: none; transform: none; }
   .band { transform: translate(-50%, 0); transition: opacity 0.3s ease; }
+  [data-first]::after { transition: none; }
 }

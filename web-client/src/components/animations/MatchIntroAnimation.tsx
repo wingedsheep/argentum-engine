@@ -2,24 +2,21 @@ import { useEffect, useState } from 'react'
 import { useGameStore } from '@/store/gameStore.ts'
 import { randomBackground } from '@/utils/background'
 import { AvatarArt, hasAvatarArt } from '@/components/profile/AvatarArt'
-import { prefersReducedMotion } from '@/components/game/board/battlefieldLayout'
 import { initialOf } from '@/components/profile/avatars'
-import { hopsToStarter } from './starterDraw'
 import styles from './MatchIntroAnimation.module.css'
 
 type Phase = 'fadeIn' | 'slideIn' | 'hold' | 'fadeOut' | 'done'
 
 /**
  * Full-screen intro shown when a match starts, before the mulligan screen: the landing art
- * full-bleed (the one place it isn't behind the interface) with the matchup in a glass band.
+ * full-bleed (the one place it isn't behind the interface) with the matchup in a glass band. Once the
+ * band is up, a gold ring closes round the portrait of whoever goes first.
  */
 export function MatchIntroAnimation() {
   const matchIntro = useGameStore((state) => state.matchIntro)
   const clearMatchIntro = useGameStore((state) => state.clearMatchIntro)
   const [phase, setPhase] = useState<Phase>('fadeIn')
   const introId = matchIntro?.seatIds?.join() ?? matchIntro?.opponentName
-  const startsAt = matchIntro?.startingPlayerId ? matchIntro.seatIds?.indexOf(matchIntro.startingPlayerId) ?? -1 : -1
-  const draw = useStarterDraw(startsAt, matchIntro?.seatIds?.length ?? 0, matchIntro?.starterChosen ?? false, phase === 'hold' || phase === 'fadeOut')
 
   useEffect(() => {
     if (!introId) return
@@ -32,13 +29,13 @@ export function MatchIntroAnimation() {
     timers.push(setTimeout(() => setPhase('slideIn'), 200))
     // Phase 2: Bring up the matchup band (200-700ms)
     timers.push(setTimeout(() => setPhase('hold'), 700))
-    // Phase 3: Hold while who goes first is drawn and read (700-3100ms)
-    timers.push(setTimeout(() => setPhase('fadeOut'), 3100))
-    // Phase 4: Fade out (3100-3700ms)
+    // Phase 3: Hold while who goes first is shown and read (700-2500ms)
+    timers.push(setTimeout(() => setPhase('fadeOut'), 2500))
+    // Phase 4: Fade out (2500-3100ms)
     timers.push(setTimeout(() => {
       setPhase('done')
       clearMatchIntro()
-    }, 3700))
+    }, 3100))
 
     return () => { timers.forEach(clearTimeout) }
     // The starting player arrives while this runs, and must not start it over.
@@ -48,6 +45,11 @@ export function MatchIntroAnimation() {
 
   const isFadeOut = phase === 'fadeOut'
   const isVisible = phase === 'slideIn' || phase === 'hold' || phase === 'fadeOut'
+
+  const settled = phase === 'hold' || phase === 'fadeOut'
+  const starterId = settled ? matchIntro.startingPlayerId : undefined
+  /** Whether this seat (0 is yours) goes first; undefined until that is shown. */
+  const goesFirst = (seat: number) => (starterId ? matchIntro.seatIds?.[seat] === starterId : undefined)
 
   const backdropClass = [
     styles.backdrop,
@@ -68,10 +70,10 @@ export function MatchIntroAnimation() {
       <div className={bandClass}>
         {/* Player (left): portrait on the outer edge, name toward the VS. */}
         <div className={`${styles.side} ${styles.sidePlayer}`}>
-          <Portrait name={matchIntro.playerName} avatar={matchIntro.playerAvatar} light={draw(0)} />
+          <Portrait name={matchIntro.playerName} avatar={matchIntro.playerAvatar} first={goesFirst(0)} />
           <div className={styles.sideText}>
             <p className={styles.playerName}>{matchIntro.playerName}</p>
-            <GoesFirst show={draw(0) === 'first'} />
+            <GoesFirst show={goesFirst(0)} you />
             {matchIntro.playerRecord && (
               <p className={styles.playerRecord}>{matchIntro.playerRecord}</p>
             )}
@@ -97,9 +99,9 @@ export function MatchIntroAnimation() {
             <div className={styles.pod} data-count={Math.min(matchIntro.opponentNames.length, 5)}>
               {matchIntro.opponentNames.map((name, i) => (
                 <div key={i} className={styles.podSeat}>
-                  <Portrait name={name} avatar={matchIntro.opponentAvatars?.[i]} light={draw(i + 1)} seat />
+                  <Portrait name={name} avatar={matchIntro.opponentAvatars?.[i]} first={goesFirst(i + 1)} seat />
                   <p className={styles.podName} title={name}>{name}</p>
-                  <GoesFirst show={draw(i + 1) === 'first'} />
+                  <GoesFirst show={goesFirst(i + 1)} />
                 </div>
               ))}
             </div>
@@ -107,12 +109,12 @@ export function MatchIntroAnimation() {
             <>
               <div className={styles.sideText}>
                 <p className={styles.playerName}>{matchIntro.opponentName}</p>
-                <GoesFirst show={draw(1) === 'first'} />
+                <GoesFirst show={goesFirst(1)} />
                 {matchIntro.opponentRecord && (
                   <p className={styles.playerRecord}>{matchIntro.opponentRecord}</p>
                 )}
               </div>
-              <Portrait name={matchIntro.opponentName} avatar={matchIntro.opponentAvatars?.[0]} light={draw(1)} />
+              <Portrait name={matchIntro.opponentName} avatar={matchIntro.opponentAvatars?.[0]} first={goesFirst(1)} />
             </>
           )}
         </div>
@@ -121,33 +123,15 @@ export function MatchIntroAnimation() {
   )
 }
 
-/** What a portrait shows of the draw for first player: the light passing by, or staying. */
-type Light = 'passing' | 'first' | 'waiting' | undefined
-
-/** Runs a light round the portraits until it stops at whoever goes first. */
-function useStarterDraw(starter: number, seats: number, chosen: boolean, ready: boolean): (seat: number) => Light {
-  const [lit, setLit] = useState<{ seat: number; done: boolean } | null>(null)
-  useEffect(() => {
-    if (starter < 0 || seats < 2) { setLit(null); return }
-    if (!ready) return
-    // Nothing is drawn when a player chose who starts, as the loser of the last game does.
-    if (chosen || prefersReducedMotion()) { setLit({ seat: starter, done: true }); return }
-    const hops = hopsToStarter(starter, seats)
-    const timers = hops.map(({ seat, at }, i) => setTimeout(() => setLit({ seat, done: i === hops.length - 1 }), at))
-    return () => timers.forEach(clearTimeout)
-  }, [starter, seats, chosen, ready])
-  return (seat) => (!lit ? undefined : lit.seat === seat ? (lit.done ? 'first' : 'passing') : lit.done ? 'waiting' : undefined)
-}
-
-function GoesFirst({ show }: { show: boolean }) {
-  return <p className={styles.goesFirst} data-show={show} aria-hidden={!show}>Goes first</p>
+function GoesFirst({ show = false, you = false }: { show: boolean | undefined; you?: boolean }) {
+  return <p className={styles.goesFirst} data-show={show} aria-hidden={!show}>{you ? 'You go first' : 'Goes first'}</p>
 }
 
 /** A seat's account avatar, or its initial for guests and AI, so both sides of the VS stay balanced. */
-function Portrait({ name, avatar, light, seat = false }: { name: string; avatar: string | null | undefined; light: Light; seat?: boolean }) {
+function Portrait({ name, avatar, first, seat = false }: { name: string; avatar: string | null | undefined; first: boolean | undefined; seat?: boolean }) {
   const art = hasAvatarArt(avatar)
   return (
-    <span className={seat ? styles.portraitSeat : styles.portrait} data-portrait={art} data-light={light} aria-hidden>
+    <span className={seat ? styles.portraitSeat : styles.portrait} data-portrait={art} data-first={first} aria-hidden>
       {art ? <AvatarArt avatar={avatar} /> : initialOf(name)}
     </span>
   )

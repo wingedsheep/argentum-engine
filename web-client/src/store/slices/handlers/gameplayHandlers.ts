@@ -758,14 +758,12 @@ export function createGameplayHandlers(set: SetState, get: GetState): Pick<Messa
       const { tournamentState, playerId } = get()
       let round: number | undefined
       let matchGame: string | undefined
-      let starterChosen = false
       let playerRecord: string | undefined
       let opponentRecord: string | undefined
       if (tournamentState && playerId) {
         round = tournamentState.currentRound
         const game = tournamentState.currentGame
         if (game && game.bestOf > 1) {
-          starterChosen = game.gameNumber > 1
           // "Game 2 · 1–0": which game of the best-of-three, and the score going in (ours first).
           matchGame = game.gameNumber > 1
             ? `Game ${game.gameNumber} · ${game.yourGameWins}–${game.opponentGameWins}`
@@ -788,7 +786,6 @@ export function createGameplayHandlers(set: SetState, get: GetState): Pick<Messa
           seatIds: [...msg.players.filter((p) => p.isYou), ...msg.players.filter((p) => !p.isYou)].map((p) => p.playerId as EntityId),
           playerAvatar: msg.players.find((p) => p.isYou)?.avatar ?? null,
           opponentAvatars: msg.players.filter((p) => !p.isYou).map((p) => p.avatar ?? null),
-          starterChosen,
           ...(round != null ? { round } : {}),
           ...(matchGame != null ? { matchGame } : {}),
           ...(playerRecord != null ? { playerRecord } : {}),
