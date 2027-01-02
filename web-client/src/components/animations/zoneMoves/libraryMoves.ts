@@ -92,17 +92,22 @@ function putBack(layer: HTMLElement, pile: DOMRect, graveyard: DOMRect | null, {
 function riffle(layer: HTMLElement, pile: DOMRect, drawn: HTMLElement | null) {
   const w = pile.width
   const at = (ms: number) => ms / RIFFLE_MS
+  // The packets stay on the screen, which libraries sit at the edge of.
+  const reach = w * 1.4
+  const middle = pile.left + w / 2
+  const inward = Math.min(0, window.innerWidth - middle - reach) + Math.max(0, reach - middle)
   // The pile itself is in hand meanwhile.
   drawn?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: RIFFLE_MS })
   for (let i = 0; i < RIFFLE_CARDS; i++) {
     const side = i % 2 === 0 ? -1 : 1
     const el = back(layer, pile)
-    el.style.boxShadow = i < 2 ? '0 10px 18px rgba(0, 0, 0, 0.5)' : '0 0.5px 1.5px rgba(0, 0, 0, 0.75)'
-    const layerUp = -i * 0.55
-    const inPacket = -Math.floor(i / 2) * 1.5
+    el.style.boxShadow = i < 2 ? '0 5px 9px rgba(0, 0, 0, 0.45)' : '0 0.5px 1.5px rgba(0, 0, 0, 0.75)'
+    const layerUp = -i * 0.5
+    const inPacket = Math.floor(i / 2)
     const lifted = `perspective(500px) translate(0, ${-w * 0.14 + layerUp}px) scale(1.1)`
-    const held = `perspective(500px) translate(${side * w * 0.66}px, ${-w * 0.2 + inPacket}px) rotate(${side * 9}deg) rotateY(${side * 16}deg) scale(1.1)`
-    const falling = `perspective(500px) translate(${side * w * 0.3}px, ${-w * 0.34 + layerUp}px) rotate(${side * 4}deg) rotateY(${side * -34}deg) scale(1.1)`
+    // Each packet leans outwards, its cards a little apart at the inner edge they are let go from.
+    const held = `perspective(500px) translate(${inward + side * (w * 0.68 - inPacket * 0.7)}px, ${-w * 0.62 - inPacket * 1.3}px) rotate(${side * (15 - inPacket * 0.9)}deg) scale(1.1)`
+    const falling = `perspective(500px) translate(${inward * 0.5 + side * w * 0.24}px, ${-w * 0.5}px) rotate(${side * 7}deg) rotateX(28deg) scale(1.1)`
     const falls = CUT_MS + 70 + i * FALL_GAP_MS
     const play = el.animate([
       { transform: 'perspective(500px) translate(0, 0) scale(1)', opacity: 1, easing: 'cubic-bezier(0.3, 0, 0.3, 1)' },
@@ -118,19 +123,21 @@ function riffle(layer: HTMLElement, pile: DOMRect, drawn: HTMLElement | null) {
   }
 }
 
-/** A few words beside the pile, on the side that faces the table. */
+/** A few words beside the pile, on the side that faces the table and leaves the other piles in sight. */
 function showNote(layer: HTMLElement, pile: DOMRect, text: string) {
   const el = document.createElement('div')
   const onRight = pile.left > window.innerWidth / 2
+  // Clear of the cards, which fan out to the left.
+  const aside = pile.width * 1.5
   Object.assign(el.style, {
-    position: 'fixed', top: `${pile.top + pile.height + 8}px`, ...(onRight ? { right: `${Math.max(8, window.innerWidth - pile.right)}px` } : { left: `${Math.max(8, pile.left)}px` }),
+    position: 'fixed', top: `${pile.top + pile.height / 2 - 14}px`, ...(onRight ? { right: `${window.innerWidth - pile.left + aside}px` } : { left: `${pile.right + 12}px` }),
     padding: '5px 11px', borderRadius: '999px', background: 'rgba(13, 15, 24, 0.94)', border: '1px solid rgba(255, 255, 255, 0.14)',
     color: 'var(--text-primary)', font: '600 12px var(--font-body, inherit)', whiteSpace: 'nowrap', boxShadow: '0 6px 18px rgba(0, 0, 0, 0.45)', opacity: '0',
   })
   el.textContent = text
   layer.append(el)
   const show = el.animate(
-    [{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none', offset: 0.1 }, { opacity: 1, transform: 'none', offset: 0.86 }, { opacity: 0, transform: 'none' }],
+    [{ opacity: 0, transform: 'translateX(6px)' }, { opacity: 1, transform: 'none', offset: 0.1 }, { opacity: 1, transform: 'none', offset: 0.86 }, { opacity: 0, transform: 'none' }],
     { duration: NOTE_MS, delay: 180, easing: 'ease-out' },
   )
   show.onfinish = show.oncancel = () => el.remove()
