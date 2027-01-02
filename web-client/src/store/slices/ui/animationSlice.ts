@@ -4,6 +4,7 @@
  */
 import { setHoverPosition } from '@/store/hoverPosition'
 import type { ClashInfo } from '../handlers/clash'
+import type { VoteBoard } from '../handlers/votes'
 import type {
   SliceCreator,
   EntityId,
@@ -51,6 +52,9 @@ export interface AnimationSliceState {
     toZone?: string | null
   } | null
   clashInfo: ClashInfo | null
+  /** The vote being taken, or just finished. */
+  voteBoard: VoteBoard | null
+  dismissVoteBoard: () => void
   drawAnimations: readonly DrawAnimation[]
   damageAnimations: readonly DamageAnimation[]
   revealAnimations: readonly RevealAnimation[]
@@ -102,6 +106,7 @@ export const createAnimationSlice: SliceCreator<AnimationSlice> = (set, get) => 
   revealedHandCardIds: null,
   revealedCardsInfo: null,
   clashInfo: null,
+  voteBoard: null,
   drawAnimations: [],
   damageAnimations: [],
   revealAnimations: [],
@@ -177,6 +182,8 @@ export const createAnimationSlice: SliceCreator<AnimationSlice> = (set, get) => 
   dismissRevealedCards: () => {
     set({ revealedCardsInfo: null })
   },
+
+  dismissVoteBoard: () => set({ voteBoard: null }),
 
   dismissClash: () => {
     set({ clashInfo: null })

@@ -244,7 +244,7 @@ object SecretChoiceLogic {
                     (frame.controlledChoices.values + frame.entities.values).filterNotNull().distinct()
                 } else {
                     revealed += VotingFinishedEvent(frame.entities.mapNotNull { (player, selected) ->
-                        selected?.let { VoteCastEvent(player, it.value.toString(), original.sourceId, publicSourceName) }
+                        selected?.let { VoteCastEvent(player, it.value.toString(), original.sourceId, publicSourceName, candidateId = it) }
                     })
                     val votes = frame.entities.values.filterNotNull().groupingBy { it }.eachCount()
                     val most = votes.values.maxOrNull()

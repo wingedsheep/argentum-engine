@@ -742,6 +742,27 @@ sealed interface ClientEvent {
     // =========================================================================
 
     /**
+     * A vote that everyone may see (CR 701.38). [choices] is the whole ballot when it offers words,
+     * [candidateId] the object voted for when it offers objects; [stillToVote] votes after this one.
+     */
+    @Serializable
+    @SerialName("voteCast")
+    data class VoteCast(
+        val playerId: EntityId,
+        val choice: String,
+        val choices: List<String>,
+        val candidateId: EntityId?,
+        val stillToVote: List<EntityId>,
+        val sourceName: String?,
+        override val description: String,
+    ) : ClientEvent
+
+    /** The last vote is in; [description] sums them up. */
+    @Serializable
+    @SerialName("votingFinished")
+    data class VotingFinished(override val description: String) : ClientEvent
+
+    /**
      * A creature type chosen secretly earlier is now public — "Reveal the creature type you chose".
      */
     @Serializable
@@ -1945,18 +1966,26 @@ is PermanentsSacrificedEvent -> {
                 isYours = event.playerId == viewingPlayerId
             )
 
-            // The ballot's own decision line ("Opponent: (Selvala's Stampede) Chose Free") already
-            // logs each vote as it is cast; a second entry would only repeat it.
-            is com.wingedsheep.engine.core.VotingFinishedEvent -> null
-            // Emitted once the vote is public: as it is cast, or when secret votes are revealed.
-            is VoteCastEvent -> {
-                val isYours = event.playerId == viewingPlayerId
-                ClientEvent.DecisionMade(
-                    playerId = event.playerId,
-                    isYours = isYours,
-                    description = "${if (isYours) "You" else "Opponent"}: Voted for ${event.choice}"
+            is com.wingedsheep.engine.core.VotingFinishedEvent -> {
+                val tallies = event.ballots.groupingBy { it.choice }.eachCount().entries.sortedByDescending { it.value }
+                // A secret choice that only counts as a vote names its picks as it reveals them.
+                if (tallies.isEmpty() || event.ballots.any { it.candidateId?.value == it.choice }) null
+                else ClientEvent.VotingFinished(
+                    "Votes${event.ballots.first().sourceName?.let { " ($it)" }.orEmpty()}: " +
+                        tallies.joinToString(", ") { "${it.key} ${it.value}" }
                 )
             }
+            // Emitted once the vote is public: as it is cast, or when secret votes are revealed.
+            is VoteCastEvent -> ClientEvent.VoteCast(
+                playerId = event.playerId,
+                choice = event.choice,
+                choices = event.choices,
+                candidateId = event.candidateId,
+                stillToVote = event.stillToVote,
+                sourceName = event.sourceName,
+                description = if (event.playerId == viewingPlayerId) "You voted for ${event.choice}"
+                    else "${playerName(state, event.playerId) ?: "Opponent"} voted for ${event.choice}",
+            )
 
             is CardCycledEvent -> ClientEvent.CardCycled(
                 playerId = event.playerId,

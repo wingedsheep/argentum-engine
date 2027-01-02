@@ -117,7 +117,7 @@ export function createSpectatingHandlers(set: SetState, get: GetState): Pick<Mes
     },
 
     onSpectatingStopped: () => {
-      set({ ...CLEARED_ANIMATIONS, clashInfo: null, spectatingState: null })
+      set({ ...CLEARED_ANIMATIONS, clashInfo: null, voteBoard: null, spectatingState: null })
       // Leaving the stream: drop the stamped team map and portraits so the next spectate (stamped
       // only while the map is empty) starts clean.
       get().setSeatTeams({})

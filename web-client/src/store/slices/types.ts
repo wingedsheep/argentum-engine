@@ -2,6 +2,7 @@
  * Shared types for store slices.
  */
 import type { ClashInfo } from './handlers/clash'
+import type { VoteBoard } from './handlers/votes'
 import type { PickTiming } from '@/components/animations/randomPick/plan'
 import type { SupplementaryDecks } from '@/types/supplementaryDecks'
 import type { DraftSelections } from '@/types'
@@ -1515,6 +1516,7 @@ export type GameStore = {
   opponentAttackerTargets: { selectedAttackers: readonly EntityId[]; attackerTargets: Record<EntityId, EntityId> } | null
   opponentBlockerAssignments: Record<EntityId, EntityId[]> | null
   clashInfo: ClashInfo | null
+  voteBoard: VoteBoard | null
   drawAnimations: readonly DrawAnimation[]
   damageAnimations: readonly DamageAnimation[]
   revealAnimations: readonly RevealAnimation[]
@@ -1638,6 +1640,7 @@ export type GameStore = {
   showRevealedCards: (cardIds: readonly EntityId[], cardNames: readonly string[], imageUris: readonly (string | null)[], source: string | null, isYourReveal: boolean) => void
   dismissRevealedCards: () => void
   dismissClash: () => void
+  dismissVoteBoard: () => void
   addDrawAnimation: (animation: DrawAnimation) => void
   removeDrawAnimation: (id: string) => void
   addDamageAnimation: (animation: DamageAnimation) => void

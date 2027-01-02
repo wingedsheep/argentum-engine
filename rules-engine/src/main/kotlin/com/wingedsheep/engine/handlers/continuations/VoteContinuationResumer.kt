@@ -40,7 +40,14 @@ class VoteContinuationResumer : ContinuationResumerModule {
         if (choice == null && !pass) return ExecutionResult.error(state, "Invalid vote index: $index")
         val tallies = if (choice == null) continuation.tallies
             else continuation.tallies + (choice to (continuation.tallies[choice] ?: 0) + 1)
-        val cast = listOfNotNull(choice?.let { VoteCastEvent(voter, it, continuation.sourceId, continuation.sourceName) })
+        val cast = listOfNotNull(choice?.let {
+            VoteCastEvent(
+                voter, it, continuation.sourceId, continuation.sourceName,
+                choices = continuation.choices.takeIf { continuation.candidates.isEmpty() }.orEmpty(),
+                candidateId = continuation.candidates.getOrNull(continuation.choices.indexOf(it)),
+                stillToVote = continuation.remainingVoters.filter { next -> next in state.activePlayers },
+            )
+        })
         val ballots = continuation.ballots + cast
         val events = if (continuation.secret) emptyList() else cast
         val extra = if (continuation.optionalVotesRemaining > 0) continuation.optionalVotesRemaining - 1

@@ -6,6 +6,7 @@ import { getCardImageUrl } from '@/utils/cardImages.ts'
 import { optionIcon } from '@/assets/icons/options'
 import { AbilityText } from '@/components/ui/ManaSymbols'
 import { DecisionCardPreview } from './DecisionComponents'
+import { VotesForOption } from '@/components/votes/VoteBoardUI'
 import styles from './DecisionUI.module.css'
 
 /** Lists this long or shorter are shown without a search box. */
@@ -195,6 +196,7 @@ export function ChooseOptionDecisionUI({
                 {description && (
                   <span className={styles.optionTileDescription}> — {description}</span>
                 )}
+                <VotesForOption options={decision.options} option={decision.options[opt.index]!} />
               </button>
             )
           })}

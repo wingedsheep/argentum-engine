@@ -1461,6 +1461,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
         'Options — longer lists (a card name, a creature type) come with a search box.',
       ] },
       { kind: 'p', text: 'A strip above each prompt names the cards involved — the source, its target, what triggered it — so a long chain of triggers stays readable.' },
+      { kind: 'p', text: 'While a vote is being taken, a board at the top shows who voted for what and who is still to vote. When it is your turn to vote, earlier votes are shown on the options themselves.' },
       { kind: 'p', text: 'Secret choices stay private until everyone has confirmed. Pick a number in the prompt, or click a highlighted creature to vote for it; Select None submits an optional ballot without a vote. The game log reveals everyone’s choices together after the last answer. When players vote for a permanent or a card, hover an option to see it; two with the same name are numbered.' },
     ],
     related: ['targeting-and-combat', 'yields', 'mana-payment', 'dexterity-flips', 'trigger-order', 'forced-choices'],

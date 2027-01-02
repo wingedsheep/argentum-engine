@@ -1,0 +1,188 @@
+/* A vote as it is taken: a small board at the top, out of the way of whoever is deciding. */
+
+.board {
+  position: fixed;
+  top: max(64px, 9dvh);
+  left: 50%;
+  /* Above the question a voter may be looking at. */
+  z-index: calc(var(--z-modal) + 150);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: min(720px, 94vw);
+  padding: 12px 20px 12px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: rgba(13, 15, 24, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  box-shadow: 0 14px 44px rgba(0, 0, 0, 0.55);
+  color: var(--text-primary);
+  animation: arrive 0.28s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.board[data-leaving='true'] {
+  opacity: 0;
+  transition: opacity 0.26s ease-in;
+}
+
+.source {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.source img {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.choices {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.choice {
+  display: grid;
+  grid-template: 'card count label' auto 'card voters voters' 1fr / auto auto 1fr;
+  align-items: center;
+  column-gap: 9px;
+  row-gap: 6px;
+  min-width: 128px;
+  max-width: 220px;
+  padding: 8px 14px 10px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 10px;
+  transition: opacity 0.35s, background 0.35s, border-color 0.35s, box-shadow 0.35s;
+}
+
+.choice[data-standing='most'] {
+  background: rgba(255, 196, 102, 0.12);
+  border-color: rgba(255, 196, 102, 0.6);
+  box-shadow: 0 0 26px rgba(255, 176, 72, 0.2);
+}
+
+.choice[data-standing='fewer'] {
+  opacity: 0.5;
+}
+
+.card {
+  grid-area: card;
+  width: 44px;
+  border-radius: 3px;
+}
+
+.count {
+  grid-area: count;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  animation: bump 0.34s ease-out;
+}
+
+.label {
+  grid-area: label;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.label::first-letter {
+  text-transform: uppercase;
+}
+
+.voters {
+  grid-area: voters;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-height: 28px;
+}
+
+.voter {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  box-sizing: border-box;
+  border: 2px solid var(--seat);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--seat) 32%, #0d0f18);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.voter[data-small='true'] {
+  width: 22px;
+  height: 22px;
+  font-size: 11px;
+}
+
+.waiting {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  color: var(--text-tertiary);
+  font-size: 12px;
+}
+
+.waiting > span:first-child {
+  margin-right: 4px;
+}
+
+.waiting .voter {
+  opacity: 0.55;
+}
+
+/* Whoever is voting now. */
+.waiting .voter:nth-child(2) {
+  opacity: 1;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--seat-bright) 30%, transparent);
+  animation: thinking 1.6s ease-in-out infinite;
+}
+
+.onOption {
+  display: inline-flex;
+  gap: 3px;
+  margin-left: auto;
+  padding-left: 12px;
+}
+
+@keyframes arrive {
+  from { opacity: 0; transform: translateX(-50%) translateY(-10px); }
+}
+
+@keyframes bump {
+  from { transform: scale(1.35); color: rgb(255, 214, 148); }
+}
+
+@keyframes thinking {
+  50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--seat-bright) 12%, transparent); }
+}
+
+@media (max-height: 520px) {
+  .board { top: 8px; gap: 5px; padding: 7px 12px; }
+  .source { display: none; }
+  .count { font-size: 21px; }
+  .choice { padding: 5px 10px 6px; row-gap: 3px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board, .count, .waiting .voter { animation: none !important; }
+}
