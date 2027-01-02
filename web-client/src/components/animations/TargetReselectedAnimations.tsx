@@ -67,9 +67,9 @@ function TargetReselectedNotification({
         gap: 2,
         padding: '8px 14px',
         borderRadius: 8,
-        backgroundColor: 'rgba(180, 60, 0, 0.85)',
-        border: '1px solid rgba(255, 140, 0, 0.6)',
-        boxShadow: '0 0 16px rgba(255, 100, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.5)',
+        backgroundColor: 'rgba(13, 15, 24, 0.94)',
+        border: '1px solid rgba(255, 226, 160, 0.35)',
+        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.5)',
         maxWidth: 300,
       }}
     >
@@ -77,19 +77,17 @@ function TargetReselectedNotification({
         style={{
           fontSize: 11,
           fontWeight: 600,
-          color: 'rgba(255, 200, 100, 0.9)',
-          textTransform: 'uppercase',
-          letterSpacing: 0.5,
+          color: '#ffe2a0',
         }}
       >
         {animation.sourceName}
       </div>
       <div style={{ fontSize: 13, color: '#fff', lineHeight: 1.3 }}>
-        <span style={{ color: '#ffaa66' }}>{animation.spellOrAbilityName}</span>
+        <span style={{ color: '#fff', fontWeight: 600 }}>{animation.spellOrAbilityName}</span>
         {': '}
-        <span style={{ color: '#ff8888', textDecoration: 'line-through', opacity: 0.7 }}>{animation.oldTargetName}</span>
+        <span style={{ color: '#9aa3b8', textDecoration: 'line-through' }}>{animation.oldTargetName}</span>
         {' \u2192 '}
-        <span style={{ color: '#88ff88', fontWeight: 600 }}>{animation.newTargetName}</span>
+        <span style={{ color: '#ffe2a0', fontWeight: 600 }}>{animation.newTargetName}</span>
       </div>
     </div>
   )

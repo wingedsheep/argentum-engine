@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { animationsOff } from '@/store/preferencesStore'
+import { prefersReducedMotion } from '@/components/game/board/battlefieldLayout'
 import { useGameStore } from '@/store/gameStore.ts'
 import { useStackCards } from '@/store/selectors.ts'
 import { cardAnchorElement, playerAnchorElement } from '@/utils/cardAnchor.ts'
@@ -17,6 +19,50 @@ interface ArrowProps {
   damageLabel?: number | null | undefined
   /** What the share counts when it isn't damage — "+1/+1 counter". Absent means damage. */
   distributionUnit?: string | null | undefined
+}
+
+const SWING_MS = 720
+const SWING_COLOR = '#ffe2a0'
+
+const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
+
+/**
+ * The end of an arrow that swings over when what it points at changes, rather than jumping, and
+ * how far along that swing it is (1 = at rest).
+ */
+function useSwing(target: EntityId | undefined, end: Point): { end: Point; swung: number } {
+  const shown = useRef({ target, end })
+  const [swing, setSwing] = useState<{ from: Point; swung: number } | null>(null)
+  useLayoutEffect(() => {
+    const before = shown.current
+    if (before.target === target || !target || animationsOff() || prefersReducedMotion()) return
+    const began = performance.now()
+    let frame = requestAnimationFrame(function step(now: number) {
+      const swung = Math.min(1, Math.max(0, (now - began) / SWING_MS))
+      setSwing(swung < 1 ? { from: before.end, swung } : null)
+      if (swung < 1) frame = requestAnimationFrame(step)
+    })
+    setSwing({ from: before.end, swung: 0 })
+    return () => { cancelAnimationFrame(frame); setSwing(null) }
+  }, [target])
+  useLayoutEffect(() => { shown.current = { target, end } })
+  if (!swing) return { end, swung: 1 }
+  const t = easeInOut(swing.swung)
+  return { end: { x: swing.from.x + (end.x - swing.from.x) * t, y: swing.from.y + (end.y - swing.from.y) * t }, swung: swing.swung }
+}
+
+/** An arrow that follows its target when a spell or ability is pointed at something else. */
+function TargetArrowPath({ targetId, ...arrow }: ArrowProps & { targetId?: EntityId | undefined }) {
+  const { end, swung } = useSwing(targetId, arrow.end)
+  return (
+    <>
+      <Arrow {...arrow} end={end} color={swung < 1 ? SWING_COLOR : arrow.color} />
+      {/* The new target answers as the arrow arrives. */}
+      {swung > 0.6 && swung < 1 && (
+        <circle cx={arrow.end.x} cy={arrow.end.y} r={14 + (swung - 0.6) * 90} fill="none" stroke={SWING_COLOR} strokeWidth={2} opacity={(1 - swung) * 2} />
+      )}
+    </>
+  )
 }
 
 /**
@@ -215,6 +261,7 @@ function getTargetPosition(target: ClientChosenTarget, gameState: ClientGameStat
 interface TargetArrow {
   sourceId: EntityId
   targetKey: string
+  targetId?: EntityId | undefined
   start: Point
   end: Point
   color: string
@@ -278,6 +325,7 @@ export function TargetingArrows() {
           newArrows.push({
             sourceId: card.id,
             targetKey: `${card.id}-target-${i}`,
+            targetId: targetEntityId ?? undefined,
             start: stackPos,
             end: targetPos,
             color: '#ff8800',
@@ -326,9 +374,10 @@ export function TargetingArrows() {
         zIndex: 999,
       }}
     >
-      {arrows.map(({ targetKey, start, end, color, damageLabel, distributionUnit }) => (
-        <Arrow
+      {arrows.map(({ targetKey, targetId, start, end, color, damageLabel, distributionUnit }) => (
+        <TargetArrowPath
           key={targetKey}
+          targetId={targetId}
           start={start}
           end={end}
           color={color}
