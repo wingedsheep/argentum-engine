@@ -8,7 +8,11 @@ const PLACE_MS = 420
 const STAGGER_MS = 70
 const MAX_BACKS = 5
 const NOTE_MS = 2000
-const RIFFLE_MS = 560
+const RIFFLE_CARDS = 14
+const CUT_MS = 270
+const FALL_GAP_MS = 32
+const FALL_MS = 170
+const RIFFLE_MS = CUT_MS + 70 + RIFFLE_CARDS * FALL_GAP_MS + FALL_MS + 210
 
 /** Something the whole table sees happen to a library: cards looked at and put back, or a shuffle. */
 export type LibraryMove =
@@ -36,7 +40,7 @@ export function playLibraryMove(layer: HTMLElement, move: LibraryMove): void {
   if (!pile) return
   const still = prefersReducedMotion()
   if (move.kind === 'shuffle') {
-    if (!still) riffle(layer, pile)
+    if (!still) riffle(layer, pile, document.querySelector(`[data-zone-owner="${id}"][data-zone$="-library"] img`))
     return
   }
   if (!still) putBack(layer, pile, visibleRect(`[data-graveyard-id="${id}"]`), move)
@@ -80,20 +84,35 @@ function putBack(layer: HTMLElement, pile: DOMRect, graveyard: DOMRect | null, {
   })
 }
 
-/** Two halves part and fall back together, one card from each in turn. */
-function riffle(layer: HTMLElement, pile: DOMRect) {
+/**
+ * A riffle: the library is lifted and cut into two packets, whose cards fall one from each in turn
+ * onto a new pile, which is squared up and put down. It stays on the spot, as libraries are
+ * shuffled often.
+ */
+function riffle(layer: HTMLElement, pile: DOMRect, drawn: HTMLElement | null) {
   const w = pile.width
-  for (let i = 0; i < 6; i++) {
+  const at = (ms: number) => ms / RIFFLE_MS
+  // The pile itself is in hand meanwhile.
+  drawn?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: RIFFLE_MS })
+  for (let i = 0; i < RIFFLE_CARDS; i++) {
     const side = i % 2 === 0 ? -1 : 1
     const el = back(layer, pile)
-    const apart = `translate(${side * w * 0.36}px, ${-i * 1.5}px) rotate(${side * 7}deg)`
-    const falls = 0.42 + i * 0.07
+    el.style.boxShadow = i < 2 ? '0 10px 18px rgba(0, 0, 0, 0.5)' : '0 0.5px 1.5px rgba(0, 0, 0, 0.75)'
+    const layerUp = -i * 0.55
+    const inPacket = -Math.floor(i / 2) * 1.5
+    const lifted = `perspective(500px) translate(0, ${-w * 0.14 + layerUp}px) scale(1.1)`
+    const held = `perspective(500px) translate(${side * w * 0.66}px, ${-w * 0.2 + inPacket}px) rotate(${side * 9}deg) rotateY(${side * 16}deg) scale(1.1)`
+    const falling = `perspective(500px) translate(${side * w * 0.3}px, ${-w * 0.34 + layerUp}px) rotate(${side * 4}deg) rotateY(${side * -34}deg) scale(1.1)`
+    const falls = CUT_MS + 70 + i * FALL_GAP_MS
     const play = el.animate([
-      { transform: 'none', opacity: 1, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' },
-      { transform: apart, opacity: 1, offset: 0.34 },
-      { transform: apart, opacity: 1, offset: falls, easing: 'cubic-bezier(0.5, 0, 0.3, 1)' },
-      { transform: 'none', opacity: 1, offset: Math.min(1, falls + 0.22) },
-      { transform: 'none', opacity: 1 },
+      { transform: 'perspective(500px) translate(0, 0) scale(1)', opacity: 1, easing: 'cubic-bezier(0.3, 0, 0.3, 1)' },
+      { transform: lifted, opacity: 1, offset: at(CUT_MS * 0.4), easing: 'cubic-bezier(0.3, 0, 0.2, 1)' },
+      { transform: held, opacity: 1, offset: at(CUT_MS) },
+      { transform: held, opacity: 1, offset: at(falls), easing: 'ease-out' },
+      { transform: falling, opacity: 1, offset: at(falls + FALL_MS * 0.45), easing: 'ease-in' },
+      { transform: lifted, opacity: 1, offset: at(falls + FALL_MS) },
+      { transform: lifted, opacity: 1, offset: at(RIFFLE_MS - 190), easing: 'cubic-bezier(0.5, 0, 0.3, 1)' },
+      { transform: 'perspective(500px) translate(0, 0) scale(1)', opacity: 1 },
     ], { duration: RIFFLE_MS })
     play.onfinish = play.oncancel = () => el.remove()
   }
