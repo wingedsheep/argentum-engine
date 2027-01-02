@@ -3,13 +3,14 @@
  * revealed cards/hand, match intro, and auto-tap preview.
  */
 import { setHoverPosition } from '@/store/hoverPosition'
+import type { ClashInfo } from '../handlers/clash'
 import type {
   SliceCreator,
   EntityId,
   DrawAnimation,
   DamageAnimation,
   RevealAnimation,
-  CoinFlipAnimation,
+  CoinFlip,
   DiceRoll,
   FlipShow,
   TargetReselectedAnimation,
@@ -48,10 +49,11 @@ export interface AnimationSliceState {
     fromZone?: string | null
     toZone?: string | null
   } | null
+  clashInfo: ClashInfo | null
   drawAnimations: readonly DrawAnimation[]
   damageAnimations: readonly DamageAnimation[]
   revealAnimations: readonly RevealAnimation[]
-  coinFlipAnimations: readonly CoinFlipAnimation[]
+  coinFlips: readonly CoinFlip[]
   /** Rolls waiting to be shown, oldest first; the first is on screen. */
   diceRolls: readonly DiceRoll[]
   flipShow: FlipShow | null
@@ -69,14 +71,14 @@ export interface AnimationSliceActions {
   dismissRevealedHand: () => void
   showRevealedCards: (cardIds: readonly EntityId[], cardNames: readonly string[], imageUris: readonly (string | null)[], source: string | null, isYourReveal: boolean, fromZone?: string | null, toZone?: string | null) => void
   dismissRevealedCards: () => void
+  dismissClash: () => void
   addDrawAnimation: (animation: DrawAnimation) => void
   removeDrawAnimation: (id: string) => void
   addDamageAnimation: (animation: DamageAnimation) => void
   removeDamageAnimation: (id: string) => void
   addRevealAnimation: (animation: RevealAnimation) => void
   removeRevealAnimation: (id: string) => void
-  addCoinFlipAnimation: (animation: CoinFlipAnimation) => void
-  removeCoinFlipAnimation: (id: string) => void
+  removeCoinFlip: (id: string) => void
   removeDiceRoll: (id: string) => void
   setFlipShow: (show: FlipShow | null) => void
   addTargetReselectedAnimation: (animation: TargetReselectedAnimation) => void
@@ -97,10 +99,11 @@ export const createAnimationSlice: SliceCreator<AnimationSlice> = (set, get) => 
   autoTapPreview: null,
   revealedHandCardIds: null,
   revealedCardsInfo: null,
+  clashInfo: null,
   drawAnimations: [],
   damageAnimations: [],
   revealAnimations: [],
-  coinFlipAnimations: [],
+  coinFlips: [],
   diceRolls: [],
   flipShow: null,
   targetReselectedAnimations: [],
@@ -172,6 +175,10 @@ export const createAnimationSlice: SliceCreator<AnimationSlice> = (set, get) => 
     set({ revealedCardsInfo: null })
   },
 
+  dismissClash: () => {
+    set({ clashInfo: null })
+  },
+
   // Animation actions
   addDrawAnimation: (animation) => {
     set((state) => ({
@@ -209,22 +216,14 @@ export const createAnimationSlice: SliceCreator<AnimationSlice> = (set, get) => 
     }))
   },
 
-  addCoinFlipAnimation: (animation) => {
-    set((state) => ({
-      coinFlipAnimations: [...state.coinFlipAnimations, animation],
-    }))
-  },
-
   setFlipShow: (show) => set({ flipShow: show }),
 
   removeDiceRoll: (id) => {
     set((state) => ({ diceRolls: state.diceRolls.filter((r) => r.id !== id) }))
   },
 
-  removeCoinFlipAnimation: (id) => {
-    set((state) => ({
-      coinFlipAnimations: state.coinFlipAnimations.filter((a) => a.id !== id),
-    }))
+  removeCoinFlip: (id) => {
+    set((state) => ({ coinFlips: state.coinFlips.filter((f) => f.id !== id) }))
   },
 
   addTargetReselectedAnimation: (animation) => {

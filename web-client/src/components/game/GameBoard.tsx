@@ -26,7 +26,7 @@ import { DrawAnimations } from '../animations/DrawAnimations'
 import { DamageAnimations } from '../animations/DamageAnimations'
 import { RevealAnimations } from '../animations/RevealAnimations'
 import { DiceRollOverlay } from '../dice/DiceRollOverlay'
-import { CoinFlipAnimations } from '../animations/CoinFlipAnimations'
+import { CoinFlipOverlay } from '../coin/CoinFlipOverlay'
 import { FlipShowOverlay } from '../dexterity/FlipShowOverlay'
 import { TargetReselectedAnimations } from '../animations/TargetReselectedAnimations'
 import { useResponsive, useViewportSize, MOBILE_BREAKPOINT } from '@/hooks/useResponsive'
@@ -2386,8 +2386,8 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
       {/* Morph reveal animations */}
       <RevealAnimations />
 
-      {/* Coin flip animations */}
-      <CoinFlipAnimations />
+      {/* Coin flips */}
+      <CoinFlipOverlay />
 
       {/* Dice rolls */}
       <DiceRollOverlay />

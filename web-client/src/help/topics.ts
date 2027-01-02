@@ -1274,7 +1274,24 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       ] },
       { kind: 'p', text: 'The server rolls, so every player sees the same numbers. A prompt that follows the roll opens once the dice are gone, and clicking anywhere hurries them along. If your device is set to reduce motion, the dice appear already at rest.' },
     ],
-    related: ['game-log', 'dexterity-flips', 'card-movement'],
+    related: ['coin-flips', 'game-log', 'dexterity-flips', 'card-movement'],
+  },
+  {
+    id: 'coin-flips',
+    section: 'playing',
+    title: 'Coin flips',
+    summary:
+      'When a card flips a coin, it spins up from the side of the player who flipped and lands on heads or tails, with the result below it.',
+    body: [
+      { kind: 'ul', items: [
+        'Sides — heads shows a crowned helm, tails a castle. Heads wins the flip.',
+        'Ring colour — in a two-player game your coins have a blue ring and your opponent’s a red one. With more players, the ring matches the flipper’s seat colour.',
+        'Glow — green is good for you and red is bad, so an opponent losing their flip glows green. Flips that only ask for heads or tails glow gold.',
+        'Ignored — a coin greyed out with this label was flipped but doesn’t count, as with Krark’s Thumb.',
+      ] },
+      { kind: 'p', text: 'The server flips, so every player sees the same result. A prompt that follows the flip opens once the coins are gone, and clicking anywhere hurries them along. If your device is set to reduce motion, the coins appear already at rest.' },
+    ],
+    related: ['dice-rolls', 'game-log'],
   },
   {
     id: 'emotes',
@@ -1610,7 +1627,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { kind: 'p', text: 'Open it with the Log (N) toggle; N counts the entries. For a complete look back after the game, the replay steps through every action.' },
       { kind: 'p', text: 'Dice are rolled automatically when an ability resolves. Mr. House counts the Treasure mana spent on that activation, including mana you floated before activating him. The log shows each die’s size and result beside the card that rolled it; all players see the same results.' },
     ],
-    related: ['replays', 'dice-rolls'],
+    related: ['replays', 'dice-rolls', 'coin-flips'],
   },
   {
     id: 'game-over',

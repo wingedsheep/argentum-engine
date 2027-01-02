@@ -151,6 +151,8 @@ function LifeChangeAnimationNumber({
 export function DamageAnimations() {
   const damageAnimations = useGameStore((state) => state.damageAnimations)
   const removeDamageAnimation = useGameStore((state) => state.removeDamageAnimation)
+  // What a clash leads to (Lash Out's damage) plays on the board once the clash screen is gone.
+  const clashShowing = useGameStore((state) => state.clashInfo !== null)
 
   const handleComplete = useCallback(
     (id: string) => {
@@ -159,7 +161,7 @@ export function DamageAnimations() {
     [removeDamageAnimation]
   )
 
-  if (damageAnimations.length === 0) return null
+  if (damageAnimations.length === 0 || clashShowing) return null
 
   return (
     <>

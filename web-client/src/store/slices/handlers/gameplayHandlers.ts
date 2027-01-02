@@ -1,6 +1,7 @@
 /**
  * Handlers for gameplay messages: state updates, mulligan, game lifecycle, and errors.
  */
+import { nextClash } from './clash'
 import type { MessageHandlers } from '@/network/messageHandlers.ts'
 import { ErrorCode, ZoneType } from '@/types'
 import type { EntityId } from '@/types'
@@ -16,6 +17,7 @@ import { useTableTalkStore } from '@/store/tableTalkStore'
 import { setHoverPosition } from '@/store/hoverPosition'
 import { getPreferences, usePreferences } from '@/store/preferencesStore'
 import { autoAnswerFor, scheduleAutoAnswer } from './autoAnswer'
+import { coinFlipFrom } from './coinFlip'
 import { diceRollFrom } from './diceRoll'
 import { battlefieldChanged, planZoneMoves } from '@/components/animations/zoneMoves/planZoneMoves'
 import { captureBoard, captureLeavingCards, playZoneMoves } from '@/components/animations/zoneMoves/playZoneMoves'
@@ -25,7 +27,6 @@ import type {
   DrawAnimation,
   DamageAnimation,
   RevealAnimation,
-  CoinFlipAnimation,
   TargetReselectedAnimation,
   GameStore,
   SubgameTransition,
@@ -34,7 +35,7 @@ import type {
 /**
  * Extract the relevant player ID from an event for log coloring.
  */
-function getEventPlayerId(event: { type: string; playerId?: string; casterId?: string; controllerId?: string; attackingPlayerId?: string; viewingPlayerId?: string; revealingPlayerId?: string; activePlayerId?: string; newControllerId?: string; startingPlayerId?: string; newHolderId?: string; newOwnerId?: string }): EntityId | null {
+function getEventPlayerId(event: { type: string; sides?: readonly { playerId: EntityId }[]; playerId?: string; casterId?: string; controllerId?: string; attackingPlayerId?: string; viewingPlayerId?: string; revealingPlayerId?: string; activePlayerId?: string; newControllerId?: string; startingPlayerId?: string; newHolderId?: string; newOwnerId?: string }): EntityId | null {
   switch (event.type) {
     case 'lifeChanged': return event.playerId as EntityId
     case 'cardDrawn': return event.playerId as EntityId
@@ -47,6 +48,8 @@ function getEventPlayerId(event: { type: string; playerId?: string; casterId?: s
     case 'handLookedAt': return event.viewingPlayerId as EntityId
     case 'handRevealed': return event.revealingPlayerId as EntityId
     case 'cardsRevealed': return event.revealingPlayerId as EntityId
+    case 'clashRevealed': return event.sides?.[0]?.playerId ?? null
+    case 'clashEnded': return event.playerId as EntityId
     case 'turnedFaceUp': return event.controllerId as EntityId
     case 'mutated': return event.controllerId as EntityId
     case 'transformed': return event.controllerId as EntityId
@@ -314,7 +317,7 @@ const CLEARED_ANIMATIONS = {
   drawAnimations: [],
   damageAnimations: [],
   revealAnimations: [],
-  coinFlipAnimations: [],
+  coinFlips: [],
   diceRolls: [],
   flipShow: null,
   targetReselectedAnimations: [],
@@ -433,7 +436,6 @@ function processStateUpdate(
   const newDrawAnimations: DrawAnimation[] = []
   const newDamageAnimations: DamageAnimation[] = []
   const newRevealAnimations: RevealAnimation[] = []
-  const newCoinFlipAnimations: CoinFlipAnimation[] = []
   const newTargetReselectedAnimations: TargetReselectedAnimation[] = []
 
   // Check for hand reveal events
@@ -666,35 +668,7 @@ function processStateUpdate(
     })
   })
 
-  // Process coin flip events for animations
-  const coinFlipEvents = msg.events.filter((e) => e.type === 'coinFlipped') as {
-    type: 'coinFlipped'
-    playerId: EntityId
-    heads: boolean
-    won: boolean | null
-    sourceId: EntityId
-    sourceName: string
-    ignored?: boolean
-  }[]
-
-  // Coins that were flipped together are shown together, fanned out across the screen rather than
-  // stacked on the centre — a Krark's Thumb flip is always at least two coins, and the point of
-  // showing the ignored ones is that the player can see what was really flipped.
-  coinFlipEvents.forEach((event, index) => {
-    const isOpponent = event.playerId !== playerId
-    newCoinFlipAnimations.push({
-      id: `coin-${event.sourceId}-${Date.now()}-${index}`,
-      sourceName: event.sourceName,
-      heads: event.heads,
-      won: event.won,
-      isOpponent,
-      startTime: Date.now() + index * 200,
-      ignored: event.ignored ?? false,
-      laneIndex: index,
-      laneCount: coinFlipEvents.length,
-    })
-  })
-
+  const coinFlip = coinFlipFrom(msg.events, playerId)
   const diceRoll = diceRollFrom(msg.events, playerId)
 
   // A dexterity flip (Chaos Orb): join the thrower's own in-flight show, or start the replay on
@@ -817,7 +791,7 @@ function processStateUpdate(
     ...(newDrawAnimations.length > 0 && !suppressAnimations ? { drawAnimations: [...state.drawAnimations, ...newDrawAnimations] } : {}),
     ...(newDamageAnimations.length > 0 && !suppressAnimations ? { damageAnimations: [...state.damageAnimations, ...newDamageAnimations] } : {}),
     ...(newRevealAnimations.length > 0 && !suppressAnimations ? { revealAnimations: [...state.revealAnimations, ...newRevealAnimations] } : {}),
-    ...(newCoinFlipAnimations.length > 0 && !suppressAnimations ? { coinFlipAnimations: [...state.coinFlipAnimations, ...newCoinFlipAnimations] } : {}),
+    ...(coinFlip && !suppressAnimations ? { coinFlips: [...state.coinFlips, coinFlip] } : {}),
     ...(diceRoll && !suppressAnimations ? { diceRolls: [...state.diceRolls, diceRoll] } : {}),
     ...(newFlipShow ? { flipShow: newFlipShow } : {}),
     ...(newTargetReselectedAnimations.length > 0 && !suppressAnimations
@@ -854,6 +828,7 @@ function processStateUpdate(
     // carries both a reveal to the caster AND a SelectCards decision covering every
     // revealed card, the selection modal is the reveal for them — suppress the
     // overlay entirely so it doesn't appear before or after the selection resolves.
+    clashInfo: suppressAnimations ? null : nextClash(state.clashInfo, msg.events, msg.pendingDecision ?? null, Date.now()),
     revealedCardsInfo: filteredReveal
       ? (filteredReveal.revealingPlayerId === playerId &&
          msg.pendingDecision?.type === 'SelectCardsDecision' &&
