@@ -333,6 +333,7 @@ function BattlefieldContent({
         </div>
         {showBrowserAffordance && (
           <button
+            data-pile-button=""
             onClick={(e) => {
               e.stopPropagation()
               setBrowsingAttachmentsOf(group.card)

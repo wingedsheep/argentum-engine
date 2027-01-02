@@ -32,6 +32,10 @@ export function whereIs(state: ClientGameState, cardId: EntityId): MoveDestinati
 const idsIn = (state: ClientGameState, zone: ZoneType): EntityId[] =>
   state.zones.filter((z) => z.zoneId.zoneType === zone).flatMap((z) => z.cardIds)
 
+/** The whole table became another game's, so nothing on it moved. */
+export const gameSwapped = (events: readonly ClientEvent[]): boolean =>
+  events.some((e) => e.type === 'subgameStarted' || e.type === 'subgameEnded' || e.type === 'gameRestarted')
+
 /**
  * The cards that left the battlefield or the stack between two states, and where each one went.
  *
@@ -46,7 +50,7 @@ export function planZoneMoves(
   next: ClientGameState,
 ): ZoneMove[] {
   if (!previous) return []
-  if (events.some((e) => e.type === 'subgameStarted' || e.type === 'subgameEnded' || e.type === 'gameRestarted')) return []
+  if (gameSwapped(events)) return []
 
   const leftFor = new Map<EntityId, MoveDestination>()
   const resolved = new Set<EntityId>()

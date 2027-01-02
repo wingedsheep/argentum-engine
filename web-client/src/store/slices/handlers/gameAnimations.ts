@@ -13,6 +13,7 @@ import type { TurnChange } from '@/components/animations/zoneMoves/turnBanner'
 import { SECRET_OUT_MS, tableRevealOf, type TableReveal } from '@/components/votes/tableReveal'
 import { captureCrowns } from '@/components/animations/zoneMoves/crowns'
 import { libraryMoves } from '@/components/animations/zoneMoves/libraryMoves'
+import { captureArrivals } from '@/components/animations/zoneMoves/arrivals'
 import { changedSides } from '@/components/animations/zoneMoves/handovers'
 import { sideColor } from '@/styles/seatColors'
 import { battlefieldChanged, entrances, planZoneMoves } from '@/components/animations/zoneMoves/planZoneMoves'
@@ -326,6 +327,7 @@ export function prepareCardMoves(
   const changes = {
     leaving: captureLeavingCards(planZoneMoves(events, previous, next).filter((m) => m.to !== 'battlefield' || entering.has(m.cardId))),
     entering,
+    arrivals: captureArrivals(events, previous, next, entering),
     fights: captureFights(events, next),
     flips: captureFlips(events, previous, next),
     handovers,

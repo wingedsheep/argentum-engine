@@ -2685,7 +2685,7 @@ function GameCardImpl({
 
       {/* Count badge for grouped cards */}
       {count > 1 && !faceDown && (
-        <div style={{
+        <div data-pile-count="" style={{
           position: 'absolute',
           top: responsive.badges.badgeInset,
           right: responsive.badges.badgeInset,
