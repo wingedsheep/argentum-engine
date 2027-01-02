@@ -1142,6 +1142,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     summary:
       'Every game opens on your seven-card hand with Keep Hand and Mulligan. Mulligans are London-style: you always draw seven, and after keeping you choose which cards go to the bottom.',
     body: [
+      { kind: 'p', text: 'Before a game opens, a light runs over the players and stops on whoever goes first. If somebody chose that, such as the loser of the last game, it goes straight to them.' },
       { kind: 'p', text: 'The badge says whether you are on the play or on the draw. After a mulligan the screen tells you how many cards you will bottom; once you keep, click that many cards and press Confirm. View Battlefield hides the screen so you can look at the table first.' },
       { kind: 'p', text: 'By default, the first mulligan is free with three or more players. In a duel, it costs one card. In casual Commander, the host can choose Free mulligans under Rules. Choose 0 to count every mulligan, enter a number for each player, or choose Unlimited to keep a full hand after any number of redraws.' },
       { kind: 'p', text: 'With a card like Serum Powder in hand you also get “Exile hand and redraw”: your whole hand is exiled and you draw that many cards, and it doesn’t count as a mulligan. If you have already taken a mulligan, you put cards on the bottom before that choice instead of after keeping, so you redraw only as many cards as you had left.' },
@@ -1262,6 +1263,8 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
         'Transforming — the card turns over where it stands. When it becomes day or night, light crosses the table and each card turns as it passes.',
         'Changing sides — the card is lifted across to its new controller and glows in their colour as it lands.',
         'Counters — a badge swells as counters are added and dips as they come off. When many change at once, as with proliferate, they answer one after another from left to right.',
+        'Revealing until something turns up — with cascade, discover and the like the cards turn over one by one. Those passed over dim, and the one that was found lights up.',
+        'A new turn — a line of text over the phase bar says whose it is. An extra turn gets a larger one, in gold.',
       ] },
       { kind: 'p', text: 'You can keep playing while cards move. If your device or your Preferences reduce motion, cards fade out instead.' },
     ],
