@@ -5,6 +5,7 @@ import { useResponsive } from '@/hooks/useResponsive.ts'
 import { getCardImageUrl } from '@/utils/cardImages.ts'
 import { divisionKind } from '@/utils/divisionUnit.ts'
 import { getPTColor } from '../game/board/shared'
+import { PromptProgress } from '../ui/PromptProgress'
 import prompt from '../ui/Prompt.module.css'
 
 interface TargetCardInfo {
@@ -164,44 +165,22 @@ export function DamageDistributionModal() {
             fontWeight: 600,
           }}
         >
-          {cardName}
+          {`${kind === 'counters' ? 'Distribute' : 'Divide'} ${totalDamage} ${unitLabel(totalDamage)} among ${targetIds.length} targets`}
         </h2>
         <p
           style={{
-            color: '#aaa',
+            color: '#aab2c3',
             margin: '8px 0 0',
             fontSize: responsive.fontSize.normal,
           }}
         >
-          {`${kind === 'counters' ? 'Distribute' : 'Divide'} ${totalDamage} ${unitLabel(totalDamage)} among ${targetIds.length} targets`}
+          {cardName}
         </p>
       </div>
 
-      {/* Remaining indicator */}
-      <div
-        style={{
-          backgroundColor: remaining === 0 ? '#1a3320' : '#3d2020',
-          padding: responsive.isMobile ? '8px 16px' : '12px 24px',
-          borderRadius: 8,
-          border: remaining === 0 ? '2px solid #4ade80' : '2px solid #f87171',
-        }}
-      >
-        <span
-          style={{
-            color: 'white',
-            fontSize: responsive.fontSize.large,
-            fontWeight: 600,
-          }}
-        >
-          {remaining === 0 ? (
-            `All ${kind} allocated`
-          ) : (
-            <>
-              Remaining: <span style={{ color: '#f87171' }}>{remaining}</span> {unitLabel(remaining)}
-            </>
-          )}
-        </span>
-      </div>
+      <PromptProgress ready={remaining === 0}>
+        {remaining === 0 ? `All ${kind} assigned` : `${remaining} ${unitLabel(remaining)} left to assign`}
+      </PromptProgress>
 
       {/* Target cards */}
       <div
@@ -399,22 +378,11 @@ export function DamageDistributionModal() {
                 <button
                   onClick={() => handleDecrease(card.id)}
                   disabled={allocated <= minPerTarget}
-                  style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: 8,
-                    border: 'none',
-                    backgroundColor: allocated <= minPerTarget ? '#333' : '#dc2626',
-                    color: allocated <= minPerTarget ? '#666' : 'white',
-                    fontSize: 20,
-                    fontWeight: 'bold',
-                    cursor: allocated <= minPerTarget ? 'not-allowed' : 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
+                  className={prompt.step}
+                  aria-label={`One less for ${card.name}`}
+                  style={{ width: 36, height: 36 }}
                 >
-                  -
+                  −
                 </button>
 
                 <span
@@ -432,20 +400,9 @@ export function DamageDistributionModal() {
                 <button
                   onClick={() => handleIncrease(card.id)}
                   disabled={remaining <= 0}
-                  style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: 8,
-                    border: 'none',
-                    backgroundColor: remaining <= 0 ? '#333' : '#16a34a',
-                    color: remaining <= 0 ? '#666' : 'white',
-                    fontSize: 20,
-                    fontWeight: 'bold',
-                    cursor: remaining <= 0 ? 'not-allowed' : 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
+                  className={prompt.step}
+                  aria-label={`One more for ${card.name}`}
+                  style={{ width: 36, height: 36 }}
                 >
                   +
                 </button>
@@ -459,16 +416,7 @@ export function DamageDistributionModal() {
       <div style={{ display: 'flex', gap: 16, marginTop: responsive.isMobile ? 8 : 16 }}>
         <button
           onClick={() => cancelDamageDistribution(interactionEpoch)}
-          style={{
-            padding: responsive.isMobile ? '12px 24px' : '16px 32px',
-            fontSize: responsive.fontSize.normal,
-            backgroundColor: '#4b5563',
-            color: 'white',
-            border: 'none',
-            borderRadius: 8,
-            cursor: 'pointer',
-            fontWeight: 500,
-          }}
+          className={prompt.secondary}
         >
           Cancel
         </button>
