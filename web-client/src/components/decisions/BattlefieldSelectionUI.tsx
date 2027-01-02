@@ -6,6 +6,8 @@ import { DraggableBanner } from './DraggableBanner'
 import { AbilityText } from '../ui/ManaSymbols'
 import { CounterAllocationControls } from '../game/card/CounterAllocationControls'
 import styles from './DecisionUI.module.css'
+import { PromptProgress } from '../ui/PromptProgress'
+import { progressLabel } from '../ui/promptText'
 
 /**
  * Battlefield selection UI for SelectCardsDecision with useTargetingUI=true.
@@ -97,20 +99,19 @@ export function BattlefieldSelectionUI({
         {/* The prompt is effect-authored text and may name a cost — Thelon's Curse and Magnetic
             Mountain both price their untap per creature ("pay {U} for each"). Render it through
             AbilityText so those braces become symbols instead of literal "{U}". */}
-        <AbilityText text={decision.prompt} size={13} />
+        <AbilityText text={decision.prompt} size={15} />
       </div>
+      <PromptProgress ready={canConfirm && selectedCount > 0}>
+        {progressLabel(selectedCount, minSelections, maxSelections)}
+      </PromptProgress>
       <div className={styles.hint}>
-        {selectedCount > 0
-          ? `${selectedCount} / ${maxSelections} selected`
-          : decision.selectionLimits != null ? 'Use + and − on permanents to allocate counters' : 'Tap cards to select'}
-        {conditionalMinimums.length > 0 ? ` (normally ${requiredMinimum})` : minSelections > 0 && ` (min ${minSelections})`}
+        {selectedCount === 0 &&
+          (decision.selectionLimits != null ? 'Use + and − on permanents to allocate counters' : 'Click highlighted cards to choose them')}
+        {conditionalMinimums.length > 0 && ` (normally ${requiredMinimum})`}
         {(showSelectAll || showRecommended) && selectedCount > 0 && (
-          <>
-            {' · '}
-            <button type="button" onClick={() => setDecisionSelection([])} className={styles.quickSelectClear}>
-              Clear
-            </button>
-          </>
+          <button type="button" onClick={() => setDecisionSelection([])} className={styles.quickSelectClear}>
+            Clear
+          </button>
         )}
       </div>
       {decision.minTotalPower != null && (
@@ -170,7 +171,7 @@ export function BattlefieldSelectionUI({
       {/* Confirm/Skip buttons */}
       <div className={styles.buttonContainerSmall}>
         {canSkip && selectedCount === 0 && (
-          <button onClick={handleSkip} className={`${styles.confirmButton} ${styles.confirmButtonSmall}`}>
+          <button onClick={handleSkip} className={`${styles.noButton} ${styles.confirmButtonSmall}`}>
             {decision.declineLabel ?? 'Select None'}
           </button>
         )}

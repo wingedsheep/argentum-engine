@@ -267,7 +267,7 @@ export function ManaSourceSelectionUI({
         </div>
       )}
       {sacrificedSources.length > 0 && (
-        <div className={styles.effectHint}>
+        <div className={styles.warningHint}>
           Will sacrifice: {sacrificedSources.map((s) => s.name).join(', ')}
         </div>
       )}
@@ -276,7 +276,7 @@ export function ManaSourceSelectionUI({
         {!decision.canDecline && (
           <button
             onClick={handleAutoPay}
-            className={`${styles.confirmButton} ${styles.confirmButtonSmall}`}
+            className={`${styles.noButton} ${styles.confirmButtonSmall}`}
           >
             Auto Pay
           </button>

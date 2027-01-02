@@ -7,6 +7,8 @@ import { DecisionCard, DecisionCardPreview } from './DecisionComponents'
 import { AbilityText } from '../ui/ManaSymbols'
 import { CardPoolBrowser, LARGE_POOL_THRESHOLD, type PoolCard } from './CardPoolBrowser'
 import styles from './DecisionUI.module.css'
+import { PromptProgress } from '../ui/PromptProgress'
+import { noPicksLabel, progressLabel } from '../ui/promptText'
 
 /** Known MTG card types used for OnePerCardType restriction enforcement. */
 const CARD_TYPES = new Set([
@@ -352,6 +354,9 @@ export function CardSelectionDecision({
     nonSelectable,
   })
 
+  // Going on without a pick is allowed, but it stays the quiet button until there is a pick to confirm.
+  const noPicks = decision.minSelections === 0 && selectedCards.length === 0
+
   const handleConfirm = () => {
     submitDecision(decision.id, selectedCards)
     setSelectedCards([])
@@ -396,17 +401,20 @@ export function CardSelectionDecision({
         </p>
       )}
 
-      {totalCardCount > 0 && (
+      {totalCardCount > 0 && decision.minTotalManaValue != null && (
         <p className={styles.hint}>
-          {decision.minTotalManaValue != null
-            ? `Select any number of cards with total mana value ${decision.minTotalManaValue} or greater`
-            : conditionalMinimums.length > 0
-            ? `Selected: ${selectedCards.length} / ${requiredMinimum}; fewer is allowed if the selection matches the requirement`
-            : decision.minSelections === 0
-            ? `Selected: ${selectedCards.length} / ${decision.maxSelections}`
-            : `Selected: ${selectedCards.length} / ${decision.minSelections}${decision.minSelections !== decision.maxSelections ? ` - ${decision.maxSelections}` : ''}`
-          }
+          Choose any number of cards with total mana value {decision.minTotalManaValue} or greater
         </p>
+      )}
+      {totalCardCount > 0 && decision.minTotalManaValue == null && conditionalMinimums.length > 0 && (
+        <p className={styles.hint}>
+          {`Selected: ${selectedCards.length} / ${requiredMinimum}; fewer is allowed if the selection matches the requirement`}
+        </p>
+      )}
+      {totalCardCount > 0 && decision.minTotalManaValue == null && conditionalMinimums.length === 0 && (
+        <PromptProgress ready={canConfirm && selectedCards.length > 0}>
+          {`${progressLabel(selectedCards.length, decision.minSelections, decision.maxSelections)} selected`}
+        </PromptProgress>
       )}
 
       {decision.ordered && decision.optionHints && (
@@ -615,11 +623,12 @@ export function CardSelectionDecision({
         <button
           onClick={handleConfirm}
           disabled={!canConfirm || !meetsManaValueFloor || !meetsPowerFloor || !meetsTypeFloor}
-          className={styles.confirmButton}
+          className={noPicks ? styles.noButton : styles.confirmButton}
+          data-no-picks={noPicks || undefined}
         >
-          {decision.minSelections === 0 && selectedCards.length === 0
-            ? (decision.declineLabel ?? 'Select None')
-            : 'Confirm Selection'}
+          {noPicks
+            ? noPicksLabel(decision.declineLabel, decision.remainderLabel, decision.options.length)
+            : `Confirm Selection${decision.maxSelections > 1 ? ` (${selectedCards.length})` : ''}`}
         </button>
       </div>
 

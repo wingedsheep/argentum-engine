@@ -11,6 +11,7 @@ import { combinedDamage } from '@/utils/combinedDamage.ts'
 import { Keyword } from '@/types/enums.ts'
 import { GameCard } from '@/components/game/card/GameCard.tsx'
 import { ResponsiveContext } from '@/components/game/board'
+import prompt from '../ui/Prompt.module.css'
 
 /**
  * The combat resolution board (CR 510 / 702.22). Shows only the damage the local player gets to
@@ -331,11 +332,7 @@ export function CombatResolutionBoard({ decision }: { decision: CombatResolution
         {ownsAnyEditable && (
           <button
             onClick={handleReset}
-            style={{
-              padding: responsive.isMobile ? '10px 20px' : '14px 28px', fontSize: responsive.fontSize.normal,
-              backgroundColor: '#4b5563', color: 'white', border: 'none', borderRadius: 8,
-              cursor: 'pointer', fontWeight: 500,
-            }}
+            className={prompt.secondary}
           >
             Reset
           </button>
@@ -343,11 +340,7 @@ export function CombatResolutionBoard({ decision }: { decision: CombatResolution
         <button
           onClick={handleConfirm}
           disabled={!allAssigned}
-          style={{
-            padding: responsive.isMobile ? '10px 32px' : '14px 44px', fontSize: responsive.fontSize.large,
-            backgroundColor: allAssigned ? '#16a34a' : '#333', color: allAssigned ? 'white' : '#666',
-            border: 'none', borderRadius: 8, cursor: allAssigned ? 'pointer' : 'not-allowed', fontWeight: 600,
-          }}
+          className={prompt.primary}
         >
           Confirm Damage
         </button>

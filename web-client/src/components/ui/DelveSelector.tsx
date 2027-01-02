@@ -5,6 +5,7 @@ import { parseManaCost, getRemainingCostSymbols } from '@/utils/manaCost.ts'
 import { ManaSymbol } from './ManaSymbols'
 import { XManaNote } from './XManaNote'
 import type { EntityId } from '@/types'
+import prompt from './Prompt.module.css'
 
 /**
  * Delve selector overlay.
@@ -46,7 +47,7 @@ export function DelveSelector() {
       <div style={styles.floatingReturn}>
         <button
           onClick={() => setViewingBattlefield(false)}
-          style={styles.returnButton}
+          className={prompt.primary}
         >
           Back to Delve
         </button>
@@ -55,8 +56,8 @@ export function DelveSelector() {
   }
 
   return (
-    <div style={styles.overlay}>
-      <div style={styles.container}>
+    <div className={prompt.dialogBackdrop}>
+      <div className={prompt.panel} style={styles.container}>
         <h2 style={styles.title}>Delve</h2>
         <p style={styles.cardName}>{cardName}</p>
 
@@ -132,20 +133,17 @@ export function DelveSelector() {
         <div style={styles.buttonRow}>
           <button
             onClick={() => setViewingBattlefield(true)}
-            style={styles.viewBattlefieldButton}
+            className={prompt.secondary}
           >
             View Battlefield
           </button>
-          <button onClick={() => cancelDelveSelection(interactionEpoch)} style={styles.cancelButton}>
+          <button onClick={() => cancelDelveSelection(interactionEpoch)} className={prompt.secondary}>
             Cancel
           </button>
           <button
             onClick={() => confirmDelveSelection(interactionEpoch)}
             disabled={!castInfo?.isCastable}
-            style={{
-              ...styles.confirmButton,
-              ...(!castInfo?.isCastable ? styles.confirmButtonDisabled : {}),
-            }}
+            className={prompt.primary}
           >
             Cast
           </button>
@@ -203,28 +201,13 @@ function DelveCard({
 }
 
 const styles: Record<string, React.CSSProperties> = {
-  overlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(0, 0, 0, 0.85)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 1500,
-  },
   container: {
-    backgroundColor: '#1a1a2e',
-    borderRadius: 12,
-    padding: 24,
-    minWidth: 400,
+    padding: 'clamp(14px, 4vw, 24px)',
+    width: 'min(720px, 100%)',
+    boxSizing: 'border-box',
     maxWidth: '90vw',
     maxHeight: '90vh',
     overflowY: 'auto',
-    border: '2px solid #4a4a6a',
-    boxShadow: '0 8px 32px rgba(0, 0, 0, 0.5)',
   },
   title: {
     margin: '0 0 8px 0',
@@ -237,12 +220,11 @@ const styles: Record<string, React.CSSProperties> = {
     color: '#aaa',
     fontSize: 16,
     textAlign: 'center',
-    fontStyle: 'italic',
   },
   castStatus: {
     marginBottom: 16,
     padding: '12px 16px',
-    backgroundColor: '#252540',
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
     borderRadius: 8,
     border: '1px solid rgba(255, 255, 255, 0.15)',
   },
@@ -252,7 +234,7 @@ const styles: Record<string, React.CSSProperties> = {
     justifyContent: 'space-between',
   },
   castStatusLabel: {
-    color: '#888',
+    color: '#aab2c3',
     fontSize: 14,
   },
   manaSymbols: {
@@ -264,7 +246,7 @@ const styles: Record<string, React.CSSProperties> = {
     marginBottom: 16,
   },
   cardsLabel: {
-    color: '#888',
+    color: '#aab2c3',
     fontSize: 14,
     margin: '0 0 12px 0',
   },
@@ -336,7 +318,7 @@ const styles: Record<string, React.CSSProperties> = {
     letterSpacing: 2,
   },
   hint: {
-    color: '#666',
+    color: '#aab2c3',
     fontSize: 13,
     textAlign: 'center',
     margin: '0 0 20px 0',
@@ -349,42 +331,8 @@ const styles: Record<string, React.CSSProperties> = {
   },
   buttonRow: {
     display: 'flex',
-    gap: 12,
+    gap: 10,
     justifyContent: 'center',
-  },
-  viewBattlefieldButton: {
-    padding: '10px 24px',
-    fontSize: 16,
-    fontWeight: 600,
-    backgroundColor: '#3b82f6',
-    color: '#fff',
-    border: 'none',
-    borderRadius: 8,
-    cursor: 'pointer',
-    minWidth: 120,
-  },
-  cancelButton: {
-    padding: '10px 24px',
-    fontSize: 16,
-    backgroundColor: '#444',
-    color: '#fff',
-    border: 'none',
-    borderRadius: 8,
-    cursor: 'pointer',
-  },
-  confirmButton: {
-    padding: '10px 24px',
-    fontSize: 16,
-    backgroundColor: '#0066cc',
-    color: '#fff',
-    border: 'none',
-    borderRadius: 8,
-    cursor: 'pointer',
-  },
-  confirmButtonDisabled: {
-    backgroundColor: '#333',
-    color: '#666',
-    cursor: 'not-allowed',
   },
   // Floating return button (visible when viewing battlefield)
   floatingReturn: {
@@ -393,17 +341,5 @@ const styles: Record<string, React.CSSProperties> = {
     left: '50%',
     transform: 'translateX(-50%)',
     zIndex: 1500,
-  },
-  returnButton: {
-    padding: '10px 24px',
-    fontSize: 16,
-    fontWeight: 600,
-    backgroundColor: '#3b82f6',
-    color: '#fff',
-    border: 'none',
-    borderRadius: 8,
-    cursor: 'pointer',
-    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.5)',
-    whiteSpace: 'nowrap',
   },
 }

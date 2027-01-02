@@ -119,7 +119,8 @@ export function DungeonChoiceDecisionUI({ decision }: { decision: ChooseOptionDe
       {kind === 'room' && !dungeon && (
         <div style={{ display: 'flex', gap: 10, margin: '16px 0' }}>
           {decision.options.map((name, i) => (
-            <button key={name} type="button" className={styles.confirmButton} onClick={() => setSelected(i)}>
+            <button key={name} type="button" className={selected === i ? styles.confirmButton : styles.noButton}
+              aria-pressed={selected === i} onClick={() => setSelected(i)}>
               {name}
             </button>
           ))}

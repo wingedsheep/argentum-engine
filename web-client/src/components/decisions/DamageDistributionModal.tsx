@@ -5,6 +5,7 @@ import { useResponsive } from '@/hooks/useResponsive.ts'
 import { getCardImageUrl } from '@/utils/cardImages.ts'
 import { divisionKind } from '@/utils/divisionUnit.ts'
 import { getPTColor } from '../game/board/shared'
+import prompt from '../ui/Prompt.module.css'
 
 interface TargetCardInfo {
   id: EntityId
@@ -136,13 +137,13 @@ export function DamageDistributionModal() {
 
   return (
     <div
+      className={prompt.backdrop}
       style={{
         position: 'fixed',
         top: 0,
         left: 0,
         right: 0,
         bottom: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.92)',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -473,33 +474,14 @@ export function DamageDistributionModal() {
         </button>
         <button
           onClick={() => setMinimized(true)}
-          style={{
-            padding: responsive.isMobile ? '12px 24px' : '16px 32px',
-            fontSize: responsive.fontSize.normal,
-            backgroundColor: 'var(--chrome-bg)',
-            color: 'var(--chrome-text)',
-            border: '1px solid var(--chrome-border)',
-            borderRadius: 8,
-            cursor: 'pointer',
-            fontWeight: 600,
-          }}
+          className={prompt.secondary}
         >
           View Battlefield
         </button>
         <button
           onClick={() => confirmDamageDistribution(interactionEpoch)}
           disabled={!canConfirm}
-          style={{
-            padding: responsive.isMobile ? '12px 32px' : '16px 48px',
-            fontSize: responsive.fontSize.large,
-            backgroundColor: canConfirm ? '#16a34a' : '#333',
-            color: canConfirm ? 'white' : '#666',
-            border: 'none',
-            borderRadius: 8,
-            cursor: canConfirm ? 'pointer' : 'not-allowed',
-            fontWeight: 600,
-            transition: 'all 0.15s',
-          }}
+          className={prompt.primary}
         >
           {confirmLabel}
         </button>

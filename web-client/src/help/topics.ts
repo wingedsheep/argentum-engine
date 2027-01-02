@@ -1463,10 +1463,11 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     summary:
       'When a spell or ability needs an answer — a mode, a value for X, a target, how to split damage, the order of cards — a prompt says what is being asked and by which card. Most prompts have View Battlefield to look at the table before answering.',
     body: [
+      { kind: 'p', text: 'The blue button is always the one that goes on with your answer. Cancel, Back, Decline and View Battlefield are grey, and so is going on without picking anything (“Put all on top” when you scry). The count beside a question, such as “1 of 1–3”, turns blue once you have picked enough.' },
       { kind: 'ul', items: [
         'Yes / No — choose whether to perform a “may” ability as it resolves. If it targets something, choose the target first; the ability then waits on the stack for responses before asking Yes / No.',
         'Choose mode — pick the required number of modes; escalate and similar costs are shown as you go.',
-        'Choose X — a slider with − and + buttons, capped at the most you can pay. If only some colours can pay for X (“Spend only black mana on X”), the prompt says which. If a spell needs X cards from one graveyard, the largest eligible graveyard also limits X.',
+        'Choose X — a slider with − and + buttons, capped at the most you can pay. The picker leaves the creatures in view so you can size X against them. If only some colours can pay for X (“Spend only black mana on X”), the prompt says which. If a spell needs X cards from one graveyard, the largest eligible graveyard also limits X.',
         'Targets — click a highlighted card or a player’s life total, then Confirm. Optional targets can be declined.',
         'Any number on the battlefield — click the permanents and life totals you want, then Confirm. All picks every option at once and Clear starts over. Proliferate also offers ★ Recommended: your permanents and you unless a counter hurts them (−1/−1, stun, poison), plus opponents’ permanents and opponents carrying only counters that hurt them. It is a starting point; click to adjust before confirming.',
         'Remove counters as a cost — use the − and + controls on highlighted battlefield permanents. If a cost requires counters from a single permanent, choosing the first counter locks the payment to that permanent. Clear that allocation to switch. Confirm becomes available when you reach the required total. Open Adjust allocations in the prompt for a named list when the board is crowded or an attachment is hard to reach.',

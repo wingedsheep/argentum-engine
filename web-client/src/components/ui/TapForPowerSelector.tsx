@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo } from 'react'
 import { useGameStore } from '@/store/gameStore.ts'
 import { autoSelectForPower, totalPowerOf } from '@/utils/tapForPower'
+import prompt from './Prompt.module.css'
 
 /**
  * Compact floating HUD bar for the "tap creatures with total power N" cost, shared by Crew N
@@ -63,7 +64,7 @@ export function TapForPowerSelector() {
     : 100
 
   return (
-    <div style={styles.bar} role="group" aria-label={`${verb} ${sourceName}`}>
+    <div className={prompt.bar} role="group" aria-label={`${verb} ${sourceName}`}>
       <span style={styles.label}>
         {verb} <strong style={styles.sourceName}>{sourceName}</strong>
         {alreadySaddled && (
@@ -91,7 +92,7 @@ export function TapForPowerSelector() {
         {requiredPower}
       </span>
 
-      <span style={styles.divider} />
+      <span className={prompt.barDivider} />
 
       {selectedCards.length === 0 ? (
         <span style={styles.emptyHint}>Click creatures to tap them</span>
@@ -118,25 +119,21 @@ export function TapForPowerSelector() {
         ))
       )}
 
-      <span style={styles.divider} />
+      <span className={prompt.barDivider} />
       <button
         onClick={autoPick}
-        style={styles.secondaryButton}
+        className={`${prompt.secondary} ${prompt.small}`}
         title="Pick creatures that reach the requirement, spending the ones that can't attack first"
       >
         Auto
       </button>
-      <button onClick={() => cancelSelection(interactionEpoch)} style={styles.cancelButton}>
+      <button onClick={() => cancelSelection(interactionEpoch)} className={`${prompt.secondary} ${prompt.small}`}>
         Cancel
       </button>
       <button
         onClick={() => confirmSelection(interactionEpoch)}
         disabled={!canConfirm}
-        style={{
-          ...styles.confirmButton,
-          opacity: canConfirm ? 1 : 0.5,
-          cursor: canConfirm ? 'pointer' : 'not-allowed',
-        }}
+        className={`${prompt.primary} ${prompt.small}`}
       >
         {verb}
       </button>
@@ -145,23 +142,6 @@ export function TapForPowerSelector() {
 }
 
 const styles: Record<string, React.CSSProperties> = {
-  bar: {
-    position: 'absolute',
-    bottom: 12,
-    left: '50%',
-    transform: 'translateX(-50%)',
-    display: 'flex',
-    alignItems: 'center',
-    gap: 10,
-    padding: '10px 20px',
-    maxWidth: '92vw',
-    flexWrap: 'wrap',
-    backgroundColor: 'rgba(20, 20, 40, 0.95)',
-    border: '2px solid #4a4a6a',
-    borderRadius: 10,
-    boxShadow: '0 4px 20px rgba(0, 0, 0, 0.6)',
-    zIndex: 1500,
-  },
   label: {
     color: '#ccc',
     fontSize: 14,
@@ -195,18 +175,12 @@ const styles: Record<string, React.CSSProperties> = {
     whiteSpace: 'nowrap',
   },
   slash: {
-    color: '#666',
+    color: '#8f98ac',
     margin: '0 2px',
   },
-  divider: {
-    width: 1,
-    height: 20,
-    backgroundColor: '#4a4a6a',
-  },
   emptyHint: {
-    color: '#777',
+    color: '#aab2c3',
     fontSize: 12,
-    fontStyle: 'italic',
     whiteSpace: 'nowrap',
   },
   chip: {
@@ -235,38 +209,8 @@ const styles: Record<string, React.CSSProperties> = {
     fontVariantNumeric: 'tabular-nums',
   },
   chipRemove: {
-    color: '#888',
+    color: '#aab2c3',
     fontSize: 13,
     lineHeight: 1,
-  },
-  secondaryButton: {
-    padding: '6px 12px',
-    fontSize: 13,
-    backgroundColor: '#333',
-    color: '#ddd',
-    border: '1px solid #4a4a6a',
-    borderRadius: 6,
-    cursor: 'pointer',
-    fontFamily: 'inherit',
-  },
-  cancelButton: {
-    padding: '6px 14px',
-    fontSize: 13,
-    backgroundColor: '#444',
-    color: '#fff',
-    border: 'none',
-    borderRadius: 6,
-    cursor: 'pointer',
-    fontFamily: 'inherit',
-  },
-  confirmButton: {
-    padding: '6px 14px',
-    fontSize: 13,
-    backgroundColor: '#0066cc',
-    color: '#fff',
-    border: 'none',
-    borderRadius: 6,
-    cursor: 'pointer',
-    fontFamily: 'inherit',
   },
 }

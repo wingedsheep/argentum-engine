@@ -7,6 +7,9 @@ import type { SelectionTotalCap } from '@/store/slices/types'
 import { calculateFittingCardWidth, type ResponsiveSizes } from '@/hooks/useResponsive.ts'
 import { getCardImageUrl } from '@/utils/cardImages.ts'
 import { totalCapSum, wouldExceedTotalCaps } from '@/utils/targeting.ts'
+import promptStyles from '../ui/Prompt.module.css'
+import { PromptProgress } from '../ui/PromptProgress'
+import { progressLabel } from '../ui/promptText'
 
 /**
  * Card info for zone selection - works with both visible cards and hidden cards.
@@ -27,7 +30,7 @@ interface ZoneSelectionUIProps {
   /** Prompt describing what to select */
   prompt: string
   /** Optional helper text explaining what the selected cards do */
-  helperText?: string
+  instruction?: string
   /** Cards available for selection */
   cards: ZoneCardInfo[]
   /** Minimum number of cards to select */
@@ -91,7 +94,7 @@ export function ZoneSelectionUI({
   totalCaps = [],
   title,
   prompt,
-  helperText,
+  instruction,
   cards,
   minSelections,
   maxSelections,
@@ -205,41 +208,25 @@ export function ZoneSelectionUI({
     return (
       <button
         onClick={() => setMinimized(false)}
-        style={{
-          position: 'fixed',
-          bottom: 70,
-          left: '50%',
-          transform: 'translateX(-50%)',
-          padding: responsive.isMobile ? '10px 16px' : '12px 24px',
-          fontSize: responsive.fontSize.normal,
-          backgroundColor: '#1e40af',
-          color: 'white',
-          border: 'none',
-          borderRadius: 8,
-          cursor: 'pointer',
-          fontWeight: 600,
-          boxShadow: '0 4px 12px rgba(0,0,0,0.4)',
-          zIndex: 100,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-        }}
+        className={promptStyles.primary}
+        style={{ position: 'fixed', bottom: 70, left: '50%', transform: 'translateX(-50%)', zIndex: 100 }}
       >
         ↑ Return to {title}
       </button>
     )
   }
 
+  const declines = selectedCards.length === 0 && minSelections === 0 && !confirmRequiresSelection
+
   return (
     <div
-      className="card-pick-overlay"
+      className={`${promptStyles.backdrop} card-pick-overlay`}
       style={{
         position: 'fixed',
         top: 0,
         left: 0,
         right: 0,
         bottom: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.92)',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -260,31 +247,17 @@ export function ZoneSelectionUI({
             fontWeight: 600,
           }}
         >
-          {title}
+          {instruction ?? title}
         </h2>
         <p
           style={{
-            color: '#aaa',
+            color: '#aab2c3',
             margin: '8px 0 0',
             fontSize: responsive.fontSize.normal,
           }}
         >
           {prompt}
         </p>
-        {helperText && (
-          <p
-            style={{
-              color: '#fbbf24',
-              margin: '8px 0 0',
-              fontSize: responsive.fontSize.small,
-              fontWeight: 600,
-              maxWidth: 560,
-              lineHeight: 1.35,
-            }}
-          >
-            {helperText}
-          </p>
-        )}
       </div>
 
       {/* Selection counter */}
@@ -297,19 +270,9 @@ export function ZoneSelectionUI({
           fontSize: responsive.fontSize.normal,
         }}
       >
-        <span>
-          Selected:{' '}
-          <span
-            style={{
-              color: canConfirm ? '#4ade80' : selectedCards.length > 0 ? '#fbbf24' : '#888',
-              fontWeight: 600,
-            }}
-          >
-            {selectedCards.length}
-          </span>
-          {' / '}
-          {maxSelections}
-        </span>
+        <PromptProgress ready={canConfirm && selectedCards.length > 0}>
+          {`${progressLabel(selectedCards.length, minSelections, maxSelections)} selected`}
+        </PromptProgress>
         {totalCaps.map((c) => (
           <span key={c.label}>
             Total {c.label}:{' '}
@@ -372,18 +335,8 @@ export function ZoneSelectionUI({
       >
         {/* View Battlefield button */}
         <button
-          className="card-pick-view"
           onClick={() => (onViewBattlefield ? onViewBattlefield(selectedCards) : setMinimized(true))}
-          style={{
-            padding: responsive.isMobile ? '10px 20px' : '12px 28px',
-            fontSize: responsive.fontSize.normal,
-            backgroundColor: 'var(--chrome-bg)',
-            color: 'var(--chrome-text)',
-            border: '1px solid var(--chrome-border)',
-            borderRadius: 8,
-            cursor: 'pointer',
-            transition: 'all 0.15s',
-          }}
+          className={`${promptStyles.secondary} card-pick-view`}
         >
           View Battlefield
         </button>
@@ -392,24 +345,7 @@ export function ZoneSelectionUI({
         {showFailToFind && (
           <button
             onClick={handleFailToFind}
-            style={{
-              padding: responsive.isMobile ? '10px 20px' : '12px 28px',
-              fontSize: responsive.fontSize.normal,
-              backgroundColor: '#333',
-              color: '#aaa',
-              border: '1px solid #555',
-              borderRadius: 8,
-              cursor: 'pointer',
-              transition: 'all 0.15s',
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = '#444'
-              e.currentTarget.style.color = '#fff'
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = '#333'
-              e.currentTarget.style.color = '#aaa'
-            }}
+            className={promptStyles.secondary}
           >
             {failToFindText}
           </button>
@@ -419,43 +355,15 @@ export function ZoneSelectionUI({
         <button
           onClick={handleConfirm}
           disabled={!canConfirm}
-          style={{
-            padding: responsive.isMobile ? '10px 24px' : '12px 36px',
-            fontSize: responsive.fontSize.large,
-            backgroundColor: canConfirm ? '#16a34a' : '#333',
-            color: canConfirm ? 'white' : '#666',
-            border: 'none',
-            borderRadius: 8,
-            cursor: canConfirm ? 'pointer' : 'not-allowed',
-            fontWeight: 600,
-            transition: 'all 0.15s',
-          }}
+          className={declines ? promptStyles.secondary : promptStyles.primary}
         >
-          {selectedCards.length === 0 && minSelections === 0 && !confirmRequiresSelection ? 'Decline' : confirmText}
+          {declines ? 'Decline' : confirmText}
         </button>
 
         {onCancel && (
           <button
             onClick={onCancel}
-            style={{
-              padding: responsive.isMobile ? '10px 24px' : '12px 36px',
-              fontSize: responsive.fontSize.large,
-              backgroundColor: '#333',
-              color: '#aaa',
-              border: 'none',
-              borderRadius: 8,
-              cursor: 'pointer',
-              fontWeight: 600,
-              transition: 'all 0.15s',
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = '#444'
-              e.currentTarget.style.color = '#fff'
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = '#333'
-              e.currentTarget.style.color = '#aaa'
-            }}
+            className={promptStyles.secondary}
           >
             {cancelText}
           </button>

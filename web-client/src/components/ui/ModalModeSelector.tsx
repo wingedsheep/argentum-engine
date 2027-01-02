@@ -6,6 +6,8 @@ import { getCardImageUrl } from '@/utils/cardImages'
 import { ManaCost, AbilityText } from './ManaSymbols'
 import { DecisionCardPreview } from '../decisions/DecisionComponents'
 import decisionStyles from '../decisions/DecisionUI.module.css'
+import { PromptProgress } from './PromptProgress'
+import { progressLabel } from './promptText'
 
 /**
  * Single-panel mode selector for choose-N modal spells (Spree / "choose one or more").
@@ -18,6 +20,8 @@ import decisionStyles from '../decisions/DecisionUI.module.css'
  * Driven by `modalModeSelectionState` (set by the cast pipeline's `modalModes` phase). Confirm
  * advances the pipeline with the chosen mode indices; cancel rolls the whole cast back.
  */
+
+const COUNT_WORDS = ['none', 'one', 'two', 'three', 'four', 'five']
 
 /** Strip a leading "+ {cost} — " / "+ {cost} - " prefix so the cost can render in its own column. */
 function stripCostPrefix(description: string): string {
@@ -108,7 +112,7 @@ function ModalModePanel({ state }: { state: ModalModeSelectionState }) {
 
   const withinRange = totalChosen >= minChooseCount && totalChosen <= chooseCount
   const rangeLabel = minChooseCount === chooseCount
-    ? `Choose ${chooseCount}`
+    ? `Choose ${COUNT_WORDS[chooseCount] ?? chooseCount}`
     : `Choose ${minChooseCount}–${chooseCount}`
 
   const handleConfirm = () => {
@@ -138,13 +142,18 @@ function ModalModePanel({ state }: { state: ModalModeSelectionState }) {
         />
       )}
 
-      <h2 className={decisionStyles.title}>{cardName}</h2>
-      <p className={decisionStyles.sourceLabel}>
-        {rangeLabel}
-        {hasEscalate
-          ? ' — escalate for each mode beyond the first'
-          : hasPerModeCosts ? ' — pay for each chosen mode' : ''}
-      </p>
+      <div className={decisionStyles.header}>
+        <h2 className={decisionStyles.title}>
+          {rangeLabel}
+          {hasEscalate
+            ? ' — escalate for each mode beyond the first'
+            : hasPerModeCosts ? ' — pay for each chosen mode' : ''}
+        </h2>
+        <p className={decisionStyles.headerSubtitle}>{cardName}</p>
+      </div>
+      <PromptProgress ready={withinRange}>
+        {`${progressLabel(totalChosen, minChooseCount, chooseCount)} chosen`}
+      </PromptProgress>
 
       {/* Mode list */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%', maxWidth: 540 }}>
@@ -165,9 +174,9 @@ function ModalModePanel({ state }: { state: ModalModeSelectionState }) {
                 borderRadius: 'var(--radius-md)',
                 textAlign: 'left',
                 cursor: selectable && !allowRepeat ? 'pointer' : 'default',
-                background: selected ? 'rgba(232, 197, 109, 0.12)' : 'rgba(255, 255, 255, 0.04)',
-                border: selected ? '1px solid rgba(232, 197, 109, 0.4)' : '1px solid rgba(255, 255, 255, 0.08)',
-                opacity: selectable ? 1 : 0.4,
+                background: selected ? 'rgba(25, 118, 210, 0.3)' : 'rgba(255, 255, 255, 0.07)',
+                border: selected ? '1px solid #4fc3f7' : '1px solid rgba(255, 255, 255, 0.14)',
+                opacity: selectable ? 1 : 0.55,
                 transition: 'all 0.12s ease',
               }}
             >
@@ -178,8 +187,8 @@ function ModalModePanel({ state }: { state: ModalModeSelectionState }) {
                   style={{
                     width: 18, height: 18, flexShrink: 0, borderRadius: 4,
                     border: selected ? 'none' : '1.5px solid rgba(255,255,255,0.35)',
-                    background: selected ? '#e8c56d' : 'transparent',
-                    color: '#1a1a1a', fontSize: 13, fontWeight: 800, lineHeight: '18px', textAlign: 'center',
+                    background: selected ? '#4fc3f7' : 'transparent',
+                    color: '#06182a', fontSize: 13, fontWeight: 800, lineHeight: '18px', textAlign: 'center',
                   }}
                 >
                   {selected ? '✓' : ''}
@@ -209,13 +218,13 @@ function ModalModePanel({ state }: { state: ModalModeSelectionState }) {
                   <span
                     role="button"
                     onClick={(e) => { e.stopPropagation(); remove(i) }}
-                    style={stepBtn(canRemove(i), '#ff8888')}
+                    style={stepBtn(canRemove(i), '#fff')}
                   >−</span>
-                  <span style={{ minWidth: 18, textAlign: 'center', fontWeight: 700, color: selected ? '#e8c56d' : 'var(--text-disabled)' }}>{count}</span>
+                  <span style={{ minWidth: 18, textAlign: 'center', fontWeight: 700, color: selected ? '#fff' : 'var(--text-disabled)' }}>{count}</span>
                   <span
                     role="button"
                     onClick={(e) => { e.stopPropagation(); add(i) }}
-                    style={stepBtn(canAdd(i), '#88cc88')}
+                    style={stepBtn(canAdd(i), '#fff')}
                   >+</span>
                 </span>
               )}
@@ -252,11 +261,11 @@ function ModalModePanel({ state }: { state: ModalModeSelectionState }) {
         <button onClick={() => setMinimized(true)} className={decisionStyles.viewBattlefieldButton}>
           View Battlefield
         </button>
-        <button onClick={() => cancelModalModeSelection(interactionEpoch)} className={decisionStyles.confirmButton}>
+        <button onClick={() => cancelModalModeSelection(interactionEpoch)} className={decisionStyles.noButton}>
           Cancel
         </button>
         <button onClick={handleConfirm} disabled={!withinRange} className={decisionStyles.confirmButton}>
-          Confirm ({totalChosen}/{chooseCount})
+          Confirm
         </button>
       </div>
     </div>

@@ -1,5 +1,4 @@
 import React from 'react'
-import { TARGET_COLOR, TARGET_COLOR_BRIGHT } from '../../../styles/targetingColors'
 
 /**
  * Frost palette for the "won't untap" cue — shared by the rime overlay on a locked-tapped
@@ -1045,40 +1044,23 @@ export const styles: Record<string, React.CSSProperties> = {
     top: '50%',
     left: '50%',
     transform: 'translate(-50%, -50%)',
-    backgroundColor: 'rgba(0, 0, 0, 0.9)',
-    padding: '16px 24px',
-    borderRadius: 12,
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
-    gap: 12,
-    zIndex: 100,
-    border: `2px solid ${TARGET_COLOR}`,
+    gap: 8,
+    // Over the ungroup chips on the land stacks it covers.
+    zIndex: 1001,
+    textAlign: 'center',
   },
   targetingPrompt: {
-    color: TARGET_COLOR_BRIGHT,
-    fontSize: 16,
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '4px 10px',
+    color: '#fff',
     fontWeight: 600,
-  },
-  actionButton: {
-    padding: '12px 16px',
-    fontSize: 14,
-    backgroundColor: '#2a5a2a',
-    color: 'white',
-    border: 'none',
-    borderRadius: 6,
-    cursor: 'pointer',
-    textAlign: 'left',
-  },
-  cancelButton: {
-    padding: '10px 16px',
-    fontSize: 14,
-    backgroundColor: '#444',
-    color: '#888',
-    border: 'none',
-    borderRadius: 6,
-    cursor: 'pointer',
-    marginTop: 8,
+    lineHeight: 1.3,
   },
   stackContainer: {
     position: 'fixed',
