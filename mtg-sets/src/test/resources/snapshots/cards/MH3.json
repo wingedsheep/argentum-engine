@@ -3661,7 +3661,8 @@
                                     "name": "t0"
                                 }
                             },
-                            "storeAs": "gathered0"
+                            "storeAs": "gathered0",
+                            "lookAudience": "None"
                         },
                         {
                             "type": "GatherCards",
@@ -3676,7 +3677,8 @@
                                     "name": "t0"
                                 }
                             },
-                            "storeAs": "gathered1"
+                            "storeAs": "gathered1",
+                            "lookAudience": "None"
                         },
                         {
                             "type": "GatherCards",
