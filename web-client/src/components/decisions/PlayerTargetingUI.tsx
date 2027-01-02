@@ -35,7 +35,7 @@ export function PlayerTargetingUI({
       </div>
       {emptyChoiceLabel && (
         <div className={styles.buttonContainerSmall}>
-          <button className={`${styles.confirmButton} ${styles.confirmButtonSmall}`}
+          <button className={`${styles.noButton} ${styles.confirmButtonSmall}`}
             onClick={() => submitTargetsDecision(decision.id, { 0: [] })}>
             {emptyChoiceLabel}
           </button>
@@ -43,7 +43,7 @@ export function PlayerTargetingUI({
       )}
       {decision.canCancel && (
         <div className={styles.buttonContainerSmall}>
-          <button onClick={handleCancel} className={`${styles.confirmButton} ${styles.confirmButtonSmall}`}>
+          <button onClick={handleCancel} className={`${styles.noButton} ${styles.confirmButtonSmall}`}>
             Cancel
           </button>
         </div>

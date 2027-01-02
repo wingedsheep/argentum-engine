@@ -9,6 +9,8 @@ import { DecisionCardPreview } from './DecisionComponents'
 import { DraggableBanner } from './DraggableBanner'
 import { handleImageError } from '@/components/game/board/shared.ts'
 import styles from './DecisionUI.module.css'
+import { PromptProgress } from '../ui/PromptProgress'
+import { choiceHeading, progressLabel } from '../ui/promptText'
 
 /**
  * Board targeting UI for **one** requirement of a ChooseTargetsDecision (battlefield permanents,
@@ -140,14 +142,13 @@ export function BattlefieldTargetingUI({
     pileButton?.onOpen(carried)
   }
 
-  const requirementLabel = totalRequirements > 1
-    ? `Choose Target (${requirementIndex + 1}/${totalRequirements})`
-    : 'Choose Target'
-
-  const promptText = targetReq?.description ?? decision.prompt
+  const promptText = targetReq ? choiceHeading(targetReq.description) : decision.prompt
+  // The card's picture names it, except on a phone, where the banner has no room for the picture.
+  const namesSource = !sourceCard || responsive.isMobile
+  const stepLabel = totalRequirements > 1 ? `Step ${requirementIndex + 1} of ${totalRequirements}` : null
 
   return (
-    <DraggableBanner className={styles.sideBannerSelection}>
+    <DraggableBanner className={`${styles.sideBannerSelection} ${styles.boardSelection}`}>
       {sourceImageUrl && (
         <img
           src={sourceImageUrl}
@@ -165,25 +166,27 @@ export function BattlefieldTargetingUI({
       {isHoveringSource && sourceName && !responsive.isMobile && (
         <DecisionCardPreview cardName={sourceName} imageUri={sourceCard?.imageUri} />
       )}
-      <div className={styles.bannerTitleSelection}>
-        {requirementLabel}
-      </div>
-      {!sourceCard && sourceName && (
-        <div className={styles.sourceLabel}>
-          {`for ${sourceName}`}
+      {(stepLabel || (namesSource && sourceName)) && (
+        <div className={styles.bannerStep}>
+          {[namesSource ? sourceName : null, stepLabel].filter(Boolean).join(' · ')}
         </div>
       )}
+      <div className={styles.bannerTitleSelection}>
+        {promptText}
+      </div>
       {decision.context.effectHint && (
         <div className={styles.effectHint}>
           {decision.context.effectHint}
         </div>
       )}
-      <div className={styles.hint}>
-        {promptText}
-      </div>
-      <div className={styles.hint}>
-        {`${selectedCount} / ${maxTargets} selected`}
-      </div>
+      {!(minTargets === 1 && maxTargets === 1) && (
+        <PromptProgress ready={canConfirm && selectedCount > 0}>
+          {progressLabel(selectedCount, minTargets, maxTargets)}
+        </PromptProgress>
+      )}
+      {!pileButton && selectedCount < maxTargets && (
+        <div className={styles.hint}>Click a highlighted target</div>
+      )}
       {totalCaps.map((c) => (
         <div key={c.label} className={styles.hint}>
           {`Total ${c.label}: ${totalCapSum(c, decisionSelectionState?.selectedOptions ?? [])} / ${c.cap}`}
@@ -202,17 +205,17 @@ export function BattlefieldTargetingUI({
 
       <div className={styles.buttonContainerSmall}>
         {pileButton && (
-          <button onClick={handleOpenPile} className={`${styles.confirmButton} ${styles.confirmButtonSmall}`}>
+          <button onClick={handleOpenPile} className={`${styles.noButton} ${styles.confirmButtonSmall}`}>
             {`${pileButton.zoneLabel} (${pileButton.count})`}
           </button>
         )}
         {onBack && (
-          <button onClick={handleBack} className={`${styles.confirmButton} ${styles.confirmButtonSmall}`}>
+          <button onClick={handleBack} className={`${styles.noButton} ${styles.confirmButtonSmall}`}>
             ← Back
           </button>
         )}
         {canDecline && selectedCount === 0 && (
-          <button onClick={handleDecline} className={`${styles.confirmButton} ${styles.confirmButtonSmall}`}>
+          <button onClick={handleDecline} className={`${styles.noButton} ${styles.confirmButtonSmall}`}>
             {targetReq?.emptyChoiceLabel ?? 'Decline'}
           </button>
         )}
@@ -226,7 +229,7 @@ export function BattlefieldTargetingUI({
           </button>
         )}
         {decision.canCancel && (
-          <button onClick={handleCancel} className={`${styles.confirmButton} ${styles.confirmButtonSmall}`}>
+          <button onClick={handleCancel} className={`${styles.noButton} ${styles.confirmButtonSmall}`}>
             Cancel
           </button>
         )}

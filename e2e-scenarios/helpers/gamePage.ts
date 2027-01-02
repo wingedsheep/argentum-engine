@@ -160,6 +160,7 @@ export class GamePage {
   /** Decline optional targets (clicks "Decline" or "Select None" button). */
   async skipTargets() {
     const decline = this.page.getByRole('button').filter({ hasText: /^(Decline|Select None)/ })
+      .or(this.page.locator('button[data-no-picks]'))
     await decline.first().click()
     await this.screenshot('Skip targets')
   }
@@ -493,7 +494,7 @@ export class GamePage {
       .locator('div')
       .filter({ has: this.page.getByRole('heading', { level: 2 }) })
       .filter({
-        has: this.page.getByRole('button', { name: /Confirm Selection|Select None/ }),
+        has: this.page.getByRole('button', { name: /Confirm Selection|Select None/ }).or(this.page.locator('button[data-no-picks]')),
       })
       .last()
 

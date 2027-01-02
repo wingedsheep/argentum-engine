@@ -4,6 +4,7 @@ import { useViewingPlayer } from '@/store/selectors'
 import { estimatedShortfall, getRemainingCostSymbols, parseManaCost } from '@/utils/manaCost'
 import { ManaSymbol } from './ManaSymbols'
 import { XManaNote } from './XManaNote'
+import prompt from './Prompt.module.css'
 
 /**
  * Compact floating HUD bar for a **tap-for-generic** payment — improvise (CR 702.126) or a
@@ -51,7 +52,7 @@ export function TapForGenericSelector() {
   )
 
   return (
-    <div style={styles.bar}>
+    <div className={prompt.bar}>
       <span style={styles.label}>
         {/* Card name first, then the payment prompt in parentheses with the amount {N} rendered
             as a proper mana pip (not literal "{N}" text): e.g. "Ruinous Waterbending (waterbend
@@ -63,7 +64,7 @@ export function TapForGenericSelector() {
           <span>)</span>
         </span>
       </span>
-      <span style={styles.divider} />
+      <span className={prompt.barDivider} />
       <span style={styles.costLabel}>Cost:</span>
       <div style={styles.manaSymbols}>
         {originalSymbols.map((symbol, i) => (
@@ -85,11 +86,11 @@ export function TapForGenericSelector() {
         </span>
       )}
       <XManaNote colors={tapForGenericSelectionState.actionInfo.xManaColors} style={{ fontSize: 12 }} />
-      <span style={styles.divider} />
-      <button onClick={() => cancelTapForGenericSelection(interactionEpoch)} style={styles.cancelButton}>
+      <span className={prompt.barDivider} />
+      <button onClick={() => cancelTapForGenericSelection(interactionEpoch)} className={`${prompt.secondary} ${prompt.small}`}>
         Cancel
       </button>
-      <button onClick={() => confirmTapForGenericSelection(interactionEpoch)} style={styles.confirmButton}>
+      <button onClick={() => confirmTapForGenericSelection(interactionEpoch)} className={`${prompt.primary} ${prompt.small}`}>
         Confirm
       </button>
     </div>
@@ -97,39 +98,14 @@ export function TapForGenericSelector() {
 }
 
 const styles: Record<string, React.CSSProperties> = {
-  bar: {
-    position: 'absolute',
-    bottom: 12,
-    left: '50%',
-    transform: 'translateX(-50%)',
-    display: 'flex',
-    alignItems: 'center',
-    gap: 10,
-    padding: '10px 20px',
-    backgroundColor: 'rgba(20, 30, 48, 0.95)',
-    border: '2px solid #3a6a8a',
-    borderRadius: 10,
-    boxShadow: '0 4px 20px rgba(0, 0, 0, 0.6)',
-    zIndex: 1500,
-    whiteSpace: 'nowrap',
-  },
   label: { color: '#cce', fontSize: 14 },
-  divider: { width: 1, height: 20, backgroundColor: '#3a6a8a' },
-  costLabel: { color: '#88a', fontSize: 13 },
+  costLabel: { color: '#aab2c3', fontSize: 13 },
   manaSymbols: { display: 'flex', alignItems: 'center', gap: 3 },
-  arrow: { color: '#668', fontSize: 14 },
-  freeCast: { color: '#4caf50', fontWeight: 'bold', fontSize: 13 },
-  count: { color: '#668', fontSize: 12 },
+  arrow: { color: '#8f98ac', fontSize: 14 },
+  freeCast: { color: '#7fd68a', fontWeight: 'bold', fontSize: 13 },
+  count: { color: '#8f98ac', fontSize: 12 },
   shortfall: {
     color: '#e0a83a',
     fontSize: 12,
-  },
-  cancelButton: {
-    padding: '6px 14px', fontSize: 13, backgroundColor: '#444', color: '#fff',
-    border: 'none', borderRadius: 6, cursor: 'pointer',
-  },
-  confirmButton: {
-    padding: '6px 14px', fontSize: 13, backgroundColor: '#0088cc', color: '#fff',
-    border: 'none', borderRadius: 6, cursor: 'pointer',
   },
 }

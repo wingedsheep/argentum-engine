@@ -6,6 +6,8 @@ import { calculateFittingCardWidth, type ResponsiveSizes } from '@/hooks/useResp
 import { getCardImageUrl } from '@/utils/cardImages.ts'
 import { DecisionCard, DecisionCardPreview } from './DecisionComponents'
 import styles from './DecisionUI.module.css'
+import { PromptProgress } from '../ui/PromptProgress'
+import { progressLabel } from '../ui/promptText'
 
 interface ZoneGroup {
   zone: ZoneType
@@ -172,16 +174,15 @@ export function MultiZoneSelectionUI({
         </p>
       )}
 
-      <p className={styles.hint}>
-        {conditionalMinimums.length > 0
-          ? `Selected: ${selectedCards.length} / ${requiredMinimum}; fewer is allowed if the selection matches the requirement`
-          : decision.minSelections === decision.maxSelections
-          ? `Selected: ${selectedCards.length} / ${decision.minSelections}`
-          : decision.minSelections === 0
-            ? `Select up to ${decision.maxSelections}`
-            : `Selected: ${selectedCards.length} / ${decision.minSelections} - ${decision.maxSelections}`
-        }
-      </p>
+      {conditionalMinimums.length > 0 ? (
+        <p className={styles.hint}>
+          {`Selected: ${selectedCards.length} / ${requiredMinimum}; fewer is allowed if the selection matches the requirement`}
+        </p>
+      ) : (
+        <PromptProgress ready={canConfirm && selectedCards.length > 0}>
+          {`${progressLabel(selectedCards.length, decision.minSelections, decision.maxSelections)} selected`}
+        </PromptProgress>
+      )}
 
       {conditionalMinimums.map((minimum) => (
         <div key={`${minimum.requiredSelections}-${minimum.minimumSelections}-${minimum.requiredMatches}`} className={styles.hint}>
@@ -241,7 +242,7 @@ export function MultiZoneSelectionUI({
         {canSkip && selectedCards.length === 0 ? (
           <button
             onClick={handleSkip}
-            className={styles.confirmButton}
+            className={styles.noButton}
           >
             {decision.declineLabel ?? 'Select None'}
           </button>

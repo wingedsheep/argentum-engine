@@ -4,6 +4,7 @@ import { ZoneType } from '@/types'
 import type { EntityId, OrderObjectsDecision, SearchCardInfo, ClientCard } from '@/types'
 import { calculateFittingCardWidth, type ResponsiveSizes } from '@/hooks/useResponsive.ts'
 import { getCardImageUrl } from '@/utils/cardImages.ts'
+import prompt from '../ui/Prompt.module.css'
 
 interface OrderBlockersUIProps {
   decision: OrderObjectsDecision
@@ -147,13 +148,13 @@ export function OrderBlockersUI({ decision, responsive }: OrderBlockersUIProps) 
 
   return (
     <div
+      className={prompt.backdrop}
       style={{
         position: 'fixed',
         top: 0,
         left: 0,
         right: 0,
         bottom: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.92)',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -353,33 +354,13 @@ export function OrderBlockersUI({ decision, responsive }: OrderBlockersUIProps) 
       <div style={{ display: 'flex', gap: 16 }}>
         <button
           onClick={() => setMinimized(true)}
-          style={{
-            padding: responsive.isMobile ? '10px 24px' : '12px 36px',
-            fontSize: responsive.fontSize.large,
-            backgroundColor: 'var(--chrome-bg)',
-            color: 'var(--chrome-text)',
-            border: '1px solid var(--chrome-border)',
-            borderRadius: 8,
-            cursor: 'pointer',
-            fontWeight: 600,
-            transition: 'all 0.15s',
-          }}
+          className={prompt.secondary}
         >
           View Battlefield
         </button>
         <button
           onClick={handleConfirm}
-          style={{
-            padding: responsive.isMobile ? '10px 24px' : '12px 36px',
-            fontSize: responsive.fontSize.large,
-            backgroundColor: '#dc2626',
-            color: 'white',
-            border: 'none',
-            borderRadius: 8,
-            cursor: 'pointer',
-            fontWeight: 600,
-            transition: 'all 0.15s',
-          }}
+          className={prompt.primary}
         >
           Confirm Order
         </button>

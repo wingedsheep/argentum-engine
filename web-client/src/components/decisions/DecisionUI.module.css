@@ -12,7 +12,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: var(--bg-overlay-dark);
+  composes: backdrop from '../ui/Prompt.module.css';
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -49,7 +49,6 @@
 /* Darker variant for graveyards etc */
 .overlayDarker {
   composes: overlay;
-  background-color: var(--bg-overlay-darkest);
   gap: var(--space-5);
 }
 
@@ -61,9 +60,8 @@
   top: 50%;
   right: var(--space-4);
   transform: translateY(-50%);
-  background-color: var(--bg-overlay-opaque);
+  composes: panel from '../ui/Prompt.module.css';
   padding: var(--space-3) var(--space-5);
-  border-radius: var(--radius-xl);
   z-index: var(--z-modal-content);
   text-align: center;
   display: flex;
@@ -87,8 +85,6 @@
 
 .sideBannerTarget {
   composes: sideBanner;
-  border: 2px solid var(--color-target);
-  box-shadow: 0 4px 24px var(--color-target-shadow);
   pointer-events: none;
 }
 
@@ -99,8 +95,6 @@
 
 .sideBannerSelection {
   composes: sideBanner;
-  border: 2px solid var(--color-target);
-  box-shadow: 0 4px 24px var(--color-target-shadow);
 }
 
 /* Drag handle for movable banners (lets the player pull the prompt off the
@@ -122,12 +116,12 @@
   width: 36px;
   height: 4px;
   border-radius: var(--radius-full, 9999px);
-  background-color: var(--color-target);
-  opacity: 0.6;
+  background-color: #fff;
+  opacity: 0.28;
 }
 
 .dragHandle:hover .dragHandleGrip {
-  opacity: 0.9;
+  opacity: 0.6;
 }
 
 /* =========================================================================
@@ -265,6 +259,7 @@
 @media (max-width: 639px) {
   .title {
     font-size: var(--font-lg);
+    padding: 0 var(--space-3);
   }
 }
 
@@ -279,12 +274,18 @@
   }
 }
 
+/* The question itself, in a sentence: the first thing to read in a banner. */
 .bannerTitle {
-  color: var(--color-target-bright);
-  font-size: var(--font-md);
-  font-weight: var(--font-weight-bold);
-  text-transform: uppercase;
-  letter-spacing: 1px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.3;
+}
+
+/* "1 of 2" when one spell asks for several targets in turn. */
+.bannerStep {
+  color: var(--text-tertiary);
+  font-size: var(--font-sm);
 }
 
 .bannerTitleSelection {
@@ -300,8 +301,14 @@
 .sourceLabel {
   color: var(--text-secondary);
   margin: 0;
-  font-size: var(--font-sm);
-  font-style: italic;
+  font-size: var(--font-md);
+}
+
+/* The card that asks belongs to its question, not to the gap below it. */
+@media (min-width: 640px) and (min-height: 501px) {
+  .title + .sourceLabel {
+    margin-top: calc(var(--space-2) - var(--space-6));
+  }
 }
 
 .prompt {
@@ -322,10 +329,17 @@
 
 .effectHint {
   composes: hint;
+  color: var(--chrome-text);
+}
+
+.effectHint::first-letter {
+  text-transform: uppercase;
+}
+
+.warningHint {
+  composes: hint;
   color: var(--color-highlight, #fbbf24);
   font-weight: var(--font-weight-semibold);
-  font-style: italic;
-  font-size: var(--font-sm);
 }
 
 .hintSmall {
@@ -354,7 +368,7 @@
  * ========================================================================= */
 .buttonContainer {
   display: flex;
-  gap: var(--space-6);
+  gap: var(--space-3);
   margin-top: var(--space-6);
 }
 
@@ -506,44 +520,13 @@
  * Action Buttons
  * ========================================================================= */
 .yesButton,
+.confirmButton {
+  composes: primary from '../ui/Prompt.module.css';
+}
+
 .noButton,
-.confirmButton,
-.skipButton {
-  border: none;
-  border-radius: var(--radius-lg);
-  cursor: pointer;
-  font-weight: var(--font-weight-semibold);
-  transition: filter var(--transition-fast);
-  padding: var(--space-4) var(--space-8);
-  font-size: var(--font-lg);
-  min-width: 120px;
-}
-
-@media (max-width: 639px) {
-  .yesButton,
-  .noButton,
-  .confirmButton {
-    padding: var(--space-3) var(--space-7);
-    min-width: 100px;
-  }
-}
-
-.yesButton {
-  background-color: var(--color-success);
-  color: var(--text-primary);
-}
-
-.yesButton:hover {
-  filter: brightness(1.1);
-}
-
-.noButton {
-  background-color: var(--bg-surface-6);
-  color: var(--text-primary);
-}
-
-.noButton:hover {
-  filter: brightness(1.2);
+.viewBattlefieldButton {
+  composes: secondary from '../ui/Prompt.module.css';
 }
 
 /* Yes/no whose two answers are peer outcomes (endure): two equal tiles split by "or". */
@@ -615,50 +598,9 @@
   }
 }
 
-.confirmButton {
-  background-color: var(--color-success);
-  color: var(--text-primary);
-}
-
-.confirmButton:hover:not(:disabled) {
-  filter: brightness(1.1);
-}
-
-.confirmButton:disabled {
-  background-color: var(--bg-surface-6);
-  color: var(--text-muted);
-  cursor: not-allowed;
-}
-
+/* In a banner over the board. */
 .confirmButtonSmall {
-  padding: var(--space-2) var(--space-5);
-  font-size: var(--font-sm);
-  border-radius: var(--radius-md);
-  min-width: auto;
-}
-
-@media (max-width: 639px) {
-  .confirmButtonSmall {
-    padding: var(--space-2) var(--space-4);
-  }
-}
-
-.skipButton {
-  background-color: var(--bg-surface-6);
-  color: var(--text-primary);
-  padding: var(--space-2) var(--space-5);
-  font-size: var(--font-sm);
-  min-width: auto;
-}
-
-@media (max-width: 639px) {
-  .skipButton {
-    padding: var(--space-2) var(--space-4);
-  }
-}
-
-.skipButton:hover {
-  filter: brightness(1.2);
+  composes: small from '../ui/Prompt.module.css';
 }
 
 /* =========================================================================
@@ -682,9 +624,9 @@
 .numberButton {
   padding: var(--space-4) var(--space-7);
   font-size: var(--font-lg);
-  background-color: var(--bg-surface-6);
+  background-color: rgba(255, 255, 255, 0.07);
   color: var(--text-primary);
-  border: 2px solid var(--text-disabled);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: var(--radius-lg);
   cursor: pointer;
   font-weight: var(--font-weight-semibold);
@@ -700,14 +642,14 @@
 }
 
 .numberButton:hover:not(.numberButtonSelected) {
-  border-color: var(--text-muted);
-  background-color: var(--bg-surface-5);
+  border-color: rgba(255, 255, 255, 0.34);
+  background-color: rgba(255, 255, 255, 0.14);
 }
 
 .numberButtonSelected {
-  background-color: var(--color-primary);
-  border-color: #66aaff;
-  border-width: 3px;
+  background-color: #1976d2;
+  border-color: #4fc3f7;
+  box-shadow: 0 0 0 1px #4fc3f7;
 }
 
 /* Stepper — used for wide ranges (e.g. "any number") where a button grid
@@ -725,9 +667,9 @@
   height: 56px;
   font-size: var(--font-2xl);
   line-height: 1;
-  background-color: var(--bg-surface-6);
+  background-color: rgba(255, 255, 255, 0.07);
   color: var(--text-primary);
-  border: 2px solid var(--text-disabled);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: var(--radius-lg);
   cursor: pointer;
   font-weight: var(--font-weight-semibold);
@@ -735,8 +677,8 @@
 }
 
 .stepperButton:hover:not(:disabled) {
-  border-color: var(--text-muted);
-  background-color: var(--bg-surface-5);
+  border-color: rgba(255, 255, 255, 0.34);
+  background-color: rgba(255, 255, 255, 0.14);
 }
 
 .stepperButton:disabled {
@@ -750,9 +692,9 @@
   font-size: var(--font-2xl);
   font-weight: var(--font-weight-semibold);
   text-align: center;
-  background-color: var(--bg-surface-6);
+  background-color: rgba(255, 255, 255, 0.07);
   color: var(--text-primary);
-  border: 2px solid var(--text-disabled);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: var(--radius-lg);
 }
 
@@ -1085,14 +1027,6 @@
   font-weight: var(--font-weight-semibold);
 }
 
-.selectionCountValid {
-  color: #4ade80;
-}
-
-.selectionCountPartial {
-  color: var(--color-highlight);
-}
-
 /* =========================================================================
  * No Cards Message
  * ========================================================================= */
@@ -1324,55 +1258,33 @@
   gap: var(--space-3);
 }
 
-.viewBattlefieldButton {
-  border: none;
-  border-radius: var(--radius-lg);
-  cursor: pointer;
-  font-weight: var(--font-weight-semibold);
-  transition: filter var(--transition-fast);
-  padding: var(--space-4) var(--space-8);
-  font-size: var(--font-lg);
-  min-width: 120px;
-  /* Secondary action: a quiet glass button, so the decision's own confirm stays the one loud
-     button in the row instead of competing with a second saturated fill. */
-  background-color: var(--chrome-bg);
-  color: var(--chrome-text);
-  box-shadow: inset 0 0 0 1px var(--chrome-border);
-}
+/* Sideways phone: the answer buttons stay on screen while the options scroll under them, and the
+   source card's picture makes way (its name is under the question). */
+@media (max-height: 500px) {
+  .overlay > .optionButtonRow {
+    position: sticky;
+    bottom: calc(var(--space-2) * -1);
+    z-index: 1;
+    width: 100%;
+    justify-content: center;
+    padding: var(--space-2) 0;
+    background: linear-gradient(180deg, transparent, rgba(7, 9, 17, 0.96) 30%);
+  }
 
-.viewBattlefieldButton:hover {
-  filter: brightness(1.25);
-  color: var(--text-primary);
+  .overlay > .bannerCardImage {
+    display: none;
+  }
 }
 
 .floatingReturnButton {
+  composes: primary from '../ui/Prompt.module.css';
   position: fixed;
   bottom: 70px;
   left: 50%;
   transform: translateX(-50%);
   z-index: var(--z-modal);
-  padding: var(--space-3) var(--space-6);
-  font-size: var(--font-md);
-  font-weight: var(--font-weight-semibold);
-  background-color: var(--color-primary);
-  color: var(--text-primary);
-  border: none;
-  border-radius: var(--radius-lg);
-  cursor: pointer;
-  transition: filter var(--transition-fast);
   white-space: nowrap;
   pointer-events: auto;
-}
-
-.floatingReturnButton:hover {
-  filter: brightness(1.1);
-}
-
-@media (max-width: 639px) {
-  .viewBattlefieldButton {
-    padding: var(--space-3) var(--space-7);
-    min-width: 100px;
-  }
 }
 
 /* =========================================================================
@@ -1481,16 +1393,7 @@
 
 /* Short (landscape-phone) screens: compact the decision buttons so they stay on screen. Last in
    the file so it wins over the base button rules above. */
-@media (max-height: 500px) {
-  .confirmButton,
-  .viewBattlefieldButton {
-    padding: var(--space-2) var(--space-5);
-    font-size: var(--font-md);
-  }
-}
-
 /* A "yes" the server marked impossible: "no" is the only answer (#3340). */
-.yesButton:disabled,
 .peerOption:disabled {
   opacity: 0.4;
   cursor: not-allowed;
@@ -1685,6 +1588,8 @@
   }
 
   .boardSelection > * { grid-column: 1 / -1; }
+  .boardSelection .bannerCardImage { display: none; }
+  .boardSelection .effectHint { font-size: 11px; }
   .boardSelection .quickSelectRow { grid-column: 1; }
   .boardSelection .quickSelectRow + .buttonContainerSmall { grid-column: 2; }
   .boardSelection .buttonContainerSmall { margin: 0; }

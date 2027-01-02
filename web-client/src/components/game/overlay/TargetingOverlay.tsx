@@ -12,19 +12,12 @@ import { getCardImageUrl, viewableFace } from '@/utils/cardImages.ts'
 import { routeTargetsByZone } from '@/utils/targeting.ts'
 import { useResponsiveContext, handleImageError } from '../board/shared'
 import { styles } from '../board/styles'
-import { TARGET_COLOR, TARGET_COLOR_BRIGHT } from '@/styles/targetingColors.ts'
 import { CraftMaterialOverlay } from '@/components/decisions/CraftMaterialOverlay'
 import { ManaSymbol } from '@/components/ui/ManaSymbols'
 import { parseManaCost } from '@/utils/manaCost'
-
-/**
- * A target description ("target creature card") reads as what to select. Leave a complete
- * instruction intact. Cost prompts are already instructions and bypass this formatter.
- */
-function selectionHeading(description: string): string {
-  const first = description.charAt(0)
-  return first !== first.toLowerCase() ? description : `Select ${description}`
-}
+import { PromptProgress } from '@/components/ui/PromptProgress'
+import { choiceHeading, progressLabel } from '@/components/ui/promptText'
+import prompt from '@/components/ui/Prompt.module.css'
 
 /**
  * Cross-zone card targeting overlay — shows when targeting mode requires selecting card(s) from a
@@ -71,8 +64,6 @@ function ZoneCardTargetingOverlay({
   const maxTargets = targetingState.maxTargets
   // The pipeline uses the sacrifice flag for pile costs too, including graveyard exile.
   const isCost = targetingState.isSacrificeSelection
-  const noun = isCost ? 'card' : 'target'
-  const items = maxTargets > 1 ? `${noun}s` : noun
 
   // A sum-gated graveyard exile — collect evidence N (CR 701.59a) or Baron Helmut Zemo's pip total
   // — constrains the *summed measure* of the picked cards, not how many there are, so Confirm is
@@ -181,22 +172,8 @@ function ZoneCardTargetingOverlay({
     return (
       <button
         onClick={() => setMinimized(false)}
-        style={{
-          position: 'fixed',
-          bottom: 70,
-          left: '50%',
-          transform: 'translateX(-50%)',
-          padding: responsive.isMobile ? '10px 16px' : '12px 24px',
-          fontSize: responsive.fontSize.normal,
-          backgroundColor: '#1e40af',
-          color: 'white',
-          border: 'none',
-          borderRadius: 8,
-          cursor: 'pointer',
-          fontWeight: 600,
-          boxShadow: '0 4px 12px rgba(0,0,0,0.4)',
-          zIndex: 100,
-        }}
+        className={prompt.primary}
+        style={{ position: 'fixed', bottom: 70, left: '50%', transform: 'translateX(-50%)', zIndex: 100 }}
       >
         ↑ Return to Card Selection
       </button>
@@ -205,14 +182,13 @@ function ZoneCardTargetingOverlay({
 
   return (
     <div
-      className="card-pick-overlay"
+      className={`${prompt.backdrop} card-pick-overlay`}
       style={{
         position: 'fixed',
         top: 0,
         left: 0,
         right: 0,
         bottom: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.92)',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -249,32 +225,20 @@ function ZoneCardTargetingOverlay({
           {isCost
             ? targetingState.targetDescription || (maxTargets > 1 ? 'Choose Cards' : 'Choose Card')
             : targetingState.targetDescription
-              ? selectionHeading(targetingState.targetDescription)
+              ? choiceHeading(targetingState.targetDescription)
               : 'Choose Target'}
         </h2>
         {targetingState.sourceCardName && (
           <p
             style={{
-              color: '#ccc',
+              color: '#aab2c3',
               margin: '4px 0 0',
               fontSize: responsive.fontSize.normal,
-              fontStyle: 'italic',
             }}
           >
-            for {targetingState.sourceCardName}
+            {targetingState.sourceCardName}
           </p>
         )}
-        <p
-          style={{
-            color: '#aaa',
-            margin: '8px 0 0',
-            fontSize: responsive.fontSize.normal,
-          }}
-        >
-          {minTargets === 0
-            ? `Select up to ${maxTargets} ${items} (optional)`
-            : `Select ${minTargets === maxTargets ? minTargets : `${minTargets}-${maxTargets}`} ${items}`}
-        </p>
       </div>
 
       {/* Zone tabs (if multiple graveyard/exile piles) */}
@@ -341,30 +305,9 @@ function ZoneCardTargetingOverlay({
         </div>
       )}
 
-      {/* Selection counter */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 16,
-          color: '#888',
-          fontSize: responsive.fontSize.normal,
-        }}
-      >
-        <span>
-          Selected:{' '}
-          <span
-            style={{
-              color: hasEnoughTargets ? '#4ade80' : selectedCount > 0 ? '#fbbf24' : '#888',
-              fontWeight: 600,
-            }}
-          >
-            {selectedCount}
-          </span>
-          {' / '}
-          {maxTargets}
-        </span>
-      </div>
+      <PromptProgress ready={hasEnoughTargets && selectedCount > 0}>
+        {`${progressLabel(selectedCount, minTargets, maxTargets)} selected`}
+      </PromptProgress>
 
       {responsive.isMobile && sortedCards.length > 0 && (
         <div className="card-pick-hint">Tap to select · Hold to inspect</div>
@@ -468,52 +411,21 @@ function ZoneCardTargetingOverlay({
         {onBack && (
           <button
             onClick={onBack}
-            style={{
-              padding: responsive.isMobile ? '10px 24px' : '12px 36px',
-              fontSize: responsive.fontSize.large,
-              backgroundColor: '#444',
-              color: 'white',
-              border: 'none',
-              borderRadius: 8,
-              cursor: 'pointer',
-              fontWeight: 600,
-              transition: 'all 0.15s',
-            }}
+            className={prompt.secondary}
           >
             ← Back
           </button>
         )}
         <button
-          className="card-pick-view"
           onClick={() => (onViewBattlefield ? onViewBattlefield() : setMinimized(true))}
-          style={{
-            padding: responsive.isMobile ? '10px 24px' : '12px 36px',
-            fontSize: responsive.fontSize.large,
-            backgroundColor: '#1e40af',
-            color: 'white',
-            border: 'none',
-            borderRadius: 8,
-            cursor: 'pointer',
-            fontWeight: 600,
-            transition: 'all 0.15s',
-          }}
+          className={`${prompt.secondary} card-pick-view`}
         >
           View Battlefield
         </button>
         <button
           onClick={onConfirm}
           disabled={!hasEnoughTargets}
-          style={{
-            padding: responsive.isMobile ? '10px 24px' : '12px 36px',
-            fontSize: responsive.fontSize.large,
-            backgroundColor: hasEnoughTargets ? '#16a34a' : '#333',
-            color: hasEnoughTargets ? 'white' : '#666',
-            border: 'none',
-            borderRadius: 8,
-            cursor: hasEnoughTargets ? 'pointer' : 'not-allowed',
-            fontWeight: 600,
-            transition: 'all 0.15s',
-          }}
+          className={selectedCount === 0 && hasEnoughTargets ? prompt.secondary : prompt.primary}
         >
           {sumFloor != null
             ? `Confirm (${totalSelected}/${sumFloor}${floorUnit})`
@@ -525,17 +437,7 @@ function ZoneCardTargetingOverlay({
         </button>
         <button
           onClick={onCancel}
-          style={{
-            padding: responsive.isMobile ? '10px 24px' : '12px 36px',
-            fontSize: responsive.fontSize.large,
-            backgroundColor: '#444',
-            color: 'white',
-            border: 'none',
-            borderRadius: 8,
-            cursor: 'pointer',
-            fontWeight: 600,
-            transition: 'all 0.15s',
-          }}
+          className={prompt.secondary}
         >
           Cancel
         </button>
@@ -672,47 +574,48 @@ export function TargetingOverlay() {
 
   // Build the target count display. A total-power cost counts power, not permanents.
   const targetDisplay = requiredTotalPower > 0
-    ? `power ${selectedTotalPower}/${requiredTotalPower}`
-    : minTargets === maxTargets
-      ? `${selectedCount}/${maxTargets}`
-      : `${selectedCount} (${minTargets}-${maxTargets})`
+    ? `Power ${selectedTotalPower} of ${requiredTotalPower}`
+    // A single required pick goes through on the click, so there is no count to keep.
+    : minTargets === 1 && maxTargets === 1
+      ? null
+      : progressLabel(selectedCount, minTargets, maxTargets)
 
   // Multi-target step info
   const isMultiTarget = targetingState.totalRequirements && targetingState.totalRequirements > 1
   const stepLabel = isMultiTarget
-    ? `Step ${(targetingState.currentRequirementIndex ?? 0) + 1}/${targetingState.totalRequirements}`
+    ? `Step ${(targetingState.currentRequirementIndex ?? 0) + 1} of ${targetingState.totalRequirements}`
     : null
 
   // Build the prompt text based on selection type. isBounce is checked before isSacrifice
   // because a bounce cost (Sneak, CR 702.190) sets both flags but is a "return to hand", not
   // a sacrifice.
   const promptText = isBehold
-    ? `${targetingState.targetDescription ?? 'Behold a card'} (${targetDisplay})`
+    ? targetingState.targetDescription ?? 'Behold a card'
     : isDiscard
       ? // A variable discard ("Discard X cards") names its range rather than a fixed count.
         targetingState.targetDescription && minTargets !== maxTargets
-        ? `${targetingState.targetDescription}: choose ${minTargets}–${maxTargets} (${selectedCount} selected)`
-        : `Select ${maxTargets > 1 ? 'cards' : 'card'} to discard (${targetDisplay})`
+        ? `${targetingState.targetDescription}: choose ${minTargets}–${maxTargets}`
+        : `Choose ${maxTargets > 1 ? 'cards' : 'a card'} to discard`
       : isReveal
-        ? `Select card to reveal (${targetDisplay})`
+        ? 'Choose a card to reveal'
         : isTapPermanent
           ? // The server already sends the cost description sentence-cased ("Tap any number of
             // creatures you control with total power 2 or more", "Untap two tapped creatures you
             // control"), so it is shown verbatim.
             targetingState.targetDescription
-            ? `${targetingState.targetDescription} (${targetDisplay})`
-            : `Select permanents to tap (${targetDisplay})`
+            ? targetingState.targetDescription
+            : 'Choose permanents to tap'
           : isBounce
-            ? `Select ${targetingState.targetDescription ?? 'a creature to return to its owner’s hand'} (${targetDisplay})`
+            ? `Choose ${targetingState.targetDescription ?? 'a creature to return to its owner’s hand'}`
             : isSacrifice
               ? // The cost description reads "sacrifice an artifact" / "sacrifice two creatures";
                 // capitalise it rather than assuming a creature.
                 targetingState.targetDescription
-                ? `${targetingState.targetDescription.charAt(0).toUpperCase()}${targetingState.targetDescription.slice(1)} (${targetDisplay})`
-                : `Select permanent to sacrifice (${targetDisplay})`
+                ? `${targetingState.targetDescription.charAt(0).toUpperCase()}${targetingState.targetDescription.slice(1)}`
+                : 'Choose a permanent to sacrifice'
               : targetingState.targetDescription
-                ? `Select ${targetingState.targetDescription} (${targetDisplay})`
-                : `Select targets (${targetDisplay})`
+                ? choiceHeading(targetingState.targetDescription)
+                : 'Choose targets'
 
   // Emerge (CR 702.119): the sacrifice is the only cost choice that changes the mana owed, so the
   // banner shows the server's per-candidate arithmetic live — "{5}{U} → {2}{U}" the moment a
@@ -728,7 +631,7 @@ export function TargetingOverlay() {
   const baseHintText = hasMaxTargets
     ? isBehold ? 'Card selected' : isDiscard ? 'Card selected' : isReveal ? 'Card selected' : isTapPermanent ? 'Permanents selected' : isBounce ? 'Creature selected' : isSacrifice ? 'Selected' : 'Maximum targets selected'
     : hasEnoughTargets
-      ? 'Click Confirm or select more'
+      ? 'Confirm, or click more'
       : isBehold ? `Click a highlighted card on the battlefield or in your hand` : isDiscard ? 'Click a card in your hand' : isReveal ? 'Click a card in your hand' : isTapPermanent ? 'Click a highlighted permanent' : isBounce ? 'Click a highlighted permanent to return' : isHandPick ? 'Click a highlighted card in your hand' : isStackPick ? 'Click a highlighted spell on the stack' : isSacrifice ? 'Click a highlighted permanent you control' : 'Click a highlighted target'
   // On a mixed union the board is only half the answer — say so, since the other half lives
   // behind the button below and there is nothing on the board to hint at it.
@@ -745,12 +648,13 @@ export function TargetingOverlay() {
   const overHand = !isMultiplayer && responsive.isMobile &&
     !(isHandPick || isDiscard || isReveal || isBehold)
   const compact = responsive.isMobile || sidePrompt
-  const buttonSize = compact ? { minHeight: 44, padding: '6px 8px', marginTop: 0 } : { padding: '10px 16px' }
+  const buttonSize = compact ? { minHeight: 44, padding: '6px 10px' } : undefined
   const onlyRequired = required?.length && targetingState.validTargets.every(id => required.includes(id))
 
   return (
     <div
       ref={draggable.ref}
+      className={prompt.panel}
       style={{
         ...styles.targetingOverlay,
         // 2-player: dead centre is the life-orb / step-strip HUD, and "any target" spells need
@@ -773,8 +677,7 @@ export function TargetingOverlay() {
           gap: 6,
         }),
         ...draggable.style,
-        padding: sidePrompt || overHand ? '10px 8px' : responsive.isMobile ? '12px 16px' : '16px 24px',
-        borderColor: TARGET_COLOR,
+        padding: sidePrompt || overHand ? '10px 8px' : '12px 18px',
         pointerEvents: 'none',
       }}
     >
@@ -798,35 +701,21 @@ export function TargetingOverlay() {
             width: 36,
             height: 4,
             borderRadius: 9999,
-            backgroundColor: TARGET_COLOR,
-            opacity: draggable.isDragging ? 0.9 : 0.65,
+            backgroundColor: '#fff',
+            opacity: draggable.isDragging ? 0.6 : 0.28,
           }}
         />
       </div>
-      {stepLabel && (
-        <div style={{
-          color: '#888',
-          fontSize: responsive.fontSize.small,
-          textTransform: 'uppercase',
-          letterSpacing: 1,
-          marginBottom: 2,
-        }}>
-          {stepLabel}
+      {(targetingState.sourceCardName || stepLabel) && (
+        <div style={{ color: '#aab2c3', fontSize: responsive.fontSize.small }}>
+          {[targetingState.sourceCardName, stepLabel].filter(Boolean).join(' · ')}
         </div>
       )}
-      <div style={{
-        ...styles.targetingPrompt,
-        fontSize: responsive.fontSize.normal,
-        color: TARGET_COLOR_BRIGHT,
-      }}>
+      <div style={{ ...styles.targetingPrompt, fontSize: responsive.fontSize.normal }}>
         {promptText}
+        {targetDisplay && <PromptProgress ready={hasEnoughTargets && selectedCount > 0}>{targetDisplay}</PromptProgress>}
       </div>
-      {targetingState.sourceCardName && (
-        <div style={{ color: '#ccc', fontSize: responsive.fontSize.small, fontStyle: 'italic', marginTop: 2 }}>
-          for {targetingState.sourceCardName}
-        </div>
-      )}
-      <div style={{ color: '#aaa', fontSize: responsive.fontSize.small, marginTop: 4 }}>
+      <div style={{ color: '#aab2c3', fontSize: responsive.fontSize.small }}>
         {hintText}
       </div>
       {showSacrificeCost && (
@@ -888,45 +777,27 @@ export function TargetingOverlay() {
         </div>
       )}
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginTop: 4, pointerEvents: 'auto' }}>
-        {isMixedZoneTargeting && (
-          <button
-            onClick={() => setPilePickerOpen(true)}
-            style={{
-              ...styles.actionButton,
-              ...buttonSize,
-              fontSize: responsive.fontSize.normal,
-              backgroundColor: '#1e40af',
-            }}
-          >
-            {pileZoneLabel} ({pileCards.length})
-          </button>
-        )}
+        <button onClick={() => cancelTargeting(interactionEpoch)}
+          className={`${prompt.secondary} ${prompt.small}`} style={buttonSize}>
+          Cancel
+        </button>
         {canGoBack && (
-          <button onClick={goBackTargeting} style={{
-            ...styles.cancelButton,
-            ...buttonSize,
-            fontSize: responsive.fontSize.normal,
-          }}>
+          <button onClick={goBackTargeting} className={`${prompt.secondary} ${prompt.small}`} style={buttonSize}>
             ← Back
           </button>
         )}
-        {hasEnoughTargets && (
-          <button onClick={() => confirmTargeting(interactionEpoch)} style={{
-            ...styles.actionButton,
-            ...buttonSize,
-            fontSize: responsive.fontSize.normal,
-          }}>
-            Confirm ({selectedCount})
+        {isMixedZoneTargeting && (
+          <button onClick={() => setPilePickerOpen(true)}
+            className={`${prompt.secondary} ${prompt.small}`} style={buttonSize}>
+            {pileZoneLabel} ({pileCards.length})
           </button>
         )}
-        <button onClick={() => cancelTargeting(interactionEpoch)} style={{
-          ...styles.cancelButton,
-          ...buttonSize,
-          color: '#eee',
-          fontSize: responsive.fontSize.normal,
-        }}>
-          Cancel
-        </button>
+        {(hasEnoughTargets || targetDisplay) && (
+          <button onClick={() => confirmTargeting(interactionEpoch)} disabled={!hasEnoughTargets}
+            className={`${selectedCount === 0 && hasEnoughTargets ? prompt.secondary : prompt.primary} ${prompt.small}`} style={buttonSize}>
+            {selectedCount === 0 && hasEnoughTargets ? 'Choose None' : `Confirm (${selectedCount})`}
+          </button>
+        )}
       </div>
     </div>
   )

@@ -9,6 +9,8 @@ import { getCardImageUrl } from '@/utils/cardImages.ts'
 import { describePileZones, derivePileAction, totalCapSum, totalCapsFor, wouldExceedTotalCaps } from '@/utils/targeting.ts'
 import type { SelectionTotalCap } from '@/store/slices/types'
 import styles from './DecisionUI.module.css'
+import { PromptProgress } from '../ui/PromptProgress'
+import { progressLabel } from '../ui/promptText'
 
 /**
  * Graveyard / exile pile targeting UI for **one** requirement of a ChooseTargetsDecision — uses the
@@ -133,9 +135,9 @@ export function GraveyardTargetingUI({
   const isCasting = decision.context.phase === 'CASTING'
   const declineLabel = isCasting ? 'Choose None' : 'Decline Trigger'
   const baseTitle = isOptionalTarget ? (isCasting ? `Choose ${isMultiTarget ? 'targets' : 'a target'} for ${sourceName}` : `Resolve ${sourceName}`) : `Choose from ${pileNoun}`
-  const title = totalRequirements > 1
-    ? `${baseTitle} (${requirementIndex + 1}/${totalRequirements})`
-    : baseTitle
+  const step = totalRequirements > 1 ? `Step ${requirementIndex + 1} of ${totalRequirements}` : null
+  const title = step ? `${baseTitle} (${requirementIndex + 1}/${totalRequirements})` : baseTitle
+  const context = [decision.prompt, step].filter(Boolean).join(' · ')
 
   // Derive the action wording from effectHint so the button/text matches the actual effect.
   //
@@ -174,12 +176,12 @@ export function GraveyardTargetingUI({
   const pilePhrase = singlePile ? `, all from a single ${pileNoun.toLowerCase()}` : ''
 
   const helperText = targetReq?.emptyChoiceLabel
-    ? 'Choose a new target, or keep the original target.'
+    ? 'Choose a new target, or keep the original target'
     : isOptionalTarget
-    ? `Optional: choose ${countPhrase} to ${actionVerb}${pilePhrase}, or decline.`
+    ? `Optional: choose ${countPhrase} to ${actionVerb}${pilePhrase}, or decline`
     : targetReq?.exclusiveGroups
-    ? `Choose ${countPhrase} to ${actionVerb}, one from each eligible ${pileNoun.toLowerCase()}.`
-    : `Choose ${countPhrase} to ${actionVerb}${pilePhrase}.`
+    ? `Choose ${countPhrase} to ${actionVerb}, one from each eligible ${pileNoun.toLowerCase()}`
+    : `Choose ${countPhrase} to ${actionVerb}${pilePhrase}`
 
   // Lift selection state to persist across tab switches. Seeded from initialSelection so stepping
   // Back into this requirement keeps its confirmed picks — the parent remounts on requirement
@@ -207,8 +209,8 @@ export function GraveyardTargetingUI({
     return (
       <ZoneSelectionUI
         title={title}
-        prompt={decision.prompt}
-        helperText={helperText}
+        prompt={context}
+        instruction={helperText}
         cards={cards}
         minSelections={minTargets}
         maxSelections={maxTargets}
@@ -248,15 +250,8 @@ export function GraveyardTargetingUI({
     <div className={`${styles.overlayDarker} card-pick-overlay`}>
       {/* Header */}
       <div className={styles.header}>
-        <h2 className={styles.title}>
-          {title}
-        </h2>
-        <p className={styles.headerSubtitle}>
-          {decision.prompt}
-        </p>
-        <p className={styles.decisionHelperText}>
-          {helperText}
-        </p>
+        <h2 className={styles.title}>{helperText}</h2>
+        <p className={styles.headerSubtitle}>{context}</p>
       </div>
 
       {/* Graveyard tabs */}
@@ -447,24 +442,15 @@ function GraveyardCardSelection({
     onSelectedCardsChange([])
   }
 
-  const countClass = canConfirm
-    ? styles.selectionCountValid
-    : selectedCards.length > 0
-      ? styles.selectionCountPartial
-      : ''
+  const declines = selectedCards.length === 0 && minSelections === 0 && !confirmRequiresSelection
 
   return (
     <>
       {/* Selection counter */}
       <div className={styles.selectionCounter}>
-        <span>
-          Selected:{' '}
-          <span className={`${styles.selectionCount} ${countClass}`}>
-            {selectedCards.length}
-          </span>
-          {' / '}
-          {maxSelections}
-        </span>
+        <PromptProgress ready={canConfirm && selectedCards.length > 0}>
+          {`${progressLabel(selectedCards.length, minSelections, maxSelections)} selected`}
+        </PromptProgress>
         {totalCaps.map((c) => (
           <span key={c.label}>
             {' · '}Total {c.label}:{' '}
@@ -530,9 +516,9 @@ function GraveyardCardSelection({
         <button
           onClick={handleConfirmClick}
           disabled={!canConfirm}
-          className={styles.confirmButton}
+          className={declines ? styles.noButton : styles.confirmButton}
         >
-          {selectedCards.length === 0 && minSelections === 0 && !confirmRequiresSelection ? 'Decline' : confirmText}
+          {declines ? 'Decline' : confirmText}
         </button>
         {declineText && (
           <button

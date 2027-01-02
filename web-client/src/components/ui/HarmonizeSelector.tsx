@@ -4,6 +4,7 @@ import { useViewingPlayer } from '@/store/selectors'
 import { estimatedShortfall, getRemainingCostSymbols, parseManaCost } from '@/utils/manaCost'
 import { ManaSymbol } from './ManaSymbols'
 import { XManaNote } from './XManaNote'
+import prompt from './Prompt.module.css'
 
 /**
  * Floating HUD bar for the Harmonize creature-tap step. The player may tap one creature
@@ -52,15 +53,15 @@ export function HarmonizeSelector() {
   )
 
   return (
-    <div style={styles.bar}>
+    <div className={prompt.bar}>
       <span style={styles.label}>
         Harmonize <strong>{cardName}</strong>
       </span>
-      <span style={styles.divider} />
+      <span className={prompt.barDivider} />
       <span style={styles.hint}>
         {selectedCreature ? `Tapping for ${reduction} generic` : 'Tap a creature to reduce (optional)'}
       </span>
-      <span style={styles.divider} />
+      <span className={prompt.barDivider} />
       <span style={styles.costLabel}>Cost:</span>
       <div style={styles.manaSymbols}>
         {originalSymbols.map((symbol, i) => (
@@ -85,11 +86,11 @@ export function HarmonizeSelector() {
         </span>
       )}
       <XManaNote colors={actionInfo.xManaColors} style={{ fontSize: 12 }} />
-      <span style={styles.divider} />
-      <button onClick={() => cancelHarmonizeSelection(interactionEpoch)} style={styles.cancelButton}>
+      <span className={prompt.barDivider} />
+      <button onClick={() => cancelHarmonizeSelection(interactionEpoch)} className={`${prompt.secondary} ${prompt.small}`}>
         Cancel
       </button>
-      <button onClick={() => confirmHarmonizeSelection(interactionEpoch)} style={styles.confirmButton}>
+      <button onClick={() => confirmHarmonizeSelection(interactionEpoch)} className={`${prompt.primary} ${prompt.small}`}>
         Cast
       </button>
     </div>
@@ -97,39 +98,14 @@ export function HarmonizeSelector() {
 }
 
 const styles: Record<string, React.CSSProperties> = {
-  bar: {
-    position: 'absolute',
-    bottom: 12,
-    left: '50%',
-    transform: 'translateX(-50%)',
-    display: 'flex',
-    alignItems: 'center',
-    gap: 10,
-    padding: '10px 20px',
-    backgroundColor: 'rgba(20, 20, 40, 0.95)',
-    border: '2px solid #4a4a6a',
-    borderRadius: 10,
-    boxShadow: '0 4px 20px rgba(0, 0, 0, 0.6)',
-    zIndex: 1500,
-    whiteSpace: 'nowrap',
-  },
   label: { color: '#ccc', fontSize: 14 },
-  hint: { color: '#9a9', fontSize: 12 },
-  divider: { width: 1, height: 20, backgroundColor: '#4a4a6a' },
-  costLabel: { color: '#888', fontSize: 13 },
+  hint: { color: '#c9cfdc', fontSize: 12 },
+  costLabel: { color: '#aab2c3', fontSize: 13 },
   manaSymbols: { display: 'flex', alignItems: 'center', gap: 3 },
-  arrow: { color: '#666', fontSize: 14 },
-  freeCast: { color: '#4caf50', fontWeight: 'bold', fontSize: 13 },
+  arrow: { color: '#8f98ac', fontSize: 14 },
+  freeCast: { color: '#7fd68a', fontWeight: 'bold', fontSize: 13 },
   shortfall: {
     color: '#e0a83a',
     fontSize: 12,
-  },
-  cancelButton: {
-    padding: '6px 14px', fontSize: 13, backgroundColor: '#444', color: '#fff',
-    border: 'none', borderRadius: 6, cursor: 'pointer',
-  },
-  confirmButton: {
-    padding: '6px 14px', fontSize: 13, backgroundColor: '#0066cc', color: '#fff',
-    border: 'none', borderRadius: 6, cursor: 'pointer',
   },
 }

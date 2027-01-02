@@ -11,6 +11,7 @@ import { combinedDamage } from '@/utils/combinedDamage.ts'
 import { Keyword } from '@/types/enums.ts'
 import { GameCard } from '@/components/game/card/GameCard.tsx'
 import { ResponsiveContext } from '@/components/game/board'
+import prompt from '../ui/Prompt.module.css'
 
 /**
  * The combat resolution board (CR 510 / 702.22). Shows only the damage the local player gets to
@@ -188,16 +189,13 @@ export function CombatResolutionBoard({ decision }: { decision: CombatResolution
     )
   }
 
-  const stepBtn = (label: string, onClick: () => void, enabled: boolean, color: string) => (
+  const stepBtn = (label: string, onClick: () => void, enabled: boolean) => (
     <button
       onClick={onClick}
       disabled={!enabled}
-      style={{
-        width: 30, height: 30, borderRadius: 6, border: 'none',
-        backgroundColor: enabled ? color : '#333', color: enabled ? 'white' : '#666',
-        fontSize: 18, fontWeight: 'bold', cursor: enabled ? 'pointer' : 'not-allowed',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-      }}
+      className={prompt.step}
+      aria-label={label === '+' ? 'One more' : 'One less'}
+      style={{ width: 32, height: 32, fontSize: 18 }}
     >
       {label}
     </button>
@@ -258,11 +256,11 @@ export function CombatResolutionBoard({ decision }: { decision: CombatResolution
           )}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 'auto' }}>
-          {!forced && stepBtn('-', () => adjust(edge, -1), amount > 0, '#dc2626')}
+          {!forced && stepBtn('−', () => adjust(edge, -1), amount > 0)}
           <span style={{ color: 'white', fontSize: responsive.fontSize.large, fontWeight: 700, minWidth: 28, textAlign: 'center' }}>
             {amount}
           </span>
-          {!forced && stepBtn('+', () => adjust(edge, +1), amount < edge.maximum && sourceTotal(edge.sourceId) < sourcePower(edge.sourceId), '#16a34a')}
+          {!forced && stepBtn('+', () => adjust(edge, +1), amount < edge.maximum && sourceTotal(edge.sourceId) < sourcePower(edge.sourceId))}
         </div>
       </div>
     )
@@ -273,8 +271,9 @@ export function CombatResolutionBoard({ decision }: { decision: CombatResolution
     // for the GameCard instances rendered by targetVisual (they call useResponsiveContext()).
     <ResponsiveContext.Provider value={responsive}>
     <div
+      className={prompt.backdrop}
       style={{
-        position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.92)',
+        position: 'fixed', inset: 0,
         display: 'flex', flexDirection: 'column', alignItems: 'center',
         gap: responsive.isMobile ? 12 : 18, padding: responsive.containerPadding,
         overflowY: 'auto', pointerEvents: 'auto', zIndex: 1000,
@@ -331,11 +330,7 @@ export function CombatResolutionBoard({ decision }: { decision: CombatResolution
         {ownsAnyEditable && (
           <button
             onClick={handleReset}
-            style={{
-              padding: responsive.isMobile ? '10px 20px' : '14px 28px', fontSize: responsive.fontSize.normal,
-              backgroundColor: '#4b5563', color: 'white', border: 'none', borderRadius: 8,
-              cursor: 'pointer', fontWeight: 500,
-            }}
+            className={prompt.secondary}
           >
             Reset
           </button>
@@ -343,11 +338,7 @@ export function CombatResolutionBoard({ decision }: { decision: CombatResolution
         <button
           onClick={handleConfirm}
           disabled={!allAssigned}
-          style={{
-            padding: responsive.isMobile ? '10px 32px' : '14px 44px', fontSize: responsive.fontSize.large,
-            backgroundColor: allAssigned ? '#16a34a' : '#333', color: allAssigned ? 'white' : '#666',
-            border: 'none', borderRadius: 8, cursor: allAssigned ? 'pointer' : 'not-allowed', fontWeight: 600,
-          }}
+          className={prompt.primary}
         >
           Confirm Damage
         </button>

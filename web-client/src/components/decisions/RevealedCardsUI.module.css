@@ -7,12 +7,12 @@
  * Overlay Container
  * ========================================================================= */
 .overlay {
+  composes: backdrop from '../ui/Prompt.module.css';
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: var(--bg-overlay-darkest);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -187,85 +187,24 @@
 }
 
 /* =========================================================================
- * View Battlefield Button
+ * Buttons
  * ========================================================================= */
 .viewBattlefieldButton {
-  background-color: var(--chrome-bg);
-  color: var(--chrome-text);
-  border: 1px solid var(--chrome-border);
-  border-radius: var(--radius-lg);
-  cursor: pointer;
-  transition: all var(--transition-fast);
-  padding: var(--space-3) var(--space-5);
-  font-size: var(--font-md);
+  composes: secondary from '../ui/Prompt.module.css';
 }
 
-@media (max-width: 639px) {
-  .viewBattlefieldButton {
-    padding: var(--space-2) var(--space-4);
-  }
-}
-
-.viewBattlefieldButton:hover {
-  filter: brightness(1.1);
-}
-
-/* =========================================================================
- * OK Button
- * ========================================================================= */
 .okButton {
-  background-color: var(--color-success-dark);
-  color: var(--text-primary);
-  border: none;
-  border-radius: var(--radius-lg);
-  cursor: pointer;
-  font-weight: var(--font-weight-semibold);
-  transition: all var(--transition-fast);
-  padding: var(--space-3) var(--space-7);
-  font-size: var(--font-lg);
+  composes: primary from '../ui/Prompt.module.css';
 }
 
-@media (max-width: 639px) {
-  .okButton {
-    padding: var(--space-2) var(--space-6);
-  }
-}
-
-.okButton:hover {
-  filter: brightness(1.1);
-}
-
-/* =========================================================================
- * Restore Button (minimized state)
- * ========================================================================= */
+/* Brings the minimized reveal back. */
 .restoreButton {
+  composes: primary from '../ui/Prompt.module.css';
   position: fixed;
   bottom: 70px;
   left: 50%;
   transform: translateX(-50%);
-  padding: var(--space-3) var(--space-5);
-  font-size: var(--font-md);
-  background-color: var(--color-primary-dark);
-  color: var(--text-primary);
-  border: none;
-  border-radius: var(--radius-lg);
-  cursor: pointer;
-  font-weight: var(--font-weight-semibold);
-  box-shadow: var(--shadow-lg);
   z-index: 100;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-@media (max-width: 639px) {
-  .restoreButton {
-    padding: var(--space-2) var(--space-4);
-  }
-}
-
-.restoreButton:hover {
-  filter: brightness(1.1);
 }
 
 /* =========================================================================
