@@ -10,7 +10,7 @@ import { FIGHT_IMPACT_MS, captureFights } from '@/components/animations/zoneMove
 import { captureFlips } from '@/components/animations/zoneMoves/flips'
 import { changedCounters } from '@/components/animations/zoneMoves/counterPops'
 import { changedSides } from '@/components/animations/zoneMoves/handovers'
-import { seatColor } from '@/styles/seatColors'
+import { sideColor } from '@/styles/seatColors'
 import { battlefieldChanged, planZoneMoves } from '@/components/animations/zoneMoves/planZoneMoves'
 import { captureBoard, captureLeavingCards, playBoardChanges } from '@/components/animations/zoneMoves/playZoneMoves'
 import type {
@@ -273,12 +273,6 @@ export function queueAnimations(
   }
 }
 
-/** The colour a player's side goes by: near and far in a duel, the seat's own at a bigger table. */
-function sideColor(state: ClientGameState, playerId: EntityId, viewer: EntityId | null): string {
-  if (state.players.length <= 2) return playerId === viewer ? '#4a9aea' : '#ff9e46'
-  return seatColor(Math.max(0, state.players.findIndex((p) => p.playerId === playerId))).bright
-}
-
 /** Fetch the other side of a card as it enters, so that it is there when the card turns over. */
 function preloadBackFaces(previous: ClientGameState | null, next: ClientGameState) {
   for (const zone of next.zones) {
@@ -302,7 +296,7 @@ export function prepareCardMoves(
 ): () => void {
   preloadBackFaces(previous, next)
   const handovers = events.length === 0 ? [] : changedSides(previous, next).map((cardId) => ({
-    cardId, color: sideColor(next, next.cards[cardId]!.controllerId, viewer),
+    cardId, color: sideColor(next.players, next.cards[cardId]!.controllerId, viewer).bright,
   }))
   const changes = {
     leaving: captureLeavingCards(planZoneMoves(events, previous, next)),
