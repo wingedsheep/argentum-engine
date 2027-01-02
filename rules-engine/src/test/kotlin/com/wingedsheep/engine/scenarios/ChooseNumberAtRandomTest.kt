@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.EffectResult
+import com.wingedsheep.engine.core.OptionDrawnAtRandomEvent
 import com.wingedsheep.engine.handlers.DecisionHandler
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.composite.ChooseNumberThenExecutor
@@ -13,7 +14,6 @@ import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.GainLifeEffect
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import io.kotest.core.spec.style.FunSpec
-import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 
@@ -21,8 +21,8 @@ import io.kotest.matchers.shouldNotBe
  * [ChooseNumberThenEffect] with `random = true` — Oracle's "choose 1, 2, or 3 at random"
  * (Tibalt's Trickery). The engine draws the number off the game's seeded RNG instead of prompting:
  * every value in the bounds is reachable and nothing outside them is, the draw never pauses for a
- * decision, it is reproducible from the seed, and it is not a die roll (no events of its own — the
- * only events are whatever the inner effect emits).
+ * decision, it is reproducible from the seed, and it is not a die roll: its one event of its own
+ * tells the table what was drawn, and nothing triggers on it.
  */
 class ChooseNumberAtRandomTest : FunSpec({
 
@@ -53,7 +53,7 @@ class ChooseNumberAtRandomTest : FunSpec({
             val (x, result) = runOnce(driver, context, effect, seed)
             result.error shouldBe null
             result.state.pendingDecision shouldBe null
-            result.events.shouldBeEmpty()
+            result.events shouldBe listOf(OptionDrawnAtRandomEvent(null, null, listOf("1", "2", "3"), x.toString()))
             x!!
         }
         seen.toSet() shouldBe setOf(1, 2, 3)
