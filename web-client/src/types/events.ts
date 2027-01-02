@@ -176,6 +176,10 @@ export interface DamageDealtEvent {
   readonly amount: number
   readonly targetIsPlayer: boolean
   readonly isCombatDamage: boolean
+  /** The source had deathtouch as it dealt this damage. Absent in older replays. */
+  readonly deathtouch?: boolean
+  /** Combat damage from a source with trample. Absent in older replays. */
+  readonly trample?: boolean
   readonly description: string
 }
 

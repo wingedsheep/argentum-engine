@@ -21,6 +21,29 @@
 .number[data-on='player'] { font-size: 34px; }
 .number[data-on='permanent'] { font-size: 23px; }
 
+/* Why it got through: part of this damage came over a blocker. On the far side of the number from
+   the life total, which it must not cover. */
+.via {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 3px);
+  translate: -50% 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px 3px 6px;
+  border-radius: 999px;
+  background: rgba(24, 15, 8, 0.9);
+  color: #ffc887;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+}
+
+.number[data-label='above'] .via { top: auto; bottom: calc(100% + 4px); }
+
 @media (max-width: 640px), (max-height: 560px) {
   .number[data-on='player'] { font-size: 27px; }
   .number[data-on='permanent'] { font-size: 19px; }

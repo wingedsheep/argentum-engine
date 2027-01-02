@@ -281,8 +281,8 @@ export interface GameOverState {
   canPlayAgain?: boolean
   /** The ante settlement (CR 407) when the game was played for ante. */
   ante?: import('../../types').AnteResult | null
-  /** The game ended in a blow that is still on screen; the result waits for it to land. */
-  afterBlow?: boolean
+  /** The game ended in a blow that is still on screen; the result waits this long, in ms, for it to land and be seen. */
+  afterBlow?: number
 }
 
 /**
@@ -1082,6 +1082,8 @@ export interface DamageAnimation {
   startTime: number
   /** Wait this long once it is on screen, for a blow that is still on its way. */
   afterMs?: number
+  /** How much of [amount] came over a blocker with trample; absent when none did. */
+  trampled?: number
 }
 
 // ============================================================================
