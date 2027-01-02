@@ -1,0 +1,144 @@
+/* Shown in the vote board's panel: secret choices that turn over, or options a light runs along. */
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+}
+
+.secret {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.card {
+  display: grid;
+  width: 84px;
+  height: 117px;
+  perspective: 600px;
+}
+
+.back,
+.front {
+  grid-area: 1 / 1;
+  box-sizing: border-box;
+  overflow: hidden;
+  border-radius: 7px;
+  backface-visibility: hidden;
+  transition: transform 0.56s cubic-bezier(0.5, 0, 0.2, 1);
+}
+
+.back {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255, 216, 138, 0.3), transparent 42%),
+    repeating-linear-gradient(45deg, #1b2136 0 7px, #161b2d 7px 14px);
+}
+
+.front {
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  border: 1px solid rgba(255, 216, 138, 0.55);
+  background: linear-gradient(170deg, #2b2a33, #16161f);
+  color: #f6f3ea;
+  font-family: var(--font-display);
+  font-size: 46px;
+  font-weight: 600;
+  line-height: 1.05;
+  text-align: center;
+  transform: rotateY(180deg);
+}
+
+.front[data-long='true'] {
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+.front:has(img) {
+  padding: 0;
+}
+
+.front img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.card[data-shown='true'] .back {
+  transform: rotateY(-180deg);
+}
+
+.card[data-shown='true'] .front {
+  transform: none;
+  box-shadow: 0 0 20px rgba(255, 196, 102, 0.22);
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+}
+
+.options[data-long='true'] {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.option {
+  min-width: 26px;
+  padding: 7px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.045);
+  color: var(--text-secondary);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  transition: background 0.24s, border-color 0.24s, color 0.24s, opacity 0.3s, box-shadow 0.3s, transform 0.3s;
+}
+
+/* The light arrives at once and lingers a little where it was. */
+.option[data-lit='true'] {
+  border-color: rgba(255, 196, 102, 0.75);
+  background: rgba(255, 196, 102, 0.2);
+  color: #fff;
+  transition-duration: 0s;
+}
+
+.option[data-settled='true'] {
+  opacity: 0.4;
+}
+
+.option[data-lit='true'][data-settled='true'] {
+  opacity: 1;
+  box-shadow: 0 0 26px rgba(255, 176, 72, 0.35);
+  transform: scale(1.1);
+  transition-duration: 0.3s;
+}
+
+.options[data-long='true'] .option[data-lit='true'][data-settled='true'] {
+  transform: none;
+}
+
+@media (max-height: 520px) {
+  .card { width: 52px; height: 73px; }
+  .front { font-size: 28px; }
+  .front[data-long='true'] { font-size: 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .back, .front, .option { transition: none; }
+}

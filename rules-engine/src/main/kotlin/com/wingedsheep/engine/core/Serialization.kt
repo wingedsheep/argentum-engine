@@ -215,6 +215,8 @@ val engineSerializersModule = SerializersModule {
         subclass(TargetReselectedEvent::class)
         subclass(RandomTargetChosenEvent::class)
         subclass(CardsChosenAtRandomEvent::class)
+        subclass(SecretChoicesRevealedEvent::class)
+        subclass(OptionDrawnAtRandomEvent::class)
         subclass(TurnFaceUpEvent::class)
         subclass(MutatedEvent::class)
         subclass(TurnedFaceDownEvent::class)

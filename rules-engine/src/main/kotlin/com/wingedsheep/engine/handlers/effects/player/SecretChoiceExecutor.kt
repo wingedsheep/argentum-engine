@@ -176,6 +176,7 @@ object SecretChoiceLogic {
             listOf(effect), effectContext,
             origin = effectContext.programOrigin)
         val revealed = mutableListOf<GameEvent>()
+        val answers = mutableListOf<RevealedChoice>()
         val publicSourceName = frame.sourceName?.let { name ->
             original.sourceId?.let { nameVisibleToAll(state, it, name) } ?: name
         }
@@ -184,6 +185,7 @@ object SecretChoiceLogic {
         var collections: Map<String, List<EntityId>> = emptyMap()
         when (val choice = frame.effect.choice) {
             is SecretChoice.Number -> {
+                frame.numbers.mapTo(answers) { (player, number) -> RevealedChoice(player, number.toString()) }
                 frame.numbers.forEach { (player, number) -> revealed += DecisionSubmittedEvent(
                     frame.decisionIds[player].orEmpty(), player, "${publicSourceName?.let { "($it) " }.orEmpty()}Revealed number: $number") }
                 val eligible = frame.numbers.filterValues { it >= choice.outcomeMinValue }
@@ -229,12 +231,13 @@ object SecretChoiceLogic {
                 }
             }
             is SecretChoice.Entity -> {
-                fun reveal(answers: Map<EntityId, EntityId?>, ids: Map<EntityId, String>) {
-                    for ((player, selected) in answers) {
+                fun reveal(picks: Map<EntityId, EntityId?>, ids: Map<EntityId, String>) {
+                    for ((player, selected) in picks) {
                         val id = ids[player] ?: continue
                         val name = selected?.let {
                             nameVisibleToAll(state, it, state.getEntity(it)?.get<CardComponent>()?.name ?: "permanent")
                         }
+                        answers += RevealedChoice(player, name, selected)
                         revealed += DecisionSubmittedEvent(id, player, "Revealed choice: ${name ?: "abstain"}")
                     }
                 }
@@ -254,6 +257,7 @@ object SecretChoiceLogic {
                 context = original.copy(pipeline = original.pipeline.copy(storedCollections = original.pipeline.storedCollections + collections))
             }
             is SecretChoice.Word -> {
+                frame.words.mapTo(answers) { (player, word) -> RevealedChoice(player, word.replaceFirstChar { it.uppercase() }) }
                 frame.words.forEach { (player, word) ->
                     revealed += DecisionSubmittedEvent(frame.decisionIds[player].orEmpty(), player, "Revealed choice: $word")
                 }
@@ -264,6 +268,7 @@ object SecretChoiceLogic {
         frame.effect.then?.let { branches += branch(it, context) }
         val published = exposeCollectionsToNextFrame(afterReveal, collections)
         val queued = branches.asReversed().fold(published) { s, branch -> s.pushContinuation(branch) }
+        if (answers.isNotEmpty()) revealed.add(0, SecretChoicesRevealedEvent(original.sourceId, publicSourceName, answers))
         return ExecutionResult.success(queued, revealed)
     }
 }

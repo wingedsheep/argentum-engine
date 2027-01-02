@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.permanent.counters
 
+import com.wingedsheep.engine.handlers.effects.randomDraw
 import com.wingedsheep.engine.core.AddCountersOfChosenKindContinuation
 import com.wingedsheep.engine.core.ChooseOptionDecision
 import com.wingedsheep.engine.core.DecisionContext
@@ -107,7 +108,9 @@ class AddCountersOfChosenKindExecutor(
         if (kinds.size == 1 || effect.atRandom) {
             val (kind, drawnState) =
                 if (kinds.size == 1) kinds.single() to state else state.nextRandom { pick(kinds) }
-            return placeChosenKind(drawnState, recipients, kind, effect.count, effect.onlyIfMissing, context)
+            val drawn = randomDraw(state, context.sourceId, kinds.map { it.printed }, kind.printed)
+            val result = placeChosenKind(drawnState, recipients, kind, effect.count, effect.onlyIfMissing, context)
+            return result.copy(events = listOfNotNull(drawn) + result.events)
         }
 
         val recipientEntity = state.getEntity(recipientId)

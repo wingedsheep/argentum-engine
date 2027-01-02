@@ -10,6 +10,7 @@ import { FIGHT_IMPACT_MS, captureFights } from '@/components/animations/zoneMove
 import { captureFlips } from '@/components/animations/zoneMoves/flips'
 import { changedCounters } from '@/components/animations/zoneMoves/counterPops'
 import type { TurnChange } from '@/components/animations/zoneMoves/turnBanner'
+import { tableRevealOf, type TableReveal } from '@/components/votes/tableReveal'
 import { captureCrowns } from '@/components/animations/zoneMoves/crowns'
 import { libraryMoves } from '@/components/animations/zoneMoves/libraryMoves'
 import { changedSides } from '@/components/animations/zoneMoves/handovers'
@@ -38,6 +39,7 @@ interface GameAnimations {
   readonly coinFlip: CoinFlip | null
   readonly diceRoll: DiceRoll | null
   readonly flipShow: FlipShow | null
+  readonly tableReveal: TableReveal | null
 }
 
 /** [next] is the state after [events]; [inFlight] is the viewer's own dexterity flip, still in the air. */
@@ -248,6 +250,7 @@ export function animationsFrom(
     coinFlip,
     diceRoll,
     flipShow: newFlipShow,
+    tableReveal: tableRevealOf(events),
   }
 }
 
@@ -262,7 +265,7 @@ export function queueAnimations(
   animations: GameAnimations,
   decorative: boolean,
 ): Partial<GameStore> {
-  const { draws, damage, reveals, targetsReselected, coinFlip, diceRoll, flipShow } = animations
+  const { draws, damage, reveals, targetsReselected, coinFlip, diceRoll, flipShow, tableReveal } = animations
   return {
     ...(decorative && draws.length > 0 ? { drawAnimations: [...state.drawAnimations, ...draws] } : {}),
     ...(decorative && damage.length > 0 ? { damageAnimations: [...state.damageAnimations, ...damage] } : {}),
@@ -270,6 +273,7 @@ export function queueAnimations(
     ...(decorative && coinFlip ? { coinFlips: [...state.coinFlips, coinFlip] } : {}),
     ...(decorative && diceRoll ? { diceRolls: [...state.diceRolls, diceRoll] } : {}),
     ...(flipShow ? { flipShow } : {}),
+    ...(tableReveal && (decorative || tableReveal.kind === 'secret') ? { tableReveal } : {}),
     ...(targetsReselected.length > 0
       ? { targetReselectedAnimations: [...state.targetReselectedAnimations, ...targetsReselected] }
       : {}),
@@ -341,5 +345,6 @@ export const CLEARED_ANIMATIONS = {
   coinFlips: [],
   diceRolls: [],
   flipShow: null,
+  tableReveal: null,
   targetReselectedAnimations: [],
 } as const

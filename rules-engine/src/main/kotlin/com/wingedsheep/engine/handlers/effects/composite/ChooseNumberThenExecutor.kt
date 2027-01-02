@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.composite
 
+import com.wingedsheep.engine.handlers.effects.randomDraw
 import com.wingedsheep.engine.core.ChooseNumberThenContinuation
 import com.wingedsheep.engine.core.DecisionPhase
 import com.wingedsheep.engine.core.EffectResult
@@ -43,7 +44,9 @@ class ChooseNumberThenExecutor(
         if (effect.random) {
             val (offset, advanced) = state.nextRandom { nextInt(max - effect.minValue + 1) }
             val number = effect.minValue + offset
-            return effectExecutor(advanced, effect.then, context.copy(xValue = number))
+            val drawn = randomDraw(state, context.sourceId, (effect.minValue..max).map { it.toString() }, number.toString())
+            val result = effectExecutor(advanced, effect.then, context.copy(xValue = number))
+            return result.copy(events = listOfNotNull(drawn) + result.events)
         }
 
         val sourceName = context.sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.name } ?: "Unknown"

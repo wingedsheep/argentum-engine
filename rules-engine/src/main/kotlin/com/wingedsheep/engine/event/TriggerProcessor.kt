@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.event
 
+import com.wingedsheep.engine.handlers.effects.randomDraw
 import com.wingedsheep.sdk.scripting.AbilityTriggerCause
 import com.wingedsheep.engine.mechanics.targeting.ControllingOpponentTargets
 import com.wingedsheep.engine.mechanics.targeting.withTargetConstraints
@@ -648,13 +649,15 @@ class TriggerProcessor(
         // falls through to the removed-from-stack branch below.
         if (modal.chooseAtRandom && selectedModeIndices.isEmpty() && offerIndices.isNotEmpty()) {
             val (pick, advanced) = state.nextRandom { nextInt(offerIndices.size) }
-            return presentTriggerModalTargetDecision(
+            val drawn = randomDraw(state, ability.sourceId, offerIndices.map { modal.modes[it].description }, modal.modes[offerIndices[pick]].description)
+            val result = presentTriggerModalTargetDecision(
                 advanced, ability, outerTargets, outerTargetRequirements,
                 modal.modes, listOf(offerIndices[pick]), emptyList(), currentOrdinal = 0, triggerCause,
                 recordChosenModesOnSource = modal.excludePreviouslyChosenModes,
                 recordChosenModesThisTurn = modal.excludeModesChosenThisTurn,
                 eachModeTargetsDifferent = modal.eachModeTargetsDifferent
             )
+            return result.copy(events = listOfNotNull(drawn) + result.events)
         }
 
         if (offerIndices.isEmpty() || selectedModeIndices.size >= chooseCount) {

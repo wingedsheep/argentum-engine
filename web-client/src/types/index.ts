@@ -96,6 +96,8 @@ export type {
   DamageDealtEvent,
   TurnChangedEvent,
   LibraryLookedEvent,
+  SecretChoicesRevealedEvent,
+  OptionDrawnAtRandomEvent,
   StatsModifiedEvent,
   CardDrawnEvent,
   CardDiscardedEvent,

@@ -1187,6 +1187,29 @@ data class RandomTargetChosenEvent(
     val chosenName: String
 ) : GameEvent
 
+/** What one player had chosen in secret. An object is named by [entityId] too; null is a player who abstained. */
+@Serializable
+data class RevealedChoice(val playerId: EntityId, val answer: String?, val entityId: EntityId? = null)
+
+/** Choices made in secret are turned over, all at the same moment. */
+@Serializable
+@SerialName("SecretChoicesRevealedEvent")
+data class SecretChoicesRevealedEvent(
+    val sourceId: EntityId?,
+    val sourceName: String?,
+    val choices: List<RevealedChoice>
+) : GameEvent
+
+/** The game drew [chosen] at random out of [options]: a number, a mode, a kind of counter. */
+@Serializable
+@SerialName("OptionDrawnAtRandomEvent")
+data class OptionDrawnAtRandomEvent(
+    val sourceId: EntityId?,
+    val sourceName: String?,
+    val options: List<String>,
+    val chosen: String
+) : GameEvent
+
 /**
  * The game picked [chosenIds] at random out of [candidateIds], the cards of a hand, graveyard or other
  * zone ("discard a card at random", "return a card at random from your graveyard"). Names what it

@@ -64,6 +64,8 @@ export type ClientEvent =
   | CardCycledEvent
   | LibraryShuffledEvent
   | LibraryLookedEvent
+  | SecretChoicesRevealedEvent
+  | OptionDrawnAtRandomEvent
   | AbilityFizzledEvent
   | PermanentsSacrificedEvent
   | TargetReselectedEvent
@@ -725,6 +727,23 @@ export interface VoteCastEvent {
 
 export interface VotingFinishedEvent {
   readonly type: 'votingFinished'
+  readonly description: string
+}
+
+/** What the players had chosen in secret, turned over together. `answer` is null for whoever abstained. */
+export interface SecretChoicesRevealedEvent {
+  readonly type: 'secretChoicesRevealed'
+  readonly sourceName: string | null
+  readonly choices: readonly { readonly playerId: EntityId; readonly answer: string | null; readonly entityId?: EntityId | null }[]
+  readonly description: string
+}
+
+/** The game drew `chosen` at random out of `options`: a number, a mode, a kind of counter. */
+export interface OptionDrawnAtRandomEvent {
+  readonly type: 'optionDrawnAtRandom'
+  readonly sourceName: string | null
+  readonly options: readonly string[]
+  readonly chosen: string
   readonly description: string
 }
 

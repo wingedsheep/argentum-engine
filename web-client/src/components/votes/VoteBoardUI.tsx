@@ -23,9 +23,9 @@ export function VoteBoardUI() {
   return <Board key={board.id} board={board} />
 }
 
-/** What a vote leads to, held back until its result has been seen. */
+/** What a vote, a secret choice or a random draw leads to, held back until its result has been seen. */
 export function AfterVote({ children }: { children: React.ReactNode }) {
-  const counting = useGameStore((s) => s.voteBoard !== null && s.voteBoard.finishedAt !== null)
+  const counting = useGameStore((s) => s.tableReveal !== null || (s.voteBoard !== null && s.voteBoard.finishedAt !== null))
   return counting ? null : children
 }
 
@@ -142,7 +142,7 @@ function Board({ board }: { board: VoteBoard }) {
   )
 }
 
-function Voter({ playerId, small = false, ballot = false, waiting = false }: {
+export function Voter({ playerId, small = false, ballot = false, waiting = false }: {
   playerId: EntityId
   small?: boolean
   ballot?: boolean

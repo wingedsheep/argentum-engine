@@ -3,6 +3,7 @@
  */
 import type { ClashInfo } from './handlers/clash'
 import type { VoteBoard } from './handlers/votes'
+import type { TableReveal } from '@/components/votes/tableReveal'
 import type { PickTiming } from '@/components/animations/randomPick/plan'
 import type { SupplementaryDecks } from '@/types/supplementaryDecks'
 import type { DraftSelections } from '@/types'
@@ -1533,6 +1534,7 @@ export type GameStore = {
   coinFlips: readonly CoinFlip[]
   diceRolls: readonly DiceRoll[]
   flipShow: FlipShow | null
+  tableReveal: TableReveal | null
   randomPickShow: RandomPickShow | null
   targetReselectedAnimations: readonly TargetReselectedAnimation[]
   /**
@@ -1660,6 +1662,7 @@ export type GameStore = {
   removeCoinFlip: (id: string) => void
   removeDiceRoll: (id: string) => void
   setFlipShow: (show: FlipShow | null) => void
+  dismissTableReveal: () => void
   addTargetReselectedAnimation: (animation: TargetReselectedAnimation) => void
   removeTargetReselectedAnimation: (id: string) => void
   addBeholdPulse: (cardId: EntityId, sourceName: string) => void

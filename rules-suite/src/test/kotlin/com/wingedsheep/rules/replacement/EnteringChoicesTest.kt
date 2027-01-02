@@ -133,6 +133,8 @@ class EnteringChoicesTest : RulesTest({
                 for (number in 2..4) staticAbility { condition = Conditions.CastChoiceIs(ChoiceSlot.CHOSEN_NUMBER, "$number"); ability = ModifyStats(number, 0, Group.source()) }
             })
             (haktos.power in 3..5) shouldBe true
+            val draw = driver.events.filterIsInstance<OptionDrawnAtRandomEvent>().single()
+            (draw.options to draw.chosen) shouldBe (listOf("2", "3", "4") to "${haktos.power!! - 1}")
         }
         fact("a permanent or nothing, and then something is done with it") {
             val gem = you.controls(relic)

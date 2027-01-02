@@ -1,7 +1,9 @@
 package com.wingedsheep.engine.handlers.effects
 
 import com.wingedsheep.engine.core.CardsChosenAtRandomEvent
+import com.wingedsheep.engine.core.OptionDrawnAtRandomEvent
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.nameVisibleToAll
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
@@ -41,3 +43,12 @@ internal object RandomCardDraw {
     private fun nameOf(state: GameState, id: EntityId): String? =
         state.getEntity(id)?.get<CardComponent>()?.name
 }
+
+/** The [OptionDrawnAtRandomEvent] of a draw out of [options]; null when there was only one to draw. */
+internal fun randomDraw(state: GameState, sourceId: EntityId?, options: List<String>, chosen: String): OptionDrawnAtRandomEvent? =
+    if (options.size < 2) null
+    else OptionDrawnAtRandomEvent(
+        sourceId = sourceId,
+        sourceName = sourceId?.let { id -> state.getEntity(id)?.get<CardComponent>()?.name?.let { nameVisibleToAll(state, id, it) } },
+        options = options, chosen = chosen,
+    )
