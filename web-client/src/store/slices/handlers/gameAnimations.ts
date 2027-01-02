@@ -10,7 +10,7 @@ import { FIGHT_IMPACT_MS, captureFights } from '@/components/animations/zoneMove
 import { captureFlips } from '@/components/animations/zoneMoves/flips'
 import { changedCounters } from '@/components/animations/zoneMoves/counterPops'
 import type { TurnChange } from '@/components/animations/zoneMoves/turnBanner'
-import { tableRevealOf, type TableReveal } from '@/components/votes/tableReveal'
+import { SECRET_OUT_MS, tableRevealOf, type TableReveal } from '@/components/votes/tableReveal'
 import { captureCrowns } from '@/components/animations/zoneMoves/crowns'
 import { libraryMoves } from '@/components/animations/zoneMoves/libraryMoves'
 import { changedSides } from '@/components/animations/zoneMoves/handovers'
@@ -99,6 +99,10 @@ export function animationsFrom(
     playerLifeChanges.set(event.playerId, current)
   })
 
+  // A life total that moves before the secret is out would give it away.
+  const tableReveal = tableRevealOf(events)
+  const secretOut = tableReveal?.kind === 'secret' && !prefersReducedMotion() ? SECRET_OUT_MS : 0
+
   let animIndex = 0
   playerLifeChanges.forEach((changes, targetPlayerId) => {
     if (changes.damage > 0) {
@@ -109,6 +113,7 @@ export function animationsFrom(
         amount: changes.damage,
         isLifeGain: false,
         startTime: Date.now() + animIndex * 50,
+        afterMs: secretOut,
       })
       animIndex++
     }
@@ -120,6 +125,7 @@ export function animationsFrom(
         amount: changes.lifeGain,
         isLifeGain: true,
         startTime: Date.now() + animIndex * 50,
+        afterMs: secretOut,
       })
       animIndex++
     }
@@ -148,7 +154,7 @@ export function animationsFrom(
     permanentDamage.set(event.targetId, (permanentDamage.get(event.targetId) ?? 0) + event.amount)
   })
 
-  const impact = events.some((e) => e.type === 'creaturesFought') && !prefersReducedMotion() ? FIGHT_IMPACT_MS : 0
+  const impact = events.some((e) => e.type === 'creaturesFought') && !prefersReducedMotion() ? FIGHT_IMPACT_MS : secretOut
   permanentDamage.forEach((amount, targetId) => {
     // Only permanents that survived the damage get a number, and it's not a compromise for the
     // sake of anchoring it: a creature that died already announced itself by leaving the board,
@@ -250,7 +256,7 @@ export function animationsFrom(
     coinFlip,
     diceRoll,
     flipShow: newFlipShow,
-    tableReveal: tableRevealOf(events),
+    tableReveal,
   }
 }
 

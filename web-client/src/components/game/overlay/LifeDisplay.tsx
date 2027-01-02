@@ -11,6 +11,7 @@ import { AbilityText, ManaSymbol } from '../../ui/ManaSymbols'
 import { TheRingBadge } from './TheRingBadge'
 import { isLoneTargetRequirement } from '@/utils/targeting.ts'
 import { EmoteBubble } from '../../tableTalk/EmoteBubble'
+import { useLifeOnceKnown } from '../../votes/useLifeOnceKnown'
 import { EmotePicker } from '../../tableTalk/EmotePicker'
 import { AvatarArt, hasAvatarArt } from '../../profile/AvatarArt'
 import { useInteraction } from '@/hooks/useInteraction.ts'
@@ -20,7 +21,7 @@ import type { LegalActionInfo } from '@/types'
  * Life total display - interactive when in targeting mode or when a pending decision requires player targeting.
  */
 export function LifeDisplay({
-  life,
+  life: lifeNow,
   isPlayer = false,
   playerId,
   playerName,
@@ -81,6 +82,7 @@ export function LifeDisplay({
   const responsive = useResponsiveContext()
   const targetingState = useGameStore((state) => state.targetingState)
   const pendingDecision = useGameStore((state) => state.pendingDecision)
+  const life = useLifeOnceKnown(lifeNow)
   const avatarId = useGameStore((state) => state.avatarByPlayerId[playerId])
   const addTarget = useGameStore((state) => state.addTarget)
   const removeTarget = useGameStore((state) => state.removeTarget)

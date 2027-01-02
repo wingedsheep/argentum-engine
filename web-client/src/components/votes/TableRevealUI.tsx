@@ -3,13 +3,11 @@ import { useGameStore } from '@/store/gameStore.ts'
 import { selectGameState } from '@/store/selectors.ts'
 import { prefersReducedMotion } from '@/components/game/board/battlefieldLayout'
 import { getCardImageUrl, getScryfallArtCropUrl } from '@/utils/cardImages.ts'
-import { drawSteps, type TableReveal } from './tableReveal'
+import { drawSteps, knownAfter, type TableReveal } from './tableReveal'
 import { Voter } from './VoteBoardUI'
 import board from './VoteBoardUI.module.css'
 import styles from './TableRevealUI.module.css'
 
-/** Face down for a breath, so that everybody is looking when they turn. */
-const SECRET_MS = 520
 const SECRET_HOLD_MS = 2300
 const DRAWN_HOLD_MS = 1300
 const FADE_MS = 260
@@ -29,7 +27,7 @@ function Reveal({ reveal }: { reveal: TableReveal }) {
     const all = drawSteps(reveal.options.length, reveal.options.indexOf(reveal.chosen))
     return still ? all.slice(-1).map((s) => ({ ...s, at: 0 })) : all
   })
-  const known = reveal.kind === 'secret' ? (still ? 0 : SECRET_MS) : steps.at(-1)?.at ?? 0
+  const known = still ? 0 : knownAfter(reveal)
   const gone = known + (reveal.kind === 'secret' ? SECRET_HOLD_MS : DRAWN_HOLD_MS)
   const elapsed = useElapsed(gone)
 

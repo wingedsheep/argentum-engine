@@ -21,6 +21,17 @@ export function tableRevealOf(events: readonly ClientEvent[]): TableReveal | nul
   return reveal
 }
 
+/** Secret choices stay face down for a breath, so that everybody is looking when they turn. */
+const SECRET_MS = 520
+/** When they have turned far enough to be read. */
+export const SECRET_OUT_MS = SECRET_MS + 300
+
+/** How long the table waits for the answer, in ms from the start of [reveal]. */
+export function knownAfter(reveal: TableReveal): number {
+  if (reveal.kind === 'secret') return SECRET_MS
+  return drawSteps(reveal.options.length, reveal.options.indexOf(reveal.chosen)).at(-1)?.at ?? 0
+}
+
 /** When the light of a draw moves on, in ms from its start: quick at first, then slower until it stops on [chosen]. */
 export function drawSteps(optionCount: number, chosen: number): { at: number; index: number }[] {
   const rounds = Math.max(1, Math.ceil(7 / optionCount))
