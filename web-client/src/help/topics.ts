@@ -1245,9 +1245,9 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   {
     id: 'card-movement',
     section: 'playing',
-    title: 'Cards leaving play',
+    title: 'How cards move',
     summary:
-      'When a card leaves the battlefield or the stack, you see what happened to it and where it went.',
+      'You see what happens to a card: where it goes when it leaves, and what it does while it stays.',
     body: [
       { kind: 'ul', items: [
         'Died or sacrificed — the card darkens and dissolves along an ember edge, and a mote of light drifts to its owner’s graveyard. Tokens leave no mote, as they have nowhere to go.',
@@ -1255,6 +1255,11 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
         'Returned — the card glides to its owner’s hand or library.',
         'A permanent spell that resolved — the card glides from the stack to its place on the battlefield. Instants and sorceries fade, and their light goes to the graveyard.',
         'A spell that was countered, or had no legal target left — it breaks up in blue light on the stack.',
+      ] },
+      { kind: 'p', text: 'And on the battlefield:' },
+      { kind: 'ul', items: [
+        'A fight — the two creatures run at each other and recoil, and only then does the loser fall.',
+        'Transforming — the card turns over where it stands. When it becomes day or night, light crosses the table and each card turns as it passes.',
       ] },
       { kind: 'p', text: 'You can keep playing while cards move. If your device or your Preferences reduce motion, cards fade out instead.' },
     ],
