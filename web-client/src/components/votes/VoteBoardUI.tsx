@@ -1,15 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useGameStore } from '@/store/gameStore.ts'
-import { selectGameState, useSeatColor } from '@/store/selectors.ts'
+import { selectGameState, selectViewingPlayerId } from '@/store/selectors.ts'
 import type { VoteBoard, VoteChoice } from '@/store/slices/handlers/votes'
 import type { EntityId } from '@/types'
 import { AvatarArt, hasAvatarArt } from '@/components/profile/AvatarArt'
 import { prefersReducedMotion } from '@/components/game/board/battlefieldLayout'
+import { sideColor } from '@/styles/seatColors'
 import { getCardImageUrl, getScryfallArtCropUrl } from '@/utils/cardImages.ts'
 import styles from './VoteBoardUI.module.css'
 
 /** The result stays this long after the last ballot has landed, fading at the very end. */
-const RESULT_HOLD_MS = 2600
+const RESULT_HOLD_MS = 1900
 const FADE_MS = 260
 
 /** A vote in progress: who has voted for what, who is still to vote, and how it came out. */
@@ -20,6 +21,12 @@ export function VoteBoardUI() {
   const voting = useGameStore((s) => s.pendingDecision?.type === 'ChooseOptionDecision' && isBallot(s.voteBoard, s.pendingDecision.options))
   if (!board || !inGame || voting) return null
   return <Board key={board.id} board={board} />
+}
+
+/** What a vote leads to, held back until its result has been seen. */
+export function AfterVote({ children }: { children: React.ReactNode }) {
+  const counting = useGameStore((s) => s.voteBoard !== null && s.voteBoard.finishedAt !== null)
+  return counting ? null : children
 }
 
 const sameChoice = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
@@ -63,6 +70,18 @@ function Board({ board }: { board: VoteBoard }) {
 
   const over = gone !== null && now >= gone
   useEffect(() => { if (over) dismiss() }, [over, dismiss])
+
+  const closing = board.finishedAt !== null && now >= board.finishedAt
+  // The result waits for nobody: a click or a key moves on.
+  useEffect(() => {
+    if (!closing) return
+    window.addEventListener('pointerdown', dismiss)
+    window.addEventListener('keydown', dismiss)
+    return () => {
+      window.removeEventListener('pointerdown', dismiss)
+      window.removeEventListener('keydown', dismiss)
+    }
+  }, [closing, dismiss])
 
   const landed = board.ballots.filter((b) => b.at <= now)
   const waiting = [...board.ballots.filter((b) => b.at > now).map((b) => b.playerId), ...board.stillToVote]
@@ -131,7 +150,7 @@ function Voter({ playerId, small = false, ballot = false, waiting = false }: {
 }) {
   const name = useGameStore((s) => selectGameState(s)?.players.find((p) => p.playerId === playerId)?.name ?? '')
   const avatar = useGameStore((s) => s.avatarByPlayerId[playerId])
-  const color = useSeatColor(playerId)
+  const color = useGameStore((s) => sideColor(selectGameState(s)?.players ?? [], playerId, selectViewingPlayerId(s)))
   return (
     <span
       className={styles.voter}

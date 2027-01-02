@@ -240,9 +240,12 @@ function SpectatorDecisionIndicator({
 }: {
   decisionStatus: SpectatorDecisionStatus
 }) {
+  const voting = useGameStore((s) => s.voteBoard !== null)
   // The deciding player's face, with the spinner as a ring around it — "who is thinking" at a
   // glance. No portrait: the plain spinner.
   const hasPortrait = useHasSeatPortrait(decisionStatus.playerId)
+  // A vote has its own board, which shows whose turn it is.
+  if (voting) return null
   return (
     <div style={styles.decisionIndicator}>
       {hasPortrait ? (
