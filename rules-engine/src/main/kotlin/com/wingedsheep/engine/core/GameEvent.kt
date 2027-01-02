@@ -1607,7 +1607,10 @@ data class TurnEndedByEffectEvent(
 @SerialName("TurnChangedEvent")
 data class TurnChangedEvent(
     val turnNumber: Int,
-    val activePlayerId: EntityId
+    val activePlayerId: EntityId,
+    /** An extra turn (CR 500.7), not the next one around the table. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val extraTurn: Boolean = false
 ) : GameEvent
 
 /**

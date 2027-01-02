@@ -94,6 +94,7 @@ export type {
   ClientEvent,
   LifeChangedEvent,
   DamageDealtEvent,
+  TurnChangedEvent,
   StatsModifiedEvent,
   CardDrawnEvent,
   CardDiscardedEvent,

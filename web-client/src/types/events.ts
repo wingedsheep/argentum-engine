@@ -553,6 +553,7 @@ export interface TurnChangedEvent {
   readonly turnNumber: number
   readonly activePlayerId: EntityId
   readonly isYourTurn: boolean | null
+  readonly extraTurn?: boolean
   readonly description: string
 }
 

@@ -140,6 +140,7 @@ class TurnTest : RulesTest({
             you.does(opponent) { Effects.TakeExtraTurn(target = it) }
             val turns = List(4) { advanceToNextTurn(); activePlayer }
             turns shouldBe listOf(opponent, you, opponent, thirdPlayer)
+            driver.events.filterIsInstance<TurnChangedEvent>().takeLast(4).map { it.extraTurn } shouldBe listOf(true, true, false, false)
         }
     }
 })

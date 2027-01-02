@@ -201,6 +201,7 @@ export function StepStrip({
       {renderTriangle(activeSide === 'top', 'top')}
       <div
         data-learn="phase-strip"
+        data-phase-strip
         style={{
           background: 'linear-gradient(180deg, rgba(26, 30, 46, 0.92) 0%, rgba(10, 12, 20, 0.92) 100%)',
           borderRadius: isMobile ? 6 : 10,
