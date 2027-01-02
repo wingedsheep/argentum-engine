@@ -37,7 +37,9 @@ function StackToggle({
         position: 'absolute',
         top: cardTop - 8,
         left: -8,
-        zIndex: 1000,
+        // Competes with the board's fixed layers: above the hands (50), whose boxes reach over the
+        // land row and would take the click, but below the controls (100) and notices (120).
+        zIndex: 60,
         height: 18,
         minWidth: 18,
         padding: '0 5px',
