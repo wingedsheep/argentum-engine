@@ -1087,6 +1087,21 @@ sealed interface ClientEvent {
     // Library Events
     // =========================================================================
 
+    /**
+     * A player scried or surveilled. Everyone at the table sees how many cards went where (CR 701.22,
+     * 701.25), just not which.
+     */
+    @Serializable
+    @SerialName("libraryLooked")
+    data class LibraryLooked(
+        val playerId: EntityId,
+        val top: Int,
+        val bottom: Int = 0,
+        val graveyard: Int = 0,
+        val sourceName: String,
+        override val description: String
+    ) : ClientEvent
+
     @Serializable
     @SerialName("libraryShuffled")
     data class LibraryShuffled(
@@ -1926,6 +1941,9 @@ is PermanentsSacrificedEvent -> {
                 isYours = event.controllerId == viewingPlayerId
             )
 
+            is ScriedEvent -> libraryLooked(event.playerId, "scried", event.count, event.sourceName, viewingPlayerId, state, bottom = event.bottomCount)
+            is SurveiledEvent -> libraryLooked(event.playerId, "surveilled", event.count, event.sourceName, viewingPlayerId, state, graveyard = event.graveyardCount)
+
             is LibraryShuffledEvent -> ClientEvent.LibraryShuffled(
                 playerId = event.playerId,
                 isYours = event.playerId == viewingPlayerId
@@ -2032,8 +2050,6 @@ is PermanentsSacrificedEvent -> {
             is MaximumHandSizeRemovedEvent,
             is MaximumHandSizeReducedEvent,
             is RingTemptedEvent,
-            is ScriedEvent,
-            is SurveiledEvent,
             // Internal signal for "whenever you face a dilemma" triggers; the cast, activation or
             // trigger whose modes were chosen is what the log shows.
             is DilemmaFacedEvent,
@@ -2318,5 +2334,20 @@ is PermanentsSacrificedEvent -> {
             description = (event.sourceName?.let { "$it: $said" } ?: said.replaceFirstChar(Char::uppercase)) +
                 if (event.discarding) " to be discarded" else ""
         )
+    }
+
+    /** What the whole table sees of a scry or a surveil; null when there was no card to look at. */
+    private fun libraryLooked(
+        playerId: EntityId, verb: String, count: Int, sourceName: String,
+        viewingPlayerId: EntityId, state: GameState?, bottom: Int = 0, graveyard: Int = 0,
+    ): ClientEvent? {
+        if (count <= 0) return null
+        val top = (count - bottom - graveyard).coerceAtLeast(0)
+        val where = listOfNotNull(
+            "$top on top".takeIf { top > 0 }, "$bottom on the bottom".takeIf { bottom > 0 },
+            "$graveyard into the graveyard".takeIf { graveyard > 0 },
+        ).joinToString(", ")
+        val who = if (playerId == viewingPlayerId) "You" else playerName(state, playerId) ?: "Opponent"
+        return ClientEvent.LibraryLooked(playerId, top, bottom, graveyard, sourceName, "$who $verb $count: $where")
     }
 }

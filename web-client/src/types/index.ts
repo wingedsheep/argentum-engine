@@ -95,6 +95,7 @@ export type {
   LifeChangedEvent,
   DamageDealtEvent,
   TurnChangedEvent,
+  LibraryLookedEvent,
   StatsModifiedEvent,
   CardDrawnEvent,
   CardDiscardedEvent,

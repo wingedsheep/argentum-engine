@@ -636,7 +636,9 @@ data class SurveiledEvent(
     val playerId: EntityId,
     val count: Int,
     val sourceName: String,
-    val firstThisTurn: Boolean = true
+    val firstThisTurn: Boolean = true,
+    /** Number of the cards looked at that the player chose to put into their graveyard. */
+    val graveyardCount: Int = 0
 ) : GameEvent
 
 /**

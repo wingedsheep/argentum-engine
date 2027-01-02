@@ -5,6 +5,7 @@ import { FIGHT_IMPACT_MS, playFights, type Fight, type Lunge } from './fights'
 import { playCounterPops, type CounterPop } from './counterPops'
 import { playFlips, type Flips } from './flips'
 import { playHandovers, type Handover } from './handovers'
+import { playLibraryMove, type LibraryMove } from './libraryMoves'
 import { announceTurn, type TurnChange } from './turnBanner'
 import type { ZoneMove } from './planZoneMoves'
 
@@ -42,7 +43,7 @@ export interface Ghost {
 export const centre = (r: DOMRect): Point => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 })
 
 /** On-screen only: a table with several boards keeps the ones it has slid away from mounted. */
-function visibleRect(selector: string): DOMRect | null {
+export function visibleRect(selector: string): DOMRect | null {
   for (const el of document.querySelectorAll(selector)) {
     const r = el.getBoundingClientRect()
     if (r.width > 0 && r.height > 0 && r.right > 0 && r.bottom > 0 && r.left < window.innerWidth && r.top < window.innerHeight) return r
@@ -290,16 +291,18 @@ export interface BoardChanges {
   readonly handovers: readonly Handover[]
   readonly counters: readonly CounterPop[]
   readonly turn: TurnChange | null
+  readonly libraries: readonly LibraryMove[]
 }
 
 /** Send the captured cards on their way, once the board they left has been redrawn. */
-export function playBoardChanges({ leaving: ghosts, board, fights, flips, handovers, counters, turn }: BoardChanges): void {
-  if (ghosts.length === 0 && !board && fights.length === 0 && flips.cards.length === 0 && !flips.turnedTo && counters.length === 0 && !turn) return
+export function playBoardChanges({ leaving: ghosts, board, fights, flips, handovers, counters, turn, libraries }: BoardChanges): void {
+  if (ghosts.length === 0 && !board && fights.length === 0 && flips.cards.length === 0 && !flips.turnedTo && counters.length === 0 && !turn && libraries.length === 0) return
   const layer = document.querySelector<HTMLElement>('[data-zone-move-layer]')
   if (!layer) return
   // Before the next paint, or the new layout would flash for a frame ahead of its own animation.
   requestAnimationFrame(() => {
     if (turn) announceTurn(layer, turn)
+    libraries.forEach((move) => playLibraryMove(layer, move))
     if (!prefersReducedMotion()) {
       playFlips(layer, flips)
       playCounterPops(layer, counters)

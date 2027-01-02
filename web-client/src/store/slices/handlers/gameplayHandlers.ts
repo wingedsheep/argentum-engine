@@ -55,6 +55,7 @@ function getEventPlayerId(event: { type: string; sides?: readonly { playerId: En
     case 'subgameStarted': return event.startingPlayerId as EntityId
     case 'permanentsSacrificed': return event.playerId as EntityId
     case 'cardCycled': return event.playerId as EntityId
+    case 'libraryLooked':
     case 'libraryShuffled': return event.playerId as EntityId
     case 'initiativeTaken': return event.newHolderId as EntityId
     case 'venturedIntoDungeon': return event.playerId as EntityId

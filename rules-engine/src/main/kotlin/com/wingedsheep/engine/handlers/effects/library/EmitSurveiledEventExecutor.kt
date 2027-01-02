@@ -63,7 +63,8 @@ class EmitSurveiledEventExecutor : EffectExecutor<EmitSurveiledEventEffect> {
                     playerId = playerId,
                     count = count,
                     sourceName = sourceName,
-                    firstThisTurn = firstThisTurn
+                    firstThisTurn = firstThisTurn,
+                    graveyardCount = context.pipeline.storedCollections[effect.graveyardCollection]?.size ?: 0
                 )
             )
         )

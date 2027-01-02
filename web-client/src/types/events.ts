@@ -63,6 +63,7 @@ export type ClientEvent =
   | OwnershipChangedEvent
   | CardCycledEvent
   | LibraryShuffledEvent
+  | LibraryLookedEvent
   | AbilityFizzledEvent
   | PermanentsSacrificedEvent
   | TargetReselectedEvent
@@ -626,6 +627,17 @@ export interface CardCycledEvent {
 // ============================================================================
 // Library Events
 // ============================================================================
+
+/** A player scried or surveilled: how many cards went where. */
+export interface LibraryLookedEvent {
+  readonly type: 'libraryLooked'
+  readonly playerId: EntityId
+  readonly top: number
+  readonly bottom?: number
+  readonly graveyard?: number
+  readonly sourceName: string
+  readonly description: string
+}
 
 export interface LibraryShuffledEvent {
   readonly type: 'libraryShuffled'

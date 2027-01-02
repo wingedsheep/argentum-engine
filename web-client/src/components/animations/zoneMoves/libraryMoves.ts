@@ -1,0 +1,118 @@
+import type { ClientEvent, EntityId } from '@/types'
+import { prefersReducedMotion } from '@/components/game/board/battlefieldLayout'
+import { CARD_BACK_IMAGE_URL } from '@/utils/cardImages'
+import { visibleRect } from './playZoneMoves'
+
+const LIFT_MS = 260
+const PLACE_MS = 420
+const STAGGER_MS = 70
+const MAX_BACKS = 5
+const NOTE_MS = 2000
+const RIFFLE_MS = 560
+
+/** Something the whole table sees happen to a library: cards looked at and put back, or a shuffle. */
+export type LibraryMove =
+  | { readonly kind: 'shuffle'; readonly ownerId: EntityId }
+  | { readonly kind: 'look'; readonly ownerId: EntityId; readonly top: number; readonly bottom: number; readonly graveyard: number; readonly note: string | null }
+
+/** The library moves in [events]. Whoever did the looking needs no note about what they chose. */
+export function libraryMoves(events: readonly ClientEvent[], viewer: EntityId | null): LibraryMove[] {
+  const moves: LibraryMove[] = []
+  for (const e of events) {
+    if (e.type === 'libraryLooked') {
+      const { top, bottom = 0, graveyard = 0 } = e
+      const note = [top > 0 && `${top} on top`, bottom > 0 && `${bottom} on the bottom`, graveyard > 0 && `${graveyard} to the graveyard`].filter(Boolean).join(' · ')
+      moves.push({ kind: 'look', ownerId: e.playerId, top, bottom, graveyard, note: e.playerId === viewer ? null : note })
+    } else if (e.type === 'libraryShuffled' && !moves.some((m) => m.kind === 'shuffle' && m.ownerId === e.playerId)) {
+      moves.push({ kind: 'shuffle', ownerId: e.playerId })
+    }
+  }
+  return moves
+}
+
+export function playLibraryMove(layer: HTMLElement, move: LibraryMove): void {
+  const id = CSS.escape(move.ownerId)
+  const pile = visibleRect(`[data-zone-owner="${id}"][data-zone$="-library"]`)
+  if (!pile) return
+  const still = prefersReducedMotion()
+  if (move.kind === 'shuffle') {
+    if (!still) riffle(layer, pile)
+    return
+  }
+  if (!still) putBack(layer, pile, visibleRect(`[data-graveyard-id="${id}"]`), move)
+  if (move.note) showNote(layer, pile, move.note)
+}
+
+/** A face-down card lying exactly on [pile]. */
+function back(layer: HTMLElement, pile: DOMRect): HTMLElement {
+  const el = document.createElement('div')
+  Object.assign(el.style, {
+    position: 'fixed', left: `${pile.left}px`, top: `${pile.top}px`, width: `${pile.width}px`, height: `${pile.height}px`,
+    borderRadius: '5px', background: `center / cover url("${CARD_BACK_IMAGE_URL}")`, boxShadow: '0 4px 12px rgba(0, 0, 0, 0.5)', opacity: '0',
+  })
+  layer.append(el)
+  return el
+}
+
+/** The looked-at cards rise off the pile in a small fan, and each goes where it was put. */
+function putBack(layer: HTMLElement, pile: DOMRect, graveyard: DOMRect | null, { top, bottom, graveyard: dead }: { top: number; bottom: number; graveyard: number }) {
+  const goes = [
+    ...Array<'graveyard'>(dead).fill('graveyard'), ...Array<'bottom'>(bottom).fill('bottom'), ...Array<'top'>(top).fill('top'),
+  ].slice(0, MAX_BACKS)
+  const w = pile.width
+  goes.forEach((to, i) => {
+    const el = back(layer, pile)
+    const lifted = `translate(${-w * (0.5 + (goes.length - 1 - i) * 0.3)}px, ${-w * 0.16}px) rotate(${-4 * (goes.length - 1 - i)}deg)`
+    const delay = LIFT_MS + 160 + i * STAGGER_MS
+    const total = delay + PLACE_MS
+    const end =
+      to === 'top' ? { transform: 'none', opacity: 1 }
+      : to === 'graveyard' && graveyard ? { transform: `translate(${graveyard.left - pile.left}px, ${graveyard.top - pile.top}px)`, opacity: 0.2 }
+      // Slid in under the pile from below.
+      : { transform: `translate(0, ${pile.height * 0.34}px) scale(0.94)`, opacity: 0 }
+    const play = el.animate([
+      { transform: 'none', opacity: 1, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' },
+      { transform: lifted, opacity: 1, offset: LIFT_MS / total },
+      { transform: lifted, opacity: 1, offset: delay / total, easing: 'cubic-bezier(0.5, 0, 0.2, 1)' },
+      end,
+    ], { duration: total })
+    play.onfinish = play.oncancel = () => el.remove()
+  })
+}
+
+/** Two halves part and fall back together, one card from each in turn. */
+function riffle(layer: HTMLElement, pile: DOMRect) {
+  const w = pile.width
+  for (let i = 0; i < 6; i++) {
+    const side = i % 2 === 0 ? -1 : 1
+    const el = back(layer, pile)
+    const apart = `translate(${side * w * 0.36}px, ${-i * 1.5}px) rotate(${side * 7}deg)`
+    const falls = 0.42 + i * 0.07
+    const play = el.animate([
+      { transform: 'none', opacity: 1, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' },
+      { transform: apart, opacity: 1, offset: 0.34 },
+      { transform: apart, opacity: 1, offset: falls, easing: 'cubic-bezier(0.5, 0, 0.3, 1)' },
+      { transform: 'none', opacity: 1, offset: Math.min(1, falls + 0.22) },
+      { transform: 'none', opacity: 1 },
+    ], { duration: RIFFLE_MS })
+    play.onfinish = play.oncancel = () => el.remove()
+  }
+}
+
+/** A few words beside the pile, on the side that faces the table. */
+function showNote(layer: HTMLElement, pile: DOMRect, text: string) {
+  const el = document.createElement('div')
+  const onRight = pile.left > window.innerWidth / 2
+  Object.assign(el.style, {
+    position: 'fixed', top: `${pile.top + pile.height + 8}px`, ...(onRight ? { right: `${Math.max(8, window.innerWidth - pile.right)}px` } : { left: `${Math.max(8, pile.left)}px` }),
+    padding: '5px 11px', borderRadius: '999px', background: 'rgba(13, 15, 24, 0.94)', border: '1px solid rgba(255, 255, 255, 0.14)',
+    color: 'var(--text-primary)', font: '600 12px var(--font-body, inherit)', whiteSpace: 'nowrap', boxShadow: '0 6px 18px rgba(0, 0, 0, 0.45)', opacity: '0',
+  })
+  el.textContent = text
+  layer.append(el)
+  const show = el.animate(
+    [{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none', offset: 0.1 }, { opacity: 1, transform: 'none', offset: 0.86 }, { opacity: 0, transform: 'none' }],
+    { duration: NOTE_MS, delay: 180, easing: 'ease-out' },
+  )
+  show.onfinish = show.oncancel = () => el.remove()
+}

@@ -106,7 +106,9 @@ data class EmitScriedEventEffect(
 @SerialName("EmitSurveiledEvent")
 @Serializable
 data class EmitSurveiledEventEffect(
-    val gatherCollection: String = "surveiled"
+    val gatherCollection: String = "surveiled",
+    /** Collection chosen for the graveyard; its size is what the table gets to see of the choice. */
+    val graveyardCollection: String = "toGraveyard"
 ) : Effect {
     // Intentionally blank: this is an internal pipeline tail with no player-facing text.
     override val description: String = ""
