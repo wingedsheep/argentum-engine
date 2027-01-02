@@ -1289,7 +1289,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
         'Glow — green is good for you and red is bad, so an opponent losing their flip glows green. Flips that only ask for heads or tails glow gold.',
         'Ignored — a coin greyed out with this label was flipped but doesn’t count, as with Krark’s Thumb.',
       ] },
-      { kind: 'p', text: 'The server flips, so every player sees the same result. A prompt that follows the flip opens once the coins are gone, and clicking anywhere hurries them along. If your device is set to reduce motion, the coins appear already at rest.' },
+      { kind: 'p', text: 'The server flips, so every player sees the same result. A prompt that follows the flip opens once the coins are gone, and clicking anywhere hurries them along. If your device or your Preferences are set to reduce motion, the coins appear already at rest.' },
     ],
     related: ['dice-rolls', 'game-log'],
   },
