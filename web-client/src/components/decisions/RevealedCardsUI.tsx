@@ -234,7 +234,7 @@ export function RevealedCardsUI() {
   const sourceCardImageUrl = sourceCardName ? getCardImageUrl(sourceCardName) : null
 
   return (
-    <div className={styles.overlay}>
+    <div className={styles.overlay} data-reveal-open>
       {/* Header */}
       <div className={styles.header}>
         {sourceCardImageUrl && (
