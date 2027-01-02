@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.nameVisibleToAll
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.faceDownDisplayName
 import kotlinx.serialization.SerialName
@@ -740,6 +741,16 @@ sealed interface ClientEvent {
     // =========================================================================
     // Player Choice Events
     // =========================================================================
+
+    /** Two creatures fought (CR 701.14); their damage comes as its own events. */
+    @Serializable
+    @SerialName("creaturesFought")
+    data class CreaturesFought(
+        val creatureId: EntityId,
+        val opponentId: EntityId,
+        val controllerId: EntityId,
+        override val description: String,
+    ) : ClientEvent
 
     /**
      * A vote that everyone may see (CR 701.38). [choices] is the whole ballot when it offers words,
@@ -1861,6 +1872,19 @@ is PermanentsSacrificedEvent -> {
                     else "${playerName(state, event.playerId) ?: "Opponent"} voted for ${event.choice}",
             )
 
+            // Each fighter has its own event; whoever comes second has already been told of.
+            is CreatureFoughtEvent -> {
+                fun name(id: EntityId) = state?.getEntity(id)?.get<CardComponent>()
+                    ?.let { nameVisibleToAll(state, id, it.name) } ?: "A creature"
+                if (event.second) null else ClientEvent.CreaturesFought(
+                    creatureId = event.creatureId,
+                    opponentId = event.opponentId,
+                    controllerId = event.controllerId,
+                    description = if (event.creatureId == event.opponentId) "${name(event.creatureId)} fought itself"
+                        else "${name(event.creatureId)} fought ${name(event.opponentId)}",
+                )
+            }
+
             is CardCycledEvent -> ClientEvent.CardCycled(
                 playerId = event.playerId,
                 cardName = event.cardName,
@@ -2038,9 +2062,6 @@ is PermanentsSacrificedEvent -> {
             // triggers; the draw, the discard and the +1/+1 counter are already surfaced by their
             // own events, so no separate client event.
             is PermanentConnivedEvent,
-            // Internal signal that fires "whenever a creature you control fights" watcher triggers;
-            // the fight's damage is already surfaced by its own DamageDealtEvents.
-            is CreatureFoughtEvent,
             // Internal signal that fires "exploits a creature" watcher triggers (Skull Skaab); the
             // sacrifice is already surfaced by PermanentsSacrificedEvent and the payoff by the
             // exploiting creature's own triggered/reflexive ability, so no separate client event.

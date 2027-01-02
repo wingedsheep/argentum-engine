@@ -5,6 +5,8 @@
  */
 import type { CardFlippedOntoBattlefieldEvent, ClientEvent, ClientGameState, EntityId } from '@/types'
 import { ZoneType } from '@/types'
+import { prefersReducedMotion } from '@/components/game/board/battlefieldLayout'
+import { FIGHT_IMPACT_MS, captureFights } from '@/components/animations/zoneMoves/fights'
 import { battlefieldChanged, planZoneMoves } from '@/components/animations/zoneMoves/planZoneMoves'
 import { captureBoard, captureLeavingCards, playZoneMoves } from '@/components/animations/zoneMoves/playZoneMoves'
 import type {
@@ -137,6 +139,7 @@ export function animationsFrom(
     permanentDamage.set(event.targetId, (permanentDamage.get(event.targetId) ?? 0) + event.amount)
   })
 
+  const impact = events.some((e) => e.type === 'creaturesFought') && !prefersReducedMotion() ? FIGHT_IMPACT_MS : 0
   permanentDamage.forEach((amount, targetId) => {
     // Only permanents that survived the damage get a number, and it's not a compromise for the
     // sake of anchoring it: a creature that died already announced itself by leaving the board,
@@ -153,6 +156,7 @@ export function animationsFrom(
       // Combat damage is dealt simultaneously (CR 510.2), so these don't stagger the way the
       // per-player life floaters do — the whole exchange lands on one beat.
       startTime: Date.now(),
+      afterMs: impact,
     })
   })
 
@@ -275,8 +279,9 @@ export function prepareCardMoves(
   next: ClientGameState,
 ): () => void {
   const leaving = captureLeavingCards(planZoneMoves(events, previous, next))
+  const fights = captureFights(events, next)
   const board = events.length > 0 && battlefieldChanged(previous, next) ? captureBoard() : null
-  return () => playZoneMoves(leaving, board)
+  return () => playZoneMoves(leaving, board, fights)
 }
 
 /**

@@ -45,10 +45,10 @@ class FightEffectExecutor(private val zones: ZoneTransitionService) : EffectExec
         val damage = mutableListOf<DamageReplacementChain.Instance>()
         val fought = mutableListOf<GameEvent>()
         var marked = state
-        fun announce(fighter: EntityId, opponent: EntityId) {
+        fun announce(fighter: EntityId, opponent: EntityId, second: Boolean = false) {
             marked = marked.updateEntity(fighter) { it.with(com.wingedsheep.engine.state.components.combat.FoughtThisTurnComponent) }
             projected.getController(fighter)?.let {
-                fought += CreatureFoughtEvent(fighter, opponent, it, continuesInstruction = fought.isNotEmpty())
+                fought += CreatureFoughtEvent(fighter, opponent, it, continuesInstruction = fought.isNotEmpty(), second = second)
             }
             damage += DamageReplacementChain.Instance(fighter, opponent, projected.getPower(fighter) ?: 0)
         }
@@ -56,7 +56,7 @@ class FightEffectExecutor(private val zones: ZoneTransitionService) : EffectExec
             if (!bothStillCreatures(state, context, effect.target1 to first, effect.target2 to second)) continue
             announce(first, second)
             // A creature fighting itself fights once but deals damage to itself twice.
-            if (first == second) damage += damage.last() else announce(second, first)
+            if (first == second) damage += damage.last() else announce(second, first, second = true)
         }
         val dealt = if (damage.isEmpty()) EffectResult.success(state)
             else DamageReplacementChain.deal(zones, marked, damage, context.causeControllerId, effect, context)

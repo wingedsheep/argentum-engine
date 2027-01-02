@@ -1073,6 +1073,8 @@ export interface DamageAnimation {
   amount: number
   isLifeGain: boolean
   startTime: number
+  /** Wait this long once it is on screen, for a blow that is still on its way. */
+  afterMs?: number
 }
 
 // ============================================================================
