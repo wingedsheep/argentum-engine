@@ -51,3 +51,13 @@ export function teamColor(teamIndex: number): SeatColor {
   const n = TEAM_COLORS.length
   return TEAM_COLORS[((teamIndex % n) + n) % n]!
 }
+
+/** In a duel the sides go by where they sit, in the colours of the two life orbs. */
+const NEAR_SIDE: SeatColor = { base: '#4A9AEA', bright: '#7CC0FF', soft: 'rgba(74, 154, 234, 0.22)' }
+const FAR_SIDE: SeatColor = { base: '#F08A34', bright: '#FFB066', soft: 'rgba(240, 138, 52, 0.22)' }
+
+/** The colour a player goes by on the table: near or far in a duel, their seat's own in a larger game. */
+export function sideColor(players: readonly { readonly playerId: string }[], playerId: string, viewerId: string | null): SeatColor {
+  if (players.length <= 2) return playerId === viewerId ? NEAR_SIDE : FAR_SIDE
+  return seatColor(Math.max(0, players.findIndex((p) => p.playerId === playerId)))
+}

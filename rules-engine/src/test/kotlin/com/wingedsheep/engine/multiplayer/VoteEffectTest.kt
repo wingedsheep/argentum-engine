@@ -113,6 +113,12 @@ class VoteEffectTest : FunSpec({
         run.events.filterIsInstance<VoteCastEvent>().map { it.playerId to it.choice } shouldContainExactly listOf(
             players[0] to "y", players[1] to "x", players[2] to "y"
         )
+        // Each tells what the whole ballot was and who was left, for the table to follow along.
+        run.events.filterIsInstance<VoteCastEvent>().map { it.choices to it.stillToVote } shouldContainExactly listOf(
+            listOf("x", "y") to listOf(players[1], players[2]),
+            listOf("x", "y") to listOf(players[2]),
+            listOf("x", "y") to emptyList(),
+        )
         run.prompts shouldContainExactly listOf(
             "Vote for x or y",
             "Vote for x or y (votes so far: x 0, y 1)",

@@ -1,6 +1,7 @@
 /**
  * Handlers for gameplay messages: state updates, mulligan, game lifecycle, and errors.
  */
+import { nextVoteBoard } from './votes'
 import { nextClash } from './clash'
 import type { MessageHandlers } from '@/network/messageHandlers.ts'
 import { ErrorCode, ZoneType } from '@/types'
@@ -59,6 +60,8 @@ function getEventPlayerId(event: { type: string; sides?: readonly { playerId: En
     case 'dungeonCompleted': return event.playerId as EntityId
     case 'controlChanged': return event.newControllerId as EntityId
     case 'ownershipChanged': return event.newOwnerId as EntityId
+    case 'cardsChosenAtRandom':
+    case 'voteCast':
     case 'decisionMade': return event.playerId as EntityId
     default: return null
   }
@@ -594,6 +597,7 @@ function processStateUpdate(
     // carries both a reveal to the caster AND a SelectCards decision covering every
     // revealed card, the selection modal is the reveal for them — suppress the
     // overlay entirely so it doesn't appear before or after the selection resolves.
+    voteBoard: suppressAnimations ? null : nextVoteBoard(state.voteBoard, msg.events, resolvedState, Date.now()),
     clashInfo: suppressAnimations ? null : nextClash(state.clashInfo, msg.events, msg.pendingDecision ?? null, Date.now()),
     revealedCardsInfo: filteredReveal
       ? (filteredReveal.revealingPlayerId === playerId &&

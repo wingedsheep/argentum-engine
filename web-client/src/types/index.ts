@@ -123,6 +123,8 @@ export type {
   DieRolledEvent,
   RandomTargetChosenEvent,
   CardsChosenAtRandomEvent,
+  VoteCastEvent,
+  VotingFinishedEvent,
 } from './events'
 export {
   isLifeChangedEvent,

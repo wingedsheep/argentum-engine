@@ -41,8 +41,8 @@ const DUEL_RINGS = ['rgba(74, 154, 234, 0.85)', 'rgba(255, 158, 70, 0.85)'] as c
 /** Something worth finishing is on screen, such as a coin in the air, so playback waits for it. */
 const showIsOn = (s: GameStore): boolean =>
   s.randomPickShow !== null || s.coinFlips.length > 0 || s.diceRolls.length > 0 || s.flipShow !== null ||
-  // A clash that is still being decided needs the next frame to finish.
-  (s.clashInfo?.ended ?? false)
+  // A clash or a vote that is still being decided needs the next frame to finish.
+  (s.clashInfo?.ended ?? false) || (s.voteBoard?.finishedAt ?? null) !== null
 
 export type ReplayMetadata = PublicReplayData['metadata']
 
@@ -107,7 +107,7 @@ export function ReplayPlayer({
       const events = animate ? snapshot.events ?? [] : []
       if (!animate) {
         abandonRandomPick()
-        useGameStore.setState({ ...CLEARED_ANIMATIONS, clashInfo: null })
+        useGameStore.setState({ ...CLEARED_ANIMATIONS, clashInfo: null, voteBoard: null })
       }
       showWatchedState(events, state.gameState, () => ({ spectatingState: state }), useGameStore.setState, useGameStore.getState)
     },
@@ -150,7 +150,7 @@ export function ReplayPlayer({
   useEffect(() => {
     return () => {
       abandonRandomPick()
-      useGameStore.setState({ ...CLEARED_ANIMATIONS, clashInfo: null })
+      useGameStore.setState({ ...CLEARED_ANIMATIONS, clashInfo: null, voteBoard: null })
       setSpectatingState(null)
       setSeatTeams({})
       setSeatAvatars([])

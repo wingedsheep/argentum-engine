@@ -905,6 +905,10 @@ data class LibrarySearchedEvent(
  * A player cast a vote (CR 701.38) for [choice] while [sourceName]'s spell or ability resolved.
  * Votes are public and cast in turn order, so each one is announced as it happens — a later voter
  * sees every earlier vote before choosing.
+ *
+ * @property choices Everything on the ballot when it offers words; empty when it offers objects
+ * @property candidateId The object voted for, when the ballot offers objects
+ * @property stillToVote Who votes after this, in order, once per vote
  */
 @Serializable
 @SerialName("VoteCastEvent")
@@ -912,7 +916,10 @@ data class VoteCastEvent(
     val playerId: EntityId,
     val choice: String,
     val sourceId: EntityId?,
-    val sourceName: String?
+    val sourceName: String?,
+    val choices: List<String> = emptyList(),
+    val candidateId: EntityId? = null,
+    val stillToVote: List<EntityId> = emptyList(),
 ) : GameEvent
 
 /** A single trigger point, after the last vote (including optional additional votes). */

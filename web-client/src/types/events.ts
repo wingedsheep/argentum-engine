@@ -68,6 +68,8 @@ export type ClientEvent =
   | TargetReselectedEvent
   | RandomTargetChosenEvent
   | CardsChosenAtRandomEvent
+  | VoteCastEvent
+  | VotingFinishedEvent
   | DecisionMadeEvent
 
 // ============================================================================
@@ -677,6 +679,26 @@ export interface RandomTargetChosenEvent {
   readonly candidateIds: readonly EntityId[]
   readonly chosenId: EntityId
   readonly chosenName: string
+  readonly description: string
+}
+
+/** A player voted, openly or as secret votes are revealed. */
+export interface VoteCastEvent {
+  readonly type: 'voteCast'
+  readonly playerId: EntityId
+  readonly choice: string
+  /** The whole ballot when it offers words; empty when it offers objects. */
+  readonly choices: readonly string[]
+  /** The object voted for, when the ballot offers objects. */
+  readonly candidateId: EntityId | null
+  /** Who votes after this, in order, once per vote. */
+  readonly stillToVote: readonly EntityId[]
+  readonly sourceName: string | null
+  readonly description: string
+}
+
+export interface VotingFinishedEvent {
+  readonly type: 'votingFinished'
   readonly description: string
 }
 

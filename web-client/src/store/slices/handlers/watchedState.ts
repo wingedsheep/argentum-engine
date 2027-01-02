@@ -3,6 +3,7 @@ import { animationsOff } from '@/store/preferencesStore'
 import { selectGameState, selectViewingPlayerId } from '@/store/selectors'
 import type { GameStore } from '../types'
 import { nextClash } from './clash'
+import { nextVoteBoard } from './votes'
 import { animationsFrom, prepareCardMoves, queueAnimations } from './gameAnimations'
 import type { GetState, SetState } from './types'
 
@@ -29,6 +30,7 @@ export function showWatchedState(
   set((state) => ({
     ...commit(state),
     ...queueAnimations(state, animationsFrom(events, next, viewer, null), decorative),
+    voteBoard: nextVoteBoard(state.voteBoard, events, next, Date.now()),
     clashInfo: nextClash(state.clashInfo, events, null, Date.now()),
   }))
   moveCards?.()
