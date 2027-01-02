@@ -336,3 +336,8 @@
     box-shadow: 0 0 0 2px rgba(255, 226, 150, 0.9), 0 0 44px rgba(255, 208, 110, 0.75);
   }
 }
+
+/* "X is making a choice" would lie across the card that revealed them, and says nothing new here. */
+:global(body:has([data-reveal-open]) [data-opponent-deciding]) {
+  visibility: hidden;
+}
