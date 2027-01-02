@@ -960,26 +960,23 @@ export interface FlipShow {
   startedAt: number
 }
 
-/**
- * A coin flip animation.
- */
-export interface CoinFlipAnimation {
-  id: string
-  sourceName: string
+/** One coin of a [CoinFlip], as the server flipped it. */
+export interface FlippedCoin {
+  playerId: EntityId
+  isYours: boolean
   heads: boolean
-  /** Null when nobody wins or loses this flip: show the side instead. */
+  /** Null when nobody wins or loses this flip, and the side is all there is to tell. */
   won: boolean | null
-  isOpponent: boolean
-  startTime: number
-  /** This coin was flipped but ignored by a Krark's Thumb-style replacement. */
-  ignored?: boolean
-  /**
-   * Position of this coin among the ones showing at the same moment, used to fan a batch out
-   * horizontally instead of stacking every coin on the centre of the screen.
-   */
-  laneIndex?: number
-  /** How many coins are showing at the same moment, so each can be placed within the fan. */
-  laneCount?: number
+  /** Flipped, but discarded by a Krark's Thumb-style replacement. */
+  ignored: boolean
+  sourceName: string
+}
+
+/** The coins of one state update, flipped together. */
+export interface CoinFlip {
+  id: string
+  coins: readonly FlippedCoin[]
+  createdAt: number
 }
 
 /** One die of a [DiceRoll], as the server resolved it. */
@@ -1473,7 +1470,7 @@ export type GameStore = {
   drawAnimations: readonly DrawAnimation[]
   damageAnimations: readonly DamageAnimation[]
   revealAnimations: readonly RevealAnimation[]
-  coinFlipAnimations: readonly CoinFlipAnimation[]
+  coinFlips: readonly CoinFlip[]
   diceRolls: readonly DiceRoll[]
   flipShow: FlipShow | null
   targetReselectedAnimations: readonly TargetReselectedAnimation[]
@@ -1598,8 +1595,7 @@ export type GameStore = {
   removeDamageAnimation: (id: string) => void
   addRevealAnimation: (animation: RevealAnimation) => void
   removeRevealAnimation: (id: string) => void
-  addCoinFlipAnimation: (animation: CoinFlipAnimation) => void
-  removeCoinFlipAnimation: (id: string) => void
+  removeCoinFlip: (id: string) => void
   removeDiceRoll: (id: string) => void
   setFlipShow: (show: FlipShow | null) => void
   addTargetReselectedAnimation: (animation: TargetReselectedAnimation) => void

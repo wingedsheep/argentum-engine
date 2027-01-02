@@ -17,6 +17,7 @@ import { useTableTalkStore } from '@/store/tableTalkStore'
 import { setHoverPosition } from '@/store/hoverPosition'
 import { getPreferences, usePreferences } from '@/store/preferencesStore'
 import { autoAnswerFor, scheduleAutoAnswer } from './autoAnswer'
+import { coinFlipFrom } from './coinFlip'
 import { diceRollFrom } from './diceRoll'
 import { createSetPriorityModeMessage, createSetStopOverridesMessage, createSetTriggerOrderingMessage } from '@/types'
 import type {
@@ -24,7 +25,6 @@ import type {
   DrawAnimation,
   DamageAnimation,
   RevealAnimation,
-  CoinFlipAnimation,
   TargetReselectedAnimation,
   GameStore,
   SubgameTransition,
@@ -315,7 +315,7 @@ const CLEARED_ANIMATIONS = {
   drawAnimations: [],
   damageAnimations: [],
   revealAnimations: [],
-  coinFlipAnimations: [],
+  coinFlips: [],
   diceRolls: [],
   flipShow: null,
   targetReselectedAnimations: [],
@@ -434,7 +434,6 @@ function processStateUpdate(
   const newDrawAnimations: DrawAnimation[] = []
   const newDamageAnimations: DamageAnimation[] = []
   const newRevealAnimations: RevealAnimation[] = []
-  const newCoinFlipAnimations: CoinFlipAnimation[] = []
   const newTargetReselectedAnimations: TargetReselectedAnimation[] = []
 
   // Check for hand reveal events
@@ -667,35 +666,7 @@ function processStateUpdate(
     })
   })
 
-  // Process coin flip events for animations
-  const coinFlipEvents = msg.events.filter((e) => e.type === 'coinFlipped') as {
-    type: 'coinFlipped'
-    playerId: EntityId
-    heads: boolean
-    won: boolean | null
-    sourceId: EntityId
-    sourceName: string
-    ignored?: boolean
-  }[]
-
-  // Coins that were flipped together are shown together, fanned out across the screen rather than
-  // stacked on the centre — a Krark's Thumb flip is always at least two coins, and the point of
-  // showing the ignored ones is that the player can see what was really flipped.
-  coinFlipEvents.forEach((event, index) => {
-    const isOpponent = event.playerId !== playerId
-    newCoinFlipAnimations.push({
-      id: `coin-${event.sourceId}-${Date.now()}-${index}`,
-      sourceName: event.sourceName,
-      heads: event.heads,
-      won: event.won,
-      isOpponent,
-      startTime: Date.now() + index * 200,
-      ignored: event.ignored ?? false,
-      laneIndex: index,
-      laneCount: coinFlipEvents.length,
-    })
-  })
-
+  const coinFlip = coinFlipFrom(msg.events, playerId)
   const diceRoll = diceRollFrom(msg.events, playerId)
 
   // A dexterity flip (Chaos Orb): join the thrower's own in-flight show, or start the replay on
@@ -809,7 +780,7 @@ function processStateUpdate(
     ...(newDrawAnimations.length > 0 && !suppressAnimations ? { drawAnimations: [...state.drawAnimations, ...newDrawAnimations] } : {}),
     ...(newDamageAnimations.length > 0 && !suppressAnimations ? { damageAnimations: [...state.damageAnimations, ...newDamageAnimations] } : {}),
     ...(newRevealAnimations.length > 0 && !suppressAnimations ? { revealAnimations: [...state.revealAnimations, ...newRevealAnimations] } : {}),
-    ...(newCoinFlipAnimations.length > 0 && !suppressAnimations ? { coinFlipAnimations: [...state.coinFlipAnimations, ...newCoinFlipAnimations] } : {}),
+    ...(coinFlip && !suppressAnimations ? { coinFlips: [...state.coinFlips, coinFlip] } : {}),
     ...(diceRoll && !suppressAnimations ? { diceRolls: [...state.diceRolls, diceRoll] } : {}),
     ...(newFlipShow ? { flipShow: newFlipShow } : {}),
     ...(newTargetReselectedAnimations.length > 0 && !suppressAnimations
