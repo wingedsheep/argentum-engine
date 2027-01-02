@@ -6,6 +6,7 @@ import com.wingedsheep.engine.handlers.effects.AnnouncedDivision
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.ActivateAbilityChooseManaXContinuation
 import com.wingedsheep.engine.core.ChooseOptionDecision
+import com.wingedsheep.engine.core.CreatureStationedEvent
 import com.wingedsheep.engine.core.DecisionContext
 import com.wingedsheep.engine.core.DecisionPhase
 import com.wingedsheep.engine.core.EngineServices
@@ -19,6 +20,8 @@ import com.wingedsheep.engine.event.PendingTrigger
 import com.wingedsheep.engine.event.TriggerContext
 import com.wingedsheep.sdk.scripting.AbilityId
 import com.wingedsheep.sdk.scripting.EventPattern
+import com.wingedsheep.sdk.scripting.effects.AddDynamicCountersEffect
+import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.CostHandler
@@ -770,6 +773,7 @@ class ActivateAbilityHandler(
         )
         var currentState = stackResult.newState
         events.addAll(stackResult.events)
+        stationedEvent(currentState, abilityOnStack)?.let(events::add)
 
         // Spent-mana triggers refer to the stack object, not the permanent that activated.
         // A mana ability resolves immediately and never reaches this path.
@@ -932,8 +936,24 @@ class ActivateAbilityHandler(
             )
             currentState = repeatStackResult.newState
             events.addAll(repeatStackResult.events)
+            stationedEvent(currentState, repeatAbilityOnStack)?.let(events::add)
         }
         return currentState
+    }
+
+    /** Who stationed the permanent, when [activated] is a station ability (CR 702.184a). */
+    private fun stationedEvent(state: GameState, activated: ActivatedAbilityOnStackComponent): CreatureStationedEvent? {
+        val effect = activated.effect as? AddDynamicCountersEffect ?: return null
+        if (effect.amount != DynamicAmount.StationCharge) return null
+        val creatureId = activated.tappedPermanents.singleOrNull() ?: return null
+        val context = EffectContext(
+            sourceId = activated.sourceId, controllerId = activated.controllerId,
+            tappedPermanents = activated.tappedPermanents, tappedEntitySnapshots = activated.tappedEntitySnapshots,
+        )
+        return CreatureStationedEvent(
+            creatureId, activated.sourceId, activated.controllerId,
+            power = conditionEvaluator.amounts.evaluate(state, DynamicAmount.StationCharge, context),
+        )
     }
 
     /** What a lone target of the ability's division was assigned as it was activated, before costs (CR 601.2d). */

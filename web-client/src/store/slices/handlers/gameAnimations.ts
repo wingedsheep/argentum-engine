@@ -18,6 +18,7 @@ import { captureCrowns } from '@/components/animations/zoneMoves/crowns'
 import { libraryMoves } from '@/components/animations/zoneMoves/libraryMoves'
 import { captureArrivals } from '@/components/animations/zoneMoves/arrivals'
 import { changedSides } from '@/components/animations/zoneMoves/handovers'
+import { capturePowerUps } from '@/components/animations/zoneMoves/powerUps'
 import { sideColor } from '@/styles/seatColors'
 import { battlefieldChanged, entrances, planZoneMoves } from '@/components/animations/zoneMoves/planZoneMoves'
 import { captureBoard, captureLeavingCards, playBoardChanges } from '@/components/animations/zoneMoves/playZoneMoves'
@@ -340,8 +341,12 @@ export function prepareCardMoves(
     cardId, color: sideColor(next.players, next.cards[cardId]!.controllerId, viewer).bright,
   }))
   const entering = entrances(previous, next, watching ? null : viewer)
+  const powerUps = capturePowerUps(events, previous, next)
+  // What a station gains is told by its own label.
+  const stationed = new Set(powerUps.awakenings.filter((a) => a.use === 'STATION').map((a) => a.cardId))
   const found = breaches(events, previous)
   const changes = {
+    powerUps,
     leaving: captureLeavingCards(planZoneMoves(events, previous, next).filter((m) => m.to !== 'battlefield' || entering.has(m.cardId))),
     entering,
     arrivals: captureArrivals(events, previous, next, entering),
@@ -355,7 +360,7 @@ export function prepareCardMoves(
     libraries: libraryMoves(events, next, viewer),
     crowns: events.length > 0 ? captureCrowns(previous, next) : [],
     // A new game or an undo changes counters too, without anything having happened to them.
-    counters: events.length > 0 ? changedCounters(previous, next) : [],
+    counters: events.length > 0 ? changedCounters(previous, next).filter((c) => c.kind !== 'CHARGE' || !stationed.has(c.holder)) : [],
     board: events.length > 0 && (handovers.length > 0 || battlefieldChanged(previous, next)) ? captureBoard() : null,
   }
   return () => playBoardChanges(changes)

@@ -72,6 +72,9 @@ export type ClientEvent =
   | RandomTargetChosenEvent
   | CardsChosenAtRandomEvent
   | CreaturesFoughtEvent
+  | CreatureLentPowerEvent
+  | PermanentCrewedEvent
+  | PermanentSaddledEvent
   | VoteCastEvent
   | VotingFinishedEvent
   | DecisionMadeEvent
@@ -711,6 +714,39 @@ export interface CreaturesFoughtEvent {
   /** The same creature when it fought itself. */
   readonly opponentId: EntityId
   readonly controllerId: EntityId
+  readonly description: string
+}
+
+/** What a creature can be tapped for, as a share of its power. */
+export type PowerUse = 'CREW' | 'SADDLE' | 'STATION'
+
+/** A creature was tapped to crew, saddle or station a permanent; one event for each of them. */
+export interface CreatureLentPowerEvent {
+  readonly type: 'creatureLentPower'
+  readonly creatureId: EntityId
+  readonly creatureName: string
+  readonly permanentId: EntityId
+  readonly permanentName: string
+  readonly controllerId: EntityId
+  readonly use: PowerUse
+  /** What the creature counts for, which needn't be its power. */
+  readonly power: number
+  readonly description: string
+}
+
+/** A crew ability resolved: the permanent is a creature until end of turn. */
+export interface PermanentCrewedEvent {
+  readonly type: 'permanentCrewed'
+  readonly permanentId: EntityId
+  readonly permanentName: string
+  readonly description: string
+}
+
+/** A saddle ability resolved. */
+export interface PermanentSaddledEvent {
+  readonly type: 'permanentSaddled'
+  readonly permanentId: EntityId
+  readonly permanentName: string
   readonly description: string
 }
 

@@ -147,6 +147,7 @@ val engineSerializersModule = SerializersModule {
         subclass(BecomesTargetEvent::class)
         subclass(CardCycledEvent::class)
         subclass(CrewOrSaddleContributionEvent::class)
+        subclass(CreatureStationedEvent::class)
         subclass(CardPlottedEvent::class)
         subclass(CardExiledWithMadnessEvent::class)
         subclass(CardRevealedForMiracleEvent::class)

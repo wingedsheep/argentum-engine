@@ -55,6 +55,10 @@ internal object CrewRequirement {
     fun hasAny(state: GameState, projected: ProjectedState, cardRegistry: CardRegistry, vehicleId: EntityId): Boolean =
         all(state, projected, cardRegistry, vehicleId).isNotEmpty()
 
+    /** The N of [vehicleId]'s cheapest crew ability, used this turn or not; null when it has none. */
+    fun lowest(state: GameState, projected: ProjectedState, cardRegistry: CardRegistry, vehicleId: EntityId): Int? =
+        all(state, projected, cardRegistry, vehicleId).minOfOrNull { it.n }
+
     /** How many crew abilities [vehicleId] has, printed and granted — each instance is an activated ability. */
     fun count(state: GameState, projected: ProjectedState, cardRegistry: CardRegistry, vehicleId: EntityId): Int =
         all(state, projected, cardRegistry, vehicleId).size

@@ -154,7 +154,10 @@ class SaddleMountHandler(
                         contributorId = creatureId,
                         permanentId = action.mountId,
                         controllerId = action.playerId,
-                        kind = CrewOrSaddleKind.SADDLE
+                        kind = CrewOrSaddleKind.SADDLE,
+                        power = CrewSaddleContributionEvaluator.evaluate(
+                            state, state.projectedState, cardRegistry, creatureId, CrewSaddleCost.SADDLE
+                        )
                     )
                 )
             }

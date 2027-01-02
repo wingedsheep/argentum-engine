@@ -2339,23 +2339,18 @@ export const styles: Record<string, React.CSSProperties> = {
   // every Mount payoff is gated on it and it silently expires at cleanup — a saddled Mount and an
   // unsaddled one are otherwise identical permanents.
   saddledBadge: {
-    position: 'absolute',
-    bottom: 4,
-    left: 4,
     borderRadius: 4,
     padding: '1px 5px',
     display: 'flex',
     alignItems: 'center',
     gap: 3,
     fontWeight: 700,
-    fontSize: 10,
     color: '#2b1706',
     background: 'linear-gradient(135deg, #d99a4e, #f2c98a)',
     border: '1px solid #ffe1b8',
     boxShadow: '0 0 6px rgba(217, 154, 78, 0.9)',
     textShadow: 'none',
     pointerEvents: 'none',
-    zIndex: 6,
   } as React.CSSProperties,
 
   // `saddleAvailableBadge` is the dormant one: the printed Saddle N on a Mount nobody has saddled
@@ -2363,22 +2358,41 @@ export const styles: Record<string, React.CSSProperties> = {
   // for every player, since how much power the controller needs to switch the Mount on is exactly
   // what the rest of the table plays around.
   saddleAvailableBadge: {
-    position: 'absolute',
-    bottom: 4,
-    left: 4,
     borderRadius: 4,
     padding: '1px 5px',
     display: 'flex',
     alignItems: 'center',
     gap: 3,
     fontWeight: 600,
-    fontSize: 10,
     color: '#d8c0a4',
     background: 'rgba(60, 40, 22, 0.78)',
     border: '1px solid rgba(217, 154, 78, 0.55)',
     textShadow: 'none',
     pointerEvents: 'none',
-    zIndex: 6,
+  } as React.CSSProperties,
+
+  // Crew (CR 702.122) — Saddle's two states in steel: lit while the Vehicle is a creature, muted
+  // while it waits for a crew.
+  crewedBadge: {
+    borderRadius: 4,
+    padding: '1px 5px',
+    fontWeight: 700,
+    color: '#141b26',
+    background: 'linear-gradient(135deg, #a9c0dc, #eaf2fd)',
+    border: '1px solid #ffffff',
+    boxShadow: '0 0 6px rgba(170, 192, 220, 0.9)',
+    textShadow: 'none',
+    pointerEvents: 'none',
+  } as React.CSSProperties,
+  crewAvailableBadge: {
+    borderRadius: 4,
+    padding: '1px 5px',
+    fontWeight: 600,
+    color: '#c6d2e2',
+    background: 'rgba(28, 36, 50, 0.82)',
+    border: '1px solid rgba(170, 192, 220, 0.5)',
+    textShadow: 'none',
+    pointerEvents: 'none',
   } as React.CSSProperties,
 
   // Dash (CR 702.109, Khans of Tarkir) — a permanent cast for its dash cost: hasty and returned to

@@ -1,6 +1,10 @@
 package com.wingedsheep.rules.permanents
 
 import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.view.ClientEvent
+import com.wingedsheep.engine.view.ClientEventTransformer
+import com.wingedsheep.engine.view.ClientStateTransformer
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
@@ -120,6 +124,44 @@ class EquipmentAndVehicleKeywordsTest : RulesTest({
             val pilot = you.controls(creature(2, 2))
             illegal { you.takes { CrewVehicle(it, vehicle.id, listOf(pilot.id)) } }
             illegal { you.takes { SaddleMount(it, mount.id, listOf(pilot.id)) } }
+        }
+        fact("everybody is told who crewed, saddled or stationed what, and for how much") {
+            val car = you.controls(creature(4, 4, name = "Car", type = "Artifact — Vehicle") { keywordAbility(KeywordAbility.crew(3)) })
+            val mount = you.controls(creature(2, 2, name = "Mount", type = "Creature — Mount") { keywordAbility(KeywordAbility.saddle(1)) })
+            val ship = you.controls(card("Ship") { manaCost = "{0}"; typeLine = "Artifact"; station() })
+            val (driver1, rider, captain) = List(3) { you.controls(creature(3, 3, name = "Hand")) }
+            you.takes { CrewVehicle(it, car.id, listOf(driver1.id)) }
+            resolve()
+            you.takes { SaddleMount(it, mount.id, listOf(rider.id)) }
+            resolve()
+            you.activates(ship, with = { copy(costPayment = costs(tapping = listOf(captain))) })
+            resolve()
+            val told = ClientEventTransformer.transform(driver.events, opponent.id, state)
+            // The harness tries each action in other ways too, and their events are among these.
+            val hands = setOf(driver1.id, rider.id, captain.id)
+            told.filterIsInstance<ClientEvent.CreatureLentPower>().filter { it.creatureId in hands }
+                .map { Triple(it.creatureId, it.description, it.power) }.distinct() shouldBe listOf(
+                Triple(driver1.id, "Hand crews Car", 3),
+                Triple(rider.id, "Hand saddles Mount", 3),
+                Triple(captain.id, "Hand stations Ship", 3),
+            )
+            told.filterIsInstance<ClientEvent.PermanentCrewed>().map { it.permanentId }.distinct() shouldBe listOf(car.id)
+        }
+        fact("everybody sees what it takes to crew a Vehicle, whether it is crewed, and a permanent's station levels") {
+            val car = you.controls(creature(4, 4, type = "Artifact — Vehicle") { keywordAbility(KeywordAbility.crew(3)) })
+            val ship = you.controls(artifact { oracleText = "Station\n2+ | Flying\n12+ | Lifelink"; station() })
+            val pilot = you.controls(creature(3, 3))
+            fun seen(card: Obj) = ClientStateTransformer(driver.cardRegistry, predicateEvaluator = PredicateEvaluator(cardRegistry = null))
+                .transform(state, opponent.id).cards.getValue(card.id)
+            seen(car).let { it.crewRequirement to it.isCrewed } shouldBe (3 to false)
+            seen(pilot).let { it.crewRequirement to it.stationLevels } shouldBe (null to emptyList())
+            seen(ship).stationLevels shouldBe listOf(2, 12)
+            you.takes { CrewVehicle(it, car.id, listOf(pilot.id)) }
+            seen(car).isCrewed shouldBe false
+            resolve()
+            seen(car).let { it.isCrewed to it.activeEffects } shouldBe (true to emptyList())
+            advanceToNextTurn()
+            seen(car).let { it.crewRequirement to it.isCrewed } shouldBe (3 to false)
         }
     }
 
