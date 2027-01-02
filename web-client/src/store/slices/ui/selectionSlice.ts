@@ -34,6 +34,7 @@ import {
   defaultPhyrexianLifePips,
   estimatedShortfall,
   materializeX,
+  restrictedXOwed,
   withRestrictedX,
   phyrexianLifePaymentColors,
 } from '@/utils/manaCost'
@@ -725,19 +726,6 @@ export const createSelectionSlice: SliceCreator<SelectionSlice> = (set, get) => 
       (countedIds ? TARGET_PRICE_MATCHED_STRIDE * chosenIds.filter((id) => countedIds.has(id)).length : 0)
     const targetPricedCost = actionInfo.manaCostByTargetCount?.[priceKey]
     const pricedCost = emergeCost ?? targetPricedCost ?? actionInfo.manaCostString ?? ''
-    // "Spend only black mana on X": the X is owed in that colour, not as generic, so it is written
-    // into the cost as such. Lands are then picked and counted for it like for any coloured pip.
-    const restrictedX = (actionInfo.xManaColors?.length ?? 0) > 0 && (action.xValue ?? 0) > 0 && pricedCost.includes('{X}')
-    const manaCost = restrictedX
-      ? withRestrictedX(pricedCost, action.xValue ?? 0, actionInfo.xManaColors ?? [])
-      : pricedCost
-    // A preceding delve or convoke phase materializes {X} as generic in the cost it hands on, so
-    // its exiles/taps can pay the X down (CR 601.2f). Once that has happened the X is already in
-    // [manaCost] (as is a restricted X) and must not be added on top of it again.
-    const xMaterialized = actionInfo.hasXCost === true && !/\{X\}/.test(manaCost)
-    const xValue = xMaterialized ? 0 : action.xValue ?? 0
-    const xSymbolCount = Math.max(1, (manaCost.match(/\{X\}/g)?.length ?? 0))
-
     // Harmonize creature-tap (chosen in the prior `harmonize` phase) reduces the
     // generic mana to pay by the tapped creature's power. The server can't know
     // which creature the player picked, so neither autoTapPreview nor the X
@@ -746,6 +734,23 @@ export const createSelectionSlice: SliceCreator<SelectionSlice> = (set, get) => 
     const harmonizeReduction = harmonizeCreatureId
       ? actionInfo.validHarmonizeCreatures?.find((c) => c.entityId === harmonizeCreatureId)?.power ?? 0
       : 0
+
+    // "Spend only black mana on X": the X is owed in that colour, not as generic, so it is written
+    // into the cost as such. Lands are then picked and counted for it like for any coloured pip.
+    const restrictedX = (actionInfo.xManaColors?.length ?? 0) > 0 && (action.xValue ?? 0) > 0 && pricedCost.includes('{X}')
+    const manaCost = restrictedX
+      ? withRestrictedX(
+          pricedCost,
+          restrictedXOwed(pricedCost, actionInfo.xManaOwed ?? action.xValue ?? 0, harmonizeReduction),
+          actionInfo.xManaColors ?? [],
+        )
+      : pricedCost
+    // A preceding delve or convoke phase materializes {X} as generic in the cost it hands on, so
+    // its exiles/taps can pay the X down (CR 601.2f). Once that has happened the X is already in
+    // [manaCost] (as is a restricted X) and must not be added on top of it again.
+    const xMaterialized = actionInfo.hasXCost === true && !/\{X\}/.test(manaCost)
+    const xValue = xMaterialized ? 0 : action.xValue ?? 0
+    const xSymbolCount = Math.max(1, (manaCost.match(/\{X\}/g)?.length ?? 0))
 
     // Phyrexian pips (CR 107.4f): when the server found no mana-only payment, start each pip no
     // source or floating mana can make on "2 life", so the lands pre-selected below are the ones

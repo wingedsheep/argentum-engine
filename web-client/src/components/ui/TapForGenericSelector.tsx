@@ -3,6 +3,7 @@ import { useGameStore } from '@/store/gameStore.ts'
 import { useViewingPlayer } from '@/store/selectors'
 import { estimatedShortfall, getRemainingCostSymbols, parseManaCost } from '@/utils/manaCost'
 import { ManaSymbol } from './ManaSymbols'
+import { XManaNote } from './XManaNote'
 
 /**
  * Compact floating HUD bar for a **tap-for-generic** payment — improvise (CR 702.126) or a
@@ -83,6 +84,7 @@ export function TapForGenericSelector() {
           may be {shortfall} short
         </span>
       )}
+      <XManaNote colors={tapForGenericSelectionState.actionInfo.xManaColors} style={{ fontSize: 12 }} />
       <span style={styles.divider} />
       <button onClick={() => cancelTapForGenericSelection(interactionEpoch)} style={styles.cancelButton}>
         Cancel

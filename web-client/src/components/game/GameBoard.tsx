@@ -2447,7 +2447,7 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
               padding: responsive.isMobile ? '8px 12px' : '10px 16px',
             }}>
               {/* A restricted X is counted among its colour's pips below; say which mana that takes. */}
-              {((manaSelectionState.action as { xValue?: number }).xValue ?? 0) > 0 && (
+              {(manaSelectionState.actionInfo.xManaOwed ?? (manaSelectionState.action as { xValue?: number }).xValue ?? 0) > 0 && (
                 <XManaNote
                   colors={manaSelectionState.actionInfo.xManaColors}
                   style={{ fontSize: responsive.fontSize.small, marginBottom: 6 }}

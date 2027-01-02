@@ -7,6 +7,7 @@ import {
   parseManaCost,
 } from '@/utils/manaCost'
 import { ManaSymbol } from './ManaSymbols'
+import { XManaNote } from './XManaNote'
 
 /**
  * Compact floating HUD bar for convoke selection.
@@ -86,6 +87,7 @@ export function ConvokeSelector() {
           may be {shortfall} short
         </span>
       )}
+      <XManaNote colors={actionInfo.xManaColors} style={{ fontSize: 12 }} />
       <span style={styles.divider} />
       <button onClick={() => cancelConvokeSelection(interactionEpoch)} style={styles.cancelButton}>
         Cancel

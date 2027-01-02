@@ -16,6 +16,7 @@ import {
   getRemainingCostSymbols,
   getRemainingCostAfterConvoke,
   materializeX,
+  restrictedXOwed,
   trimAutoTapPreview,
 } from '@/utils/manaCost'
 
@@ -154,6 +155,19 @@ export const createPipelineSlice: SliceCreator<PipelineSlice> = (set, get) => ({
     // Merge result into accumulated action
     const mergedAction = mergeResult(accumulatedAction, actionInfo, result, gameState)
 
+    // An X only some colours may pay keeps its {X} through the payments below, with what mana still
+    // owes of it beside it ([LegalActionInfo.xManaOwed]). Folding it into the generic mana like any
+    // other X would lose which lands can pay it.
+    const payXWithout = (genericPaid: number): { xManaOwed?: number } => {
+      if (!actionInfo.xManaColors?.length || mergedAction.type !== 'CastSpell' || mergedAction.xValue == null) return {}
+      return {
+        xManaOwed: restrictedXOwed(actionInfo.manaCostString ?? '', actionInfo.xManaOwed ?? mergedAction.xValue, genericPaid),
+      }
+    }
+    const xFoldedIntoGeneric = mergedAction.type === 'CastSpell' && !actionInfo.xManaColors?.length
+      ? mergedAction.xValue
+      : undefined
+
     // If delve modified the mana cost, update actionInfo for subsequent phases.
     // Also trim the server's full-cost autoTapPreview down to the subset needed for
     // the reduced cost — the engine will re-solve on submit, but this keeps the UI
@@ -163,7 +177,7 @@ export const createPipelineSlice: SliceCreator<PipelineSlice> = (set, get) => ({
       // chosen X in first — same handoff as convoke below.
       const resolvedSymbols = materializeX(
         parseManaCostUtil(actionInfo.manaCostString ?? ''),
-        mergedAction.type === 'CastSpell' ? mergedAction.xValue : undefined,
+        xFoldedIntoGeneric,
       )
       const remainingSymbols = getRemainingCostSymbols(resolvedSymbols, result.delvedCards.length)
       const modifiedManaCost = remainingSymbols.map((s) => `{${s}}`).join('')
@@ -180,6 +194,7 @@ export const createPipelineSlice: SliceCreator<PipelineSlice> = (set, get) => ({
       } = actionInfo
       actionInfo = {
         ...restActionInfo,
+        ...payXWithout(result.delvedCards.length),
         manaCostString: modifiedManaCost,
         ...(trimmedPreview !== undefined ? { autoTapPreview: trimmedPreview } : {}),
         action: mergedAction,
@@ -194,7 +209,7 @@ export const createPipelineSlice: SliceCreator<PipelineSlice> = (set, get) => ({
       // 702.51a), so fold X in first — the server credits the leftover taps against the X mana.
       const originalSymbols = materializeX(
         parseManaCostUtil(actionInfo.manaCostString ?? ''),
-        mergedAction.type === 'CastSpell' ? mergedAction.xValue : undefined,
+        xFoldedIntoGeneric,
       )
       const remainingSymbols = getRemainingCostAfterConvoke(originalSymbols, result.convokedCreatures)
       const modifiedManaCost = remainingSymbols.map((s) => `{${s}}`).join('')
@@ -210,6 +225,7 @@ export const createPipelineSlice: SliceCreator<PipelineSlice> = (set, get) => ({
       } = actionInfo
       actionInfo = {
         ...restActionInfo,
+        ...payXWithout(Object.values(result.convokedCreatures).filter((c) => !c.color).length),
         manaCostString: modifiedManaCost,
         ...(trimmedPreview !== undefined ? { autoTapPreview: trimmedPreview } : {}),
         action: mergedAction,
@@ -242,6 +258,7 @@ export const createPipelineSlice: SliceCreator<PipelineSlice> = (set, get) => ({
       } = actionInfo
       actionInfo = {
         ...restActionInfo,
+        ...payXWithout(result.tapForGenericPermanents.length),
         manaCostString: modifiedManaCost,
         ...(trimmedPreview !== undefined ? { autoTapPreview: trimmedPreview } : {}),
         ...(remainingSources !== undefined ? { availableManaSources: remainingSources } : {}),

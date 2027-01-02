@@ -3,6 +3,7 @@ import { useGameStore } from '@/store/gameStore.ts'
 import { getCardImageUrl } from '@/utils/cardImages.ts'
 import { parseManaCost, getRemainingCostSymbols } from '@/utils/manaCost.ts'
 import { ManaSymbol } from './ManaSymbols'
+import { XManaNote } from './XManaNote'
 import type { EntityId } from '@/types'
 
 /**
@@ -58,6 +59,8 @@ export function DelveSelector() {
       <div style={styles.container}>
         <h2 style={styles.title}>Delve</h2>
         <p style={styles.cardName}>{cardName}</p>
+
+        <XManaNote colors={delveSelectionState.actionInfo.xManaColors} style={{ marginBottom: 10 }} />
 
         {/* Castability status */}
         {castInfo && (
