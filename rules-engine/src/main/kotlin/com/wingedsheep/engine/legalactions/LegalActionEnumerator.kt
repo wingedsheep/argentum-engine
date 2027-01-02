@@ -271,6 +271,8 @@ class LegalActionEnumerator(
      * validator then rejects:
      * - "X can't be greater than ..." ([com.wingedsheep.sdk.model.CardScript.xMaximum], Open the
      *   Way) caps [LegalAction.maxAffordableX].
+     * - "Spend only black mana on X" ([com.wingedsheep.sdk.model.CardScript.xManaRestriction],
+     *   Consume Spirit) caps it at the X those colors can pay.
      * - "X can't be 0" ([com.wingedsheep.sdk.model.CardScript.xMinimum], Mind Grind) floors
      *   [LegalAction.minX]; an offer whose affordable X is below the floor can't be cast, and a
      *   cast paying no X at all (without paying its mana cost, CR 107.3b: X must be 0) can't be
@@ -290,6 +292,7 @@ class LegalActionEnumerator(
             val cap = context.legality.spellXMaximum(context.state, cast.playerId, cast.cardId, script)
             if (cap != null && cap < maxX) bounded = bounded.copy(maxAffordableX = cap)
         }
+        if (bounded.hasXCost) bounded = capXAtRestrictedMana(context, bounded, cast, card)
         if (bounded.hasXCost) bounded = capXAtLife(context, bounded, cast, card)
         if (!bounded.hasXCost && cast.xValue == null) {
             context.legality.nonManaSpellX(context.state, cast, card)?.let { range ->
@@ -337,6 +340,28 @@ class LegalActionEnumerator(
             bounded = bounded.copy(minX = minX, affordable = bounded.affordable && reachable)
         }
         return listOf(bounded)
+    }
+
+    /** [offer] with its X capped at what the mana allowed on X can pay, for "spend only [colors] on X". */
+    private fun capXAtRestrictedMana(
+        context: EnumerationContext, offer: LegalAction, cast: CastSpell, card: com.wingedsheep.sdk.model.CardDefinition,
+    ): LegalAction {
+        val maxX = offer.maxAffordableX ?: return offer
+        val restriction = CastCharacteristics.xManaRestriction(context.state, card, cast)
+        if (restriction.isEmpty()) return offer
+        val cost = ManaCost.parse(offer.manaCostString.orEmpty())
+        // Convoke, delve, improvise and harmonize pay generic mana without spending any, and what
+        // the printed generic leaves over goes to X (`CastCostTotaller.paymentXValue`). A convoking
+        // creature pays a pip of its color first, which frees that mana for X just the same.
+        val convokers = offer.convokeCreatures.orEmpty()
+        val afterConvoke = cost.reduceGeneric(cost.genericAmount).reduceByConvoke(convokers.map { it.colors })
+        val convokedPips = cost.cmc - cost.genericAmount - afterConvoke.cmc
+        val generic = convokers.size - convokedPips + offer.delveCards.orEmpty().size +
+            offer.tapForGenericPermanents.orEmpty().size + (offer.harmonizeCreatures.orEmpty().maxOfOrNull { it.power } ?: 0)
+        return offer.copy(xManaColors = restriction, maxAffordableX = context.manaSolver.maxXUnderRestriction(
+            context.state, cast.playerId, afterConvoke, maxX, restriction, context.paymentFor(cast.cardId),
+            context.availableManaSources, otherPayment = (generic - cost.genericAmount).coerceAtLeast(0),
+        ))
     }
 
     /** [offer] with its X capped at what the caster can pay in both mana and life, when the X is owed in both. */

@@ -873,6 +873,8 @@ class CostEnumerationUtils(
          * counters, so X may go N past the source's loyalty.
          */
         loyaltySurcharge: Int = 0,
+        /** The colors that may pay the `{X}` ("spend only black mana on X", Crypt Rats); empty = any. */
+        xManaRestriction: Set<Color> = emptySet(),
     ): Int {
         var maxX = if (manaCost != null && manaCost.hasX) {
             val availableSources = manaSolver.getAvailableManaCount(state, playerId, precomputedSources)
@@ -881,7 +883,10 @@ class CostEnumerationUtils(
             // point of X — divide the spare mana by the number of X symbols, not just subtract the
             // fixed part. xCount is 1 for the common single-{X} case, so this is a no-op there.
             val xSymbols = manaCost.xCount.coerceAtLeast(1)
-            ((availableSources - fixedCost).coerceAtLeast(0)) / xSymbols
+            manaSolver.maxXUnderRestriction(
+                state, playerId, manaCost, (availableSources - fixedCost).coerceAtLeast(0) / xSymbols,
+                xManaRestriction, precomputedSources = precomputedSources,
+            )
         } else {
             Int.MAX_VALUE
         }

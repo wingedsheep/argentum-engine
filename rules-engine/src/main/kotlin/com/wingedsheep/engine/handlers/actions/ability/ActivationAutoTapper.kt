@@ -61,7 +61,7 @@ internal class ActivationAutoTapper(
     ): Result? {
         // Determine what the floating pool can cover (with the ability context so restricted
         // mana eligible for this activation counts toward coverage)
-        val partialResult = pool.payPartial(cost, abilityContext)
+        val partialResult = pool.holdingForX(xValue * cost.xCount.coerceAtLeast(1), xManaRestriction).payPartial(cost, abilityContext)
         val remainingCost = partialResult.remainingCost
 
         // The floating pool also pays toward the {X} portion before any sources are tapped —

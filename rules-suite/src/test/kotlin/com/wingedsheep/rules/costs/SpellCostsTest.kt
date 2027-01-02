@@ -349,6 +349,62 @@ class SpellCostsTest : RulesTest({
         }
     }
 
+    section("An X only some mana may pay for") {
+        fun drain(vararg keywords: Keyword) = sorcery("{X}{1}{B}", text = { keywords(*keywords) }) {
+            xManaRestriction = setOf(Color.BLACK)
+            effect = Effects.GainLife(DynamicAmounts.xValue())
+        }
+        fun Game.lands(black: Int, red: Int) {
+            repeat(black) { you.controls(land("Basic Land — Swamp")) }
+            repeat(red) { you.controls(land("Basic Land — Mountain")) }
+        }
+        fun Game.mostX(card: Obj) = offer(card)!!.maxAffordableX
+        fun auto(): CastSpell.() -> CastSpell = { copy(paymentStrategy = PaymentStrategy.AutoPay) }
+
+        rule("601.2b", "the offer asks for no more X than that mana can pay beside the colored cost") {
+            lands(black = 2, red = 3)
+            val card = you.holds(drain())
+            mostX(card) shouldBe 1
+            offer(card)!!.xManaColors shouldBe setOf(Color.BLACK)
+            illegal { you.casts(card, x = 2, paying = "", with = auto()) }
+            you.resolves(card, x = 1, paying = "", with = auto())
+            you.life shouldBe 21
+        }
+        rule("601.2b", "other mana still pays the generic part, and the total still counts") {
+            lands(black = 4, red = 1)
+            mostX(you.holds(drain())) shouldBe 3
+        }
+        rule("601.2b", "floating mana counts by its color too") {
+            you.addMana("{B}{B}{B}{R}{R}{R}")
+            val card = you.holds(drain())
+            mostX(card) shouldBe 2
+            you.resolves(card, x = 2, paying = "", with = auto())
+            you.life shouldBe 22
+        }
+        rule("601.2h", "floating mana X needs isn't spent on the generic part") {
+            you.addMana("{B}{B}{R}")
+            you.resolves(drain(), x = 1, paying = "")
+            you.addMana("{B}{B}")
+            lands(black = 0, red = 1)
+            you.resolves(drain(), x = 1, paying = "", with = auto())
+            you.life shouldBe 22
+        }
+        rule("601.2b", "with none to spare, 0 is the only X") {
+            lands(black = 1, red = 4)
+            mostX(you.holds(drain())) shouldBe 0
+        }
+        rule("702.51a", "convoke spends no mana, so the restriction doesn't stop it") {
+            lands(black = 1, red = 0)
+            repeat(3) { you.controls(creature(1, 1)) }
+            mostX(you.holds(drain(Keyword.CONVOKE))) shouldBe 2
+        }
+        rule("702.51a", "a black creature convoking for the black pip leaves that mana for X") {
+            lands(black = 1, red = 1)
+            you.controls(creature(1, 1, cost = "{B}"))
+            mostX(you.holds(drain(Keyword.CONVOKE))) shouldBe 1
+        }
+    }
+
     section("X life beside an {X} mana cost") {
         val bond = sorcery("{X}{B}", text = { additionalCost(Costs.additional.PayXLife()) }) {
             effect = Effects.LoseLife(DynamicAmounts.xValue(), EffectTarget.PlayerRef(Player.EachOtherPlayer))

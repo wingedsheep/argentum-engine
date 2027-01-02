@@ -3,6 +3,7 @@ import { useGameStore } from '@/store/gameStore.ts'
 import { useViewingPlayer } from '@/store/selectors'
 import { estimatedShortfall, getRemainingCostSymbols, parseManaCost } from '@/utils/manaCost'
 import { ManaSymbol } from './ManaSymbols'
+import { XManaNote } from './XManaNote'
 
 /**
  * Floating HUD bar for the Harmonize creature-tap step. The player may tap one creature
@@ -83,6 +84,7 @@ export function HarmonizeSelector() {
           may be {shortfall} short
         </span>
       )}
+      <XManaNote colors={actionInfo.xManaColors} style={{ fontSize: 12 }} />
       <span style={styles.divider} />
       <button onClick={() => cancelHarmonizeSelection(interactionEpoch)} style={styles.cancelButton}>
         Cancel

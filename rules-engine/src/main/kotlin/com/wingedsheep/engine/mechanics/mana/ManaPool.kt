@@ -460,6 +460,10 @@ data class SpentManaProvenance(
     }
 }
 
+/** [amount] mana of [colors] a payment owes for its `{X}`. See [ManaPool.holdingForX]. */
+@Serializable
+data class HeldForX(val amount: Int, val colors: Set<Color>)
+
 @Serializable
 data class ManaPool(
     val white: Int = 0,
@@ -496,7 +500,9 @@ data class ManaPool(
     /** Payment-specific replacement for [spendingColors] when a scoped grant is active. */
     val unownedSpendingColors: Map<Color?, Set<Color?>>? = null,
     /** Payment-local selection memory, never stored in the player component. */
-    val dischargedObligations: Set<String> = emptySet()
+    val dischargedObligations: Set<String> = emptySet(),
+    /** Payment-local: what generic costs must leave for a color-restricted X ([holdingForX]), never stored in the player component. */
+    val heldForX: HeldForX? = null,
 ) {
     /**
      * Whether paying [cost] must go through the substitution-aware matcher: a player-wide
@@ -907,31 +913,49 @@ data class ManaPool(
 
         repeat(cost.snowCount) { remaining = remaining.spendSnow(spellContext)!!.first }
 
-        // Pay generic costs - spend eligible restricted first, then colorless, then colored
-        var genericRemaining = cost.genericAmount + monoHybridGeneric
+        val (afterGeneric, unpaidGeneric) = remaining.payGeneric(cost.genericAmount + monoHybridGeneric, spellContext)
+        return afterGeneric.takeIf { unpaidGeneric == 0 }
+    }
 
-        // Spend eligible restricted mana for generic costs (any color)
-        for (entry in remaining.restrictedMana.toList()) {
-            if (genericRemaining <= 0) break
-            if (entry.restriction.isEligibleForPayment(spellContext) && entry.restriction.paysGeneric) {
-                remaining = remaining.spendRestricted(entry.color, spellContext, forGeneric = true)!!
-                genericRemaining--
-            }
+    /**
+     * This pool with the mana a color-restricted `{X}` ("spend only black mana on X", Consume
+     * Spirit) still needs held back from generic costs: [xMana] units of [xManaRestriction]'s
+     * colors, or as many as there are. X is paid after the rest of the cost, so without this
+     * floating {B}{R} pays {1} with the black and leaves the X unpayable. No-op when X takes any mana.
+     */
+    fun holdingForX(xMana: Int, xManaRestriction: Set<Color>): ManaPool =
+        if (xManaRestriction.isEmpty() || xMana <= 0) this
+        else copy(heldForX = HeldForX(xMana, spendingColors.allowedForX(xManaRestriction)))
+
+    /**
+     * Pay up to [amount] generic: eligible restricted mana first, then colorless, then colored,
+     * leaving what [heldForX] keeps. Returns the pool and the generic still owed; [onSpend] hears
+     * the color of each unit spent (null for colorless).
+     */
+    private fun payGeneric(amount: Int, spellContext: SpellPaymentContext?, onSpend: (Color?) -> Unit = {}): Pair<ManaPool, Int> {
+        var remaining = this
+        var owed = amount
+        val held = heldForX
+        var spare = if (held == null) 0 else held.colors.sumOf { get(it) } - held.amount + restrictedMana.count {
+            it.color in held.colors && it.restriction.isEligibleForPayment(spellContext) && it.restriction.paysGeneric
+        }
+        fun mayPay(color: Color?) = owed > 0 && (held == null || color !in held.colors || spare > 0)
+        fun spent(color: Color?, pool: ManaPool) {
+            remaining = pool
+            owed--
+            if (held != null && color in held.colors) spare--
+            onSpend(color)
         }
 
-        while (genericRemaining > 0 && remaining.colorless > 0) {
-            remaining = remaining.spendColorless()!!
-            genericRemaining--
+        for (entry in restrictedMana) {
+            if (!mayPay(entry.color) || !entry.restriction.isEligibleForPayment(spellContext) || !entry.restriction.paysGeneric) continue
+            remaining.spendRestricted(entry.color, spellContext, forGeneric = true)?.let { spent(entry.color, it) }
         }
-
+        while (owed > 0 && remaining.colorless > 0) spent(null, remaining.spendColorless()!!)
         for (color in Color.entries) {
-            while (genericRemaining > 0 && remaining.get(color) > 0) {
-                remaining = remaining.spend(color)!!
-                genericRemaining--
-            }
+            while (mayPay(color) && remaining.get(color) > 0) spent(color, remaining.spend(color)!!)
         }
-
-        return remaining
+        return remaining to owed
     }
 
     /**
@@ -1108,34 +1132,11 @@ data class ManaPool(
         var genericRemaining = unpaidSymbols.filterIsInstance<ManaSymbol.Generic>().sumOf { it.amount }
         unpaidSymbols.removeAll { it is ManaSymbol.Generic }
 
-        // Spend eligible restricted mana for generic costs first
-        for (entry in remaining.restrictedMana.toList()) {
-            if (genericRemaining <= 0) break
-            if (entry.restriction.isEligibleForPayment(spellContext) && entry.restriction.paysGeneric) {
-                val spent = remaining.spendRestricted(entry.color, spellContext, forGeneric = true)
-                if (spent != null) {
-                    remaining = spent
-                    if (entry.color != null) trackColorSpent(entry.color) else colorlessSpent++
-                    genericRemaining--
-                }
-            }
+        val (afterGeneric, unpaidGeneric) = remaining.payGeneric(genericRemaining, spellContext) { color ->
+            if (color != null) trackColorSpent(color) else colorlessSpent++
         }
-
-        // Spend colorless first for generic
-        while (genericRemaining > 0 && remaining.colorless > 0) {
-            remaining = remaining.spendColorless()!!
-            colorlessSpent++
-            genericRemaining--
-        }
-
-        // Spend colored mana for remaining generic
-        for (color in Color.entries) {
-            while (genericRemaining > 0 && remaining.get(color) > 0) {
-                remaining = remaining.spend(color)!!
-                trackColorSpent(color)
-                genericRemaining--
-            }
-        }
+        remaining = afterGeneric
+        genericRemaining = unpaidGeneric
 
         // Add remaining generic back to unpaid
         if (genericRemaining > 0) {

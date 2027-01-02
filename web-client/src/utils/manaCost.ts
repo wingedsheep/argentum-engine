@@ -127,6 +127,30 @@ export function materializeX(symbols: readonly string[], xValue: number | null |
 }
 
 /**
+ * [manaCost] with each {X} written as the pips that may pay it, for an X only some colours can pay
+ * ("spend only black mana on X"): {X}{1}{B} with X = 2 reads {B}{B}{1}{B}. Two colours make a
+ * hybrid pip, which either pays.
+ */
+export function withRestrictedX(manaCost: string, xValue: number, colors: readonly string[]): string {
+  return manaCost.replaceAll('{X}', `{${colors.join('/')}}`.repeat(xValue))
+}
+
+/**
+ * How much of a colour-restricted X mana still has to pay once [genericPaid] of the cost was paid
+ * without mana (convoke, delve, improvise, harmonize). Those pay the printed generic first and what
+ * is left over pays X, whatever its colour: nothing was spent, so "spend only" doesn't apply. The
+ * server credits them in the same order (`CastCostTotaller.paymentXValue`).
+ */
+export function restrictedXOwed(manaCost: string, xValue: number, genericPaid: number): number {
+  const symbols = parseManaCost(manaCost)
+  const xCount = symbols.filter((s) => s === 'X').length
+  if (xCount === 0) return 0
+  const printedGeneric = symbols.reduce((sum, s) => sum + (/^\d+$/.test(s) ? parseInt(s, 10) : 0), 0)
+  const leftover = Math.max(0, genericPaid - printedGeneric)
+  return Math.ceil(Math.max(0, xValue * xCount - leftover) / xCount)
+}
+
+/**
  * Build the remaining mana cost symbols after applying convoke creatures.
  * Each creature pays for one colored symbol (exact or matching half of a hybrid,
  * per CR 107.4e / 702.51a) or one generic mana.

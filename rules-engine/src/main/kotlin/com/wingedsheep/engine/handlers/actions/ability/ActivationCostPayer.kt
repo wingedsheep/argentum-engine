@@ -290,7 +290,7 @@ internal class ActivationCostPayer(
             costForPayment,
             action.sourceId,
             action.playerId,
-            manaPool,
+            if (manaCost?.hasX == true) manaPool.holdingForX(xValue * manaCost.xCount, ability.xManaRestriction) else manaPool,
             costChoices,
             paymentContext,
         )

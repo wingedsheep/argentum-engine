@@ -146,6 +146,8 @@ data class LegalActionInfo(
     val maxAffordableX: Int? = null,
     /** The announced X is also paid in life (Bond of Agony); [maxAffordableX] is already capped by it. */
     val xAlsoPaidInLife: Boolean = false,
+    /** The colors, as symbols ("B"), that may pay the `{X}` ("spend only black mana on X"); null = any mana. [maxAffordableX] is already capped by it. */
+    val xManaColors: List<String>? = null,
     /**
      * Set when the caster may pay "any amount of mana" as an additional cost for this cast
      * (Chorus of the Conclave): the upper bound for the amount picker. The chosen amount goes out

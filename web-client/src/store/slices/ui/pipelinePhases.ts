@@ -851,7 +851,7 @@ export function enterPhase(
       // X mana resolves to xValue per {X} of generic, which delve can pay for like
       // any other generic. xValue is set by the preceding xSelection phase.
       const xCount = (manaCostStr.match(/\{X\}/g) ?? []).length
-      const xValue = action.type === 'CastSpell' ? action.xValue ?? 0 : 0
+      const xValue = actionInfo.xManaOwed ?? (action.type === 'CastSpell' ? action.xValue ?? 0 : 0)
       const genericAmount = printedGeneric + xCount * xValue
       const maxDelve = Math.min(genericAmount, actionInfo.validDelveCards!.length)
       store.startDelveSelection({
@@ -871,7 +871,7 @@ export function enterPhase(
       // tapped for {1} pays down X as well as the printed generic (CR 601.2f / 702.51a).
       const manaCost = materializeX(
         parseManaCost(actionInfo.manaCostString ?? ''),
-        action.type === 'CastSpell' ? action.xValue : undefined,
+        actionInfo.xManaOwed ?? (action.type === 'CastSpell' ? action.xValue : undefined),
       ).map((s) => `{${s}}`).join('')
       store.startConvokeSelection({
         actionInfo,
@@ -886,7 +886,7 @@ export function enterPhase(
     case 'tapForGeneric': {
       // Fold {X} -> the chosen X so the HUD shows the real generic the taps reduce. xValue is
       // set by the preceding xSelection phase (0 if none). "waterbend {X}" spells carry an {X}.
-      const xValue = action.type === 'CastSpell' ? action.xValue ?? 0 : 0
+      const xValue = actionInfo.xManaOwed ?? (action.type === 'CastSpell' ? action.xValue ?? 0 : 0)
       const manaCost = (actionInfo.manaCostString ?? '').replace(/\{X\}/g, `{${xValue}}`)
       const genericIn = (cost: string): number => {
         let total = 0
@@ -928,7 +928,7 @@ export function enterPhase(
     case 'harmonize': {
       // Expand {X} in the harmonize cost to the chosen X so the HUD shows the real generic
       // the tap will reduce. xValue is set by the preceding xSelection phase (0 if none).
-      const xValue = action.type === 'CastSpell' ? action.xValue ?? 0 : 0
+      const xValue = actionInfo.xManaOwed ?? (action.type === 'CastSpell' ? action.xValue ?? 0 : 0)
       const manaCost = (actionInfo.manaCostString ?? '').replace(/\{X\}/g, `{${xValue}}`)
       store.startHarmonizeSelection({
         actionInfo,

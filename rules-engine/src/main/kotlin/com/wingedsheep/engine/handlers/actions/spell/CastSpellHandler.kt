@@ -480,10 +480,16 @@ class CastSpellHandler(
     }
 
     /** The most the caster can make for the {X} in [cost] after its fixed part, like a cycling {X}. */
-    private fun xManaCeiling(state: GameState, playerId: EntityId, cost: ManaCost): Int =
-        ((manaSolver.getAvailableManaCount(state, playerId) -
-            manaSolver.leastManaOwed(state, playerId, LifePayableMana.apply(state, cardRegistry, playerId, cost))) /
+    private fun xManaCeiling(
+        state: GameState, action: CastSpell, cardDef: com.wingedsheep.sdk.model.CardDefinition, cost: ManaCost,
+    ): Int {
+        val playerId = action.playerId
+        val payable = LifePayableMana.apply(state, cardRegistry, playerId, cost)
+        val most = ((manaSolver.getAvailableManaCount(state, playerId) - manaSolver.leastManaOwed(state, playerId, payable)) /
             cost.xCount.coerceAtLeast(1)).coerceAtLeast(0)
+        return manaSolver.maxXUnderRestriction(state, playerId, payable, most,
+            com.wingedsheep.engine.mechanics.CastCharacteristics.xManaRestriction(state, cardDef, action))
+    }
 
     /** [action] as [costs] are announced and chosen for: what each says of its X, and still needs picked. */
     private fun costAnnouncement(state: GameState, action: CastSpell, costs: List<AdditionalCost>) = SpellCostAnnouncement(
@@ -529,7 +535,7 @@ class CastSpellHandler(
         val printed = action.faceIndex?.let { cardDef.cardFaces.getOrNull(it)?.manaCost }
             ?: (transformedFace ?: cardDef).manaCost
         val manaCap = when {
-            charged?.hasX == true -> xManaCeiling(state, action.playerId, charged).let { ceiling ->
+            charged?.hasX == true -> xManaCeiling(state, action, cardDef, charged).let { ceiling ->
                 val life = com.wingedsheep.engine.mechanics.CastCharacteristics.xAlsoPaidInLife(cardDef, action)
                     ?: return@let ceiling
                 manaSolver.maxXAlsoPaidInLife(state, action.playerId, ceiling, charged, announcement.lifeOwedBeside(life))
@@ -568,7 +574,7 @@ class CastSpellHandler(
         definedXValues(state, action, cardDef)?.let(AnnounceableX::of)
             ?: additionalCostX(state, action, cardDef)
             ?: legality.nonManaSpellX(state, action, cardDef)?.let { AnnounceableX(it) }
-            ?: unannouncedXCost(state, action, cardDef)?.let { AnnounceableX(0..xManaCeiling(state, action.playerId, it)) }
+            ?: unannouncedXCost(state, action, cardDef)?.let { AnnounceableX(0..xManaCeiling(state, action, cardDef, it)) }
 
     /** What a cast that hasn't announced its X owes the caster: a [Question], or [Impossible]. */
     sealed interface UnannouncedX {

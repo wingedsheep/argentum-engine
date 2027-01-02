@@ -440,7 +440,8 @@ class ManaAbilityEnumerator(
                     context.costUtils.calculateMaxAffordableX(
                         state, playerId, effectiveCost, effectiveCost.manaCostOrNull,
                         precomputedSources = context.availableManaSources, sourceId = entityId,
-                        lifePurpose = LifePaymentPurpose.ACTIVATE_MANA_ABILITY
+                        lifePurpose = LifePaymentPurpose.ACTIVATE_MANA_ABILITY,
+                        xManaRestriction = ability.xManaRestriction,
                     )
                 } else null
 

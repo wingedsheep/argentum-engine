@@ -242,6 +242,16 @@ class ActivationChoicesTest : RulesTest({
             illegal { you.activates(stone, x = 1, paying = "{G}") }
             you.activates(stone, x = 1, paying = "{R}")
         }
+        fact("a color to be paid with, which bounds the X offered and asked for") {
+            val stone = you.controls(artifact { activatedAbility { cost = Costs.Mana("{X}{1}"); xManaRestriction = setOf(Color.RED); effect = Effects.GainLife(DynamicAmounts.xValue()) } })
+            you.addMana("{R}{R}{G}{G}{G}")
+            driver.legalActions(you.id).single { (it.action as? ActivateAbility)?.sourceId == stone.id }.maxAffordableX shouldBe 2
+            you.activates(stone)
+            (decision as ChooseNumberDecision).maxValue shouldBe 2
+            chooseNumber(2)
+            resolve()
+            you.life shouldBe 22
+        }
     }
 
     section("A cheaper activation") {

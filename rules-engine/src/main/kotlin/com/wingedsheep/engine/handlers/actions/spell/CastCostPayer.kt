@@ -14,6 +14,7 @@ import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.handlers.effects.bend.BendEvents
 import com.wingedsheep.engine.handlers.effects.life.LifePaymentService
 import com.wingedsheep.engine.legalactions.utils.CastPermissionUtils
+import com.wingedsheep.engine.mechanics.CastCharacteristics
 import com.wingedsheep.engine.mechanics.EmergeCasts
 import com.wingedsheep.engine.mechanics.SneakWindow
 import com.wingedsheep.engine.mechanics.WebSlinging
@@ -40,7 +41,6 @@ import com.wingedsheep.engine.state.activeManaSpendingScope
 import com.wingedsheep.engine.state.components.combat.AttackingComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.CommanderComponent
-import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.engine.state.components.player.ManaSpentOnSpellsThisTurnComponent
 import com.wingedsheep.engine.state.permissions.activeMayPlayFor
@@ -54,7 +54,6 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AdditionalCost
 import com.wingedsheep.sdk.scripting.ChoiceSlot
 import com.wingedsheep.sdk.scripting.KeywordAbility
-import com.wingedsheep.sdk.scripting.text.replaceColorWords
 
 /** What paying a cast's costs produced, for the stages after it. */
 internal class CastPayment(
@@ -184,7 +183,7 @@ internal class CastCostPayer(
         val restricted = manaSourceRestriction(ledger.state, action, cardDef)
         val paymentState = restricted?.state ?: ledger.state
         val spellCtx = spellPaymentContext(ledger.state, action, cardComponent)
-        val restriction = xManaRestriction(ledger.state, action, cardDef)
+        val restriction = cardDef?.let { CastCharacteristics.xManaRestriction(ledger.state, it, action) }.orEmpty()
         val distinct = DistinctColorX.amountOwed(action, cardDef, cost)
         if (distinct > 0) {
             cost = DistinctColorX.payment(cost, distinct) {
@@ -532,18 +531,6 @@ internal class CastCostPayer(
     }
 
     /**
-     * "Spend only [colors] on X" (Soul Burn). Uses the cast face's script for split/adventure cards,
-     * otherwise the card's own. The card is a spell by the time it is paid for, so its text changes reach
-     * these color words.
-     */
-    fun xManaRestriction(state: GameState, action: CastSpell, cardDef: CardDefinition?): Set<Color> {
-        val printed = (action.faceIndex?.let { cardDef?.cardFaces?.getOrNull(it)?.script } ?: cardDef?.script)
-            ?.xManaRestriction ?: return emptySet()
-        if (printed.isEmpty()) return printed
-        return TextChanges.forSpell(state, action.cardId)?.let(printed::replaceColorWords) ?: printed
-    }
-
-    /**
      * True if mana of any type may be spent on this spell's mana cost (CR 118.14 / 609.4b). Two
      * independent sources:
      *
@@ -744,7 +731,7 @@ internal class CastCostPayer(
 
         // "Spend only [colors] on X" restriction (Soul Burn) — limits which mana can pay X.
         val cardDef = cardComponent?.let { cardRegistry.getCard(it.cardDefinitionId)?.withCastingCostsOf(state, action.cardId) }
-        val xManaRestriction = xManaRestriction(state, action, cardDef)
+        val xManaRestriction = cardDef?.let { CastCharacteristics.xManaRestriction(state, it, action) }.orEmpty()
 
         val distinct = DistinctColorX.amountOwed(action, cardDef, effectiveCost)
         if (distinct > 0) {
@@ -802,13 +789,14 @@ internal class CastCostPayer(
                 // who has already floated mana before clicking cast gets a false "Selected mana
                 // sources cannot pay this spell's cost" because the validator demands the chosen
                 // sources alone cover the full (post-convoke/delve) cost.
-                val partial = floatingPool(state, action.playerId).payPartial(validationCost, spellCtx)
+                val xSymbolCount = validationCost.xCount.coerceAtLeast(1)
+                val totalXMana = xValue * xSymbolCount
+                val partial = floatingPool(state, action.playerId).holdingForX(totalXMana, xManaRestriction)
+                    .payPartial(validationCost, spellCtx)
                 val remainingCost = partial.remainingCost
                 // Floating mana also covers the {X} portion (execution — explicitPay → autoPay —
                 // spends it before tapping anything), so only ask the chosen sources for the X the
                 // pool can't pay. Eligible restricted mana counts via ManaPool.xCoverage.
-                val xSymbolCount = validationCost.xCount.coerceAtLeast(1)
-                val totalXMana = xValue * xSymbolCount
                 val xRemaining = totalXMana - partial.newPool.xCoverage(totalXMana, xManaRestriction, spellCtx)
                 if (remainingCost.isEmpty() && xRemaining == 0) {
                     null

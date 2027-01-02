@@ -144,6 +144,11 @@ data class LegalAction(
      */
     val xAlsoPaidInLife: Boolean = false,
     /**
+     * The colors that may pay the `{X}` ("spend only black mana on X", Consume Spirit); empty = any
+     * mana. [maxAffordableX] is already capped by it. This is what tells the player why.
+     */
+    val xManaColors: Set<Color> = emptySet(),
+    /**
      * Non-null when the caster may pay "any amount of mana" as an additional cost to cast this
      * spell (an `AdditionalManaForEntryCounters` static — Chorus of the Conclave). The value is an
      * upper bound on what the caster could pay on top of the spell's cost right now; the client

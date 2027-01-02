@@ -3495,8 +3495,8 @@ class ManaSolver private constructor(
                 xValue * cost.xCount.coerceAtLeast(1), xManaRestriction)
         }
 
-        // Pay partial from pool for the base cost
-        val partialResult = pool.payPartial(cost, spellContext)
+        // Pay partial from pool for the base cost, leaving what a color-restricted X needs
+        val partialResult = pool.holdingForX(xValue * cost.xCount.coerceAtLeast(1), xManaRestriction).payPartial(cost, spellContext)
         val remainingCost = partialResult.remainingCost
         val poolAfterPartial = partialResult.newPool
 
@@ -3607,7 +3607,7 @@ class ManaSolver private constructor(
                 // Also add colorless bonus mana
                 if (bonus.colorlessMana > 0) p.addColorless(bonus.colorlessMana) else p
             }
-        val augmentedResult = augmentedPool.payPartial(cost, spellContext)
+        val augmentedResult = augmentedPool.holdingForX(totalXMana, xManaRestriction).payPartial(cost, spellContext)
         val augmentedRemaining = augmentedResult.remainingCost
         val augmentedPoolAfter = augmentedResult.newPool
 
@@ -3799,6 +3799,35 @@ class ManaSolver private constructor(
         }
         val perX = cost.xCount.coerceAtLeast(1)
         return (most downTo 1).firstOrNull { x -> manaLostTo(x) <= perX * (maxX - x) } ?: 0
+    }
+
+    /**
+     * The largest X up to [maxX] whose `{X}` the mana of [xManaRestriction] can pay ("spend only
+     * black mana on X", Consume Spirit) beside the coloured pips of [cost]. [maxX] already settles
+     * how much mana there is in total, and any mana pays generic, so only the pips compete with X
+     * for the right colours and the generic part is left out. [otherPayment] is what convoke, delve
+     * and the like can put toward X instead of mana, which the restriction says nothing about.
+     */
+    fun maxXUnderRestriction(
+        state: GameState, playerId: EntityId, cost: ManaCost, maxX: Int, xManaRestriction: Set<Color>,
+        spellContext: SpellPaymentContext? = null, precomputedSources: List<ManaSource>? = null, otherPayment: Int = 0,
+    ): Int {
+        if (xManaRestriction.isEmpty() || !cost.hasX) return maxX
+        val pips = cost.reduceGeneric(cost.genericAmount)
+        val perX = cost.xCount
+        fun payable(x: Int): Boolean {
+            val owed = ((x * perX - otherPayment).coerceAtLeast(0) + perX - 1) / perX
+            return canPay(state, playerId, pips, owed, spellContext = spellContext,
+                precomputedSources = precomputedSources, xManaRestriction = xManaRestriction)
+        }
+        // Whatever pays for an X pays for every smaller one.
+        var low = 0
+        var high = maxX
+        while (low < high) {
+            val x = low + (high - low + 1) / 2
+            if (payable(x)) low = x else high = x - 1
+        }
+        return low
     }
 
     /** A mana ability or action paid for with life alone: each use costs [life] and adds [mana]; at most [uses] of them. */

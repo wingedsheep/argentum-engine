@@ -173,6 +173,7 @@ class LegalActionEnricher(
             hasXCost = action.hasXCost,
             maxAffordableX = action.maxAffordableX,
             xAlsoPaidInLife = action.xAlsoPaidInLife,
+            xManaColors = action.xManaColors.takeIf { it.isNotEmpty() }?.sorted()?.map { it.symbol.toString() },
             maxAdditionalManaForCounters = action.maxAdditionalManaForCounters,
             minX = action.minX,
             isManaAbility = action.isManaAbility,

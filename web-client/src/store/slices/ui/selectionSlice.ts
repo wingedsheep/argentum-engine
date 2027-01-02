@@ -34,6 +34,8 @@ import {
   defaultPhyrexianLifePips,
   estimatedShortfall,
   materializeX,
+  restrictedXOwed,
+  withRestrictedX,
   phyrexianLifePaymentColors,
 } from '@/utils/manaCost'
 
@@ -723,14 +725,7 @@ export const createSelectionSlice: SliceCreator<SelectionSlice> = (set, get) => 
     const priceKey = chosenIds.length +
       (countedIds ? TARGET_PRICE_MATCHED_STRIDE * chosenIds.filter((id) => countedIds.has(id)).length : 0)
     const targetPricedCost = actionInfo.manaCostByTargetCount?.[priceKey]
-    const manaCost = emergeCost ?? targetPricedCost ?? actionInfo.manaCostString ?? ''
-    // A preceding delve or convoke phase materializes {X} as generic in the cost it hands on, so
-    // its exiles/taps can pay the X down (CR 601.2f). Once that has happened the X is already in
-    // [manaCost] and must not be added on top of it again.
-    const xMaterialized = actionInfo.hasXCost === true && !/\{X\}/.test(manaCost)
-    const xValue = xMaterialized ? 0 : action.xValue ?? 0
-    const xSymbolCount = Math.max(1, (manaCost.match(/\{X\}/g)?.length ?? 0))
-
+    const pricedCost = emergeCost ?? targetPricedCost ?? actionInfo.manaCostString ?? ''
     // Harmonize creature-tap (chosen in the prior `harmonize` phase) reduces the
     // generic mana to pay by the tapped creature's power. The server can't know
     // which creature the player picked, so neither autoTapPreview nor the X
@@ -739,6 +734,23 @@ export const createSelectionSlice: SliceCreator<SelectionSlice> = (set, get) => 
     const harmonizeReduction = harmonizeCreatureId
       ? actionInfo.validHarmonizeCreatures?.find((c) => c.entityId === harmonizeCreatureId)?.power ?? 0
       : 0
+
+    // "Spend only black mana on X": the X is owed in that colour, not as generic, so it is written
+    // into the cost as such. Lands are then picked and counted for it like for any coloured pip.
+    const restrictedX = (actionInfo.xManaColors?.length ?? 0) > 0 && (action.xValue ?? 0) > 0 && pricedCost.includes('{X}')
+    const manaCost = restrictedX
+      ? withRestrictedX(
+          pricedCost,
+          restrictedXOwed(pricedCost, actionInfo.xManaOwed ?? action.xValue ?? 0, harmonizeReduction),
+          actionInfo.xManaColors ?? [],
+        )
+      : pricedCost
+    // A preceding delve or convoke phase materializes {X} as generic in the cost it hands on, so
+    // its exiles/taps can pay the X down (CR 601.2f). Once that has happened the X is already in
+    // [manaCost] (as is a restricted X) and must not be added on top of it again.
+    const xMaterialized = actionInfo.hasXCost === true && !/\{X\}/.test(manaCost)
+    const xValue = xMaterialized ? 0 : action.xValue ?? 0
+    const xSymbolCount = Math.max(1, (manaCost.match(/\{X\}/g)?.length ?? 0))
 
     // Phyrexian pips (CR 107.4f): when the server found no mana-only payment, start each pip no
     // source or floating mana can make on "2 life", so the lands pre-selected below are the ones
@@ -794,7 +806,7 @@ export const createSelectionSlice: SliceCreator<SelectionSlice> = (set, get) => 
     // An emerge cast's server preview was solved for the *first* candidate; the player may have
     // picked a different creature, so recompute from the cost that choice actually left.
     const reducedSymbols = parseManaCostUtil(manaOwed)
-    const preSelectedIds: EntityId[] = (!emergeCost && phyrexianLifePipIndices.length === 0 && actionInfo.autoTapPreview && actionInfo.autoTapPreview.length > 0)
+    const preSelectedIds: EntityId[] = (!emergeCost && !restrictedX && phyrexianLifePipIndices.length === 0 && actionInfo.autoTapPreview && actionInfo.autoTapPreview.length > 0)
       ? [...actionInfo.autoTapPreview]
       : (reducedSymbols.length > 0 ? computeAutoTapPreview(sources, reducedSymbols) : [])
     if (xManaNeeded > 0) {
