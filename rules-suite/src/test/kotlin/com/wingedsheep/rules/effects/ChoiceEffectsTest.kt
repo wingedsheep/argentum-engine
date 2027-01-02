@@ -177,8 +177,11 @@ class ChoiceEffectsTest : RulesTest({
         fact("numbers chosen secretly and revealed together") {
             you.does(Effects.SecretNumbers(highestEffect = Effects.LoseLife(Amount.XValue, EffectTarget.Controller)))
             chooseNumber(3)
+            driver.events.filterIsInstance<SecretChoicesRevealedEvent>() shouldBe emptyList()
             chooseNumber(5)
             listOf(you.life, opponent.life) shouldBe listOf(20, 15)
+            driver.events.filterIsInstance<SecretChoicesRevealedEvent>().single().choices.map { it.playerId to it.answer } shouldBe
+                listOf(you.id to "3", opponent.id to "5")
         }
         for (other in listOf(3, 5)) fact("each number applies before halving all tied minima, bids 3 and $other") {
             you.does(Effects.SecretNumbers(

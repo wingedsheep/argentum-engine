@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type React from 'react'
 import type { RefObject } from 'react'
 import { useGameStore } from '@/store/gameStore'
+import { useLifeOnceKnown } from '@/components/votes/useLifeOnceKnown'
 import type { ClientPlayer } from '@/types'
 import { hand } from '@/types'
 import { useHasLegalActions, useRevealedLibraryTopCard, useIdentityColor, useIsSharedLifeTeamGame, useZoneCards } from '@/store/selectors'
@@ -723,6 +724,7 @@ export function BoardNamePlate({
   // Your own plate (team-game bottom row) never reads as restricted — it's the attacking seat.
   const cards = useGameStore((state) => state.gameState?.cards)
   const ownPlayerId = useGameStore((state) => state.playerId)
+  const life = useLifeOnceKnown(player.life)
   const actingSeat = combatState?.actingSeat ?? ownPlayerId
   const isAttackRestricted =
     declaringAttackers &&
@@ -774,7 +776,7 @@ export function BoardNamePlate({
   }
 
   const interactive = isDefenderAssignTarget || isPlayerTargetable || isPlayerTargetSelected
-  const lifeDanger = player.life <= 5
+  const lifeDanger = life <= 5
   const borderColor = isDefenderAssignTarget
     ? '#ff4444'
     : isPlayerTargetSelected
@@ -900,7 +902,7 @@ export function BoardNamePlate({
           }}
         >
           <span aria-hidden style={{ color: '#ff6b6b', fontSize: 11 }}>❤</span>
-          {player.life}
+          {life}
         </span>
       )}
       {/* The anchor-carrying plate is this seat's face on the table, so their emotes speak from it. */}

@@ -1102,6 +1102,24 @@ sealed interface ClientEvent {
         override val description: String
     ) : ClientEvent
 
+    /** What the players had chosen in secret, turned over together. The log has a line per player already. */
+    @Serializable
+    @SerialName("secretChoicesRevealed")
+    data class SecretChoicesRevealed(
+        val sourceName: String?,
+        val choices: List<com.wingedsheep.engine.core.RevealedChoice>,
+        override val description: String = ""
+    ) : ClientEvent
+
+    @Serializable
+    @SerialName("optionDrawnAtRandom")
+    data class OptionDrawnAtRandom(
+        val sourceName: String?,
+        val options: List<String>,
+        val chosen: String,
+        override val description: String = "Chosen at random${sourceName?.let { " ($it)" }.orEmpty()}: $chosen"
+    ) : ClientEvent
+
     @Serializable
     @SerialName("libraryShuffled")
     data class LibraryShuffled(
@@ -1988,6 +2006,8 @@ is PermanentsSacrificedEvent -> {
             )
 
             is CardsChosenAtRandomEvent -> cardsChosenAtRandom(event, viewingPlayerId, state)
+            is SecretChoicesRevealedEvent -> ClientEvent.SecretChoicesRevealed(event.sourceName, event.choices)
+            is OptionDrawnAtRandomEvent -> ClientEvent.OptionDrawnAtRandom(event.sourceName, event.options, event.chosen)
 
             is RandomTargetChosenEvent -> ClientEvent.RandomTargetChosen(
                 controllerId = event.controllerId,

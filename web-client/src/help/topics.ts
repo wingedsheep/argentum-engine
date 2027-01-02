@@ -1269,6 +1269,8 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
         'Shuffling — the library parts and falls back together.',
         'A changed target — the arrow of the spell or ability swings over to what it points at now.',
         'The crown and the initiative — when somebody becomes the monarch or takes the initiative, it flies over from the player who had it. On an open dungeon map, the marker walks to the next room.',
+        'Secret choices — everyone’s choice lies face down in the middle and they all turn over at once. Press a key or click to move on.',
+        'Drawn at random — when the game picks a number, a mode or a kind of counter, a light runs along the possibilities and stops on the result.',
       ] },
       { kind: 'p', text: 'You can keep playing while cards move. If your device or your Preferences reduce motion, cards fade out instead.' },
     ],

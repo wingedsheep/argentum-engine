@@ -2,6 +2,7 @@
  * Animation sub-slice — handles card selection, hover, all 5 animation types,
  * revealed cards/hand, match intro, and auto-tap preview.
  */
+import type { TableReveal } from '@/components/votes/tableReveal'
 import { setHoverPosition } from '@/store/hoverPosition'
 import type { ClashInfo } from '../handlers/clash'
 import type { VoteBoard } from '../handlers/votes'
@@ -64,6 +65,8 @@ export interface AnimationSliceState {
   /** Rolls waiting to be shown, oldest first; the first is on screen. */
   diceRolls: readonly DiceRoll[]
   flipShow: FlipShow | null
+  tableReveal: TableReveal | null
+  dismissTableReveal: () => void
   randomPickShow: RandomPickShow | null
   targetReselectedAnimations: readonly TargetReselectedAnimation[]
   beholdPulses: readonly { cardId: EntityId; sourceName: string; floorUntil: number }[]
@@ -115,6 +118,7 @@ export const createAnimationSlice: SliceCreator<AnimationSlice> = (set, get) => 
   coinFlips: [],
   diceRolls: [],
   flipShow: null,
+  tableReveal: null,
   randomPickShow: null,
   targetReselectedAnimations: [],
   beholdPulses: [],
@@ -229,6 +233,8 @@ export const createAnimationSlice: SliceCreator<AnimationSlice> = (set, get) => 
   },
 
   setFlipShow: (show) => set({ flipShow: show }),
+
+  dismissTableReveal: () => set({ tableReveal: null }),
 
   removeDiceRoll: (id) => {
     set((state) => ({ diceRolls: state.diceRolls.filter((r) => r.id !== id) }))

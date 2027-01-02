@@ -29,6 +29,7 @@ import { DiceRollOverlay } from '../dice/DiceRollOverlay'
 import { CoinFlipOverlay } from '../coin/CoinFlipOverlay'
 import { FlipShowOverlay } from '../dexterity/FlipShowOverlay'
 import { RandomPickAnimation } from '../animations/randomPick/RandomPickAnimation'
+import { TableRevealUI } from '@/components/votes/TableRevealUI'
 import { VoteBoardUI } from '../votes/VoteBoardUI'
 import { TargetReselectedAnimations } from '../animations/TargetReselectedAnimations'
 import { useResponsive, useViewportSize, MOBILE_BREAKPOINT } from '@/hooks/useResponsive'
@@ -2398,6 +2399,7 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
       {/* A target chosen at random: the highlight runs over the candidates before landing on one */}
       <RandomPickAnimation />
       <VoteBoardUI />
+      <TableRevealUI />
 
       {/* Target reselection animations (Grip of Chaos, etc.) */}
       <TargetReselectedAnimations />

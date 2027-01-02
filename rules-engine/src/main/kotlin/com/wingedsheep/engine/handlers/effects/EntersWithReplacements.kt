@@ -288,6 +288,7 @@ object EntersWithReplacements {
                 // and recorded where a chosen number would be.
                 is EntersWithChoice -> if (effect.atRandom) {
                     val (offset, advanced) = newState.nextRandom { nextInt(effect.maxValue - effect.minValue + 1) }
+                    randomDraw(newState, entityId, (effect.minValue..effect.maxValue).map { it.toString() }, (effect.minValue + offset).toString())?.let(events::add)
                     newState = advanced.updateEntity(entityId) {
                         it.withCastChoice(ChoiceSlot.CHOSEN_NUMBER, ChoiceValue.NumberChoice(effect.minValue + offset))
                     }

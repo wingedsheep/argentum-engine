@@ -22,6 +22,7 @@ import { HelpTip } from '../help/HelpTip'
 import { isLoneTargetRequirement } from '@/utils/targeting.ts'
 import { defendingPlayerOf } from '@/utils/combatTargets'
 import { AttackRelationBadge, useAttackRelation } from './AttackRelationTag'
+import { LifeOnceKnown } from '../votes/LifeOnceKnown'
 import { EmoteBubble } from '../tableTalk/EmoteBubble'
 import { SeatPortrait, useHasSeatPortrait } from './SeatPortrait'
 
@@ -598,7 +599,7 @@ function BottomSeatRailChip({ seat, isViewerSeat }: { seat: ClientPlayer; isView
             }}
           >
             <span aria-hidden style={{ color: tomb ? '#555' : '#ff6b6b', fontSize: sz.heart }}>❤</span>
-            {seat.life}
+            <LifeOnceKnown life={seat.life} />
           </span>
         )}
 
@@ -1190,7 +1191,7 @@ function RailChip({
             }}
           >
             <span aria-hidden style={{ color: tomb ? '#555' : '#ff6b6b', fontSize: sz.heart }}>❤</span>
-            {opponent.life}
+            <LifeOnceKnown life={opponent.life} />
           </span>
         )}
 
