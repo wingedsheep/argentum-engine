@@ -507,7 +507,8 @@ function processStateUpdate(
     .filter((n): n is string => typeof n === 'string')
   reconcileBeholdPulses(stackItemNames)
 
-  const animations = animationsFrom(msg.events, resolvedState, { seat: playerId, watching: false }, get().flipShow)
+  const viewer = { seat: playerId, watching: false }
+  const animations = animationsFrom(msg.events, resolvedState, viewer, get().flipShow)
 
   // Sync stop overrides from server echo
   const serverOverrides = msg.stopOverrides
@@ -548,7 +549,7 @@ function processStateUpdate(
     msg.autoAnswerPublic === true
   )
 
-  const moveCards = skipAnimations ? null : prepareCardMoves(msg.events, get().gameState, resolvedState, get().playerId)
+  const moveCards = skipAnimations ? null : prepareCardMoves(msg.events, get().gameState, resolvedState, viewer)
 
   set((state) => ({
     gameState: resolvedState,

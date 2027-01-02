@@ -1254,7 +1254,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
         'Died or sacrificed — the card darkens and dissolves along an ember edge, and a mote of light drifts to its owner’s graveyard. Tokens leave no mote, as they have nowhere to go.',
         'Exiled — it pales and dissolves in white light, which drifts to the exile pile.',
         'Returned — the card glides to its owner’s hand or library.',
-        'A permanent spell that resolved — the card glides from the stack to its place on the battlefield. Instants and sorceries fade, and their light goes to the graveyard.',
+        'A permanent spell that resolved — another player’s card glides from the stack to its place on the battlefield. Your own permanents are simply there, without an animation. Instants and sorceries fade, and their light goes to the graveyard.',
         'A spell that was countered, or had no legal target left — it breaks up in blue light on the stack.',
       ] },
       { kind: 'p', text: 'And on the battlefield:' },

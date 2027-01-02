@@ -15,7 +15,7 @@ import { captureCrowns } from '@/components/animations/zoneMoves/crowns'
 import { libraryMoves } from '@/components/animations/zoneMoves/libraryMoves'
 import { changedSides } from '@/components/animations/zoneMoves/handovers'
 import { sideColor } from '@/styles/seatColors'
-import { battlefieldChanged, planZoneMoves } from '@/components/animations/zoneMoves/planZoneMoves'
+import { battlefieldChanged, entrances, planZoneMoves } from '@/components/animations/zoneMoves/planZoneMoves'
 import { captureBoard, captureLeavingCards, playBoardChanges } from '@/components/animations/zoneMoves/playZoneMoves'
 import type {
   CoinFlip, DamageAnimation, DiceRoll, DrawAnimation, FlipShow, GameStore, RevealAnimation, TargetReselectedAnimation,
@@ -316,14 +316,16 @@ export function prepareCardMoves(
   events: readonly ClientEvent[],
   previous: ClientGameState | null,
   next: ClientGameState,
-  viewer: EntityId | null,
+  { seat: viewer, watching }: Viewer,
 ): () => void {
   preloadBackFaces(previous, next)
   const handovers = events.length === 0 ? [] : changedSides(previous, next).map((cardId) => ({
     cardId, color: sideColor(next.players, next.cards[cardId]!.controllerId, viewer).bright,
   }))
+  const entering = entrances(previous, next, watching ? null : viewer)
   const changes = {
-    leaving: captureLeavingCards(planZoneMoves(events, previous, next)),
+    leaving: captureLeavingCards(planZoneMoves(events, previous, next).filter((m) => m.to !== 'battlefield' || entering.has(m.cardId))),
+    entering,
     fights: captureFights(events, next),
     flips: captureFlips(events, previous, next),
     handovers,
