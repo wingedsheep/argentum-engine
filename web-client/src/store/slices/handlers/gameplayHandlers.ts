@@ -25,6 +25,9 @@ import type {
   SubgameTransition,
 } from '../types'
 
+/** How long the number of a lethal hit is on its own before the result covers the board. */
+const SEE_HIT_MS = 490
+
 /**
  * Extract the relevant player ID from an event for log coloring.
  */
@@ -509,7 +512,7 @@ function processStateUpdate(
   reconcileBeholdPulses(stackItemNames)
 
   const viewer = { seat: playerId, watching: false }
-  const animations = animationsFrom(msg.events, resolvedState, viewer, get().flipShow)
+  const animations = animationsFrom(msg.events, get().gameState, resolvedState, viewer, get().flipShow)
 
   // Sync stop overrides from server echo
   const serverOverrides = msg.stopOverrides
@@ -938,7 +941,7 @@ export function createGameplayHandlers(set: SetState, get: GetState): Pick<Messa
           gameId: msg.gameId,
           ...(msg.ante ? { ante: msg.ante } : {}),
           ...(msg.canPlayAgain ? { canPlayAgain: true } : {}),
-          ...(damageAnimations.length > 0 ? { afterBlow: true } : {}),
+          ...(damageAnimations.length > 0 ? { afterBlow: SEE_HIT_MS + Math.max(...damageAnimations.map((a) => a.afterMs ?? 0)) } : {}),
         },
         ...CLEARED_ANIMATIONS,
         damageAnimations,

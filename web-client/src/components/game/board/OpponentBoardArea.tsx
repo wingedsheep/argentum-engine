@@ -724,7 +724,7 @@ export function BoardNamePlate({
   // Your own plate (team-game bottom row) never reads as restricted — it's the attacking seat.
   const cards = useGameStore((state) => state.gameState?.cards)
   const ownPlayerId = useGameStore((state) => state.playerId)
-  const life = useLifeOnceKnown(player.life)
+  const life = useLifeOnceKnown(player.playerId, player.life)
   const actingSeat = combatState?.actingSeat ?? ownPlayerId
   const isAttackRestricted =
     declaringAttackers &&

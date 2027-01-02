@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.view
 
 import com.wingedsheep.sdk.scripting.VariantEventKind
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.engine.core.*
@@ -191,6 +192,10 @@ sealed interface ClientEvent {
         val amount: Int,
         val targetIsPlayer: Boolean,
         val isCombatDamage: Boolean,
+        /** The source had deathtouch as it dealt this damage, so any amount of it is lethal to a creature. */
+        val deathtouch: Boolean = false,
+        /** The source had a form of trample as it dealt this combat damage: what hits the defender came over the blockers. */
+        val trample: Boolean = false,
         override val description: String = "${sourceName?.let { "$it dealt " } ?: "Dealt "}$amount damage to $targetName"
     ) : ClientEvent
 
@@ -1411,6 +1416,10 @@ object ClientEventTransformer {
     private fun objectName(state: GameState?, id: EntityId): String? =
         playerName(state, id) ?: state?.let { faceDownDisplayName(it, id) ?: it.getEntity(id)?.get<CardComponent>()?.name }
 
+    /** The source's abilities as it dealt the damage; it may have died or changed since. */
+    private fun DamageDealtEvent.sourceHad(keyword: Keyword): Boolean =
+        sourceLastKnown?.keywords?.contains(keyword.name) == true
+
     /** A player's display name, for log lines that name players in a multiplayer game. */
     private fun playerName(state: GameState?, playerId: EntityId): String? =
         state?.getEntity(playerId)?.get<com.wingedsheep.engine.state.components.identity.PlayerComponent>()?.name
@@ -1494,7 +1503,10 @@ object ClientEventTransformer {
                 },
                 amount = event.amount,
                 targetIsPlayer = event.targetIsPlayer,
-                isCombatDamage = event.isCombatDamage
+                isCombatDamage = event.isCombatDamage,
+                deathtouch = event.sourceHad(Keyword.DEATHTOUCH),
+                trample = event.isCombatDamage &&
+                    (event.sourceHad(Keyword.TRAMPLE) || event.sourceHad(Keyword.TRAMPLE_OVER_PLANESWALKERS))
             )
 
             // Internal signal that fires the linked "when damage is prevented this way" delayed

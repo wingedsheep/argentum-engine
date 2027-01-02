@@ -1,6 +1,7 @@
+import type { EntityId } from '@/types'
 import { useLifeOnceKnown } from './useLifeOnceKnown'
 
-/** A life total that keeps still while the secret choices that change it are face down. */
-export function LifeOnceKnown({ life }: { life: number }) {
-  return <>{useLifeOnceKnown(life)}</>
+/** A life total that keeps still while what changes it is still on its way. */
+export function LifeOnceKnown({ playerId, life }: { playerId: EntityId; life: number }) {
+  return <>{useLifeOnceKnown(playerId, life)}</>
 }

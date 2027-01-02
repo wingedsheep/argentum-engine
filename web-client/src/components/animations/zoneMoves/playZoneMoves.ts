@@ -2,7 +2,7 @@ import { prefersReducedMotion } from '@/components/game/board/battlefieldLayout'
 import { battlefieldCardElement } from '@/utils/cardAnchor'
 import { playArrivals, type Arrival } from './arrivals'
 import { dissolve } from './dissolve'
-import { FIGHT_IMPACT_MS, playFights, type Fight, type Lunge } from './fights'
+import { FIGHT_IMPACT_MS, FIGHT_MS, playFights, type Fight, type Lunge } from './fights'
 import { playCounterPops, type CounterPop } from './counterPops'
 import { playFlips, type Flips } from './flips'
 import { STRIKE_IMPACT_MS, playStrikes, type Strike } from './strikes'
@@ -11,6 +11,8 @@ import { playPowerUps, powerUpLead, type PowerUps } from './powerUps'
 import { passCrown, type Crown } from './crowns'
 import { playLibraryMove, type LibraryMove } from './libraryMoves'
 import { announceTurn, type TurnChange } from './turnBanner'
+import { SURGE_GONE_MS, playSurges, type Surge } from './trample'
+import { VENOM, VENOM_MS, playSurvivedVenom, venomIn, type Wound } from './deathtouch'
 import type { ZoneMove } from './planZoneMoves'
 
 /** More cards than this at once is a blur either way; the rest just leave. */
@@ -27,6 +29,8 @@ const COUNTER_DELAY_MS = 200
 const RIPPLE_MS = 18
 const MAX_RIPPLE_MS = 160
 const SETTLE_MS = 300
+/** Venom glows to the last; the neighbours don't slide in under it. */
+const LINGER_MS = 160
 
 const GLIDE = 'cubic-bezier(0.3, 0, 0.15, 1)'
 
@@ -180,9 +184,9 @@ function glide(box: HTMLElement, from: DOMRect, target: DOMRect, scale: number):
   after(box, GLIDE_MS)
 }
 
-interface Beat { readonly delay: number; readonly covered: boolean; readonly answered: Set<string>; readonly lunge?: Lunge | undefined }
+interface Beat { readonly delay: number; readonly covered: boolean; readonly answered: Set<string>; readonly lunge?: Lunge | undefined; readonly wound?: Wound | undefined }
 
-function play(layer: HTMLElement, ghost: Ghost, { delay, covered, answered, lunge }: Beat) {
+function play(layer: HTMLElement, ghost: Ghost, { delay, covered, answered, lunge, wound }: Beat) {
   const { move, rect } = ghost
   const target = destinationRect(move)
   const box = mount(layer, ghost)
@@ -195,6 +199,17 @@ function play(layer: HTMLElement, ghost: Ghost, { delay, covered, answered, lung
 
   // It dies of the blow, so it goes through the fight first.
   if (lunge) box.animate(lunge.frames, { duration: lunge.duration })
+
+  if (wound) {
+    // One body with the card, so that it goes where the card goes and dissolves with it.
+    const body = document.createElement('div')
+    Object.assign(body.style, { position: 'absolute', inset: '0' })
+    body.append(...box.childNodes, venomIn(wound, delay))
+    box.append(body)
+  }
+
+  // Poisoned, it stands a moment longer.
+  const falls = delay + (wound ? VENOM_MS : 0)
 
   const mote = (color: string, at: number) => {
     if (!target) return
@@ -227,21 +242,22 @@ function play(layer: HTMLElement, ghost: Ghost, { delay, covered, answered, lung
     mote(SPENT, SPENT_MS * 0.35)
     after(box, SPENT_MS)
   } else if (move.to === 'exile') {
-    dissolve(box, { shape: 'rise', color: PALE, strength: 0.6, duration: EXILE_MS, delay })
+    dissolve(box, { shape: 'rise', color: PALE, strength: 0.6, duration: EXILE_MS, delay: falls })
     box.animate([
       { filter: 'brightness(1) saturate(1)', translate: '0 0' },
       { filter: 'brightness(1.08) saturate(0.3)', translate: '0 -6px' },
-    ], { duration: EXILE_MS, delay, easing: 'ease-out', fill: 'both' })
-    mote(PALE, delay + EXILE_MS * 0.45)
-    after(box, delay + EXILE_MS)
+    ], { duration: EXILE_MS, delay: falls, easing: 'ease-out', fill: 'both' })
+    mote(PALE, falls + EXILE_MS * 0.45)
+    after(box, falls + EXILE_MS)
   } else {
-    dissolve(box, { shape: 'rise', color: EMBER, strength: 0.7, duration: DEATH_MS, delay: delay + 60 })
+    const light = wound ? VENOM : EMBER
+    dissolve(box, { shape: 'rise', color: light, strength: 0.7, duration: DEATH_MS, delay: falls + 60 })
     box.animate([
       { filter: 'brightness(1) saturate(1)', translate: '0 0', scale: '1' },
-      { filter: 'brightness(0.55) saturate(0.25)', translate: '0 4px', scale: '0.975' },
-    ], { duration: DEATH_MS * 0.7, delay, easing: 'ease-out', fill: 'both' })
-    mote(EMBER, delay + DEATH_MS * 0.5)
-    after(box, delay + DEATH_MS + 60)
+      { filter: wound ? 'brightness(0.8) saturate(0.8)' : 'brightness(0.55) saturate(0.25)', translate: '0 4px', scale: '0.975' },
+    ], { duration: DEATH_MS * 0.7, delay: falls, easing: 'ease-out', fill: 'both' })
+    mote(light, falls + DEATH_MS * 0.5)
+    after(box, falls + DEATH_MS + 60)
   }
 }
 
@@ -361,6 +377,10 @@ export interface BoardChanges {
   readonly arrivals: readonly Arrival[]
   readonly fights: readonly Fight[]
   readonly strikes: readonly Strike[]
+  /** Trample damage on its way past a blocker. */
+  readonly surges: readonly Surge[]
+  /** Where deathtouch got into a creature. */
+  readonly wounds: readonly Wound[]
   readonly flips: Flips
   readonly handovers: readonly Handover[]
   readonly counters: readonly CounterPop[]
@@ -371,8 +391,8 @@ export interface BoardChanges {
 }
 
 /** Send the captured cards on their way, once the board they left has been redrawn. */
-export function playBoardChanges({ leaving: ghosts, board, entering, arrivals, fights, strikes, flips, handovers, counters, turn, libraries, crowns, powerUps }: BoardChanges): void {
-  if (ghosts.length === 0 && !board && fights.length === 0 && strikes.length === 0 && flips.cards.length === 0 && !flips.turnedTo && counters.length === 0 && !turn && libraries.length === 0 && crowns.length === 0 && powerUps.efforts.length === 0 && powerUps.awakenings.length === 0) return
+export function playBoardChanges({ leaving: ghosts, board, entering, arrivals, fights, strikes, surges, wounds, flips, handovers, counters, turn, libraries, crowns, powerUps }: BoardChanges): void {
+  if (ghosts.length === 0 && !board && fights.length === 0 && strikes.length === 0 && wounds.length === 0 && flips.cards.length === 0 && !flips.turnedTo && counters.length === 0 && !turn && libraries.length === 0 && crowns.length === 0 && powerUps.efforts.length === 0 && powerUps.awakenings.length === 0) return
   const layer = document.querySelector<HTMLElement>('[data-zone-move-layer]')
   if (!layer) return
   // Before the next paint, or the new layout would flash for a frame ahead of its own animation.
@@ -394,10 +414,16 @@ export function playBoardChanges({ leaving: ghosts, board, entering, arrivals, f
     const left = ghosts.filter((g) => g.move.from === 'battlefield')
     const resolved = prefersReducedMotion() ? [] : ghosts.filter((g) => g.move.to === 'battlefield')
     if (!prefersReducedMotion()) {
-      const wait = Math.max((left.length > 0 ? 260 : 0) + impact, lead)
+      const dying = new Set(left.map((g) => g.move.cardId))
+      const venom = wounds.some((w) => dying.has(w.cardId)) ? VENOM_MS + LINGER_MS : 0
+      const wait = Math.max((left.length > 0 ? 260 + venom : 0) + impact, surges.length > 0 ? impact + SURGE_GONE_MS : 0, lead)
       if (board) keepSettling(board, new Set(handovers.map((h) => h.cardId)), wait)
       playArrivals(layer, arrivals, resolved, board ? entering : new Set(), wait)
-      for (const [id, lean] of playStrikes(strikes, new Set(left.map((g) => g.move.cardId)))) lunges.set(id, lean)
+      for (const [id, lean] of playStrikes(strikes, dying)) lunges.set(id, lean)
+      playSurges(layer, surges, impact)
+      // While a survivor fights, a copy stands in for it: its venom shows once it is back.
+      const fighters = new Set(fights.flatMap((fight) => fight.map((f) => f.cardId)))
+      for (const wound of wounds) if (!dying.has(wound.cardId)) playSurvivedVenom(layer, wound, fighters.has(wound.cardId) ? FIGHT_MS : impact)
     }
     playPowerUps(layer, powerUps, lead)
     const covered = ghosts.some((g) => g.move.from === 'stack' && !g.move.countered)
@@ -407,6 +433,7 @@ export function playBoardChanges({ leaving: ghosts, board, entering, arrivals, f
     for (const ghost of ghosts) if (!resolved.includes(ghost)) play(layer, ghost, {
       delay: Math.max(0, left.indexOf(ghost)) * ripple + (ghost.move.from === 'battlefield' ? impact : 0),
       covered, answered, lunge: lunges.get(ghost.move.cardId),
+      wound: wounds.find((w) => w.cardId === ghost.move.cardId),
     })
   })
 }

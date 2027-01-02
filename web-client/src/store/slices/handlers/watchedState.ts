@@ -29,7 +29,7 @@ export function showWatchedState(
   const moveCards = decorative ? prepareCardMoves(events, previous, next, viewer) : null
   set((state) => ({
     ...commit(state),
-    ...queueAnimations(state, animationsFrom(events, next, viewer, null), decorative),
+    ...queueAnimations(state, animationsFrom(events, previous, next, viewer, null), decorative),
     voteBoard: nextVoteBoard(state.voteBoard, events, next, Date.now()),
     clashInfo: nextClash(state.clashInfo, events, null, Date.now()),
   }))

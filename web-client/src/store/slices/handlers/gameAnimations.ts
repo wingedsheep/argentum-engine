@@ -8,6 +8,8 @@ import { ZoneType } from '@/types'
 import { prefersReducedMotion } from '@/components/game/board/battlefieldLayout'
 import { FIGHT_IMPACT_MS, captureFights } from '@/components/animations/zoneMoves/fights'
 import { STRIKE_IMPACT_MS, captureStrikes, combatHits } from '@/components/animations/zoneMoves/strikes'
+import { SURGE_MS, breaches, captureSurges } from '@/components/animations/zoneMoves/trample'
+import { captureWounds, poisoned } from '@/components/animations/zoneMoves/deathtouch'
 import { captureFlips } from '@/components/animations/zoneMoves/flips'
 import { changedCounters } from '@/components/animations/zoneMoves/counterPops'
 import type { TurnChange } from '@/components/animations/zoneMoves/turnBanner'
@@ -45,9 +47,10 @@ interface GameAnimations {
   readonly tableReveal: TableReveal | null
 }
 
-/** [next] is the state after [events]; [inFlight] is the viewer's own dexterity flip, still in the air. */
+/** [previous] and [next] are the states around [events]; [inFlight] is the viewer's own dexterity flip, still in the air. */
 export function animationsFrom(
   events: readonly ClientEvent[],
+  previous: ClientGameState | null,
   next: ClientGameState,
   viewer: Viewer,
   inFlight: FlipShow | null,
@@ -110,6 +113,15 @@ export function animationsFrom(
   const blow = events.some((e) => e.type === 'creaturesFought') ? FIGHT_IMPACT_MS : combatHits(events).size > 0 ? STRIKE_IMPACT_MS : 0
   const impact = Math.max(secretOut, blow > 0 && !prefersReducedMotion() ? blow : 0)
 
+  // Trample damage arrives by way of the blocker, and its number with it.
+  const trampled = new Map<EntityId, number>()
+  for (const { targetId, amount } of breaches(events, previous)) trampled.set(targetId, (trampled.get(targetId) ?? 0) + amount)
+  const landing = (targetId: EntityId, amount: number) => {
+    const through = trampled.get(targetId)
+    if (!through) return { afterMs: impact }
+    return { afterMs: impact + (prefersReducedMotion() ? 0 : SURGE_MS), trampled: Math.min(through, amount) }
+  }
+
   let animIndex = 0
   playerLifeChanges.forEach((changes, targetPlayerId) => {
     if (changes.damage > 0) {
@@ -120,7 +132,7 @@ export function animationsFrom(
         amount: changes.damage,
         isLifeGain: false,
         startTime: Date.now() + animIndex * 50,
-        afterMs: impact,
+        ...landing(targetPlayerId, changes.damage),
       })
       animIndex++
     }
@@ -177,7 +189,7 @@ export function animationsFrom(
       // Combat damage is dealt simultaneously (CR 510.2), so these don't stagger the way the
       // per-player life floaters do — the whole exchange lands on one beat.
       startTime: Date.now(),
-      afterMs: impact,
+      ...landing(targetId, amount),
     })
   })
 
@@ -332,13 +344,16 @@ export function prepareCardMoves(
   const powerUps = capturePowerUps(events, previous, next)
   // What a station gains is told by its own label.
   const stationed = new Set(powerUps.awakenings.filter((a) => a.use === 'STATION').map((a) => a.cardId))
+  const found = breaches(events, previous)
   const changes = {
     powerUps,
     leaving: captureLeavingCards(planZoneMoves(events, previous, next).filter((m) => m.to !== 'battlefield' || entering.has(m.cardId))),
     entering,
     arrivals: captureArrivals(events, previous, next, entering),
     fights: captureFights(events, next),
-    strikes: captureStrikes(events),
+    strikes: captureStrikes(events, found),
+    surges: captureSurges(found),
+    wounds: captureWounds(poisoned(events, previous)),
     flips: captureFlips(events, previous, next),
     handovers,
     turn: turnChange(events, next, viewer),
