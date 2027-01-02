@@ -296,6 +296,7 @@ export function StackDisplay() {
       <div
         key={opts.domKey}
         data-card-id={card.id}
+        data-stack-item=""
         style={{
           ...styles.stackItem,
           // Overlap the slot below, showing cardOffset pixels of it. Slots differ in height once a

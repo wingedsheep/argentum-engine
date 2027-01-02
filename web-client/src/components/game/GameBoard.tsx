@@ -21,6 +21,7 @@ import { DraggedCardOverlay } from './DraggedCardOverlay'
 import { GameLog } from './GameLog'
 import { ActiveYieldsPanel } from './ActiveYieldsPanel'
 import { AiInsightPanel } from './AiInsightPanel'
+import { prepareDissolves } from '../animations/zoneMoves/dissolve'
 import { DrawAnimations } from '../animations/DrawAnimations'
 import { DamageAnimations } from '../animations/DamageAnimations'
 import { RevealAnimations } from '../animations/RevealAnimations'
@@ -266,6 +267,12 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
   // anyway.
   const overviewDefaultKey = spectatorMode ? spectatingState?.gameSessionId ?? null : sessionId
   const defaultedOverviewFor = useRef<string | null>(null)
+  // Once the board has painted, so the first card to leave it doesn't wait for its own effect.
+  useEffect(() => {
+    const id = setTimeout(prepareDissolves, 800)
+    return () => clearTimeout(id)
+  }, [])
+
   useEffect(() => {
     if (!isMulti || !overviewFits || !overviewDefaultKey) return
     if (defaultedOverviewFor.current === overviewDefaultKey) return
@@ -2366,6 +2373,9 @@ export function GameBoard({ spectatorMode = false, topOffset = 0 }: GameBoardPro
           bottom-left corner, directly on top of the hand, and the expanded panel
           is a 520px table that a phone can't show. */}
       {!spectatorMode && !responsive.isMobile && <AiInsightPanel />}
+
+      {/* Copies of cards on their way out of play (zoneMoves/playZoneMoves) */}
+      <div data-zone-move-layer aria-hidden style={{ position: 'fixed', inset: 0, zIndex: 'var(--z-animation)' as unknown as number, pointerEvents: 'none' }} />
 
       {/* Draw animations */}
       <DrawAnimations />
