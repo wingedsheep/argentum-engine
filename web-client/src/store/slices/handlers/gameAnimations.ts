@@ -156,7 +156,8 @@ export function animationsFrom(
       isLifeGain: false,
       // Combat damage is dealt simultaneously (CR 510.2), so these don't stagger the way the
       // per-player life floaters do — the whole exchange lands on one beat.
-      startTime: Date.now() + impact,
+      startTime: Date.now(),
+      afterMs: impact,
     })
   })
 
