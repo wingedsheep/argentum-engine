@@ -1260,6 +1260,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { kind: 'ul', items: [
         'A fight — the two creatures run at each other and recoil, and only then does the loser fall.',
         'Transforming — the card turns over where it stands. When it becomes day or night, light crosses the table and each card turns as it passes.',
+        'Changing sides — the card is lifted across to its new controller and glows in their colour as it lands.',
       ] },
       { kind: 'p', text: 'You can keep playing while cards move. If your device or your Preferences reduce motion, cards fade out instead.' },
     ],

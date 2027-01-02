@@ -545,7 +545,7 @@ function processStateUpdate(
     msg.autoAnswerPublic === true
   )
 
-  const moveCards = skipAnimations ? null : prepareCardMoves(msg.events, get().gameState, resolvedState)
+  const moveCards = skipAnimations ? null : prepareCardMoves(msg.events, get().gameState, resolvedState, get().playerId)
 
   set((state) => ({
     gameState: resolvedState,

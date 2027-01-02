@@ -8,8 +8,10 @@ import { ZoneType } from '@/types'
 import { prefersReducedMotion } from '@/components/game/board/battlefieldLayout'
 import { FIGHT_IMPACT_MS, captureFights } from '@/components/animations/zoneMoves/fights'
 import { captureFlips } from '@/components/animations/zoneMoves/flips'
+import { changedSides } from '@/components/animations/zoneMoves/handovers'
+import { sideColor } from '@/styles/seatColors'
 import { battlefieldChanged, planZoneMoves } from '@/components/animations/zoneMoves/planZoneMoves'
-import { captureBoard, captureLeavingCards, playZoneMoves } from '@/components/animations/zoneMoves/playZoneMoves'
+import { captureBoard, captureLeavingCards, playBoardChanges } from '@/components/animations/zoneMoves/playZoneMoves'
 import type {
   CoinFlip, DamageAnimation, DiceRoll, DrawAnimation, FlipShow, GameStore, RevealAnimation, TargetReselectedAnimation,
 } from '../types'
@@ -289,13 +291,20 @@ export function prepareCardMoves(
   events: readonly ClientEvent[],
   previous: ClientGameState | null,
   next: ClientGameState,
+  viewer: EntityId | null,
 ): () => void {
-  const leaving = captureLeavingCards(planZoneMoves(events, previous, next))
-  const fights = captureFights(events, next)
-  const flips = captureFlips(events, previous, next)
   preloadBackFaces(previous, next)
-  const board = events.length > 0 && battlefieldChanged(previous, next) ? captureBoard() : null
-  return () => playZoneMoves(leaving, board, fights, flips)
+  const handovers = events.length === 0 ? [] : changedSides(previous, next).map((cardId) => ({
+    cardId, color: sideColor(next.players, next.cards[cardId]!.controllerId, viewer).bright,
+  }))
+  const changes = {
+    leaving: captureLeavingCards(planZoneMoves(events, previous, next)),
+    fights: captureFights(events, next),
+    flips: captureFlips(events, previous, next),
+    handovers,
+    board: events.length > 0 && (handovers.length > 0 || battlefieldChanged(previous, next)) ? captureBoard() : null,
+  }
+  return () => playBoardChanges(changes)
 }
 
 /**
