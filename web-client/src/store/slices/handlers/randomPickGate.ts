@@ -142,14 +142,26 @@ function timingsFor(picks: readonly (RandomPick | RandomCardDraw)[], reducedMoti
   })
 }
 
+type Cards = Readonly<Record<EntityId, { readonly name: string; readonly imageUri?: string | null }>>
+
+/** Cards [message] brings in, such as ones drawn just before the pick, which the screen doesn't know yet. */
+function arrivingCards(message: ServerMessage): Cards {
+  switch (message.type) {
+    case 'stateUpdate': return message.state.cards
+    case 'stateDeltaUpdate': return { ...message.delta.addedCards, ...message.delta.updatedCards }
+    case 'spectatorStateUpdate': return message.gameState?.cards ?? {}
+    default: return {}
+  }
+}
+
 /** Lays out what [event] drew from; null when there was nothing to choose between. */
-function cardDraw(event: CardsChosenAtRandomEvent, gameState: ClientGameState): RandomCardDraw | null {
+function cardDraw(event: CardsChosenAtRandomEvent, gameState: ClientGameState, arriving: Cards): RandomCardDraw | null {
   const { playerId, sourceName } = event
   // A library's cards are unknown even to their owner, and a pick on the battlefield needs no laying out.
   const zone = event.zone
   if (zone !== ZoneType.HAND && zone !== ZoneType.GRAVEYARD && zone !== ZoneType.EXILE) return null
   const faceOf = (id: EntityId) => {
-    const card = gameState.cards[id]
+    const card = gameState.cards[id] ?? arriving[id] ?? event.chosen.find((c) => c.cardId === id)
     return { name: card?.name ?? null, imageUri: card?.imageUri ?? null }
   }
   const seen = event.candidateIds.length > 0
@@ -182,9 +194,9 @@ function cardDraw(event: CardsChosenAtRandomEvent, gameState: ClientGameState): 
 }
 
 /** Permanents are picked where they stand; cards anywhere else are laid out on the table. */
-function cardPicks(event: CardsChosenAtRandomEvent, gameState: ClientGameState): (RandomPick | RandomCardDraw)[] {
+function cardPicks(event: CardsChosenAtRandomEvent, gameState: ClientGameState, arriving: Cards): (RandomPick | RandomCardDraw)[] {
   if (event.zone !== ZoneType.BATTLEFIELD) {
-    const draw = cardDraw(event, gameState)
+    const draw = cardDraw(event, gameState, arriving)
     return draw ? [draw] : []
   }
   return event.chosen.flatMap(({ cardId, name }) => cardId === null ? [] : {
@@ -204,8 +216,9 @@ function picksToShow(message: ServerMessage, get: GetState): (RandomPick | Rando
   const gameState = selectGameState(get())
   // Nobody is watching a hidden tab, and its animation frames don't run.
   if ((sessionId == null) !== watching || !gameState || gameOverState || animationsOff() || typeof document === 'undefined' || document.hidden) return []
+  const arriving = arrivingCards(message)
   return events
-    .flatMap((event) => (event.type === 'cardsChosenAtRandom' ? cardPicks(event, gameState) : event))
+    .flatMap((event) => (event.type === 'cardsChosenAtRandom' ? cardPicks(event, gameState, arriving) : event))
     .filter((event) => {
       if (isCardDraw(event)) return true
       const anchor = (id: EntityId) => targetAnchorElement(id, gameState)
