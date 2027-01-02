@@ -585,11 +585,13 @@ class ActivateAbilityHandler(
         )
         // No legal target: the ability can't be activated (CR 601.2c via 602.2b).
         if (legalTargets.isEmpty()) return ExecutionResult.error(state, "${activation.sourceName} has no legal target to choose at random")
-        val (pick, drawn) = state.nextRandom { nextInt(legalTargets.size) }
-        val target = com.wingedsheep.engine.handlers.continuations.entityIdToChosenTarget(drawn, legalTargets[pick])
-        val activated = executeActivation(drawn, action.copy(targets = listOf(target), opponentTargetsChosen = true), lockedCost, lockedX)
+        val draw = com.wingedsheep.engine.handlers.effects.RandomTargetDraw.draw(
+            state, action.playerId, action.sourceId, legalTargets, sourceName = activation.sourceName
+        )
+        val target = com.wingedsheep.engine.handlers.continuations.entityIdToChosenTarget(draw.state, draw.chosenId)
+        val activated = executeActivation(draw.state, action.copy(targets = listOf(target), opponentTargetsChosen = true), lockedCost, lockedX)
         if (activated.outcome is com.wingedsheep.engine.core.Outcome.Rejected) return activated
-        return activated.copy(events = listOf(com.wingedsheep.engine.core.PlayerActionTakenEvent(
+        return activated.copy(events = listOf(draw.event, com.wingedsheep.engine.core.PlayerActionTakenEvent(
             action.playerId, "Selected a target at random", randomChoice = true
         )) + activated.events)
     }

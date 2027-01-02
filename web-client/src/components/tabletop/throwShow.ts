@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { prefersReducedMotion } from '@/components/game/board/battlefieldLayout'
 import { useGameStore } from '@/store/gameStore.ts'
 import { identitySeatColor, selectGameState } from '@/store/selectors.ts'
 import type { EntityId } from '@/types'
@@ -115,7 +116,7 @@ export function useTable(count: number, size: PieceSize, waiting: boolean): Tabl
 }
 
 export const isStale = (createdAt: number): boolean => Date.now() - createdAt > STALE_MS
-export const prefersStill = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+export const prefersStill = prefersReducedMotion
 
 interface Show {
   readonly count: number
