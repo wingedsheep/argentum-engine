@@ -26,7 +26,7 @@ function LifeChangeAnimationNumber({
   const duration = isPermanent ? PERMANENT_DURATION : PLAYER_DURATION
 
   useEffect(() => {
-    const startDelay = Math.max(0, animation.startTime - Date.now())
+    const startDelay = Math.max(0, animation.startTime - Date.now()) + (animation.afterMs ?? 0)
 
     const startAnimation = () => {
       const startTime = Date.now()
@@ -48,7 +48,7 @@ function LifeChangeAnimationNumber({
 
     const timeoutId = setTimeout(startAnimation, startDelay)
     return () => clearTimeout(timeoutId)
-  }, [animation.startTime, duration, onComplete])
+  }, [animation.startTime, animation.afterMs, duration, onComplete])
 
   // Re-read on every frame rather than resolved once. Both anchors move: a permanent's card slides
   // and resizes as the board reflows around anything that left it, so a number pinned to where the

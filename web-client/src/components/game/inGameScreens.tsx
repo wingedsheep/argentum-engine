@@ -5,6 +5,7 @@
 import { memo } from 'react'
 import { DecisionUI } from '@/components/decisions/DecisionUI'
 import { RevealedCardsUI } from '@/components/decisions/RevealedCardsUI'
+import { AfterVote } from '@/components/votes/VoteBoardUI'
 import { ClashUI } from '@/components/clash/ClashUI'
 import { XCostSelector } from '@/components/ui/XCostSelector'
 import { ModalModeSelector } from '@/components/ui/ModalModeSelector'
@@ -60,10 +61,12 @@ export const InGameOverlays = memo(function InGameOverlays({ interactionEpoch }:
       <DamageDistributionModal key={`DamageDistributionModal:${interactionEpoch}`} />
 
       {/* Decision overlay (for pending decisions like discard to hand size) */}
-      <DecisionUI />
+      <AfterVote>
+        <DecisionUI />
 
-      {/* Revealed cards overlay (hand reveals and library reveals) */}
-      <RevealedCardsUI />
+        {/* Revealed cards overlay (hand reveals and library reveals) */}
+        <RevealedCardsUI />
+      </AfterVote>
 
       {/* Clash: both cards, the winner, and the top-or-bottom choice */}
       <ClashUI />
