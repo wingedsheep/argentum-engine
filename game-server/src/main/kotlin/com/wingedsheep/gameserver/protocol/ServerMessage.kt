@@ -1257,7 +1257,12 @@ sealed interface ServerMessage {
         val priorityPlayerId: String?,
         val combat: SpectatorCombatState? = null,
         /** Pending decision status (null if no decision in progress) */
-        val decisionStatus: SpectatorDecisionStatus? = null
+        val decisionStatus: SpectatorDecisionStatus? = null,
+        /**
+         * What happened to reach this state, as someone without a seat may see it, so spectators and
+         * replays show the same animations as the players. Empty for a state nothing led up to.
+         */
+        val events: List<ClientEvent> = emptyList()
     ) : ServerMessage
 
     /**

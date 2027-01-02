@@ -762,12 +762,13 @@ class GameSession(
         }.sortedBy { it.seatIndex }
     }
 
-    fun buildSpectatorState(): ServerMessage.SpectatorStateUpdate? {
+    /** The game as spectators see it. [events] is what just happened, when this follows from something. */
+    fun buildSpectatorState(events: List<GameEvent> = emptyList()): ServerMessage.SpectatorStateUpdate? {
         val state = gameState ?: return null
         val seated = getPlayers()
         if (seated.size < 2) return null
         val seats = seated.map { SpectatorSeat(it.playerId, it.playerName) }
-        return spectatorStateBuilder.buildState(state, seats, seatInfos(), sessionId)
+        return spectatorStateBuilder.buildState(state, seats, seatInfos(), sessionId, events)
     }
 
     /**

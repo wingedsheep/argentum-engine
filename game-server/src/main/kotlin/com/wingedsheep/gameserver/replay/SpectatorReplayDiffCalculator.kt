@@ -56,6 +56,7 @@ object SpectatorReplayDiffCalculator {
             combatCleared = if (combatCleared) true else null,
             decisionStatus = decisionStatus,
             decisionCleared = if (decisionCleared) true else null,
+            events = current.events.takeIf { it.isNotEmpty() },
         )
     }
 }

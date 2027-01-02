@@ -5,6 +5,7 @@ import com.wingedsheep.engine.core.ActionProcessor
 import com.wingedsheep.engine.core.EngineServices
 import com.wingedsheep.engine.core.GameAction
 import com.wingedsheep.engine.core.GameConfig
+import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.core.GameInitializer
 import com.wingedsheep.engine.core.PlayerConfig
 import com.wingedsheep.engine.core.SubmitDecision
@@ -53,7 +54,13 @@ data class ReconstructedReplay(
 }
 
 /** One recorded action as re-simulation applied it: [action] took [before] to [after]. */
-data class ReplayStep(val index: Int, val before: GameState, val action: GameAction, val after: GameState)
+data class ReplayStep(
+    val index: Int,
+    val before: GameState,
+    val action: GameAction,
+    val after: GameState,
+    val events: List<GameEvent>,
+)
 
 /**
  * The outcome of [ReplayReconstructor.walk]: the last position it could vouch for, and — when
@@ -114,7 +121,7 @@ class ReplayReconstructor(
         val deltas = ArrayList<SpectatorReplayDelta>(replay.actions.size)
 
         val walk = fold(engine, replay, start) { step ->
-            val snapshot = engine.spectatorStateBuilder.buildState(step.after, seats, setup.seatRoster, replay.gameId)
+            val snapshot = engine.spectatorStateBuilder.buildState(step.after, seats, setup.seatRoster, replay.gameId, step.events)
             deltas.add(SpectatorReplayDiffCalculator.computeDelta(previous, snapshot))
             previous = snapshot
         }
@@ -150,7 +157,7 @@ class ReplayReconstructor(
                 return ReplayWalk(state, ReplayFidelity.DIVERGED, index, step.failure)
             }
             val next = step.state!!
-            visit(ReplayStep(index, state, action, next))
+            visit(ReplayStep(index, state, action, next, step.events))
             state = next
         }
         val fidelity = if (replay.checkpoints.isEmpty()) ReplayFidelity.UNVERIFIED else ReplayFidelity.EXACT
@@ -193,7 +200,7 @@ class ReplayReconstructor(
 }
 
 /** Outcome of folding one recorded action: a new state, or the reason we can't trust it. */
-private class StepResult(val state: GameState?, val failure: String?)
+private class StepResult(val state: GameState?, val failure: String?, val events: List<GameEvent> = emptyList())
 
 /**
  * A [ReplayReconstructor] run bound to one replay's card corpus — the engine plumbing plus the
@@ -268,7 +275,7 @@ private class ReplayEngine(
                 )
             }
         }
-        return StepResult(next, null)
+        return StepResult(next, null, result.events)
     }
 
     /**
