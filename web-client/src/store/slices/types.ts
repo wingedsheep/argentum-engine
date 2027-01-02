@@ -868,6 +868,12 @@ export interface MatchIntro {
   /** Account avatars from the seat roster — yours, then each opponent's in `opponentNames` order. */
   playerAvatar?: string | null
   opponentAvatars?: (string | null)[]
+  /** Your seat, then each opponent's in `opponentNames` order. */
+  seatIds?: EntityId[]
+  /** Who goes first; arrives with the opening hands, while the intro is on screen. */
+  startingPlayerId?: EntityId
+  /** A player decided who goes first, as from the second game of a match on. */
+  starterChosen?: boolean
   round?: number
   /** Within a best-of-three: "Game 1 of 3", or "Game 2 · 1–0" with the score going in. */
   matchGame?: string
