@@ -322,7 +322,7 @@ export function prepareCardMoves(
     flips: captureFlips(events, previous, next),
     handovers,
     turn: turnChange(events, next, viewer),
-    libraries: libraryMoves(events, viewer),
+    libraries: libraryMoves(events, next, viewer),
     crowns: events.length > 0 ? captureCrowns(previous, next) : [],
     // A new game or an undo changes counters too, without anything having happened to them.
     counters: events.length > 0 ? changedCounters(previous, next) : [],

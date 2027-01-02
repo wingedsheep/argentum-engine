@@ -1,4 +1,4 @@
-import type { ClientEvent, EntityId } from '@/types'
+import type { ClientEvent, ClientGameState, EntityId } from '@/types'
 import { prefersReducedMotion } from '@/components/game/board/battlefieldLayout'
 import { CARD_BACK_IMAGE_URL } from '@/utils/cardImages'
 import { visibleRect } from './playZoneMoves'
@@ -8,19 +8,19 @@ const PLACE_MS = 420
 const STAGGER_MS = 70
 const MAX_BACKS = 5
 const NOTE_MS = 2000
-const RIFFLE_CARDS = 14
+/** A library is drawn as no more cards than this, and as no more than it has. */
+const MAX_RIFFLED = 14
 const CUT_MS = 270
 const FALL_GAP_MS = 32
 const FALL_MS = 170
-const RIFFLE_MS = CUT_MS + 70 + RIFFLE_CARDS * FALL_GAP_MS + FALL_MS + 210
 
 /** Something the whole table sees happen to a library: cards looked at and put back, or a shuffle. */
 export type LibraryMove =
-  | { readonly kind: 'shuffle'; readonly ownerId: EntityId }
+  | { readonly kind: 'shuffle'; readonly ownerId: EntityId; readonly cards: number }
   | { readonly kind: 'look'; readonly ownerId: EntityId; readonly top: number; readonly bottom: number; readonly graveyard: number; readonly note: string | null }
 
 /** The library moves in [events]. Whoever did the looking needs no note about what they chose. */
-export function libraryMoves(events: readonly ClientEvent[], viewer: EntityId | null): LibraryMove[] {
+export function libraryMoves(events: readonly ClientEvent[], state: ClientGameState, viewer: EntityId | null): LibraryMove[] {
   const moves: LibraryMove[] = []
   for (const e of events) {
     if (e.type === 'libraryLooked') {
@@ -28,7 +28,9 @@ export function libraryMoves(events: readonly ClientEvent[], viewer: EntityId | 
       const note = [top > 0 && `${top} on top`, bottom > 0 && `${bottom} on the bottom`, graveyard > 0 && `${graveyard} to the graveyard`].filter(Boolean).join(' · ')
       moves.push({ kind: 'look', ownerId: e.playerId, top, bottom, graveyard, note: e.playerId === viewer ? null : note })
     } else if (e.type === 'libraryShuffled' && !moves.some((m) => m.kind === 'shuffle' && m.ownerId === e.playerId)) {
-      moves.push({ kind: 'shuffle', ownerId: e.playerId })
+      // One card has no order to change.
+      const cards = state.players.find((p) => p.playerId === e.playerId)?.librarySize ?? 0
+      if (cards > 1) moves.push({ kind: 'shuffle', ownerId: e.playerId, cards })
     }
   }
   return moves
@@ -40,7 +42,7 @@ export function playLibraryMove(layer: HTMLElement, move: LibraryMove): void {
   if (!pile) return
   const still = prefersReducedMotion()
   if (move.kind === 'shuffle') {
-    if (!still) riffle(layer, pile, document.querySelector(`[data-zone-owner="${id}"][data-zone$="-library"]`))
+    if (!still) riffle(layer, pile, move.cards, document.querySelector(`[data-zone-owner="${id}"][data-zone$="-library"]`))
     return
   }
   if (!still) putBack(layer, pile, visibleRect(`[data-graveyard-id="${id}"]`), move)
@@ -89,16 +91,20 @@ function putBack(layer: HTMLElement, pile: DOMRect, graveyard: DOMRect | null, {
  * onto a new pile, which is squared up and put down. It stays on the spot, as libraries are
  * shuffled often.
  */
-function riffle(layer: HTMLElement, pile: DOMRect, drawn: HTMLElement | null) {
+function riffle(layer: HTMLElement, pile: DOMRect, cards: number, drawn: HTMLElement | null) {
   const w = pile.width
-  const at = (ms: number) => ms / RIFFLE_MS
+  const count = Math.min(cards, MAX_RIFFLED)
+  // A handful of cards falls more slowly, or it would be over before it is seen.
+  const gap = FALL_GAP_MS * (1 + Math.max(0, 7 - count) / 3)
+  const duration = CUT_MS + 70 + count * gap + FALL_MS + 210
+  const at = (ms: number) => ms / duration
   // The packets stay on the screen, which libraries sit at the edge of.
   const reach = w * 1.4
   const middle = pile.left + w / 2
   const inward = Math.min(0, window.innerWidth - middle - reach) + Math.max(0, reach - middle)
   // The pile itself is in hand meanwhile, and so is its count.
-  drawn?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: RIFFLE_MS })
-  for (let i = 0; i < RIFFLE_CARDS; i++) {
+  drawn?.animate([{ opacity: 0 }, { opacity: 0 }], { duration })
+  for (let i = 0; i < count; i++) {
     const side = i % 2 === 0 ? -1 : 1
     const el = back(layer, pile)
     el.style.boxShadow = i < 2 ? '0 5px 9px rgba(0, 0, 0, 0.45)' : '0 0.5px 1.5px rgba(0, 0, 0, 0.75)'
@@ -108,7 +114,7 @@ function riffle(layer: HTMLElement, pile: DOMRect, drawn: HTMLElement | null) {
     // Each packet leans outwards, its cards a little apart at the inner edge they are let go from.
     const held = `perspective(500px) translate(${inward + side * (w * 0.68 - inPacket * 0.7)}px, ${-w * 0.62 - inPacket * 1.3}px) rotate(${side * (15 - inPacket * 0.9)}deg) scale(1.1)`
     const falling = `perspective(500px) translate(${inward * 0.5 + side * w * 0.24}px, ${-w * 0.5}px) rotate(${side * 7}deg) rotateX(28deg) scale(1.1)`
-    const falls = CUT_MS + 70 + i * FALL_GAP_MS
+    const falls = CUT_MS + 70 + i * gap
     const play = el.animate([
       { transform: 'perspective(500px) translate(0, 0) scale(1)', opacity: 1, easing: 'cubic-bezier(0.3, 0, 0.3, 1)' },
       { transform: lifted, opacity: 1, offset: at(CUT_MS * 0.4), easing: 'cubic-bezier(0.3, 0, 0.2, 1)' },
@@ -116,9 +122,9 @@ function riffle(layer: HTMLElement, pile: DOMRect, drawn: HTMLElement | null) {
       { transform: held, opacity: 1, offset: at(falls), easing: 'ease-out' },
       { transform: falling, opacity: 1, offset: at(falls + FALL_MS * 0.45), easing: 'ease-in' },
       { transform: lifted, opacity: 1, offset: at(falls + FALL_MS) },
-      { transform: lifted, opacity: 1, offset: at(RIFFLE_MS - 190), easing: 'cubic-bezier(0.5, 0, 0.3, 1)' },
+      { transform: lifted, opacity: 1, offset: at(duration - 190), easing: 'cubic-bezier(0.5, 0, 0.3, 1)' },
       { transform: 'perspective(500px) translate(0, 0) scale(1)', opacity: 1 },
-    ], { duration: RIFFLE_MS })
+    ], { duration })
     play.onfinish = play.oncancel = () => el.remove()
   }
 }
